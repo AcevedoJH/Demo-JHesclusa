@@ -53,13 +53,13 @@ describe("menú lateral colapsable", () => {
     // Cada enlace sigue teniendo su nombre accesible aunque no se vea el texto.
     expect(screen.getByRole("link", { name: /Bandeja/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ayuda" })).toBeInTheDocument();
-    // Con el menú colapsado, la flecha pasa a «Mantener el menú abierto».
-    const fijar = screen.getByRole("button", { name: "Mantener el menú abierto" });
+    // Con el menú colapsado, la flecha pasa a «Abrir el menú».
+    const fijar = screen.getByRole("button", { name: "Abrir el menú" });
     expect(fijar).toHaveAttribute("aria-expanded", "false");
     unmount();
     // Al volver a abrir la aplicación, sigue colapsado.
     const otra = renderizar();
-    await screen.findByRole("button", { name: "Mantener el menú abierto" });
+    await screen.findByRole("button", { name: "Abrir el menú" });
     expect(otra.container.querySelector(".app")).toHaveClass("menu-colapsado");
   });
 
@@ -67,7 +67,7 @@ describe("menú lateral colapsable", () => {
     const usuario = userEvent.setup();
     localStorage.setItem("jah-menu", "collapsed");
     const { container } = renderizar();
-    await usuario.click(await screen.findByRole("button", { name: "Mantener el menú abierto" }));
+    await usuario.click(await screen.findByRole("button", { name: "Abrir el menú" }));
     expect(container.querySelector(".app")).not.toHaveClass("menu-colapsado");
     expect(localStorage.getItem("jah-menu")).toBe("fixed");
   });

@@ -31,7 +31,7 @@ const ETIQUETA_ROL: Record<RolUsuario, ClaveTexto> = {
 interface Props {
   /** Cajón abierto (solo pantallas estrechas). */
   abierta: boolean;
-  /** Menú colapsado (solo pantallas anchas): solo iconos; se abre al pasar el ratón o con el foco. */
+  /** Menú colapsado (solo pantallas anchas): solo iconos; el contenido ocupa todo el ancho. */
   colapsado: boolean;
   /** Contrae el menú o lo vuelve a fijar abierto. */
   onAlternarColapso: () => void;
@@ -49,7 +49,9 @@ export function BarraLateral({
   const t = useTexto();
   const ruta = usePathname();
   const { publicaciones } = useBandeja();
-  const pendientes = publicaciones.filter((p) => p.estado === "pending_approval").length;
+  const pendientes = publicaciones.filter(
+    (p) => p.estado === "pending_approval" && !p.enPapelera,
+  ).length;
   const { abiertos: casosAbiertos } = useModeracion();
 
   // Solo se muestran las pantallas de administración que esta persona puede usar.
@@ -65,6 +67,8 @@ export function BarraLateral({
       <Link
         key={e.ruta}
         href={e.ruta}
+        // Con el menú colapsado solo se ven iconos: el nombre aparece al dejar el ratón encima.
+        title={colapsado ? t(e.texto) : undefined}
         className={activo ? "active" : ""}
         aria-current={activo ? "page" : undefined}
       >
@@ -87,7 +91,7 @@ export function BarraLateral({
     >
       <div className="sidebar-head">
         <Marca />
-        {/* Flecha: contrae el menú; con el menú colapsado, lo vuelve a fijar abierto. */}
+        {/* Doble flecha: contrae el menú; con el menú colapsado, lo vuelve a abrir. */}
         <button
           type="button"
           className="btn sm colapsar-btn"
@@ -95,12 +99,7 @@ export function BarraLateral({
           aria-controls="barra-lateral"
           aria-label={t(colapsado ? "navPin" : "navCollapse")}
           title={t(colapsado ? "navPin" : "navCollapse")}
-          onClick={(e) => {
-            // Con el ratón, se suelta el foco para que el menú se cierre al quitar el puntero
-            // (el foco dentro lo mantendría abierto). Con el teclado se conserva el foco.
-            if (e.detail > 0) e.currentTarget.blur();
-            onAlternarColapso();
-          }}
+          onClick={onAlternarColapso}
         >
           <IconoFlecha />
         </button>

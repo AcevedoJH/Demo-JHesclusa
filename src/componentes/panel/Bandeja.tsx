@@ -7,6 +7,8 @@
  */
 import { useMemo, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Modal } from "@/componentes/ui/Modal";
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoAviso } from "@/componentes/ui/Iconos";
 import { Pestanas } from "@/componentes/ui/Pestanas";
@@ -19,8 +21,8 @@ import { DetallePublicacion, type AlertaBandeja } from "./DetallePublicacion";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
 
-/** Pestañas de filtro: pendientes de aprobación, en cola (aprobadas) o todas. */
-type Filtro = "pending_approval" | "pending" | "all";
+/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, todas (sin la papelera) y la papelera. */
+type Filtro = "pending_approval" | "pending" | "published" | "all" | "trash";
 
 /** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
 const AVISO_TOKEN_DIAS = 14;
@@ -30,9 +32,12 @@ const SEMANA = 7 * 24 * 3_600_000;
 export function Bandeja() {
   const t = useTexto();
   const datos = useDatos();
-  const { publicaciones, cargando, error, avisos, recargar } = useBandeja();
+  const { publicaciones, cargando, error, avisos, recargar, quitar } = useBandeja();
+  const avisar = useAviso();
   const [filtro, setFiltro] = useState<Filtro>("pending_approval");
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
+  // Ventana de «Vaciar la papelera».
+  const [vaciando, setVaciando] = useState(false);
   // La alerta se asocia a la publicación para la que se generó: al cambiar de selección desaparece.
   const [alerta, setAlerta] = useState<(AlertaBandeja & { paraId: string }) | null>(null);
   // Cada vez que cambia este número, el detalle se crea de nuevo con los datos más recientes.
@@ -40,16 +45,19 @@ export function Bandeja() {
   // «Ahora» se fija al abrir la pantalla (para el contador de la última semana).
   const [ahora] = useState(() => Date.now());
 
-  const visibles = useMemo(
-    () => publicaciones.filter((p) => (filtro === "all" ? true : p.estado === filtro)),
-    [publicaciones, filtro],
-  );
+  // Lo que está en la papelera no cuenta en ninguna otra pestaña ni en los contadores.
+  const activas = useMemo(() => publicaciones.filter((p) => !p.enPapelera), [publicaciones]);
+  const enPapelera = useMemo(() => publicaciones.filter((p) => p.enPapelera), [publicaciones]);
+  const visibles = useMemo(() => {
+    if (filtro === "trash") return enPapelera;
+    return activas.filter((p) => (filtro === "all" ? true : p.estado === filtro));
+  }, [activas, enPapelera, filtro]);
   // La seleccionada es la elegida si sigue visible; si no, la primera de la lista.
   const seleccionada = visibles.find((p) => p.id === seleccionId) ?? visibles[0] ?? null;
 
-  const contar = (estado: string) => publicaciones.filter((p) => p.estado === estado).length;
+  const contar = (estado: string) => activas.filter((p) => p.estado === estado).length;
   const pendientes = contar("pending_approval");
-  const publicadasSemana = publicaciones.filter(
+  const publicadasSemana = activas.filter(
     (p) => p.estado === "published" && ahora - Date.parse(p.publicarEn) <= SEMANA,
   ).length;
   const conProblema = contar("failed") + contar("rejected");
@@ -117,9 +125,24 @@ export function Bandeja() {
         pestanas={[
           { valor: "pending_approval", texto: t("tabPending") },
           { valor: "pending", texto: t("tabQueue") },
+          { valor: "published", texto: t("tabPublished") },
           { valor: "all", texto: t("tabAll") },
+          {
+            valor: "trash",
+            texto:
+              enPapelera.length > 0 ? `${t("tabTrash")} (${enPapelera.length})` : t("tabTrash"),
+          },
         ]}
       />
+
+      {/* En la papelera: «Vaciar» elimina para siempre todo lo que hay. */}
+      {filtro === "trash" && enPapelera.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
+          <Boton pequeno variante="danger" onClick={() => setVaciando(true)}>
+            {t("emptyTrashBtn")}
+          </Boton>
+        </div>
+      )}
 
       <div className="inbox">
         <Tarjeta className="list">
@@ -127,6 +150,13 @@ export function Bandeja() {
             publicaciones={visibles}
             seleccionadaId={seleccionada?.id ?? null}
             onSeleccionar={setSeleccionId}
+            textoVacio={
+              filtro === "trash"
+                ? t("emptyTrash")
+                : filtro === "published"
+                  ? t("emptyPublished")
+                  : undefined
+            }
           />
         </Tarjeta>
         <Tarjeta>
@@ -143,6 +173,15 @@ export function Bandeja() {
                 publicacion={seleccionada}
                 onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
                 onReiniciar={() => setReinicio((n) => n + 1)}
+                onRestaurada={(restaurada) => {
+                  // Se va a la pestaña que le corresponde: pendientes, publicadas o todas (rechazadas/fallidas).
+                  setFiltro(
+                    restaurada.estado === "pending_approval" || restaurada.estado === "published"
+                      ? restaurada.estado
+                      : "all",
+                  );
+                  setSeleccionId(restaurada.id);
+                }}
                 onDevuelta={(id) => {
                   // Se muestra en «Pendientes» para que la persona la vea y pueda corregirla.
                   setFiltro("pending_approval");
@@ -155,6 +194,31 @@ export function Bandeja() {
           )}
         </Tarjeta>
       </div>
+
+      <Modal abierto={vaciando} titulo={t("emptyTrashTitle")} onCerrar={() => setVaciando(false)}>
+        <p className="small">{t("emptyTrashText", { n: enPapelera.length })}</p>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => setVaciando(false)}>{t("cancel")}</Boton>
+          <Boton
+            variante="danger"
+            alFinal
+            onClick={async () => {
+              try {
+                const ids = enPapelera.map((p) => p.id);
+                await datos.bandeja.vaciarPapelera();
+                ids.forEach(quitar);
+                avisar(t("emptiedToast"));
+              } catch {
+                avisar(t("errGeneric"));
+              } finally {
+                setVaciando(false);
+              }
+            }}
+          >
+            {t("emptyTrashBtn")}
+          </Boton>
+        </div>
+      </Modal>
 
       {/* Ayudas del modo demo: para probar un conflicto de versión o una propuesta nueva. */}
       {MODO_DEMO && datos.bandeja.demo && (

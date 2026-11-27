@@ -77,6 +77,41 @@ test.describe("bandeja", () => {
     await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
   });
 
+  test("papelera: enviar, restaurar y eliminar para siempre; hay pestaña de publicadas", async ({
+    page,
+  }) => {
+    await page.getByRole("tab", { name: "Publicadas" }).click();
+    await expect(page.getByRole("button", { name: /Mitos sobre el dolor lumbar/ })).toBeVisible();
+    await page.getByRole("tab", { name: "Pendientes" }).click();
+    // Enviar a la papelera (con confirmación).
+    await page.getByRole("button", { name: "Enviar a la papelera" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
+    await expect(page.getByText("Enviada a la papelera")).toBeVisible();
+    await expect(page.locator(".stat .n").first()).toHaveText("2");
+    // Aparece en la Papelera; restaurar la devuelve a Pendientes.
+    await page.getByRole("tab", { name: "Papelera (1)" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await page.getByRole("button", { name: "Restaurar" }).click();
+    await expect(page.getByText("Publicación restaurada")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.locator(".stat .n").first()).toHaveText("3");
+    // Enviar otra vez y eliminarla para siempre (confirmación aparte).
+    await page.getByRole("button", { name: "Enviar a la papelera" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
+    await page.getByRole("tab", { name: "Papelera (1)" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await page.getByRole("button", { name: "Eliminar definitivamente" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Eliminar definitivamente" })
+      .click();
+    await expect(page.getByText("Publicación eliminada para siempre")).toBeVisible();
+    await expect(page.getByText("La papelera está vacía.")).toBeVisible();
+  });
+
   test("rechazar pide un motivo y lo guarda", async ({ page }) => {
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Rechazar publicación" });

@@ -52,7 +52,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] Searchable Help section (keyword search, topics by permission) and Support contact page
   - [x] Secret fields (tokens, signing keys) with a "Show" button that hides them again after 3 seconds
   - [x] Contact page with FAQ on the left and the form on the right (accept-terms checkbox, reCAPTCHA v3 notice), public FAQ page, "Back to JAHesclusa" buttons
-  - [x] Collapsible side menu (icons only; opens on hover or keyboard focus; arrow pins it open)
+  - [x] Collapsible side menu (double arrow: icons only and the content takes the full width; it does not open on hover)
+  - [x] Inbox tabs Pending · Queued · Published · All · Trash; send to the trash (with confirmation), restore, delete forever and empty the trash (needs MCP-07 in the server; example data for now)
   - [x] Tool lists of several servers can be open at once, each with its close button
 - [ ] **FE-6 — Quality, accessibility and mock-up comparison**
 - [ ] **FE-7 — Backend preparation** (typed data source following the API contract, loading and error states)

@@ -11,13 +11,21 @@ interface Props {
   publicaciones: Publicacion[];
   seleccionadaId: string | null;
   onSeleccionar: (id: string) => void;
+  /** Texto cuando no hay ninguna (por defecto, «no hay publicaciones»). */
+  textoVacio?: string;
 }
 
-export function ListaPublicaciones({ publicaciones, seleccionadaId, onSeleccionar }: Props) {
+export function ListaPublicaciones({
+  publicaciones,
+  seleccionadaId,
+  onSeleccionar,
+  textoVacio,
+}: Props) {
   const t = useTexto();
   const cuando = useCuando();
 
-  if (publicaciones.length === 0) return <div className="empty">{t("emptyList")}</div>;
+  if (publicaciones.length === 0)
+    return <div className="empty">{textoVacio ?? t("emptyList")}</div>;
 
   return (
     <>
@@ -41,7 +49,12 @@ export function ListaPublicaciones({ publicaciones, seleccionadaId, onSelecciona
             <div>
               <div className="t">{titulo}</div>
               <div className="meta">
-                <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
+                {/* En la papelera se muestra eso, no el estado que tenía. */}
+                {p.enPapelera ? (
+                  <Etiqueta estado="offline">{t("st_trash")}</Etiqueta>
+                ) : (
+                  <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
+                )}
                 <span className="muted small">
                   {p.medio.tipo} · {cuando(p.creadaEn)}
                 </span>

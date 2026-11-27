@@ -128,4 +128,115 @@ describe("bandeja de ejemplo", () => {
     await new Promise((r) => setTimeout(r, 2100));
     expect((await f.obtener("j-8f2a")).estado).toBe("pending_approval");
   });
+
+  describe("papelera", () => {
+    it("enviar a la papelera no borra: guarda desde cuándo y en qué estado estaba, sube la versión y avisa", async () => {
+      const f = nueva();
+      const eventos: EventoBandeja[] = [];
+      f.suscribir((e) => eventos.push(e));
+      const p = await f.enviarAPapelera("j-8f2a", 1);
+      expect(p.version).toBe(2);
+      expect(p.estado).toBe("pending_approval");
+      expect(p.enPapelera).toEqual({
+        desde: AHORA.toISOString(),
+        estadoAnterior: "pending_approval",
+      });
+      expect(eventos.map((e) => e.tipo)).toEqual(["job.updated"]);
+      expect((await f.listar()).find((x) => x.id === "j-8f2a")?.enPapelera).toBeDefined();
+    });
+
+    it("vale para pendientes, en cola, rechazadas, fallidas y publicadas", async () => {
+      const f = nueva();
+      const lista = await f.listar();
+      for (const estado of [
+        "pending_approval",
+        "pending",
+        "rejected",
+        "failed",
+        "published",
+      ] as const) {
+        const x = lista.find((y) => y.estado === estado)!;
+        await expect(f.enviarAPapelera(x.id, x.version), estado).resolves.toBeDefined();
+      }
+    });
+
+    it("no se puede enviar dos veces ni con una versión vieja", async () => {
+      const f = nueva();
+      await expect(f.enviarAPapelera("j-8f2a", 99)).rejects.toMatchObject({ codigo: "version" });
+      const p = await f.enviarAPapelera("j-8f2a", 1);
+      await expect(f.enviarAPapelera("j-8f2a", p.version)).rejects.toMatchObject({
+        codigo: "estado",
+      });
+      await expect(f.enviarAPapelera("no-existe", 1)).rejects.toMatchObject({
+        codigo: "no_existe",
+      });
+    });
+
+    it("lo que está en la papelera no se edita, aprueba, rechaza ni deshace", async () => {
+      const f = nueva();
+      await f.enviarAPapelera("j-8f2a", 1);
+      await expect(f.editar("j-8f2a", 2, { texto: "x" })).rejects.toMatchObject({
+        codigo: "estado",
+      });
+      await expect(f.aprobar("j-8f2a", 2, { ahora: false })).rejects.toMatchObject({
+        codigo: "estado",
+      });
+      await expect(f.rechazar("j-8f2a", 2, "no")).rejects.toMatchObject({ codigo: "estado" });
+    });
+
+    it("una publicación EN COLA enviada a la papelera ya NO se publica aunque llegue su hora", async () => {
+      const f = nueva();
+      const ap = await f.aprobar("j-8f2a", 1, { ahora: true }); // «publicar ya»: se publicaría en ~1,8 s
+      await f.enviarAPapelera("j-8f2a", ap.version);
+      await new Promise((r) => setTimeout(r, 2100));
+      const x = await f.obtener("j-8f2a");
+      expect(x.estado).toBe("pending");
+      expect(x.enPapelera).toBeDefined();
+    });
+
+    it("restaurar: recupera su estado; si estaba EN COLA vuelve como «pendiente de aprobación» (hay que aprobarla otra vez)", async () => {
+      const f = nueva();
+      const rechazada = (await f.listar()).find((x) => x.estado === "rejected")!;
+      const enP = await f.enviarAPapelera(rechazada.id, rechazada.version);
+      const rest = await f.restaurar(rechazada.id, enP.version);
+      expect(rest.estado).toBe("rejected");
+      expect(rest.enPapelera).toBeUndefined();
+
+      const cola = (await f.listar()).find((x) => x.estado === "pending")!;
+      const enP2 = await f.enviarAPapelera(cola.id, cola.version);
+      const rest2 = await f.restaurar(cola.id, enP2.version);
+      expect(rest2.estado).toBe("pending_approval");
+      expect(rest2.aprobadaPor).toBeUndefined();
+      await expect(f.restaurar(cola.id, rest2.version)).rejects.toMatchObject({ codigo: "estado" }); // ya no está en la papelera
+    });
+
+    it("eliminar definitivamente: solo desde la papelera; la publicación desaparece y se avisa", async () => {
+      const f = nueva();
+      const eventos: EventoBandeja[] = [];
+      f.suscribir((e) => eventos.push(e));
+      await expect(f.eliminarDefinitivamente("j-8f2a", 1)).rejects.toMatchObject({
+        codigo: "estado",
+      }); // no está en la papelera
+      const p = await f.enviarAPapelera("j-8f2a", 1);
+      await expect(f.eliminarDefinitivamente("j-8f2a", 1)).rejects.toMatchObject({
+        codigo: "version",
+      });
+      await f.eliminarDefinitivamente("j-8f2a", p.version);
+      expect((await f.listar()).some((x) => x.id === "j-8f2a")).toBe(false);
+      await expect(f.obtener("j-8f2a")).rejects.toMatchObject({ codigo: "no_existe" });
+      expect(eventos.at(-1)).toMatchObject({ tipo: "job.deleted" });
+    });
+
+    it("vaciar la papelera elimina todo lo que hay en ella (y solo eso) y dice cuántas eran", async () => {
+      const f = nueva();
+      const a = await f.enviarAPapelera("j-8f2a", 1);
+      await f.enviarAPapelera("j-7c11", 1);
+      expect(a.enPapelera).toBeDefined();
+      expect(await f.vaciarPapelera()).toBe(2);
+      const resto = await f.listar();
+      expect(resto).toHaveLength(5);
+      expect(resto.some((x) => x.enPapelera)).toBe(false);
+      expect(await f.vaciarPapelera()).toBe(0);
+    });
+  });
 });

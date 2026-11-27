@@ -34,20 +34,22 @@ export function Historial() {
           </tr>
         </thead>
         <tbody>
-          {publicaciones.map((p) => (
-            <tr key={p.id}>
-              <td>
-                <b>{p.texto?.split("\n")[0] || `(${p.medio.tipo})`}</b>
-                <div className="muted small mono">{p.id}</div>
-              </td>
-              <td>{p.servidor}</td>
-              <td>
-                <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
-              </td>
-              <td className="muted">{formatearFechaHora(p.publicarEn, idioma)}</td>
-              <td className="muted small">{p.rechazoMotivo ?? p.error ?? "—"}</td>
-            </tr>
-          ))}
+          {publicaciones
+            .filter((p) => !p.enPapelera)
+            .map((p) => (
+              <tr key={p.id}>
+                <td>
+                  <b>{p.texto?.split("\n")[0] || `(${p.medio.tipo})`}</b>
+                  <div className="muted small mono">{p.id}</div>
+                </td>
+                <td>{p.servidor}</td>
+                <td>
+                  <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
+                </td>
+                <td className="muted">{formatearFechaHora(p.publicarEn, idioma)}</td>
+                <td className="muted small">{p.rechazoMotivo ?? p.error ?? "—"}</td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </Tarjeta>

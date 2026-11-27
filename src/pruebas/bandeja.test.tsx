@@ -164,6 +164,162 @@ describe("Bandeja", () => {
     expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
   });
 
+  it("hay pestañas Pendientes, En cola, Publicadas, Todas y Papelera; «Publicadas» solo trae las publicadas", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    const pestanas = screen.getAllByRole("tab").map((x) => x.textContent);
+    expect(pestanas).toEqual(["Pendientes", "En cola", "Publicadas", "Todas", "Papelera"]);
+    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    expect(await item("Mitos sobre el dolor lumbar")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Publicada").length).toBeGreaterThan(0);
+  });
+
+  it("enviar a la papelera: pide confirmación, la publicación sale de las demás pestañas y de los contadores, y aparece en la Papelera", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    const modal = await screen.findByRole("dialog", { name: "Enviar a la papelera" });
+    expect(modal).toHaveTextContent("Podrás restaurarla desde la Papelera");
+    await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.querySelector(".stat .n")).toHaveTextContent("3"); // no se ha movido nada
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    await usuario.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Enviar a la papelera",
+      }),
+    );
+    expect(await screen.findByText("Enviada a la papelera")).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector(".stat .n")).toHaveTextContent("2"));
+    expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Papelera (1)" }));
+    expect(await item("3 ejercicios")).toBeInTheDocument();
+    expect(screen.getAllByText("En la papelera").length).toBeGreaterThan(0);
+    // En la papelera no se edita ni se aprueba.
+    expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Texto (caption)")).toBeDisabled();
+  });
+
+  it("una publicación en cola avisa de que dejará de estarlo; una publicada, de que NO se borra de Instagram", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await item("Estiramientos de cadera"));
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    expect(await screen.findByText(/dejará de estar en cola/)).toBeInTheDocument();
+    await usuario.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }),
+    );
+    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await usuario.click(await item("Mitos sobre el dolor lumbar"));
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    expect(await screen.findByText(/NO la borra de Instagram/)).toBeInTheDocument();
+  });
+
+  it("restaurar: lo que estaba pendiente vuelve a Pendientes; lo que estaba en cola vuelve como pendiente de aprobación", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await item("Estiramientos de cadera"));
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    await usuario.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Enviar a la papelera",
+      }),
+    );
+    await usuario.click(await screen.findByRole("tab", { name: "Papelera (1)" }));
+    await usuario.click(await item("Estiramientos de cadera"));
+    expect(screen.getByText(/Está en la papelera desde/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Restaurar" }));
+    expect(
+      await screen.findByText(/Restaurada como «pendiente de aprobación»/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await item("Estiramientos de cadera")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Papelera" })).toBeInTheDocument(); // ya sin contador
+  });
+
+  it("se puede enviar a la papelera, restaurar y volver a enviar la misma publicación sin falsos conflictos de versión", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+      await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+      await usuario.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Enviar a la papelera",
+        }),
+      );
+      await usuario.click(await screen.findByRole("tab", { name: "Papelera (1)" }));
+      await usuario.click(await item("3 ejercicios"));
+      await usuario.click(screen.getByRole("button", { name: "Restaurar" }));
+      await screen.findAllByText("Publicación restaurada");
+      expect(screen.queryByText(/Otra persona ha cambiado/)).not.toBeInTheDocument();
+      expect(await item("3 ejercicios")).toBeInTheDocument();
+    }
+  });
+
+  it("eliminar definitivamente: confirmación aparte; la publicación desaparece para siempre", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+    await usuario.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Enviar a la papelera",
+      }),
+    );
+    await usuario.click(await screen.findByRole("tab", { name: "Papelera (1)" }));
+    await usuario.click(await item("3 ejercicios"));
+    await usuario.click(screen.getByRole("button", { name: "Eliminar definitivamente" }));
+    const modal = await screen.findByRole("dialog", { name: "Eliminar definitivamente" });
+    expect(modal).toHaveTextContent("no se podrá recuperar");
+    await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByText(/Está en la papelera/)).toBeInTheDocument(); // cancelar no borra
+    await usuario.click(screen.getByRole("button", { name: "Eliminar definitivamente" }));
+    await usuario.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Eliminar definitivamente",
+      }),
+    );
+    expect(await screen.findByText("Publicación eliminada para siempre")).toBeInTheDocument();
+    expect(await screen.findByText("La papelera está vacía.")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
+  });
+
+  it("vaciar la papelera: pide confirmación y elimina todo lo que hay", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    for (const titulo of ["3 ejercicios", "Rutina de 5 minutos"]) {
+      await usuario.click(await item(titulo));
+      await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
+      await usuario.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Enviar a la papelera",
+        }),
+      );
+      await screen.findAllByText("Enviada a la papelera");
+    }
+    await usuario.click(await screen.findByRole("tab", { name: "Papelera (2)" }));
+    await usuario.click(screen.getByRole("button", { name: "Vaciar la papelera" }));
+    const modal = await screen.findByRole("dialog", { name: "Vaciar la papelera" });
+    expect(modal).toHaveTextContent("Se eliminarán para siempre las 2 publicaciones");
+    await usuario.click(within(modal).getByRole("button", { name: "Vaciar la papelera" }));
+    expect(await screen.findByText("Papelera vaciada")).toBeInTheDocument();
+    expect(screen.getByText("La papelera está vacía.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Vaciar la papelera" })).not.toBeInTheDocument();
+  });
+
   it("rechazar exige un motivo, que luego se muestra en la publicación", async () => {
     const usuario = userEvent.setup();
     renderizar();

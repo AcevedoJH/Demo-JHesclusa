@@ -82,5 +82,29 @@ for (const tema of ["light", "dark"] as const) {
       );
       expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     });
+
+    test(`bandeja: ventana de la papelera y pestaña Papelera`, async ({ page }) => {
+      await conSesion(page);
+      await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
+      await page.goto("/inbox");
+      const revisar = async () => {
+        const r = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+          .analyze();
+        return r.violations
+          .filter((v) => v.impact === "serious" || v.impact === "critical")
+          .map((v) => `${v.id}: ${v.help}`);
+      };
+      await page.getByRole("button", { name: "Enviar a la papelera" }).click();
+      await page.getByRole("dialog").waitFor();
+      expect(await revisar(), "ventana enviar").toEqual([]);
+      await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
+      await page.getByRole("tab", { name: /Papelera/ }).click();
+      await page.getByRole("button", { name: /3 ejercicios/ }).click();
+      expect(await revisar(), "papelera").toEqual([]);
+      await page.getByRole("button", { name: "Eliminar definitivamente" }).click();
+      await page.getByRole("dialog").waitFor();
+      expect(await revisar(), "ventana eliminar").toEqual([]);
+    });
   });
 }

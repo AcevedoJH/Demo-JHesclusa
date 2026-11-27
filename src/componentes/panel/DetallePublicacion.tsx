@@ -52,16 +52,25 @@ interface Props {
   onReiniciar: () => void;
   /** Se llama tras deshacer la aprobación: la bandeja muestra la publicación en «Pendientes». */
   onDevuelta: (id: string) => void;
+  /** Se llama tras sacarla de la papelera: la bandeja la muestra en la pestaña que le corresponda. */
+  onRestaurada: (publicacion: Publicacion) => void;
 }
 
-export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDevuelta }: Props) {
+export function DetallePublicacion({
+  publicacion: p,
+  onAlerta,
+  onReiniciar,
+  onDevuelta,
+  onRestaurada,
+}: Props) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const avisar = useAviso();
   const cuando = useCuando();
-  const { reemplazar, recargar } = useBandeja();
+  const { reemplazar, recargar, quitar } = useBandeja();
 
-  const editable = p.estado === "pending_approval";
+  // Lo que está en la papelera no se edita.
+  const editable = p.estado === "pending_approval" && !p.enPapelera;
   // Versión que la persona está viendo y sobre la que edita (no cambia aunque llegue otra por tiempo real).
   const [versionBase] = useState(p.version);
   const cambioAjeno = p.version !== versionBase;
@@ -72,6 +81,8 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDe
   const [fecha, setFecha] = useState(isoAInputLocal(p.publicarEn));
   const [ocupado, setOcupado] = useState(false);
   const [modalRechazo, setModalRechazo] = useState(false);
+  const [modalPapelera, setModalPapelera] = useState(false);
+  const [modalEliminar, setModalEliminar] = useState(false);
   const [motivo, setMotivo] = useState("");
 
   const hashtags = contarHashtags(texto);
@@ -181,6 +192,36 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDe
       onReiniciar();
       onDevuelta(devuelta.id);
       avisar(t("undoToast"));
+    });
+
+  /** Envía la publicación a la papelera (se puede restaurar). */
+  const aPapelera = () =>
+    ejecutar(async () => {
+      const enPapelera = await datos.bandeja.enviarAPapelera(p.id, versionBase);
+      setModalPapelera(false);
+      reemplazar(enPapelera);
+      onReiniciar(); // el detalle parte de la versión nueva
+      avisar(t("trashedToast"));
+    });
+
+  /** Saca la publicación de la papelera. Si estaba en cola, vuelve como «pendiente de aprobación». */
+  const restaurar = () =>
+    ejecutar(async () => {
+      const estabaEnCola = p.enPapelera?.estadoAnterior === "pending";
+      const restaurada = await datos.bandeja.restaurar(p.id, versionBase);
+      reemplazar(restaurada);
+      onReiniciar(); // el detalle parte de la versión nueva (si no, daría un falso conflicto)
+      onRestaurada(restaurada);
+      avisar(t(estabaEnCola ? "restoredPendingToast" : "restoredToast"));
+    });
+
+  /** Elimina la publicación PARA SIEMPRE (solo desde la papelera). */
+  const eliminar = () =>
+    ejecutar(async () => {
+      await datos.bandeja.eliminarDefinitivamente(p.id, versionBase);
+      setModalEliminar(false);
+      quitar(p.id);
+      avisar(t("deletedToast"));
     });
 
   const rechazar = () =>
@@ -297,7 +338,7 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDe
       </div>
 
       {/* Ya aprobada y en cola: aún se puede deshacer. Una vez que empieza a publicarse, ya no. */}
-      {p.estado === "pending" && (
+      {p.estado === "pending" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
           <div className="actions">
             <Boton variante="primary" onClick={deshacer} disabled={ocupado}>
@@ -307,6 +348,66 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDe
         </div>
       )}
       {p.estado === "processing" && <Alerta tipo="warn">{t("undoTooLate")}</Alerta>}
+
+      {/* Papelera: enviar a ella (cualquier estado menos «publicando») o, si ya está, restaurar / eliminar para siempre. */}
+      {p.enPapelera ? (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <Alerta tipo="warn">
+            {t("inTrashNote", {
+              desde: formatearFechaHora(p.enPapelera.desde, idioma),
+              estado: t(`st_${p.enPapelera.estadoAnterior}` as const),
+            })}
+          </Alerta>
+          <div className="actions">
+            <Boton variante="danger" onClick={() => setModalEliminar(true)} disabled={ocupado}>
+              {t("deleteForever")}
+            </Boton>
+            <Boton variante="primary" alFinal onClick={restaurar} disabled={ocupado}>
+              {t("restore")}
+            </Boton>
+          </div>
+        </div>
+      ) : (
+        p.estado !== "processing" && (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <div className="actions">
+              <Boton variante="danger" onClick={() => setModalPapelera(true)} disabled={ocupado}>
+                {t("sendToTrash")}
+              </Boton>
+            </div>
+          </div>
+        )
+      )}
+
+      <Modal
+        abierto={modalPapelera}
+        titulo={t("trashTitle")}
+        onCerrar={() => setModalPapelera(false)}
+      >
+        <p className="small">{t("trashText")}</p>
+        {p.estado === "pending" && <Alerta tipo="warn">{t("trashNotePending")}</Alerta>}
+        {p.estado === "published" && <Alerta tipo="warn">{t("trashNotePublished")}</Alerta>}
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => setModalPapelera(false)}>{t("cancel")}</Boton>
+          <Boton variante="danger" alFinal onClick={aPapelera} disabled={ocupado}>
+            {t("sendToTrash")}
+          </Boton>
+        </div>
+      </Modal>
+
+      <Modal
+        abierto={modalEliminar}
+        titulo={t("deleteTitle")}
+        onCerrar={() => setModalEliminar(false)}
+      >
+        <p className="small">{t("deleteText")}</p>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => setModalEliminar(false)}>{t("cancel")}</Boton>
+          <Boton variante="danger" alFinal onClick={eliminar} disabled={ocupado}>
+            {t("deleteForever")}
+          </Boton>
+        </div>
+      </Modal>
 
       <Modal abierto={modalRechazo} titulo={t("rjTitle")} onCerrar={() => setModalRechazo(false)}>
         <p className="muted small">{t("rjText")}</p>

@@ -126,9 +126,9 @@ export const IconoModeracion = () => (
   </svg>
 );
 
-/** Flecha para colapsar o fijar el menú: apunta a la izquierda y se gira con CSS cuando está colapsado. */
+/** Doble flecha para colapsar o abrir el menú: apunta a la izquierda y se gira con CSS cuando está colapsado. */
 export const IconoFlecha = () => (
   <svg {...base}>
-    <path d="m15 6-6 6 6 6" />
+    <path d="m12 6-6 6 6 6M19 6l-6 6 6 6" />
   </svg>
 );

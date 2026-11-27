@@ -391,12 +391,21 @@ p a {
   display: block;
 }
 .colapsar-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   padding: 5px;
   flex: none;
   display: grid;
   place-items: center;
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+.colapsar-btn svg {
+  stroke-width: 2.6;
+}
+/* Flecha doble: «« » con el menú abierto; se gira para indicar «abrir» con el menú colapsado. */
+.menu-colapsado .colapsar-btn svg {
+  transform: rotate(180deg);
 }
 /* Texto solo para lectores de pantalla (no se ve, pero se lee). */
 .sin-ver,
@@ -416,32 +425,25 @@ p a {
 }
 
 /* ---- Menú colapsable (solo pantallas anchas) ----
-   Colapsado: columna estrecha con solo iconos. Al pasar el ratón o entrar con el teclado se
-   abre ENCIMA del contenido (sin moverlo); al quitar el ratón vuelve a cerrarse. La flecha lo
-   fija abierto de nuevo. */
+   Colapsado: columna estrecha de SOLO ICONOS y el contenido ocupa todo el ancho que queda. No se
+   abre al pasar el ratón: los iconos se pulsan tal cual (cada uno tiene su nombre emergente). Para
+   volver a abrir el menú se pulsa la flecha doble. Tema, idioma y «Cerrar sesión» solo están con
+   el menú abierto. */
 @media (min-width: 761px) {
   .app.menu-colapsado {
     grid-template-columns: 68px 1fr;
   }
   .app.menu-colapsado .sidebar {
     width: 68px;
-    justify-self: start;
     overflow-x: hidden;
-    transition: width 0.15s;
-    z-index: var(--z-sidebar);
   }
-  .app.menu-colapsado .sidebar:is(:hover, :focus-within) {
-    width: 240px;
-    box-shadow: var(--shadow);
-  }
-  /* Estado «solo iconos»: colapsado y sin ratón ni foco encima. */
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .icono-menu {
+  .app.menu-colapsado .icono-menu {
     display: block;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav a {
+  .app.menu-colapsado .nav a {
     justify-content: center;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .texto {
+  .app.menu-colapsado .texto {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -449,32 +451,28 @@ p a {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav a .badge {
+  .app.menu-colapsado .nav a .badge {
     position: absolute;
     top: 0;
     right: 4px;
     min-width: 18px;
     font-size: 10px;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav-grupo {
+  .app.menu-colapsado .nav-grupo {
     border-top: 1px solid var(--border);
     margin: 8px 6px 4px;
     padding: 0;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .brand span,
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .solo-expandido {
+  .app.menu-colapsado .brand span,
+  .app.menu-colapsado .solo-expandido {
     display: none;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .sidebar-head {
+  .app.menu-colapsado .sidebar-head {
     flex-direction: column;
     gap: 10px;
   }
-  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .userbox {
+  .app.menu-colapsado .userbox {
     justify-content: center;
-  }
-  /* La flecha se gira para indicar «fijar abierto». */
-  .app.menu-colapsado .colapsar-btn svg {
-    transform: rotate(180deg);
   }
 }
 @media (max-width: 760px) {
