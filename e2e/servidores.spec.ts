@@ -36,10 +36,16 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await expect(page.getByText("Servidor de prueba")).toBeVisible();
 });
 
-test("catálogo: activar el servidor de la plataforma", async ({ page }) => {
+test("catálogo: solo el servidor multiuso; se configura por módulos", async ({ page }) => {
   await page.goto("/catalog");
-  await page.getByRole("button", { name: "Activar" }).click();
-  await expect(page.getByText("Servidor activado en tu cuenta")).toBeVisible();
+  await expect(page.getByText("Servidor multiuso")).toBeVisible();
+  await expect(page.getByText(/RecuperaFit/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Configurar" }).click();
+  const modal = page.getByRole("dialog", { name: "Configurar servidor multiuso" });
+  await modal.getByRole("checkbox", { name: /Notas y recordatorios/ }).check();
+  await expect(modal).toContainText("save_note, list_notes");
+  await modal.getByRole("button", { name: "Guardar y activar" }).click();
+  await expect(page.getByText("Servidor multiuso configurado")).toBeVisible();
 });
 
 test("ajustes: crear un token lo muestra una sola vez y revocar uno existente", async ({
@@ -71,6 +77,13 @@ for (const tema of ["light", "dark"] as const) {
       await page.locator("#contenido").waitFor();
       expect(await revisar(), ruta).toEqual([]);
     }
+    await page.goto("/catalog");
+    await page.getByRole("button", { name: "Configurar" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("checkbox", { name: /Instagram/ })
+      .check();
+    expect(await revisar(), "modal multiuso").toEqual([]);
     await page.goto("/servers");
     await page.getByRole("button", { name: "+ Añadir servidor" }).click();
     await page.getByRole("dialog").waitFor();

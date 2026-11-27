@@ -208,6 +208,10 @@ export interface ElementoCatalogo {
   nombre: string;
   descripcion: TextoLocalizado;
   activado: boolean;
+  /** Servidor multiuso: se configura por módulos (doc 28). */
+  configurable?: boolean;
+  /** Solo de ejemplo: aún no existe el servidor real (proyecto futuro). */
+  ejemplo?: boolean;
 }
 
 /** Sección del catálogo: agrupa servidores por tarea. */

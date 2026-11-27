@@ -11,8 +11,10 @@ import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { ModalMultiuso } from "./ModalMultiuso";
 import { useDatos } from "@/datos/fuente";
 import type { SeccionCatalogo } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
 
 export function Catalogo() {
@@ -22,6 +24,8 @@ export function Catalogo() {
   const [secciones, setSecciones] = useState<SeccionCatalogo[] | null>(null);
   const [error, setError] = useState(false);
   const [activando, setActivando] = useState<string | null>(null);
+  // Servidor multiuso cuya ventana de configuración está abierta (null = ninguna).
+  const [configurando, setConfigurando] = useState<string | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -38,11 +42,11 @@ export function Catalogo() {
     };
   }, [datos]);
 
-  async function activar(id: string) {
+  async function activar(id: string, aviso: ClaveTexto = "catActivatedOk") {
     setActivando(id);
     try {
       setSecciones(await datos.catalogo.activar(id));
-      avisar(t("catActivatedOk"));
+      avisar(t(aviso));
     } catch {
       avisar(t("errGeneric"));
     } finally {
@@ -79,10 +83,18 @@ export function Catalogo() {
               }}
             >
               <div>
-                <b>{s.nombre}</b> <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
+                <b>{s.nombre}</b> <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>{" "}
+                {s.ejemplo && <Etiqueta estado="pending">{t("multiExample")}</Etiqueta>}
                 <div className="muted small">{s.descripcion[idioma]}</div>
               </div>
-              {s.activado ? (
+              {s.configurable ? (
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  {s.activado && <Etiqueta estado="online">{t("catActivatedLbl")}</Etiqueta>}
+                  <Boton variante="primary" onClick={() => setConfigurando(s.id)}>
+                    {t("multiConfigure")}
+                  </Boton>
+                </div>
+              ) : s.activado ? (
                 <Etiqueta estado="online">{t("catActivatedLbl")}</Etiqueta>
               ) : (
                 <Boton disabled={activando === s.id} onClick={() => activar(s.id)}>
@@ -93,6 +105,16 @@ export function Catalogo() {
           ))}
         </div>
       ))}
+
+      <ModalMultiuso
+        abierto={configurando !== null}
+        onCerrar={() => setConfigurando(null)}
+        onGuardar={() => {
+          const id = configurando;
+          setConfigurando(null);
+          if (id) void activar(id, "multiSaved");
+        }}
+      />
 
       <h2>{t("catSec2")}</h2>
       <Tarjeta relleno style={{ marginBottom: 16 }}>

@@ -115,10 +115,17 @@ describe("tokens de gateway de ejemplo", () => {
 });
 
 describe("catálogo de ejemplo", () => {
-  it("activar un servidor de la plataforma lo marca como activado", async () => {
+  it("solo contiene el servidor multiuso: el de Instagram del titular es privado y no está", async () => {
+    const lista = await crearFuenteCatalogoMock(0).listar();
+    const todos = lista.flatMap((s) => s.servidores);
+    expect(todos.map((e) => e.id)).toEqual(["c-multiuso"]);
+    expect(todos[0]).toMatchObject({ configurable: true, ejemplo: true, activado: false });
+    expect(JSON.stringify(lista)).not.toMatch(/RecuperaFit/);
+  });
+
+  it("activar marca el servidor como activado; uno inexistente da error", async () => {
     const f = crearFuenteCatalogoMock(0);
-    expect((await f.listar())[0]?.servidores[0]?.activado).toBe(false);
-    const tras = await f.activar("c-instagram");
+    const tras = await f.activar("c-multiuso");
     expect(tras[0]?.servidores[0]?.activado).toBe(true);
     await expect(f.activar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
   });

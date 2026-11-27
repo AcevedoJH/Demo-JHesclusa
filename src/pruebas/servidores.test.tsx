@@ -162,14 +162,34 @@ describe("Servidores", () => {
 });
 
 describe("Catálogo", () => {
-  it("muestra el servidor de la plataforma y permite activarlo sin declaración", async () => {
+  it("muestra solo el servidor multiuso, como ejemplo, y no el de Instagram", async () => {
+    renderizar(<Catalogo />);
+    expect(await screen.findByText("Servidor multiuso")).toBeInTheDocument();
+    expect(screen.getByText("Ejemplo · proyecto futuro")).toBeInTheDocument();
+    expect(screen.queryByText(/RecuperaFit/)).not.toBeInTheDocument();
+  });
+
+  it("configurar: las herramientas se resumen según los módulos activados y guardar exige uno", async () => {
     const usuario = userEvent.setup();
     renderizar(<Catalogo />);
-    expect(await screen.findByText("Redes sociales")).toBeInTheDocument();
-    await usuario.click(screen.getByRole("button", { name: "Activar" }));
-    expect(await screen.findByText("Servidor activado en tu cuenta")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Activar" })).not.toBeInTheDocument();
-    expect(screen.getAllByText("Activado").length).toBeGreaterThan(0);
+    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
+    const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
+    const guardar = within(modal).getByRole("button", { name: "Guardar y activar" });
+    expect(guardar).toBeDisabled();
+    // Los campos de un módulo solo aparecen al activarlo.
+    expect(within(modal).queryByLabelText("Token de Instagram")).not.toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
+    expect(within(modal).getByLabelText("Token de Instagram")).toBeInTheDocument();
+    expect(within(modal).getByRole("checkbox", { name: /Requerir mi aprobación/ })).toBeChecked();
+    await usuario.click(within(modal).getByRole("checkbox", { name: /Notas y recordatorios/ }));
+    expect(modal).toHaveTextContent(
+      "schedule_instagram_post, get_scheduled_post_status, save_note, list_notes",
+    );
+    expect(guardar).toBeEnabled();
+    await usuario.click(guardar);
+    expect(await screen.findByText("Servidor multiuso configurado")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Activado")).toBeInTheDocument();
   });
 });
 
