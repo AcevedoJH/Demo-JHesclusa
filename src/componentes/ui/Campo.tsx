@@ -1,0 +1,44 @@
+/**
+ * Campo de formulario: etiqueta + control + ayuda opcional.
+ * Conecta la etiqueta con el control (htmlFor/id) y la ayuda con el control
+ * (aria-describedby) para que los lectores de pantalla lean todo junto.
+ */
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+
+interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
+  etiqueta: ReactNode;
+  /** Texto de ayuda bajo el campo. */
+  ayuda?: ReactNode;
+  /** Mensaje de error; si existe, el campo se marca como inválido. */
+  error?: ReactNode;
+}
+
+export function Campo({ etiqueta, ayuda, error, ...atributos }: Props) {
+  // useId genera un identificador único y estable para enlazar etiqueta y control.
+  const id = useId();
+  const idAyuda = `${id}-ayuda`;
+  const idError = `${id}-error`;
+  const describedBy = [ayuda ? idAyuda : "", error ? idError : ""].filter(Boolean).join(" ");
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{etiqueta}</label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        {...atributos}
+      />
+      {ayuda && (
+        <div className="hint">
+          <span id={idAyuda}>{ayuda}</span>
+        </div>
+      )}
+      {error && (
+        <div className="hint over" role="alert" id={idError}>
+          <span>{error}</span>
+        </div>
+      )}
+    </div>
+  );
+}

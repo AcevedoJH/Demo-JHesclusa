@@ -1,0 +1,184 @@
+/* =========================================================================
+   tokens.css — ÚNICA fuente de los valores de diseño de JAHesclusa.
+   La maqueta (index.html) y todas las páginas de la guía de estilos leen
+   estos valores. Para reutilizar la plantilla en otro proyecto, cambiar
+   SOLO este fichero (y logo/). Los colores de marca se documentan en
+   ../logo/README.md y en el doc 09.
+   ========================================================================= */
+
+/* ---- Tema claro (por defecto) ---- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: #dfe3ea; /* divisores y bordes decorativos */
+  --border-strong: #7d8697; /* bordes de campos de formulario (>= 3:1) */
+  --text: #1b1f27;
+  --muted: #5d6675;
+  --accent: #2f6df6;
+  --accent-contrast: #ffffff;
+  --ok: #157339;
+  --ok-bg: #e3f5ea;
+  --warn: #9a6200;
+  --warn-bg: #fdf0d3;
+  --err: #b42318;
+  --err-bg: #fde7e4;
+  --info: #1d5fd1;
+  --info-bg: #e3edfd;
+  --shadow: 0 1px 2px rgba(20, 28, 45, 0.06), 0 4px 14px rgba(20, 28, 45, 0.05);
+  --overlay: rgba(8, 12, 20, 0.55);
+}
+
+/* ---- Tema oscuro: automático (sistema) cuando no hay data-theme ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0f1218;
+    --surface: #171b23;
+    --surface-2: #1e232d;
+    --border: #2a303c;
+    --border-strong: #667184;
+    --text: #e8ebf1;
+    --muted: #98a1b2;
+    --accent: #6b9bff;
+    --accent-contrast: #0b1020;
+    --ok: #4cc77a;
+    --ok-bg: #12301f;
+    --warn: #f0b84a;
+    --warn-bg: #352a0f;
+    --err: #ff8a7d;
+    --err-bg: #3a1714;
+    --info: #8db4ff;
+    --info-bg: #14264a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+    --overlay: rgba(0, 0, 0, 0.6);
+  }
+}
+/* ---- Tema oscuro: explícito (también sirve como "sonda" en las guías) ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1218;
+  --surface: #171b23;
+  --surface-2: #1e232d;
+  --border: #2a303c;
+  --border-strong: #667184;
+  --text: #e8ebf1;
+  --muted: #98a1b2;
+  --accent: #6b9bff;
+  --accent-contrast: #0b1020;
+  --ok: #4cc77a;
+  --ok-bg: #12301f;
+  --warn: #f0b84a;
+  --warn-bg: #352a0f;
+  --err: #ff8a7d;
+  --err-bg: #3a1714;
+  --info: #8db4ff;
+  --info-bg: #14264a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+  --overlay: rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Valores que no dependen del tema ---- */
+:root {
+  /* Marca (ver ../logo/README.md) */
+  --brand-blue: #2f6df6;
+  --brand-navy: #0b1b4a;
+  --brand-amber: #ffc857;
+  --brand-white: #ffffff;
+
+  /* Tipografía */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --fs-2xs: 0.75rem;
+  --fs-xs: 0.8rem;
+  --fs-sm: 0.85rem;
+  --fs-md: 0.9rem;
+  --fs-base: 15px;
+  --fs-lg: 1.05rem;
+  --fs-xl: 1.35rem;
+  --fs-2xl: 1.7rem;
+  --lh-base: 1.5;
+  --lh-tight: 1.1;
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Forma */
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Espaciado (escala objetivo; ver espaciado-y-formas.html) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Capas */
+  --z-sidebar: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-band: 100;
+}
+
+/* ---- Base ---- */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--fs-base)/var(--lh-base) var(--font);
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+h1 {
+  font-size: var(--fs-xl);
+  margin: 0;
+}
+h2 {
+  font-size: var(--fs-lg);
+  margin: 0 0 0.5rem;
+}
+h3 {
+  font-size: var(--fs-base);
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: var(--fs-sm);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.hidden {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

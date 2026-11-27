@@ -1,0 +1,270 @@
+/* =========================================================================
+   app.css — estilos de estructura de la aplicación (barra lateral, bandeja,
+   acceso y registro). Portado tal cual de la maqueta (maqueta/index.html).
+   Solo usa tokens de tokens.css: aquí NO hay colores ni medidas de marca fijas.
+   ========================================================================= */
+/* Layout */
+.app {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar .brand {
+  padding: 4px 8px 14px;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+.nav a:hover {
+  background: var(--surface-2);
+}
+.nav a.active {
+  background: var(--info-bg);
+  color: var(--info);
+  font-weight: var(--fw-semibold);
+}
+.sidebar .spacer {
+  flex: 1;
+}
+.userbox {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.main {
+  padding: 22px clamp(14px, 3vw, 32px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.main .site-footer {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.main > section {
+  margin-bottom: 32px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.menu-btn {
+  display: none;
+}
+
+/* Bandeja */
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 18px;
+  padding: 18px;
+}
+
+/* Login y preferencias */
+.login-wrap {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  padding: 16px;
+}
+.login-wrap .login {
+  align-self: center;
+}
+.login-wrap .site-footer {
+  width: 100%;
+  max-width: 900px;
+  margin-top: 24px;
+  text-align: center;
+  justify-items: center;
+}
+.login-wrap .site-footer .legal-links {
+  justify-content: center;
+}
+.login {
+  width: min(400px, 100%);
+  padding: 28px;
+}
+.login .brand {
+  padding: 0 0 18px;
+  justify-content: center;
+}
+.prefs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pref-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.sidebar .prefs {
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+.prefs-floating {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+}
+
+/* Registro y cuenta suspendida (Fase 7) */
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+}
+.check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.login.wide {
+  width: min(460px, 100%);
+}
+.strikes {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.strikes span {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.strikes span.on {
+  background: var(--warn);
+}
+.strikes.blocked span.on {
+  background: var(--err);
+}
+
+/* Responsive */
+@media (max-width: 1400px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+  .ig {
+    max-width: 340px;
+  }
+}
+@media (max-width: 980px) {
+  .inbox {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    z-index: var(--z-sidebar);
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    height: auto;
+    transform: translateX(-105%);
+    transition: transform 0.2s;
+  }
+  .sidebar.open {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  .menu-btn {
+    display: inline-block;
+  }
+}
+
+/* ---- Añadidos de la aplicación real (no estaban en la maqueta) ---- */
+
+/* Hasta que la aplicación lee idioma y tema guardados, la página está oculta para que
+   no se vea un instante el idioma o el tema equivocado. «data-listo» lo pone ProveedorPreferencias. */
+html:not([data-listo]) body {
+  visibility: hidden;
+}
+
+/* Textos de la pantalla de acceso (en la maqueta eran estilos en línea). */
+.login-titulo {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.login-sub {
+  text-align: center;
+  margin: 0 0 18px;
+}
+.login-nota {
+  text-align: center;
+  margin: 16px 0 0;
+}
+.login-enlace {
+  text-align: center;
+  margin: 12px 0 0;
+}
+
+/* Galería de componentes (solo desarrollo). */
+.galeria {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 24px;
+}
+.galeria section {
+  display: grid;
+  gap: 12px;
+}
+.galeria .fila {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Mensaje de error bajo un campo: el color de error debe ganar al gris de «.hint». */
+.field .hint.over {
+  color: var(--err);
+  font-weight: var(--fw-bold);
+}
