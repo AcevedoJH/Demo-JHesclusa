@@ -16,6 +16,7 @@ export function PieLegal() {
         <Link href="/legal/privacidad">{t("footPriv")}</Link>
         <Link href="/legal/cookies">{t("footCookies")}</Link>
         <Link href="/legal/terminos">{t("footTerms")}</Link>
+        <Link href="/legal/denuncias">{t("footReports")}</Link>
       </nav>
       <p>{t("footCopy")}</p>
       <p>{t("footMarks")}</p>

@@ -1,0 +1,196 @@
+"use client";
+
+/**
+ * Canal público de denuncias de terceros (`/legal/denuncias`, sin iniciar sesión). Cualquiera puede
+ * avisar de contenido que crea ilícito (DSA art. 16; doc 11 §8): qué contenido es, dónde está, por
+ * qué es ilícito, datos de quien avisa (opcionales) y una declaración de buena fe. Se devuelve un
+ * acuse de recibo con una referencia.
+ *
+ * Anti-spam: un campo trampa que las personas no ven (los robots sí lo rellenan) y el límite de
+ * envíos seguidos que aplica el servidor. Los avisos de mala fe reiterados pueden ignorarse.
+ */
+import { useState, type FormEvent } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { AreaTexto } from "@/componentes/ui/AreaTexto";
+import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
+import { Casilla } from "@/componentes/ui/Casilla";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { Marca } from "@/componentes/estructura/Marca";
+import { PieLegal } from "@/componentes/estructura/PieLegal";
+import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
+import type { AcuseDenuncia } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
+import { usePreferencias } from "@/i18n/proveedor";
+import { correoValido } from "@/lib/validaciones";
+
+const MAX_TEXTO = 2000;
+const MAX_UBICACION = 500;
+
+export function PaginaDenuncias() {
+  const { t } = usePreferencias();
+  const datos = useDatos();
+  const [contenido, setContenido] = useState("");
+  const [ubicacion, setUbicacion] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [correo, setCorreo] = useState("");
+  const [buenaFe, setBuenaFe] = useState(false);
+  const [trampa, setTrampa] = useState("");
+  const [error, setError] = useState<ClaveTexto | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [acuse, setAcuse] = useState<AcuseDenuncia | null>(null);
+  // Si se dio correo, el acuse promete escribir a ese correo.
+  const [conCorreo, setConCorreo] = useState(false);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (enviando) return;
+    // Comprobaciones previas para avisar rápido (el servidor las repite siempre).
+    if (!contenido.trim() || !ubicacion.trim() || !motivo.trim() || !buenaFe) {
+      return setError("repMissing");
+    }
+    if (correo.trim() !== "" && !correoValido(correo)) return setError("repEmailBad");
+    setError(null);
+    setEnviando(true);
+    try {
+      setAcuse(
+        await datos.denuncias.enviar({
+          contenido,
+          ubicacion,
+          motivo,
+          nombre,
+          correo,
+          buenaFe,
+          web: trampa,
+        }),
+      );
+      setConCorreo(correo.trim() !== "");
+    } catch (err) {
+      if (err instanceof ErrorFuente && err.codigo === "limite") setError("repLimit");
+      else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("repMissing");
+      else setError("errGeneric");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  /** Vacía el formulario para enviar otra notificación. */
+  function otra() {
+    setContenido("");
+    setUbicacion("");
+    setMotivo("");
+    setNombre("");
+    setCorreo("");
+    setBuenaFe(false);
+    setAcuse(null);
+  }
+
+  return (
+    <main className="login-wrap">
+      <Preferencias className="prefs-floating" />
+      <Tarjeta className="login legal">
+        <Marca />
+        <h1>{t("repTitle")}</h1>
+        {acuse ? (
+          <>
+            <h2>{t("repSentTitle")}</h2>
+            <Alerta tipo="ok">
+              {t("repSent", { ref: acuse.referencia })}{" "}
+              {t(conCorreo ? "repSentEmail" : "repSentNoEmail")}
+            </Alerta>
+            <p>
+              <b>{t("repSentTitle")}:</b>{" "}
+              <span className="mono" data-testid="referencia-denuncia">
+                {acuse.referencia}
+              </span>
+            </p>
+            <p>
+              <Boton pequeno onClick={otra}>
+                {t("repAnother")}
+              </Boton>
+            </p>
+          </>
+        ) : (
+          <form onSubmit={enviar} noValidate>
+            <p className="muted">{t("repIntro")}</p>
+            <div className="form">
+              <AreaTexto
+                etiqueta={t("repContent")}
+                ayuda={t("repContentHint")}
+                maxLength={MAX_TEXTO}
+                value={contenido}
+                onChange={(e) => setContenido(e.target.value)}
+                style={{ minHeight: 70 }}
+              />
+              <Campo
+                etiqueta={t("repWhere")}
+                maxLength={MAX_UBICACION}
+                value={ubicacion}
+                onChange={(e) => setUbicacion(e.target.value)}
+              />
+              <AreaTexto
+                etiqueta={t("repWhy")}
+                maxLength={MAX_TEXTO}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                style={{ minHeight: 90 }}
+              />
+              <Campo
+                etiqueta={t("repName")}
+                autoComplete="name"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+              />
+              <Campo
+                etiqueta={t("repEmail")}
+                type="email"
+                autoComplete="email"
+                ayuda={t("repEmailHint")}
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+              />
+              <Casilla checked={buenaFe} onChange={(e) => setBuenaFe(e.target.checked)}>
+                {t("repGoodFaith")}
+              </Casilla>
+
+              {/* Campo trampa anti-spam: fuera de pantalla y sin foco. Una persona no lo rellena; un robot sí. */}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: -10000,
+                  width: 1,
+                  height: 1,
+                  overflow: "hidden",
+                }}
+              >
+                <label>
+                  {t("repTrap")}
+                  <input
+                    name="web"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={trampa}
+                    onChange={(e) => setTrampa(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              {error && <Alerta tipo="err">{t(error)}</Alerta>}
+              <p className="muted small">{t("repMisuse")}</p>
+            </div>
+            <div className="actions" style={{ border: 0, marginTop: 12 }}>
+              <Boton variante="primary" type="submit" alFinal disabled={enviando}>
+                {t("repSend")}
+              </Boton>
+            </div>
+          </form>
+        )}
+      </Tarjeta>
+      <PieLegal />
+    </main>
+  );
+}

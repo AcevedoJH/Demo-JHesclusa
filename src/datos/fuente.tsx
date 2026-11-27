@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  AcuseDenuncia,
   AvisosBandeja,
   CambioRol,
   CambiosPublicacion,
@@ -25,6 +26,7 @@ import type {
   ResultadoRegistro,
   SeccionCatalogo,
   ServidorMcp,
+  SolicitudDenuncia,
   SolicitudInvitacion,
   SolicitudRegistro,
   SolicitudServidor,
@@ -124,6 +126,15 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
 }
 
+/** Denuncias de terceros: pública (sin sesión). */
+export interface FuenteDenuncias {
+  /**
+   * Envía la denuncia y devuelve el acuse de recibo. Errores: `validacion` (faltan datos, correo
+   * mal escrito o sin declaración de buena fe) y `limite` (demasiados envíos seguidos: anti-spam).
+   */
+  enviar(solicitud: SolicitudDenuncia): Promise<AcuseDenuncia>;
+}
+
 /** Mi cuenta y privacidad (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
 export interface FuenteCuenta {
   obtener(): Promise<EstadoCuenta>;
@@ -185,6 +196,7 @@ export interface FuenteDatos {
   invitaciones: FuenteInvitaciones;
   moderacion: FuenteModeracion;
   cuenta: FuenteCuenta;
+  denuncias: FuenteDenuncias;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

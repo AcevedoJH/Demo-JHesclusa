@@ -92,6 +92,40 @@ export interface UsuarioListado {
 }
 
 /* ------------------------------------------------------------------ */
+/* Denuncias de terceros (doc 11 §8; DSA art. 16)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Aviso de contenido ilícito que envía CUALQUIER persona, sin iniciar sesión. Reúne lo que pide el
+ * mecanismo de notificación del DSA (art. 16): qué contenido es, dónde está, por qué es ilícito,
+ * datos de quien avisa (opcionales salvo exigencia legal) y una declaración de buena fe.
+ */
+export interface SolicitudDenuncia {
+  /** Qué contenido es (descripción breve). */
+  contenido: string;
+  /** Dónde está: enlace o identificador exacto. */
+  ubicacion: string;
+  /** Por qué es ilícito. */
+  motivo: string;
+  /** Nombre de quien avisa (opcional). */
+  nombre: string;
+  /** Correo de quien avisa (opcional): si lo da, recibe el acuse de recibo y la decisión. */
+  correo: string;
+  /** Declaración de buena fe: la información es exacta y completa (DSA art. 16.2.d). */
+  buenaFe: boolean;
+  /** Campo trampa anti-spam: las personas no lo ven ni lo rellenan; los robots sí. */
+  web: string;
+}
+
+/** Acuse de recibo de una denuncia. */
+export interface AcuseDenuncia {
+  /** Referencia para que quien avisa pueda citarla (p. ej. DEN-7K4Q9M). */
+  referencia: string;
+  /** Fecha y hora de recepción (ISO). */
+  recibidaEn: string;
+}
+
+/* ------------------------------------------------------------------ */
 /* Mi cuenta y privacidad (doc 20 §3)                                  */
 /* ------------------------------------------------------------------ */
 

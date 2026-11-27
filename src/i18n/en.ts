@@ -374,6 +374,34 @@ export const en: Record<ClaveTexto, string> = {
   modToastClear: "Account reactivated without notice; the rule will be reviewed",
   modToastWarn: "Account reactivated with notice {n} of 3",
   modToastBlock: "Account blocked after human review",
+  footReports: "Reports",
+  repTitle: "Report illegal content",
+  repIntro:
+    "If you have seen content on JAHesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
+  repContent: "What content is it?",
+  repContentHint: "Describe it briefly.",
+  repWhere: "Where is it? (exact link or identifier)",
+  repWhy: "Why do you think it is illegal?",
+  repName: "Your name (optional)",
+  repEmail: "Your email (optional)",
+  repEmailHint:
+    "If you give it, we will send you the acknowledgement of receipt and our decision. We will only use it to handle this report.",
+  repGoodFaith:
+    "I declare in good faith that the information in this report is accurate and complete.",
+  repSend: "Send report",
+  repSentTitle: "Report received",
+  repSent:
+    "We have received your report. Your reference is {ref}. A person will review it without undue delay.",
+  repSentEmail: "We will send the acknowledgement and the decision to the email you gave.",
+  repSentNoEmail:
+    "You did not give an email, so we will not be able to write to you: keep this reference.",
+  repAnother: "Send another report",
+  repMissing:
+    "Say what the content is, where it is and why it is illegal, and tick the good-faith declaration.",
+  repEmailBad: "The email is not valid.",
+  repLimit: "You have sent several reports in a row. Please wait a while before sending another.",
+  repMisuse: "Repeated bad-faith reports may be ignored.",
+  repTrap: "Website (leave empty)",
   lgBack: "Back",
   lgUpdated: "Last updated: pending publication",
   lgLaws: "Cited rules:",
