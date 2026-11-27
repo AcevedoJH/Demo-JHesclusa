@@ -13,9 +13,11 @@ import type {
   CasoModeracion,
   DecisionCaso,
   DeclaracionUsuario,
+  EstadoCuenta,
   EstadoCuentaSuspendida,
   EventoBandeja,
   HerramientaMcp,
+  InicioDosFactores,
   Invitacion,
   InvitacionConCodigo,
   ListaInvitaciones,
@@ -122,6 +124,30 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
 }
 
+/** Mi cuenta y privacidad (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
+export interface FuenteCuenta {
+  obtener(): Promise<EstadoCuenta>;
+  /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
+  cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
+  /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
+  cambiarClave(actual: string, nueva: string): Promise<EstadoCuenta>;
+  /** Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación. */
+  iniciarDosFactores(): Promise<InicioDosFactores>;
+  /** Confirma el código de 6 dígitos y devuelve los 10 códigos de recuperación (se ven UNA vez). Error: `validacion`. */
+  confirmarDosFactores(
+    codigo: string,
+  ): Promise<{ codigosRecuperacion: string[]; estado: EstadoCuenta }>;
+  /** Desactiva el 2FA. Errores: `clave` y `prohibido` (es obligatoria para quien administra). */
+  desactivarDosFactores(clave: string): Promise<EstadoCuenta>;
+  anadirPasskey(nombre: string): Promise<EstadoCuenta>;
+  /** Cierra todas las sesiones menos la actual. */
+  cerrarOtrasSesiones(): Promise<EstadoCuenta>;
+  /** Programa la baja con 14 días de gracia. Error: `clave`. */
+  programarBaja(clave: string): Promise<EstadoCuenta>;
+  /** Cancela la baja programada. */
+  cancelarBaja(): Promise<EstadoCuenta>;
+}
+
 /** Cola de moderación (doc 11): casos pendientes de revisión humana. */
 export interface FuenteModeracion {
   listar(): Promise<CasoModeracion[]>;
@@ -158,6 +184,7 @@ export interface FuenteDatos {
   usuarios: FuenteUsuarios;
   invitaciones: FuenteInvitaciones;
   moderacion: FuenteModeracion;
+  cuenta: FuenteCuenta;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

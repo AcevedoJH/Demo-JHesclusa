@@ -139,12 +139,6 @@ test.describe("estructura del panel", () => {
     await expect(page.getByText("formato no admitido")).toBeVisible();
   });
 
-  test("las secciones de FE-5 siguen con pantalla provisional", async ({ page }) => {
-    await conSesion(page);
-    await page.goto("/account");
-    await expect(page.getByText(/se construye en la fase FE-5/)).toBeVisible();
-  });
-
   test("un usuario sin permisos de administración no ve ni entra en la administración", async ({
     page,
   }) => {

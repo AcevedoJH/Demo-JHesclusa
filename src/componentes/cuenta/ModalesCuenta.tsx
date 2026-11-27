@@ -1,0 +1,443 @@
+"use client";
+
+/**
+ * Ventanas de «Mi cuenta y privacidad» (doc 20 §3). Cada una pide lo que la acción necesita:
+ *  - cambiar el correo y la contraseña, y desactivar el 2FA o borrar la cuenta, exigen la CONTRASEÑA
+ *    (reautenticación: nadie con una sesión abierta en un ordenador ajeno puede hacerlo sin ella),
+ *  - activar el 2FA se confirma con un código de 6 dígitos y muestra los 10 códigos de recuperación
+ *    UNA sola vez.
+ * Cada ventana vive dentro de un Modal: al cerrarse, su estado (y lo escrito) se descarta.
+ */
+import { useEffect, useState, type FormEvent } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
+import { Casilla } from "@/componentes/ui/Casilla";
+import { Modal } from "@/componentes/ui/Modal";
+import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
+import type { EstadoCuenta } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
+import { useTexto } from "@/i18n/proveedor";
+import { copiarAlPortapapeles } from "@/lib/copiar";
+import { claveValida, correoValido } from "@/lib/validaciones";
+
+interface BaseProps {
+  abierto: boolean;
+  onCerrar: () => void;
+  /** Se llama con el estado de la cuenta ya actualizado. */
+  onCambio: (estado: EstadoCuenta) => void;
+}
+
+/** Botones de siempre: cancelar y la acción principal (la deshabilita mientras se envía). */
+function Acciones({
+  onCerrar,
+  textoAccion,
+  enviando,
+  deshabilitado = false,
+  peligro = false,
+}: {
+  onCerrar: () => void;
+  textoAccion: string;
+  enviando: boolean;
+  deshabilitado?: boolean;
+  peligro?: boolean;
+}) {
+  const t = useTexto();
+  return (
+    <div className="actions" style={{ border: 0, marginTop: 12 }}>
+      <Boton type="button" onClick={onCerrar}>
+        {t("cancel")}
+      </Boton>
+      <Boton
+        variante={peligro ? "danger" : "primary"}
+        type="submit"
+        alFinal
+        disabled={enviando || deshabilitado}
+      >
+        {textoAccion}
+      </Boton>
+    </div>
+  );
+}
+
+/** Ejecuta una acción del servidor con el control de «enviando» y de errores comunes. */
+function useEnvio() {
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<ClaveTexto | null>(null);
+  async function enviar(accion: () => Promise<void>, traducir: (e: ErrorFuente) => ClaveTexto) {
+    setError(null);
+    setEnviando(true);
+    try {
+      await accion();
+    } catch (err) {
+      setError(err instanceof ErrorFuente ? traducir(err) : "errGeneric");
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return { enviando, error, setError, enviar };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cambiar el correo                                                   */
+/* ------------------------------------------------------------------ */
+
+function FormularioCorreo({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const [nuevo, setNuevo] = useState("");
+  const [clave, setClave] = useState("");
+  const [enviado, setEnviado] = useState(false);
+  const { enviando, error, setError, enviar } = useEnvio();
+
+  function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!correoValido(nuevo)) return setError("errEmailBad");
+    void enviar(
+      async () => {
+        onCambio(await datos.cuenta.cambiarCorreo(nuevo, clave));
+        setEnviado(true);
+      },
+      (err) => (err.codigo === "clave" ? "errPwWrong" : "errEmailBad"),
+    );
+  }
+
+  if (enviado) {
+    return (
+      <>
+        <Alerta tipo="ok">{t("accEmailSent")}</Alerta>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton variante="primary" alFinal onClick={onCerrar}>
+            {t("invClose")}
+          </Boton>
+        </div>
+      </>
+    );
+  }
+  return (
+    <form onSubmit={guardar} noValidate>
+      <div className="form">
+        <Campo
+          etiqueta={t("accNewEmail")}
+          type="email"
+          autoComplete="off"
+          value={nuevo}
+          onChange={(e) => setNuevo(e.target.value)}
+        />
+        <Campo
+          etiqueta={t("password")}
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("accEmailSend")}
+        enviando={enviando}
+        deshabilitado={clave === ""}
+      />
+    </form>
+  );
+}
+
+export function ModalCorreo({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("accEmailTitle")} onCerrar={resto.onCerrar}>
+      <FormularioCorreo {...resto} />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cambiar la contraseña                                               */
+/* ------------------------------------------------------------------ */
+
+function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const [actual, setActual] = useState("");
+  const [nueva, setNueva] = useState("");
+  const { enviando, error, setError, enviar } = useEnvio();
+
+  function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!claveValida(nueva) || nueva === actual) return setError("errPwShort");
+    void enviar(
+      async () => {
+        onCambio(await datos.cuenta.cambiarClave(actual, nueva));
+        avisar(t("pwChanged"));
+        onCerrar();
+      },
+      (err) => (err.codigo === "clave" ? "errPwWrong" : "errPwShort"),
+    );
+  }
+
+  return (
+    <form onSubmit={guardar} noValidate>
+      <div className="form">
+        <Campo
+          etiqueta={t("pwCurrent")}
+          type="password"
+          autoComplete="current-password"
+          value={actual}
+          onChange={(e) => setActual(e.target.value)}
+        />
+        <Campo
+          etiqueta={t("pwNew")}
+          type="password"
+          autoComplete="new-password"
+          ayuda={t("pwNewHint")}
+          value={nueva}
+          onChange={(e) => setNueva(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("chgPw")}
+        enviando={enviando}
+        deshabilitado={actual === "" || nueva === ""}
+      />
+    </form>
+  );
+}
+
+export function ModalClave({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("chgPw")} onCerrar={resto.onCerrar}>
+      <FormularioClave {...resto} />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Activar la verificación en dos pasos                                */
+/* ------------------------------------------------------------------ */
+
+function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  // Clave que se introduce en la aplicación de autenticación (se pide al abrir la ventana).
+  const [secreto, setSecreto] = useState<string | null>(null);
+  const [codigo, setCodigo] = useState("");
+  // Códigos de recuperación: se muestran UNA vez, al terminar.
+  const [codigos, setCodigos] = useState<string[] | null>(null);
+  const { enviando, error, enviar } = useEnvio();
+
+  useEffect(() => {
+    let activo = true;
+    datos.cuenta.iniciarDosFactores().then((r) => {
+      if (activo) setSecreto(r.secreto);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
+  function verificar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      async () => {
+        const r = await datos.cuenta.confirmarDosFactores(codigo);
+        onCambio(r.estado);
+        setCodigos(r.codigosRecuperacion);
+        avisar(t("tfaDone"));
+      },
+      () => "tfaBad",
+    );
+  }
+
+  async function copiar() {
+    if (codigos === null) return;
+    avisar(t((await copiarAlPortapapeles(codigos.join("\n"))) ? "tfaCodesCopied" : "errGeneric"));
+  }
+
+  if (codigos !== null) {
+    return (
+      <>
+        <h3>{t("tfaCodesTitle")}</h3>
+        <Alerta tipo="warn">{t("tfaCodesWarn")}</Alerta>
+        <ul
+          className="mono"
+          style={{ columns: 2, listStyle: "none", padding: 0 }}
+          data-testid="codigos-recuperacion"
+        >
+          {codigos.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={copiar}>{t("tfaCodesCopy")}</Boton>
+          <Boton variante="primary" alFinal onClick={onCerrar}>
+            {t("invClose")}
+          </Boton>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <form onSubmit={verificar} noValidate>
+      <p className="small">{t("tfaStep1")}</p>
+      <p
+        className="mono"
+        style={{ fontSize: "1.2em", textAlign: "center" }}
+        data-testid="clave-2fa"
+      >
+        {secreto ?? "…"}
+      </p>
+      <div className="form">
+        <Campo
+          etiqueta={t("tfaCode")}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("tfaVerify")}
+        enviando={enviando}
+        deshabilitado={codigo.length !== 6 || secreto === null}
+      />
+    </form>
+  );
+}
+
+export function ModalDosFactores({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("tfaTitle")} onCerrar={resto.onCerrar}>
+      <FormularioDosFactores {...resto} />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Desactivar la verificación en dos pasos                             */
+/* ------------------------------------------------------------------ */
+
+function FormularioDesactivar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const [clave, setClave] = useState("");
+  const { enviando, error, enviar } = useEnvio();
+
+  function desactivar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      async () => {
+        onCambio(await datos.cuenta.desactivarDosFactores(clave));
+        avisar(t("tfaOffDone"));
+        onCerrar();
+      },
+      (err) => (err.codigo === "clave" ? "errPwWrong" : "acc2faRequired"),
+    );
+  }
+
+  return (
+    <form onSubmit={desactivar} noValidate>
+      <p className="small">{t("tfaOffText")}</p>
+      <div className="form">
+        <Campo
+          etiqueta={t("password")}
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("acc2faDisable")}
+        enviando={enviando}
+        deshabilitado={clave === ""}
+        peligro
+      />
+    </form>
+  );
+}
+
+export function ModalDesactivar2FA({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("tfaOffTitle")} onCerrar={resto.onCerrar}>
+      <FormularioDesactivar {...resto} />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Borrar la cuenta (baja con 14 días de gracia)                       */
+/* ------------------------------------------------------------------ */
+
+function FormularioBorrar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const [entiende, setEntiende] = useState(false);
+  const [clave, setClave] = useState("");
+  const { enviando, error, enviar } = useEnvio();
+
+  function programar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      async () => {
+        onCambio(await datos.cuenta.programarBaja(clave));
+        avisar(t("delToast"));
+        onCerrar();
+      },
+      (err) => (err.codigo === "clave" ? "delPwWrong" : "errGeneric"),
+    );
+  }
+
+  return (
+    <form onSubmit={programar} noValidate>
+      <p className="small">{t("delText")}</p>
+      <div className="form">
+        {/* El botón de confirmar sigue desactivado hasta marcar la casilla (nunca premarcada) y escribir la contraseña. */}
+        <Casilla checked={entiende} onChange={(e) => setEntiende(e.target.checked)}>
+          {t("delCheck")}
+        </Casilla>
+        <Campo
+          etiqueta={t("password")}
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("delConfirm")}
+        enviando={enviando}
+        deshabilitado={!entiende || clave === ""}
+        peligro
+      />
+    </form>
+  );
+}
+
+export function ModalBorrarCuenta({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("delTitle")} onCerrar={resto.onCerrar}>
+      <FormularioBorrar {...resto} />
+    </Modal>
+  );
+}

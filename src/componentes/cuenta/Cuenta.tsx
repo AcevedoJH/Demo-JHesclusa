@@ -1,0 +1,266 @@
+"use client";
+
+/**
+ * Pantalla «Mi cuenta y privacidad» (doc 20 §3): perfil (correo y declaración de edad), seguridad
+ * (contraseña, verificación en dos pasos, passkeys y sesiones), mis declaraciones de confianza y
+ * mis datos (descargarlos o darme de baja con 14 días de gracia).
+ *
+ * Es de CUALQUIER persona con sesión (no es de administración).
+ */
+import { useEffect, useState } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { useDatos } from "@/datos/fuente";
+import { useSesion } from "@/datos/sesion";
+import type { EstadoCuenta, ServidorMcp } from "@/datos/tipos";
+import { usePreferencias } from "@/i18n/proveedor";
+import { descargarJson } from "@/lib/descargar";
+import { exportarMisDatos } from "@/lib/exportacion";
+import { formatearFechaHora } from "@/lib/zonaHoraria";
+import {
+  ModalBorrarCuenta,
+  ModalClave,
+  ModalCorreo,
+  ModalDesactivar2FA,
+  ModalDosFactores,
+} from "./ModalesCuenta";
+
+/** Qué ventana está abierta (ninguna a la vez que otra). */
+type Ventana = "correo" | "clave" | "dosFactores" | "desactivar" | "borrar" | null;
+
+export function Cuenta() {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const { sesion } = useSesion();
+  const [cuenta, setCuenta] = useState<EstadoCuenta | null>(null);
+  const [servidores, setServidores] = useState<ServidorMcp[]>([]);
+  const [error, setError] = useState(false);
+  const [ventana, setVentana] = useState<Ventana>(null);
+
+  useEffect(() => {
+    let activo = true;
+    Promise.all([datos.cuenta.obtener(), datos.servidores.listar()])
+      .then(([c, s]) => {
+        if (!activo) return;
+        setCuenta(c);
+        setServidores(s);
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
+  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+  if (cuenta === null || sesion.estado !== "autenticado") {
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+  }
+
+  // Quien administra (titular o delegado) tiene el 2FA obligatorio: no puede desactivarlo.
+  const dosFactoresObligatorio = sesion.usuario.rol !== "user";
+  // Solo las declaraciones de servidores externos (los de la plataforma no necesitan declaración).
+  const declaraciones = servidores.filter((s) => s.declaracion !== undefined);
+
+  /** Cierra la ventana y guarda el estado nuevo de la cuenta. */
+  const cambio = (estado: EstadoCuenta) => setCuenta(estado);
+  const cerrar = () => setVentana(null);
+
+  async function accion(hacer: () => Promise<EstadoCuenta>, aviso: Parameters<typeof t>[0]) {
+    try {
+      setCuenta(await hacer());
+      avisar(t(aviso));
+    } catch {
+      avisar(t("errGeneric"));
+    }
+  }
+
+  async function descargarMisDatos() {
+    try {
+      descargarJson("mis-datos-jahesclusa.json", await exportarMisDatos(datos));
+      avisar(t("accExported"));
+    } catch {
+      avisar(t("errGeneric"));
+    }
+  }
+
+  function exportarDeclaracion(s: ServidorMcp) {
+    descargarJson(`declaracion-${s.slug}.json`, { servidor: s.nombre, ...s.declaracion });
+    avisar(t("accExported"));
+  }
+
+  return (
+    <section>
+      {cuenta.bajaProgramadaPara && (
+        <Alerta tipo="warn" style={{ marginBottom: 16 }}>
+          {t("accDeletionBanner", { fecha: cuenta.bajaProgramadaPara })}{" "}
+          <Boton
+            pequeno
+            onClick={() => accion(() => datos.cuenta.cancelarBaja(), "accDeletionCancelled")}
+          >
+            {t("accCancelDeletion")}
+          </Boton>
+        </Alerta>
+      )}
+
+      <Tarjeta relleno style={{ marginBottom: 16 }}>
+        <h2>{t("accProfile")}</h2>
+        <p className="small" style={{ margin: "6px 0" }}>
+          <b>{t("email")}</b>: {cuenta.correo}{" "}
+          <Boton pequeno onClick={() => setVentana("correo")}>
+            {t("accChangeEmail")}
+          </Boton>
+        </p>
+        {cuenta.correoPendiente && (
+          <Alerta tipo="info">{t("accEmailPending", { correo: cuenta.correoPendiente })}</Alerta>
+        )}
+        <p className="small muted" style={{ margin: "6px 0" }}>
+          {t("accAgeDecl", { fecha: cuenta.edadDeclaradaEl })}
+        </p>
+      </Tarjeta>
+
+      <Tarjeta relleno style={{ marginBottom: 16 }}>
+        <h2>{t("accSecurity")}</h2>
+        <p className="small" style={{ margin: "6px 0" }}>
+          <b>{t("password")}</b>{" "}
+          <Boton pequeno onClick={() => setVentana("clave")}>
+            {t("chgPw")}
+          </Boton>
+        </p>
+        <p className="small" style={{ margin: "6px 0" }}>
+          <b>{t("acc2fa")}</b>:{" "}
+          <Etiqueta estado={cuenta.dosFactores ? "online" : "rejected"}>
+            {t(cuenta.dosFactores ? "acc2faOn" : "accOff")}
+          </Etiqueta>{" "}
+          {cuenta.dosFactores ? (
+            <Boton
+              pequeno
+              variante="danger"
+              disabled={dosFactoresObligatorio}
+              onClick={() => setVentana("desactivar")}
+            >
+              {t("acc2faDisable")}
+            </Boton>
+          ) : (
+            <Boton pequeno variante="primary" onClick={() => setVentana("dosFactores")}>
+              {t("accEnable")}
+            </Boton>
+          )}
+        </p>
+        <p className="small muted" style={{ margin: "6px 0" }}>
+          {cuenta.dosFactores && dosFactoresObligatorio ? t("acc2faRequired") : t("acc2faHint")}
+        </p>
+        <p className="small" style={{ margin: "6px 0" }}>
+          <b>{t("accPasskeys")}</b>:{" "}
+          {cuenta.passkeys.length > 0
+            ? cuenta.passkeys.map((p) => p.nombre).join(", ")
+            : t("accPasskeyNone")}{" "}
+          <Boton
+            pequeno
+            onClick={() =>
+              accion(
+                () => datos.cuenta.anadirPasskey(`Passkey ${cuenta.passkeys.length + 1}`),
+                "accPasskeyAdded",
+              )
+            }
+          >
+            {t("addPasskey")}
+          </Boton>
+        </p>
+        <div className="small" style={{ margin: "6px 0" }}>
+          <b>{t("accSessions")}</b>: {cuenta.sesiones.length}{" "}
+          <Boton
+            pequeno
+            variante="danger"
+            disabled={cuenta.sesiones.length <= 1}
+            onClick={() => accion(() => datos.cuenta.cerrarOtrasSesiones(), "accSessionsClosed")}
+          >
+            {t("closeSessions")}
+          </Boton>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            {cuenta.sesiones.map((s) => (
+              <li key={s.id}>
+                {s.dispositivo}
+                {s.actual ? ` · ${t("accSessionCurrent")}` : ""} ·{" "}
+                <span className="muted">{formatearFechaHora(s.ultimaActividad, idioma)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Tarjeta>
+
+      <Tarjeta relleno style={{ marginBottom: 16 }}>
+        <h2>{t("accDecl")}</h2>
+        <p className="muted small">{t("accDeclDesc")}</p>
+        {declaraciones.length === 0 ? (
+          <p className="muted small">{t("accDeclNone")}</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("accHost")}</th>
+                  <th>{t("colDate")}</th>
+                  <th>{t("colStatus")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {declaraciones.map((s) => (
+                  <tr key={s.id}>
+                    <td className="mono">{s.declaracion?.host}</td>
+                    <td className="muted">
+                      {formatearFechaHora(s.declaracion?.aceptadaEn ?? "", idioma)}
+                    </td>
+                    <td>
+                      <Etiqueta estado="online">{t("accActive")}</Etiqueta>
+                    </td>
+                    <td>
+                      <Boton
+                        pequeno
+                        aria-label={`${t("accExport")}: ${s.declaracion?.host}`}
+                        onClick={() => exportarDeclaracion(s)}
+                      >
+                        {t("accExport")}
+                      </Boton>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta relleno style={{ marginBottom: 16 }}>
+        <h2>{t("accData")}</h2>
+        <p className="muted small">{t("accDataDesc")}</p>
+        <div className="actions" style={{ border: 0, margin: 0 }}>
+          <Boton onClick={descargarMisDatos}>{t("accExportData")}</Boton>
+          <Boton
+            variante="danger"
+            disabled={cuenta.bajaProgramadaPara !== null}
+            onClick={() => setVentana("borrar")}
+          >
+            {t("accDelete")}
+          </Boton>
+        </div>
+      </Tarjeta>
+
+      <ModalCorreo abierto={ventana === "correo"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalClave abierto={ventana === "clave"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalDosFactores abierto={ventana === "dosFactores"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalDesactivar2FA abierto={ventana === "desactivar"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalBorrarCuenta abierto={ventana === "borrar"} onCerrar={cerrar} onCambio={cambio} />
+    </section>
+  );
+}

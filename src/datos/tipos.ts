@@ -92,6 +92,47 @@ export interface UsuarioListado {
 }
 
 /* ------------------------------------------------------------------ */
+/* Mi cuenta y privacidad (doc 20 §3)                                  */
+/* ------------------------------------------------------------------ */
+
+/** Sesión abierta de la persona en un dispositivo. */
+export interface SesionAbierta {
+  id: string;
+  dispositivo: string;
+  /** Última actividad (ISO). */
+  ultimaActividad: string;
+  /** true = la que está usando ahora. */
+  actual: boolean;
+}
+
+/** Clave de acceso sin contraseña (WebAuthn). */
+export interface Passkey {
+  id: string;
+  nombre: string;
+  creada: string;
+}
+
+/** Estado de la cuenta de la persona que tiene la sesión abierta. */
+export interface EstadoCuenta {
+  correo: string;
+  /** Nuevo correo pendiente de confirmar (se confirma con un enlace enviado a él), o null. */
+  correoPendiente: string | null;
+  /** Fecha (AAAA-MM-DD) en que declaró ser mayor de edad (se conserva como constancia). */
+  edadDeclaradaEl: string;
+  dosFactores: boolean;
+  passkeys: Passkey[];
+  sesiones: SesionAbierta[];
+  /** Fecha (AAAA-MM-DD) en que se borrará la cuenta si no se cancela la baja, o null. */
+  bajaProgramadaPara: string | null;
+}
+
+/** Lo que muestra el servidor al empezar a activar la verificación en dos pasos. */
+export interface InicioDosFactores {
+  /** Clave que se introduce (o se escanea como QR) en la aplicación de autenticación. */
+  secreto: string;
+}
+
+/* ------------------------------------------------------------------ */
 /* Moderación (doc 11)                                                 */
 /* ------------------------------------------------------------------ */
 

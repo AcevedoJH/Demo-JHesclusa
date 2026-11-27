@@ -1,0 +1,209 @@
+// Pruebas de la pantalla «Mi cuenta y privacidad» (con la fuente de datos de ejemplo, sin pausas).
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Cuenta } from "@/componentes/cuenta/Cuenta";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { ProveedorDatos } from "@/datos/fuente";
+import { ProveedorSesion } from "@/datos/sesion";
+import { crearFuenteDatosMock } from "@/datos/mock";
+
+const descargas: { nombre: string; contenido: unknown }[] = [];
+vi.mock("@/lib/descargar", () => ({
+  descargarJson: (nombre: string, contenido: unknown) => descargas.push({ nombre, contenido }),
+}));
+
+const personas = {
+  normal: { correo: "yo@ejemplo.com", nombre: "Usuario", rol: "user", permisos: [] },
+  titular: {
+    correo: "titular@ejemplo.com",
+    nombre: "Titular",
+    rol: "owner",
+    permisos: ["invitations", "moderation"],
+  },
+};
+
+function renderizar(persona: keyof typeof personas = "normal") {
+  sessionStorage.setItem("jah-sesion-demo", JSON.stringify(personas[persona]));
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+        <ProveedorSesion>
+          <Cuenta />
+        </ProveedorSesion>
+      </ProveedorDatos>
+    </Proveedores>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  descargas.length = 0;
+});
+
+describe("Mi cuenta: perfil y seguridad", () => {
+  it("muestra el correo, la declaración de edad, el 2FA desactivado y las sesiones", async () => {
+    renderizar();
+    expect(await screen.findByText("yo@ejemplo.com", { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Declaración de mayoría de edad registrada el 2026-11-27/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Desactivada")).toBeInTheDocument();
+    expect(screen.getByText(/esta sesión/)).toBeInTheDocument();
+  });
+
+  it("cambiar el correo: pide la contraseña y deja el nuevo pendiente de confirmar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar correo" }));
+    const modal = await screen.findByRole("dialog", { name: "Cambiar correo" });
+    const enviar = within(modal).getByRole("button", { name: "Enviar enlace de confirmación" });
+    expect(enviar).toBeDisabled(); // sin contraseña
+    await usuario.type(within(modal).getByLabelText("Nuevo correo"), "no-es-correo");
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(enviar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("Escribe un correo válido");
+    await usuario.clear(within(modal).getByLabelText("Nuevo correo"));
+    await usuario.type(within(modal).getByLabelText("Nuevo correo"), "nuevo@ejemplo.com");
+    await usuario.click(enviar);
+    expect(
+      await within(modal).findByText(/Hemos enviado un enlace de confirmación/),
+    ).toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("button", { name: "Hecho" }));
+    expect(screen.getByText(/Pendiente de confirmar: nuevo@ejemplo.com/)).toBeInTheDocument();
+    expect(screen.getByText(/yo@ejemplo.com/)).toBeInTheDocument(); // el actual sigue valiendo
+  });
+
+  it("cambiar la contraseña: contraseña equivocada y nueva demasiado corta se avisan; al acabar se cierran las demás sesiones", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    const modal = await screen.findByRole("dialog", { name: "Cambiar contraseña" });
+    await usuario.type(within(modal).getByLabelText("Contraseña actual"), "incorrecta");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "corta");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("al menos 12 caracteres");
+    await usuario.clear(within(modal).getByLabelText("Contraseña nueva"));
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "La contraseña no es correcta",
+    );
+    await usuario.clear(within(modal).getByLabelText("Contraseña actual"));
+    await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(
+      await screen.findByText(/Contraseña cambiada; se han cerrado las demás sesiones/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Firefox en Windows/)).not.toBeInTheDocument();
+  });
+
+  it("activar el 2FA: código malo no activa; el bueno muestra los 10 códigos de recuperación una vez", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    const modal = await screen.findByRole("dialog", {
+      name: "Activar la verificación en dos pasos",
+    });
+    await waitFor(() =>
+      expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY3DPEHPK3PXP"),
+    );
+    const verificar = within(modal).getByRole("button", { name: "Verificar y activar" });
+    expect(verificar).toBeDisabled();
+    await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "000000");
+    await usuario.click(verificar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("El código no es correcto");
+    await usuario.clear(within(modal).getByLabelText("Código de 6 dígitos"));
+    await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
+    await usuario.click(verificar);
+    const lista = await within(modal).findByTestId("codigos-recuperacion");
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(10);
+    expect(within(modal).getByText(/no se volverán a mostrar/)).toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("button", { name: "Hecho" }));
+    expect(screen.getByText("Activada")).toBeInTheDocument();
+    // Los códigos ya no se ven en la pantalla.
+    expect(screen.queryByTestId("codigos-recuperacion")).not.toBeInTheDocument();
+  });
+
+  it("el titular no puede desactivar el 2FA (es obligatorio para quien administra); un usuario normal sí", async () => {
+    const usuario = userEvent.setup();
+    const { unmount } = renderizar("titular");
+    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    const modal = await screen.findByRole("dialog", {
+      name: "Activar la verificación en dos pasos",
+    });
+    await waitFor(() => expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY"));
+    await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
+    await usuario.click(within(modal).getByRole("button", { name: "Verificar y activar" }));
+    await usuario.click(await within(modal).findByRole("button", { name: "Hecho" }));
+    expect(screen.getByRole("button", { name: "Desactivar" })).toBeDisabled();
+    expect(screen.getByText(/obligatoria para tu rol de administración/)).toBeInTheDocument();
+    unmount();
+  });
+
+  it("añadir una passkey y cerrar las demás sesiones", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Añadir passkey" }));
+    expect(await screen.findByText("Passkey añadida")).toBeInTheDocument();
+    expect(screen.getByText(/Passkey 1/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Cerrar otras sesiones" }));
+    expect(await screen.findByText("Se han cerrado las demás sesiones")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar otras sesiones" })).toBeDisabled();
+  });
+});
+
+describe("Mi cuenta: declaraciones, datos y baja", () => {
+  it("lista mis declaraciones de confianza y las exporta en JSON", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    expect(await screen.findByText("mcp.ejemplo.org")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Exportar: mcp.ejemplo.org" }));
+    expect(descargas[0]?.nombre).toBe("declaracion-ejemplo.json");
+    expect(JSON.stringify(descargas[0]?.contenido)).toContain("mcp.ejemplo.org");
+  });
+
+  it("descargar mis datos: incluye lo mío y NUNCA secretos (ni valores de tokens ni credenciales)", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Descargar mis datos (JSON)" }));
+    await waitFor(() => expect(descargas).toHaveLength(1));
+    const texto = JSON.stringify(descargas[0]?.contenido);
+    expect(descargas[0]?.nombre).toBe("mis-datos-jahesclusa.json");
+    expect(texto).toContain("yo@ejemplo.com");
+    expect(texto).toContain("Claude Code — portátil"); // nombre del token
+    expect(texto).not.toMatch(/jah_ejemplo_|password|clave|secreto|Bearer/i);
+  });
+
+  it("borrar la cuenta: casilla y contraseña obligatorias; programa la baja a 14 días y se puede cancelar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Borrar mi cuenta" }));
+    const modal = await screen.findByRole("dialog", { name: "Borrar mi cuenta" });
+    const confirmar = within(modal).getByRole("button", { name: "Programar la baja" });
+    const casilla = within(modal).getByRole("checkbox");
+    expect(casilla).not.toBeChecked(); // nunca premarcada
+    expect(confirmar).toBeDisabled();
+    await usuario.click(casilla);
+    expect(confirmar).toBeDisabled(); // falta la contraseña
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "incorrecta");
+    await usuario.click(confirmar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "no se ha programado la baja",
+    );
+    await usuario.clear(within(modal).getByLabelText("Contraseña"));
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(confirmar);
+    expect(
+      await screen.findByText(
+        /Baja programada: tu cuenta y tus datos se eliminarán el \d{4}-\d{2}-\d{2}/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Borrar mi cuenta" })).toBeDisabled();
+    await usuario.click(screen.getByRole("button", { name: "Cancelar la baja" }));
+    expect(await screen.findByText("Baja cancelada")).toBeInTheDocument();
+    expect(screen.queryByText(/Baja programada:/)).not.toBeInTheDocument();
+  });
+});

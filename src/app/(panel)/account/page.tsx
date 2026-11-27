@@ -1,6 +1,6 @@
-/** Pantalla provisional: se construye en la fase FE-5 del plan (doc 25). */
-import { PanelProximamente } from "@/componentes/panel/PanelProximamente";
+/** Mi cuenta y privacidad: cualquier persona con sesión (no es una pantalla de administración). */
+import { Cuenta } from "@/componentes/cuenta/Cuenta";
 
-export default function Pagina() {
-  return <PanelProximamente fase="FE-5" />;
+export default function PaginaCuenta() {
+  return <Cuenta />;
 }
