@@ -14,6 +14,7 @@ import {
   menuAdminPara,
   type ElementoMenu,
 } from "@/componentes/estructura/navegacion";
+import { useModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { useBandeja } from "@/componentes/panel/ProveedorBandeja";
 import type { RolUsuario, Usuario } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
@@ -37,6 +38,7 @@ export function BarraLateral({ abierta, usuario, onCerrarSesion }: Props) {
   const ruta = usePathname();
   const { publicaciones } = useBandeja();
   const pendientes = publicaciones.filter((p) => p.estado === "pending_approval").length;
+  const { abiertos: casosAbiertos } = useModeracion();
 
   // Solo se muestran las pantallas de administración que esta persona puede usar.
   const menuAdmin = menuAdminPara(usuario);
@@ -51,7 +53,9 @@ export function BarraLateral({ abierta, usuario, onCerrarSesion }: Props) {
         aria-current={activo ? "page" : undefined}
       >
         <span>{t(e.texto)}</span>
-        {e.contador && <span className="badge">{pendientes}</span>}
+        {e.contador && (
+          <span className="badge">{e.contador === "bandeja" ? pendientes : casosAbiertos}</span>
+        )}
       </Link>
     );
   }

@@ -47,7 +47,8 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Administración visible solo para el titular y administradores delegados; pantalla del titular para dar, limitar en el tiempo y revocar el permiso
   - [x] Sección Usuarios (solo titular): lista alfabética, buscador, mostrar 10/20/50/200/todos, gestionar permisos, última conexión
   - [x] Invitaciones (invitar por correo, código de un solo uso (1–7 días), tipo de cuenta, reenviar / regenerar / revocar)
-  - [ ] Cola de moderación y formulario público de denuncias
+  - [x] Cola de moderación
+  - [ ] Formulario público de denuncias
 - [ ] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
 - [ ] **FE-7 — Preparación para el backend** (fuente de datos tipada según el contrato de la API, estados de carga y error)
 

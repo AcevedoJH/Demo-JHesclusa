@@ -10,6 +10,8 @@ import type {
   AvisosBandeja,
   CambioRol,
   CambiosPublicacion,
+  CasoModeracion,
+  DecisionCaso,
   DeclaracionUsuario,
   EstadoCuentaSuspendida,
   EventoBandeja,
@@ -120,6 +122,17 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
 }
 
+/** Cola de moderación (doc 11): casos pendientes de revisión humana. */
+export interface FuenteModeracion {
+  listar(): Promise<CasoModeracion[]>;
+  /**
+   * Decide un caso. La motivación es obligatoria (se comunica a la persona; DSA art. 17). Errores:
+   * `validacion` (sin motivo, de más de 500 caracteres, o «reactivar con aviso» cuando sería el
+   * tercer aviso: toca bloquear), `estado` (ya estaba resuelto) y `no_existe`.
+   */
+  resolver(id: string, decision: DecisionCaso, motivo: string): Promise<CasoModeracion>;
+}
+
 /** Invitaciones para registrarse (doc 23): crear, reenviar, regenerar el código y revocar. */
 export interface FuenteInvitaciones {
   listar(): Promise<ListaInvitaciones>;
@@ -144,6 +157,7 @@ export interface FuenteDatos {
   catalogo: FuenteCatalogo;
   usuarios: FuenteUsuarios;
   invitaciones: FuenteInvitaciones;
+  moderacion: FuenteModeracion;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

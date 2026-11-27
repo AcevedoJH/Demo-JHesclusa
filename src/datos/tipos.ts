@@ -92,6 +92,43 @@ export interface UsuarioListado {
 }
 
 /* ------------------------------------------------------------------ */
+/* Moderación (doc 11)                                                 */
+/* ------------------------------------------------------------------ */
+
+export type SeveridadCaso = "critical" | "grave" | "light";
+export type CategoriaCaso = "thirdPartyData" | "phishing" | "spam";
+/** `open` = pendiente de revisión · `statement` = con declaración del usuario · `done` = resuelto. */
+export type EstadoCaso = "open" | "statement" | "done";
+/** Decisiones de la revisión humana (doc 11 §5.4): falso positivo, reactivar con aviso o bloquear. */
+export type DecisionCaso = "reactivate_clear" | "reactivate_warn" | "block";
+
+/**
+ * Caso de moderación: una detección automática que suspendió la cuenta de forma temporal y espera
+ * la revisión de una persona. Por minimización, solo guarda un EXTRACTO mínimo (y solo en casos
+ * graves o críticos), nunca el contenido completo (doc 11 §7).
+ */
+export interface CasoModeracion {
+  id: string;
+  /** Correo de la cuenta afectada. */
+  usuario: string;
+  categoria: CategoriaCaso;
+  severidad: SeveridadCaso;
+  /** Cuándo se detectó (ISO). */
+  detectado: string;
+  /** Hasta cuándo hay que revisarlo (ISO): crítico 24 h, resto 3 días hábiles. */
+  vence: string;
+  /** Regla que saltó y su versión. */
+  regla: string;
+  /** Avisos que ya tiene la cuenta (0–3). */
+  avisos: number;
+  extracto: string | null;
+  /** Lo que escribió la persona afectada, si ya envió su declaración. */
+  declaracion: string | null;
+  estado: EstadoCaso;
+  decision?: DecisionCaso;
+}
+
+/* ------------------------------------------------------------------ */
 /* Invitaciones (doc 23)                                               */
 /* ------------------------------------------------------------------ */
 

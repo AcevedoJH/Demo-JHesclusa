@@ -12,15 +12,15 @@ export interface ElementoMenu {
   texto: ClaveTexto;
   /** Clave del título de la pantalla (cabecera). */
   titulo: ClaveTexto;
-  /** Si muestra el contador de publicaciones pendientes. */
-  contador?: boolean;
+  /** Contador que muestra junto al texto: publicaciones pendientes o casos de moderación abiertos. */
+  contador?: "bandeja" | "moderacion";
   /** Lo que se exige para verla (solo la administración); sin valor = cualquier persona con sesión. */
   requiere?: Requisito;
 }
 
 /** Pantallas para cualquier persona con sesión. */
 export const MENU_GENERAL: readonly ElementoMenu[] = [
-  { ruta: "/inbox", texto: "nav_inbox", titulo: "title_inbox", contador: true },
+  { ruta: "/inbox", texto: "nav_inbox", titulo: "title_inbox", contador: "bandeja" },
   { ruta: "/history", texto: "nav_history", titulo: "title_history" },
   { ruta: "/servers", texto: "nav_servers", titulo: "title_servers" },
   { ruta: "/catalog", texto: "nav_catalog", titulo: "title_catalog" },
@@ -44,6 +44,7 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
     ruta: "/admin/moderation",
     texto: "nav_moderation",
     titulo: "title_moderation",
+    contador: "moderacion",
     requiere: "moderation",
   },
 ];

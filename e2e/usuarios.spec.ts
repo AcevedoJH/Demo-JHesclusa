@@ -144,3 +144,30 @@ test.describe("pantalla Invitaciones", () => {
     await expect(page).toHaveURL(/\/inbox$/);
   });
 });
+
+test.describe("pantalla Moderación", () => {
+  test("un administrador con el permiso de moderar revisa un caso y baja el contador del menú", async ({
+    page,
+  }) => {
+    await conSesion(page, "moderador");
+    await page.goto("/admin/moderation");
+    const menu = page.getByRole("link", { name: /Moderación/ });
+    await expect(menu).toContainText("3");
+    await page.getByRole("button", { name: "Revisar: ana@ejemplo.com" }).click();
+    const modal = page.getByRole("dialog", { name: "Revisar caso" });
+    await modal.getByRole("button", { name: "Bloquear cuenta" }).click();
+    await expect(modal.getByRole("alert")).toContainText("La motivación es obligatoria");
+    await modal.getByLabel(/Motivación/).fill("Datos personales de un tercero");
+    await modal.getByRole("button", { name: "Bloquear cuenta" }).click();
+    await expect(page.getByText("Cuenta bloqueada tras revisión humana")).toBeVisible();
+    await expect(menu).toContainText("2");
+  });
+
+  test("quien solo puede invitar no ve la moderación ni su contador", async ({ page }) => {
+    await conSesion(page, "invitador");
+    await page.goto("/inbox");
+    await expect(page.getByRole("link", { name: /Moderación/ })).toHaveCount(0);
+    await page.goto("/admin/moderation");
+    await expect(page).toHaveURL(/\/inbox$/);
+  });
+});

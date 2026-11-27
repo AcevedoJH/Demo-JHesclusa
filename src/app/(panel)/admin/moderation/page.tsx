@@ -1,6 +1,6 @@
-/** Pantalla provisional: se construye en la fase FE-5 del plan (doc 25). */
-import { PanelProximamente } from "@/componentes/panel/PanelProximamente";
+/** Moderación: el titular y los administradores con el permiso de moderar (lo comprueba el marco del panel y, en cada petición, el servidor). */
+import { Moderacion } from "@/componentes/administracion/Moderacion";
 
-export default function Pagina() {
-  return <PanelProximamente fase="FE-5" />;
+export default function PaginaModeracion() {
+  return <Moderacion />;
 }

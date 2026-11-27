@@ -16,8 +16,10 @@ import { IconoMenu } from "@/componentes/ui/Iconos";
 import { BarraLateral } from "@/componentes/estructura/BarraLateral";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegacion";
+import { ProveedorModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { useSesion } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import { useTexto } from "@/i18n/proveedor";
 import { ZONA } from "@/lib/zonaHoraria";
 
@@ -73,34 +75,36 @@ export function PanelLayout({ children }: { children: ReactNode }) {
 
   return (
     <ProveedorBandeja>
-      <a className="skip-link" href="#contenido">
-        {t("skipLink")}
-      </a>
-      <div className="app">
-        <BarraLateral abierta={menuAbierto} usuario={sesion.usuario} onCerrarSesion={salir} />
-        <main className="main" id="contenido" tabIndex={-1}>
-          <div className="topbar">
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              <Boton
-                pequeno
-                className="menu-btn"
-                aria-label={t("openMenu")}
-                aria-expanded={menuAbierto}
-                aria-controls="barra-lateral"
-                onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
-              >
-                <IconoMenu />
-              </Boton>
-              <h1>{titulo}</h1>
+      <ProveedorModeracion activo={cumple(sesion.usuario, "moderation")}>
+        <a className="skip-link" href="#contenido">
+          {t("skipLink")}
+        </a>
+        <div className="app">
+          <BarraLateral abierta={menuAbierto} usuario={sesion.usuario} onCerrarSesion={salir} />
+          <main className="main" id="contenido" tabIndex={-1}>
+            <div className="topbar">
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <Boton
+                  pequeno
+                  className="menu-btn"
+                  aria-label={t("openMenu")}
+                  aria-expanded={menuAbierto}
+                  aria-controls="barra-lateral"
+                  onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
+                >
+                  <IconoMenu />
+                </Boton>
+                <h1>{titulo}</h1>
+              </div>
+              <div className="muted small">
+                {t("tz")} <b>{ZONA}</b>
+              </div>
             </div>
-            <div className="muted small">
-              {t("tz")} <b>{ZONA}</b>
-            </div>
-          </div>
-          {children}
-          <PieLegal />
-        </main>
-      </div>
+            {children}
+            <PieLegal />
+          </main>
+        </div>
+      </ProveedorModeracion>
     </ProveedorBandeja>
   );
 }
