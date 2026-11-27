@@ -54,7 +54,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Campos secretos (tokens, claves de firma) con botón «Ver» que se vuelve a ocultar a los 3 segundos
   - [x] Contacto con preguntas frecuentes a la izquierda y formulario a la derecha (casilla de aceptación, aviso de reCAPTCHA v3), página pública de preguntas frecuentes y botones «Volver a JAHesclusa»
   - [x] Menú lateral colapsable (doble flecha: solo iconos y el contenido ocupa todo el ancho; no se abre al pasar el ratón)
-  - [x] Pestañas de la bandeja Pendientes · En cola · Publicadas · Todas · Papelera; enviar a la papelera (con confirmación), restaurar, eliminar definitivamente y vaciar la papelera (necesita MCP-07 en el servidor; por ahora con datos de ejemplo)
+  - [x] Pestañas de la bandeja Pendientes · En cola · Publicadas · Todas · Papelera; enviar a la papelera (con confirmación), restaurar, eliminar definitivamente y vaciar la papelera (MCP-07 ya está en el servidor, v1.3.0; falta conectar el panel al servidor real)
   - [x] Las herramientas de varios servidores pueden estar abiertas a la vez, cada una con su botón de cerrar
 - [ ] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
 - [ ] **FE-7 — Preparación para el backend** (fuente de datos tipada según el contrato de la API, estados de carga y error)
