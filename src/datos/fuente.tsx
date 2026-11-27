@@ -8,6 +8,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type {
   AvisosBandeja,
+  CambioRol,
   CambiosPublicacion,
   DeclaracionUsuario,
   EstadoCuentaSuspendida,
@@ -22,6 +23,7 @@ import type {
   TokenCreado,
   TokenGateway,
   Usuario,
+  UsuarioListado,
 } from "./tipos";
 import { fuenteMock } from "./mock";
 
@@ -103,6 +105,17 @@ export interface FuenteCatalogo {
   activar(id: string): Promise<SeccionCatalogo[]>;
 }
 
+/** Usuarios de la plataforma (SOLO el titular; doc 20 §3.10). */
+export interface FuenteUsuarios {
+  /** Todas las cuentas, por orden alfabético. La búsqueda y la paginación las hace la interfaz. */
+  listar(): Promise<UsuarioListado[]>;
+  /**
+   * Da, cambia o quita el rol de administrador a una cuenta. Errores: `no_existe`, `prohibido` (el
+   * titular no se toca), `validacion` (sin permisos o fecha no futura) y `sin_2fa`.
+   */
+  cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
+}
+
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
 export interface FuenteDatos {
   acceso: FuenteAcceso;
@@ -110,6 +123,7 @@ export interface FuenteDatos {
   servidores: FuenteServidores;
   tokens: FuenteTokens;
   catalogo: FuenteCatalogo;
+  usuarios: FuenteUsuarios;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

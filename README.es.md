@@ -44,8 +44,8 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - [ ] **FE-5 — Cuenta y administración**
   - [x] Deshacer una aprobación: «Volver a pendiente» en publicaciones aprobadas aún en cola (MCP-06 hecho en el servidor MCP v1.2.0)
   - [ ] Mi cuenta y privacidad (2FA, sesiones, mis declaraciones, exportar y borrar datos)
-  - [ ] Administración visible solo para el titular y administradores delegados; pantalla del titular para dar, limitar en el tiempo y revocar el permiso
-  - [ ] Sección Usuarios (solo titular): lista alfabética, buscador, mostrar 10/20/50/200/todos, gestionar permisos, última conexión
+  - [x] Administración visible solo para el titular y administradores delegados; pantalla del titular para dar, limitar en el tiempo y revocar el permiso
+  - [x] Sección Usuarios (solo titular): lista alfabética, buscador, mostrar 10/20/50/200/todos, gestionar permisos, última conexión
   - [ ] Invitaciones (invitar por correo, código de un solo uso (1–7 días), tipo de cuenta, reenviar / regenerar / revocar)
   - [ ] Cola de moderación y formulario público de denuncias
 - [ ] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**

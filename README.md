@@ -43,8 +43,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [ ] **FE-5 — Account and administration**
   - [x] Undo an approval: "Move back to pending" for approved posts still in the queue (MCP-06 done in the MCP server v1.2.0)
   - [ ] My account and privacy (2FA, sessions, my declarations, export and delete data)
-  - [ ] Administration visible only to the owner and delegated admins; owner screen to grant, time-limit and revoke admin permission
-  - [ ] Users section (owner only): alphabetical list, search, show 10/20/50/200/all, manage permissions, last connection
+  - [x] Administration visible only to the owner and delegated admins; owner screen to grant, time-limit and revoke admin permission
+  - [x] Users section (owner only): alphabetical list, search, show 10/20/50/200/all, manage permissions, last connection
   - [ ] Invitations (invite by email, one-time code (1–7 days), account type, resend / regenerate / revoke)
   - [ ] Moderation queue and public report form
 - [ ] **FE-6 — Quality, accessibility and mock-up comparison**

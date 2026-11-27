@@ -12,6 +12,7 @@ import { crearFuenteBandejaMock } from "./bandeja";
 import { crearFuenteCatalogoMock } from "./catalogo";
 import { crearFuenteServidoresMock } from "./servidores";
 import { crearFuenteTokensMock } from "./tokens";
+import { crearFuenteUsuariosMock } from "./usuarios";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO, LATENCIA_MS } from "./datosDemo";
 
 /** Espera artificial para simular el tiempo de respuesta de un servidor. */
@@ -96,13 +97,34 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       await esperar(latenciaMs);
       // En el ejemplo vale cualquier correo con forma válida y una contraseña no vacía.
       if (!correoValido(correo) || clave.length === 0) return null;
-      // Los correos que empiezan por «usuario» entran como usuario normal (sin menú de administración).
-      const esAdmin = !correo.trim().toLowerCase().startsWith("usuario");
-      sesion = {
-        correo: correo.trim(),
-        nombre: esAdmin ? "Titular" : "Usuario",
-        rol: esAdmin ? "admin" : "user",
-      };
+      // Para probar los roles con datos de ejemplo (doc 20 §3.10), el rol sale del principio del correo:
+      //   «usuario…» → usuario normal · «moderador…» → administrador solo con Moderación
+      //   «invitador…» → administrador solo con Invitaciones · cualquier otro → el titular.
+      const inicio = correo.trim().toLowerCase();
+      if (inicio.startsWith("usuario")) {
+        sesion = { correo: correo.trim(), nombre: "Usuario", rol: "user", permisos: [] };
+      } else if (inicio.startsWith("moderador")) {
+        sesion = {
+          correo: correo.trim(),
+          nombre: "Moderador",
+          rol: "admin",
+          permisos: ["moderation"],
+        };
+      } else if (inicio.startsWith("invitador")) {
+        sesion = {
+          correo: correo.trim(),
+          nombre: "Invitador",
+          rol: "admin",
+          permisos: ["invitations"],
+        };
+      } else {
+        sesion = {
+          correo: correo.trim(),
+          nombre: "Titular",
+          rol: "owner",
+          permisos: ["invitations", "moderation"],
+        };
+      }
       try {
         sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
       } catch {
@@ -131,6 +153,7 @@ export function crearFuenteDatosMock(latenciaMs: number = LATENCIA_MS): FuenteDa
     servidores: crearFuenteServidoresMock({ latenciaMs }),
     tokens: crearFuenteTokensMock({ latenciaMs }),
     catalogo: crearFuenteCatalogoMock(latenciaMs),
+    usuarios: crearFuenteUsuariosMock({ latenciaMs }),
   };
 }
 

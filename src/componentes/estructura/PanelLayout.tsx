@@ -15,7 +15,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { IconoMenu } from "@/componentes/ui/Iconos";
 import { BarraLateral } from "@/componentes/estructura/BarraLateral";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
-import { elementoDeRuta } from "@/componentes/estructura/navegacion";
+import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegacion";
 import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { useSesion } from "@/datos/sesion";
 import { useTexto } from "@/i18n/proveedor";
@@ -30,16 +30,15 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
   const menuAbierto = menuAbiertoEn === ruta;
 
-  const esAdminRuta = ruta.startsWith("/admin");
   const elemento = elementoDeRuta(ruta);
   const titulo = elemento ? t(elemento.titulo) : "";
 
-  // Sin sesión → al acceso. Sin permisos de administración → a la bandeja.
+  // Sin sesión → al acceso. Sin el permiso que pide la pantalla de administración → a la bandeja.
   useEffect(() => {
     if (sesion.estado === "anonimo") router.replace("/login");
-    else if (sesion.estado === "autenticado" && esAdminRuta && sesion.usuario.rol !== "admin")
+    else if (sesion.estado === "autenticado" && !rutaPermitida(sesion.usuario, ruta))
       router.replace("/inbox");
-  }, [sesion, esAdminRuta, router]);
+  }, [sesion, ruta, router]);
 
   // El título de la pestaña del navegador sigue a la pantalla actual.
   useEffect(() => {

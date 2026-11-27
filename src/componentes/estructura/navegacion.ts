@@ -3,6 +3,8 @@
  * título de cada pantalla, para no repetirlo en varios componentes.
  */
 import type { ClaveTexto } from "@/i18n/es";
+import type { Usuario } from "@/datos/tipos";
+import { cumple, type Requisito } from "@/lib/permisos";
 
 export interface ElementoMenu {
   ruta: string;
@@ -12,6 +14,8 @@ export interface ElementoMenu {
   titulo: ClaveTexto;
   /** Si muestra el contador de publicaciones pendientes. */
   contador?: boolean;
+  /** Lo que se exige para verla (solo la administración); sin valor = cualquier persona con sesión. */
+  requiere?: Requisito;
 }
 
 /** Pantallas para cualquier persona con sesión. */
@@ -24,11 +28,38 @@ export const MENU_GENERAL: readonly ElementoMenu[] = [
   { ruta: "/account", texto: "nav_account", titulo: "title_account" },
 ];
 
-/** Pantallas solo para administradores. */
+/**
+ * Pantallas de administración. «Usuarios» es solo del titular; «Invitaciones» y «Moderación» las ven
+ * el titular y los administradores delegados que tengan ese permiso (doc 20 §3.10).
+ */
 export const MENU_ADMIN: readonly ElementoMenu[] = [
-  { ruta: "/admin/invitations", texto: "nav_invites", titulo: "title_invites" },
-  { ruta: "/admin/moderation", texto: "nav_moderation", titulo: "title_moderation" },
+  { ruta: "/admin/users", texto: "nav_users", titulo: "title_users", requiere: "owner" },
+  {
+    ruta: "/admin/invitations",
+    texto: "nav_invites",
+    titulo: "title_invites",
+    requiere: "invitations",
+  },
+  {
+    ruta: "/admin/moderation",
+    texto: "nav_moderation",
+    titulo: "title_moderation",
+    requiere: "moderation",
+  },
 ];
+
+/** Elementos de administración que esta persona puede ver. */
+export function menuAdminPara(usuario: Usuario): ElementoMenu[] {
+  return MENU_ADMIN.filter((e) => !e.requiere || cumple(usuario, e.requiere));
+}
+
+/** ¿Puede esta persona entrar en esta ruta? (las de fuera de /admin las puede ver cualquiera con sesión) */
+export function rutaPermitida(usuario: Usuario, ruta: string): boolean {
+  if (!ruta.startsWith("/admin")) return true;
+  const e = elementoDeRuta(ruta);
+  // Una ruta de administración desconocida solo la abre el titular.
+  return cumple(usuario, e?.requiere ?? "owner");
+}
 
 /** Busca el elemento del menú de una ruta (para el título de la cabecera). */
 export function elementoDeRuta(ruta: string): ElementoMenu | undefined {

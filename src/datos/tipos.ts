@@ -51,7 +51,53 @@ export interface Usuario {
   correo: string;
   /** Nombre que se muestra en la barra lateral. */
   nombre: string;
-  rol: "admin" | "user";
+  /**
+   * `owner` = el titular (único, doc 20 §3.10); `admin` = administrador delegado con los permisos
+   * de `permisos`; `user` = usuario normal.
+   */
+  rol: RolUsuario;
+  /** Permisos de administración vigentes (solo un administrador delegado los lleva). */
+  permisos: PermisoAdmin[];
+}
+
+/** Roles de una cuenta. */
+export type RolUsuario = "owner" | "admin" | "user";
+
+/** Permisos que el titular puede dar a un administrador delegado (doc 20 §3.10). */
+export type PermisoAdmin = "moderation" | "invitations";
+
+/* ------------------------------------------------------------------ */
+/* Usuarios (solo el titular; doc 20 §3.10)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Cuenta tal y como la ve el titular en «Usuarios». Por privacidad NO incluye lo que la persona
+ * hace en la plataforma (publicaciones, servidores...): solo quién es, su rol y su última conexión.
+ */
+export interface UsuarioListado {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: RolUsuario;
+  permisos: PermisoAdmin[];
+  /** Fecha (AAAA-MM-DD) en la que caduca el rol de administrador; null = no caduca. */
+  caducaRol: string | null;
+  estado: "active" | "suspended";
+  /** Fecha y hora (ISO) de la última conexión. */
+  ultimaConexion: string;
+  /** Fecha (AAAA-MM-DD) del alta. */
+  alta: string;
+  /** Verificación en dos pasos activada (obligatoria para ser administrador). */
+  tiene2FA: boolean;
+}
+
+/** Cambio de rol que pide el titular. */
+export interface CambioRol {
+  rol: "user" | "admin";
+  /** Solo para `admin`: al menos uno. */
+  permisos: PermisoAdmin[];
+  /** Solo para `admin`: fecha (AAAA-MM-DD) de caducidad, o null para no caducar. */
+  caduca: string | null;
 }
 
 /* ------------------------------------------------------------------ */

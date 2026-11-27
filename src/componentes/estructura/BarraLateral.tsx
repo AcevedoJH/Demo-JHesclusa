@@ -9,10 +9,22 @@ import { usePathname } from "next/navigation";
 import { Boton } from "@/componentes/ui/Boton";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
-import { MENU_ADMIN, MENU_GENERAL, type ElementoMenu } from "@/componentes/estructura/navegacion";
+import {
+  MENU_GENERAL,
+  menuAdminPara,
+  type ElementoMenu,
+} from "@/componentes/estructura/navegacion";
 import { useBandeja } from "@/componentes/panel/ProveedorBandeja";
-import type { Usuario } from "@/datos/tipos";
+import type { RolUsuario, Usuario } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
+
+/** Texto con el que se muestra cada rol bajo el nombre. */
+const ETIQUETA_ROL: Record<RolUsuario, ClaveTexto> = {
+  owner: "roleOwner",
+  admin: "roleAdmin",
+  user: "roleUser",
+};
 
 interface Props {
   abierta: boolean;
@@ -25,6 +37,9 @@ export function BarraLateral({ abierta, usuario, onCerrarSesion }: Props) {
   const ruta = usePathname();
   const { publicaciones } = useBandeja();
   const pendientes = publicaciones.filter((p) => p.estado === "pending_approval").length;
+
+  // Solo se muestran las pantallas de administración que esta persona puede usar.
+  const menuAdmin = menuAdminPara(usuario);
 
   /** Un enlace del menú; marca como activo el de la pantalla actual. */
   function Elemento({ e }: { e: ElementoMenu }) {
@@ -48,12 +63,12 @@ export function BarraLateral({ abierta, usuario, onCerrarSesion }: Props) {
         {MENU_GENERAL.map((e) => (
           <Elemento key={e.ruta} e={e} />
         ))}
-        {usuario.rol === "admin" && (
+        {menuAdmin.length > 0 && (
           <>
             <div className="muted small" style={{ padding: "10px 10px 2px" }}>
               {t("nav_admin")}
             </div>
-            {MENU_ADMIN.map((e) => (
+            {menuAdmin.map((e) => (
               <Elemento key={e.ruta} e={e} />
             ))}
           </>
@@ -67,7 +82,7 @@ export function BarraLateral({ abierta, usuario, onCerrarSesion }: Props) {
         </div>
         <div>
           <div style={{ fontWeight: 600 }}>{usuario.nombre}</div>
-          <div className="muted small">{t(usuario.rol === "admin" ? "roleAdmin" : "roleUser")}</div>
+          <div className="muted small">{t(ETIQUETA_ROL[usuario.rol])}</div>
         </div>
       </div>
       <Boton pequeno onClick={onCerrarSesion} style={{ marginTop: 10 }}>

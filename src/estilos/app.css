@@ -152,6 +152,8 @@
   gap: 10px;
   align-items: flex-start;
   font-size: var(--fs-sm);
+  /* Cada fila mide al menos 28 px: las casillas apiladas quedan separadas (WCAG 2.5.8, 24 px). */
+  min-height: 28px;
 }
 .check input {
   margin-top: 3px;
