@@ -32,8 +32,11 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
   const menuAbierto = menuAbiertoEn === ruta;
 
+  // ¿Puede esta persona ver esta pantalla? Si no, NO se pinta nada de ella (ni su título): para quien
+  // no tiene permiso, las pantallas de administración no existen (doc 20 §3.10).
+  const permitida = sesion.estado === "autenticado" && rutaPermitida(sesion.usuario, ruta);
   const elemento = elementoDeRuta(ruta);
-  const titulo = elemento ? t(elemento.titulo) : "";
+  const titulo = permitida && elemento ? t(elemento.titulo) : "";
 
   // Sin sesión → al acceso. Sin el permiso que pide la pantalla de administración → a la bandeja.
   useEffect(() => {
@@ -57,8 +60,9 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", alPulsar);
   }, [menuAbierto]);
 
-  // Mientras se lee la sesión (o se redirige) no se pinta el panel.
-  if (sesion.estado !== "autenticado") {
+  // Mientras se lee la sesión (o se redirige) no se pinta el panel, y la pantalla de una ruta sin
+  // permiso ni siquiera llega a montarse (así no pide datos que no le corresponden).
+  if (sesion.estado !== "autenticado" || !permitida) {
     return (
       <main className="login-wrap">
         <p className="muted" role="status">
