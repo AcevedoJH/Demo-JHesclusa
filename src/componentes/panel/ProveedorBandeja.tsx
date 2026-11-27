@@ -26,6 +26,8 @@ interface ValorBandeja {
   recargar(): void;
   /** Sustituye (o añade) una publicación con la versión más reciente. */
   reemplazar(publicacion: Publicacion): void;
+  /** Quita una publicación de la lista (se eliminó para siempre). */
+  quitar(id: string): void;
 }
 
 const ContextoBandeja = createContext<ValorBandeja | null>(null);
@@ -73,7 +75,11 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       datos.bandeja.suscribir((evento) =>
-        setPublicaciones((lista) => fusionar(lista, evento.publicacion)),
+        setPublicaciones((lista) =>
+          evento.tipo === "job.deleted"
+            ? lista.filter((p) => p.id !== evento.publicacion.id)
+            : fusionar(lista, evento.publicacion),
+        ),
       ),
     [datos],
   );
@@ -87,9 +93,14 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
     [],
   );
 
+  const quitar = useCallback(
+    (id: string) => setPublicaciones((lista) => lista.filter((p) => p.id !== id)),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ publicaciones, cargando, error, avisos, recargar, reemplazar }),
-    [publicaciones, cargando, error, avisos, recargar, reemplazar],
+    () => ({ publicaciones, cargando, error, avisos, recargar, reemplazar, quitar }),
+    [publicaciones, cargando, error, avisos, recargar, reemplazar, quitar],
   );
   return <ContextoBandeja.Provider value={valor}>{children}</ContextoBandeja.Provider>;
 }

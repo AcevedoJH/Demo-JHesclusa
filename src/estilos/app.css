@@ -348,3 +348,182 @@ html:not([data-listo]) body {
   vertical-align: -3px;
   margin-right: 6px;
 }
+
+/* Ayuda: botón que abre y cierra un tema (ocupa todo el ancho y se ve como un título pulsable). */
+.help-toggle {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Los enlaces dentro de un párrafo se subrayan: así se distinguen del texto sin depender solo del color (WCAG 1.4.1). */
+p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Menú lateral: cabecera con la flecha y los iconos de cada pantalla. */
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.icono-menu {
+  display: none; /* con el menú abierto no se ven los iconos: solo cuando está colapsado */
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.icono-menu svg,
+.colapsar-btn svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.colapsar-btn {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+/* Texto solo para lectores de pantalla (no se ve, pero se lee). */
+.sin-ver,
+.texto-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.nav-grupo {
+  padding: 10px 10px 2px;
+}
+.nav a {
+  position: relative;
+}
+
+/* ---- Menú colapsable (solo pantallas anchas) ----
+   Colapsado: columna estrecha con solo iconos. Al pasar el ratón o entrar con el teclado se
+   abre ENCIMA del contenido (sin moverlo); al quitar el ratón vuelve a cerrarse. La flecha lo
+   fija abierto de nuevo. */
+@media (min-width: 761px) {
+  .app.menu-colapsado {
+    grid-template-columns: 68px 1fr;
+  }
+  .app.menu-colapsado .sidebar {
+    width: 68px;
+    justify-self: start;
+    overflow-x: hidden;
+    transition: width 0.15s;
+    z-index: var(--z-sidebar);
+  }
+  .app.menu-colapsado .sidebar:is(:hover, :focus-within) {
+    width: 240px;
+    box-shadow: var(--shadow);
+  }
+  /* Estado «solo iconos»: colapsado y sin ratón ni foco encima. */
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .icono-menu {
+    display: block;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav a {
+    justify-content: center;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav a .badge {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 18px;
+    font-size: 10px;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .nav-grupo {
+    border-top: 1px solid var(--border);
+    margin: 8px 6px 4px;
+    padding: 0;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .brand span,
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .solo-expandido {
+    display: none;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .sidebar-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .app.menu-colapsado .sidebar:not(:hover, :focus-within) .userbox {
+    justify-content: center;
+  }
+  /* La flecha se gira para indicar «fijar abierto». */
+  .app.menu-colapsado .colapsar-btn svg {
+    transform: rotate(180deg);
+  }
+}
+@media (max-width: 760px) {
+  /* En el móvil el menú es un cajón con su botón ☰: la flecha de colapsar no hace falta. */
+  .colapsar-btn {
+    display: none;
+  }
+}
+
+/* Contacto: preguntas frecuentes a la izquierda y formulario a la derecha (una columna en pantallas estrechas). */
+.contacto-pagina {
+  width: min(1080px, 100%);
+  align-self: start;
+  margin-top: 32px;
+}
+.contacto-pagina .brand {
+  padding-bottom: 18px;
+  justify-content: center;
+}
+.contacto-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .contacto-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.faq-lista {
+  display: grid;
+  gap: 4px;
+}
+.faq-item {
+  border-bottom: 1px solid var(--border);
+  padding: 2px 0 8px;
+}
+.faq-item:last-child {
+  border-bottom: 0;
+}
+.faq-item h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+
+/* Un enlace con aspecto de botón (p. ej. «Volver a JAHesclusa») no se subraya aunque esté dentro de un párrafo. */
+a.btn,
+p a.btn {
+  text-decoration: none;
+  color: var(--text);
+}

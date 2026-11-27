@@ -13,7 +13,14 @@ import { useDatos } from "@/datos/fuente";
 import type { HerramientaMcp, ServidorMcp } from "@/datos/tipos";
 import { useTexto } from "@/i18n/proveedor";
 
-export function ExploradorHerramientas({ servidor }: { servidor: ServidorMcp }) {
+export function ExploradorHerramientas({
+  servidor,
+  onCerrar,
+}: {
+  servidor: ServidorMcp;
+  /** Cierra esta lista (cada servidor abierto tiene la suya, con su botón de cerrar). */
+  onCerrar: () => void;
+}) {
   const t = useTexto();
   const datos = useDatos();
   // null = cargando; [] = sin herramientas.
@@ -37,8 +44,19 @@ export function ExploradorHerramientas({ servidor }: { servidor: ServidorMcp }) 
   }, [datos, servidor.id]);
 
   return (
-    <Tarjeta relleno style={{ marginTop: 16 }} id="herramientas">
-      <h2>{t("toolsTitleN", { servidor: servidor.nombre })}</h2>
+    <Tarjeta relleno style={{ marginTop: 16 }} id={`herramientas-${servidor.id}`}>
+      <div
+        style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}
+      >
+        <h2 style={{ margin: 0 }}>{t("toolsTitleN", { servidor: servidor.nombre })}</h2>
+        <Boton
+          pequeno
+          aria-label={t("toolsClose", { servidor: servidor.nombre })}
+          onClick={onCerrar}
+        >
+          <span aria-hidden="true">✕</span> {t("close")}
+        </Boton>
+      </div>
       {herramientas === null ? (
         <p className="muted" role="status">
           {t("cargando")}

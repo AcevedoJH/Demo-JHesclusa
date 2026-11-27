@@ -15,6 +15,7 @@ import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
+import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
@@ -95,10 +96,8 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
           placeholder="https://mcp.ejemplo.org/mcp"
           ayuda={t("urlHint")}
         />
-        <Campo
+        <CampoSecreto
           etiqueta={t("serverToken")}
-          type="password"
-          autoComplete="off"
           value={token}
           onChange={(e) => setToken(e.target.value)}
           placeholder={t("tokenPh")}

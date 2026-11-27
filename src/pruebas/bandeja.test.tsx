@@ -138,7 +138,8 @@ describe("Bandeja", () => {
     await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
     await usuario.click(await item("3 ejercicios"));
     // En cola: se explica y ofrece la vuelta atrás; ya no se puede editar.
-    expect(screen.getByText(/Está aprobada y en cola/)).toBeInTheDocument();
+    // Sin texto redundante: el botón ya lo dice todo.
+    expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Texto (caption)")).toBeDisabled();
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente de aprobación" }));
     expect(await screen.findByText("Vuelve a estar pendiente de aprobación")).toBeInTheDocument();

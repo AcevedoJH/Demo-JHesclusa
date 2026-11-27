@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  AcuseContacto,
   AcuseDenuncia,
   AvisosBandeja,
   CambioRol,
@@ -26,6 +27,7 @@ import type {
   ResultadoRegistro,
   SeccionCatalogo,
   ServidorMcp,
+  SolicitudContacto,
   SolicitudDenuncia,
   SolicitudInvitacion,
   SolicitudRegistro,
@@ -74,6 +76,21 @@ export interface FuenteBandeja {
    * "pending_approval" para poder corregirla (MCP-06). Si ya se está publicando → error «estado».
    */
   deshacerAprobacion(id: string, version: number): Promise<Publicacion>;
+  /**
+   * Envía una publicación a la PAPELERA (no se borra: se puede restaurar). Vale para pendientes,
+   * en cola (deja de estar en cola: no se publicará), rechazadas, fallidas y publicadas (esto solo
+   * la quita del panel, NO la borra de Instagram). Si ya se está publicando → error «estado».
+   */
+  enviarAPapelera(id: string, version: number): Promise<Publicacion>;
+  /**
+   * Saca una publicación de la papelera. Si estaba EN COLA vuelve como «pendiente de aprobación»
+   * (hay que volver a aprobarla: su fecha puede haber pasado); si no, recupera su estado.
+   */
+  restaurar(id: string, version: number): Promise<Publicacion>;
+  /** Elimina PARA SIEMPRE una publicación de la papelera (si no está en la papelera → error «estado»). */
+  eliminarDefinitivamente(id: string, version: number): Promise<void>;
+  /** Elimina para siempre todo lo que hay en la papelera; devuelve cuántas publicaciones eran. */
+  vaciarPapelera(): Promise<number>;
   avisos(): Promise<AvisosBandeja>;
   /** Se suscribe a los cambios en tiempo real. Devuelve la función para cancelar. */
   suscribir(oyente: (evento: EventoBandeja) => void): () => void;
@@ -124,6 +141,12 @@ export interface FuenteUsuarios {
    * titular no se toca), `validacion` (sin permisos o fecha no futura) y `sin_2fa`.
    */
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
+}
+
+/** Contacto con soporte técnico: público (con o sin sesión). */
+export interface FuenteContacto {
+  /** Envía el mensaje. Errores: `validacion` (faltan datos o el correo no es válido) y `limite` (anti-spam). */
+  enviar(solicitud: SolicitudContacto): Promise<AcuseContacto>;
 }
 
 /** Denuncias de terceros: pública (sin sesión). */
@@ -197,6 +220,7 @@ export interface FuenteDatos {
   moderacion: FuenteModeracion;
   cuenta: FuenteCuenta;
   denuncias: FuenteDenuncias;
+  contacto: FuenteContacto;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

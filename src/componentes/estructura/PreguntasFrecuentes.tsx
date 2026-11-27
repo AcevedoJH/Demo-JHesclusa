@@ -1,0 +1,44 @@
+"use client";
+
+/**
+ * Lista desplegable de preguntas frecuentes. La usan la página `/faq` y la columna izquierda de
+ * la página de contacto. Cada pregunta se abre y se cierra con su botón (aria-expanded).
+ */
+import Link from "next/link";
+import { useState } from "react";
+import { PREGUNTAS_FRECUENTES } from "@/contenido/faq";
+import { usePreferencias } from "@/i18n/proveedor";
+
+export function PreguntasFrecuentes() {
+  const { idioma } = usePreferencias();
+  const [abiertas, setAbiertas] = useState<string[]>([]);
+  const alternar = (id: string) =>
+    setAbiertas((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  return (
+    <div className="faq-lista">
+      {PREGUNTAS_FRECUENTES.map((p) => {
+        const abierta = abiertas.includes(p.id);
+        return (
+          <div key={p.id} className="faq-item">
+            <h3>
+              <button
+                type="button"
+                className="help-toggle"
+                aria-expanded={abierta}
+                aria-controls={`faq-${p.id}`}
+                onClick={() => alternar(p.id)}
+              >
+                {p.pregunta[idioma]}
+              </button>
+            </h3>
+            <div id={`faq-${p.id}`} hidden={!abierta}>
+              <p className="small">{p.respuesta[idioma]}</p>
+              {p.enlace && <Link href={p.enlace.ruta}>{p.enlace.texto[idioma]}</Link>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -49,6 +49,12 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Invitaciones (invitar por correo, código de un solo uso (1–7 días), tipo de cuenta, reenviar / regenerar / revocar)
   - [x] Cola de moderación
   - [x] Formulario público de denuncias
+- [x] **Ayuda y soporte** (extra tras FE-5)
+  - [x] Sección de Ayuda con buscador (por palabra clave, temas según permisos) y página de contacto con soporte
+  - [x] Campos secretos (tokens, claves de firma) con botón «Ver» que se vuelve a ocultar a los 3 segundos
+  - [x] Contacto con preguntas frecuentes a la izquierda y formulario a la derecha (casilla de aceptación, aviso de reCAPTCHA v3), página pública de preguntas frecuentes y botones «Volver a JAHesclusa»
+  - [x] Menú lateral colapsable (solo iconos; se abre al pasar el ratón o con el teclado; la flecha lo fija abierto)
+  - [x] Las herramientas de varios servidores pueden estar abiertas a la vez, cada una con su botón de cerrar
 - [ ] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
 - [ ] **FE-7 — Preparación para el backend** (fuente de datos tipada según el contrato de la API, estados de carga y error)
 

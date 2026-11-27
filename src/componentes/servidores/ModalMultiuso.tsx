@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
+import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
@@ -118,14 +119,19 @@ function Formulario({ onCerrar, onGuardar }: Omit<Props, "abierto">) {
               {/* Los campos del módulo solo aparecen al activarlo. */}
               {activo && m.campos.length > 0 && (
                 <div className="form" style={{ marginTop: 10 }}>
-                  {m.campos.map((c) => (
-                    <Campo
-                      key={c.etiqueta}
-                      etiqueta={t(c.etiqueta)}
-                      type={c.tipo}
-                      autoComplete="off"
-                    />
-                  ))}
+                  {m.campos.map((c) =>
+                    // Los secretos (token, clave de firma...) se ven solo unos segundos.
+                    c.tipo === "password" ? (
+                      <CampoSecreto key={c.etiqueta} etiqueta={t(c.etiqueta)} />
+                    ) : (
+                      <Campo
+                        key={c.etiqueta}
+                        etiqueta={t(c.etiqueta)}
+                        type={c.tipo}
+                        autoComplete="off"
+                      />
+                    ),
+                  )}
                   {m.aprobacion && (
                     <Casilla checked={aprobacion} onChange={(e) => setAprobacion(e.target.checked)}>
                       {t("multiNeedApproval")}

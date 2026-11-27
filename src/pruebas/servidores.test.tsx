@@ -45,6 +45,36 @@ describe("Servidores", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("se pueden abrir las herramientas de varios servidores (cada uno debajo) y cerrar cada una con su botón", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Servidores />);
+    // El segundo servidor está caído: tras dos reintentos vuelve a estar en línea.
+    await usuario.click(await screen.findByRole("button", { name: "Reintentar" }));
+    await screen.findByText("Comprobación realizada");
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument(),
+    );
+    const explorar = screen.getAllByRole("button", { name: "Explorar" });
+    await usuario.click(explorar[0]!);
+    await usuario.click(explorar[1]!);
+    const paneles = await screen.findAllByRole("heading", { level: 2, name: /Herramientas de/ });
+    expect(paneles.map((h) => h.textContent)).toEqual([
+      "Herramientas de «Instagram RecuperaFit»",
+      "Herramientas de «Ejemplo genérico»",
+    ]);
+    // Cerrar el primero deja el segundo abierto.
+    await usuario.click(
+      screen.getByRole("button", { name: "Cerrar las herramientas de «Instagram RecuperaFit»" }),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Herramientas de «Instagram RecuperaFit»" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Herramientas de «Ejemplo genérico»" }),
+    ).toBeInTheDocument();
+  });
+
   it("reintentar un servidor caído: al segundo intento vuelve a estar en línea", async () => {
     const usuario = userEvent.setup();
     renderizar(<Servidores />);
@@ -190,6 +220,26 @@ describe("Catálogo", () => {
     expect(await screen.findByText("Servidor multiuso configurado")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Activado")).toBeInTheDocument();
+  });
+});
+
+describe("Campos secretos del servidor multiuso y del alta de servidor", () => {
+  it("el token de Instagram y la clave del webhook están ocultos y tienen su botón «Ver»", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Catalogo />);
+    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
+    const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
+    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
+    await usuario.click(within(modal).getByRole("checkbox", { name: /Webhook saliente/ }));
+    for (const etiqueta of ["Token de Instagram", "Secreto de firma (opcional)"]) {
+      expect(within(modal).getByLabelText(etiqueta)).toHaveAttribute("type", "password");
+    }
+    expect(within(modal).getAllByRole("button", { name: /^Ver \d s$/ })).toHaveLength(2);
+    // El dato que no es secreto (ID de la cuenta) se ve normal.
+    expect(within(modal).getByLabelText("ID de la cuenta de Instagram")).toHaveAttribute(
+      "type",
+      "text",
+    );
   });
 });
 

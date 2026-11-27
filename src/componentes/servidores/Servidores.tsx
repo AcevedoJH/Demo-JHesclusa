@@ -28,7 +28,8 @@ export function Servidores() {
   // null = cargando.
   const [servidores, setServidores] = useState<ServidorMcp[] | null>(null);
   const [error, setError] = useState(false);
-  const [explorandoId, setExplorandoId] = useState<string | null>(null);
+  // Servidores cuyas herramientas se están viendo, en el orden en que se abrieron (el último, abajo).
+  const [explorandoIds, setExplorandoIds] = useState<string[]>([]);
   const [comprobando, setComprobando] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
 
@@ -70,7 +71,13 @@ export function Servidores() {
       </p>
     );
   }
-  const explorando = servidores.find((s) => s.id === explorandoId) ?? null;
+  /** Abre el explorador de un servidor debajo de los que ya están abiertos (si ya estaba, no se repite). */
+  function abrirExplorador(id: string) {
+    setExplorandoIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+  }
+  const explorando = explorandoIds
+    .map((id) => servidores.find((s) => s.id === id))
+    .filter((s): s is ServidorMcp => s !== undefined);
 
   return (
     <section>
@@ -143,7 +150,7 @@ export function Servidores() {
                 <td className="muted">{hace(s.ultimaComprobacion)}</td>
                 <td>
                   {s.estado === "online" ? (
-                    <Boton pequeno onClick={() => setExplorandoId(s.id)}>
+                    <Boton pequeno onClick={() => abrirExplorador(s.id)}>
                       {t("explore")}
                     </Boton>
                   ) : (
@@ -158,7 +165,13 @@ export function Servidores() {
         </table>
       </Tarjeta>
 
-      {explorando && <ExploradorHerramientas servidor={explorando} />}
+      {explorando.map((s) => (
+        <ExploradorHerramientas
+          key={s.id}
+          servidor={s}
+          onCerrar={() => setExplorandoIds((ids) => ids.filter((id) => id !== s.id))}
+        />
+      ))}
 
       <ModalAnadirServidor
         abierto={modalAbierto}

@@ -1,0 +1,328 @@
+/**
+ * Artículos de la AYUDA de la aplicación (pantalla «Ayuda», con buscador).
+ *
+ * Reglas para escribirlos (para no caer en redundancia):
+ *  - Una sola fuente de verdad: lo que una pantalla ya explica de sobra (p. ej. el botón «Volver a
+ *    pendiente») no se repite en un aviso de esa pantalla; la ayuda explica el «por qué» y el
+ *    «cómo se hace paso a paso». Si una pantalla necesita una pista, enlaza aquí.
+ *  - El comando de «Conectar Claude Code» vive SOLO en «Ajustes y tokens» (es lo que se copia); aquí
+ *    se explica cómo funciona el token y cómo se gestiona.
+ *  - Los artículos de administración llevan `requiere`: quien no tiene el permiso NO los ve (ni
+ *    sabe que existen), igual que el menú (doc 20 §3.10).
+ *  - Cada artículo tiene `palabras` (en ambos idiomas) para que el buscador lo encuentre con otras
+ *    palabras: «claude», «token», «contraseña»…
+ */
+import type { Requisito } from "@/lib/permisos";
+
+export interface TextoDoble {
+  es: string;
+  en: string;
+}
+
+export interface ArticuloAyuda {
+  id: string;
+  titulo: TextoDoble;
+  /** Frase corta que aparece bajo el título en la lista. */
+  resumen: TextoDoble;
+  /** Párrafos del artículo (cada elemento es un párrafo). */
+  cuerpo: { es: string[]; en: string[] };
+  /** Palabras clave extra para el buscador (se buscan en español e inglés). */
+  palabras: string;
+  /** Enlace a la pantalla de la que habla. */
+  enlace?: { ruta: string; texto: TextoDoble };
+  /** Si es de administración, qué hace falta para verlo. */
+  requiere?: Requisito;
+}
+
+export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
+  {
+    id: "conectar-claude-code",
+    titulo: { es: "Conectar Claude Code", en: "Connect Claude Code" },
+    resumen: {
+      es: "Cómo hace tu agente para usar tus servidores a través de JAHesclusa.",
+      en: "How your agent uses your servers through JAHesclusa.",
+    },
+    cuerpo: {
+      es: [
+        "Claude Code se conecta a JAHesclusa con SU PROPIA cuenta y SU PROPIA clave de Anthropic: JAHesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das a Claude Code es un token de gateway, que le permite hablar con tus servidores a través del panel.",
+        "1) En «Ajustes y tokens» crea un token de gateway y cópialo: se muestra UNA sola vez. 2) En esa misma pantalla copia el comando de «Conectar Claude Code», cámbiale «<TOKEN>» por tu token y ejecútalo en tu terminal. 3) En Claude Code escribe /mcp para comprobar que aparece conectado.",
+        "Claude Code guarda el token en su propia configuración, así que no tienes que volver a pegarlo. JAHesclusa solo guarda una huella del token (nunca el token entero): si lo pierdes, no se puede recuperar; revócalo y crea otro.",
+        "Si sospechas que alguien tiene tu token, revócalo en «Ajustes y tokens»: deja de valer al instante. Usa un token distinto por cada ordenador o agente para poder revocar solo el que haga falta.",
+      ],
+      en: [
+        "Claude Code connects to JAHesclusa with ITS OWN account and ITS OWN Anthropic key: JAHesclusa never asks for or stores Anthropic keys. The only thing you give Claude Code is a gateway token, which lets it talk to your servers through the panel.",
+        "1) In “Settings & tokens” create a gateway token and copy it: it is shown only ONCE. 2) On that same screen copy the “Connect Claude Code” command, replace “<TOKEN>” with your token and run it in your terminal. 3) In Claude Code type /mcp to check it shows as connected.",
+        "Claude Code keeps the token in its own configuration, so you do not have to paste it again. JAHesclusa only stores a fingerprint of the token (never the whole token): if you lose it, it cannot be recovered; revoke it and create another one.",
+        "If you suspect someone has your token, revoke it in “Settings & tokens”: it stops working immediately. Use a different token for each computer or agent so you can revoke only the one you need.",
+      ],
+    },
+    palabras:
+      "claude code terminal comando mcp agente conectar conexión anthropic clave command connect agent",
+    enlace: {
+      ruta: "/settings",
+      texto: { es: "Ir a «Ajustes y tokens»", en: "Go to “Settings & tokens”" },
+    },
+  },
+  {
+    id: "tokens-gateway",
+    titulo: { es: "Tokens de gateway", en: "Gateway tokens" },
+    resumen: {
+      es: "Qué son, por qué se ven una sola vez y cómo revocarlos.",
+      en: "What they are, why they are shown only once and how to revoke them.",
+    },
+    cuerpo: {
+      es: [
+        "Un token de gateway es la «llave» que usa tu agente para entrar en tus servidores a través de JAHesclusa. Trátalo como una contraseña: no lo compartas ni lo pegues en sitios públicos.",
+        "Al crearlo se muestra completo una sola vez. Después solo verás su nombre, su alcance, cuándo se usó por última vez y su estado. Si lo pierdes, revócalo y crea otro.",
+        "Revocar un token lo desactiva al instante; el agente que lo usaba dejará de poder conectarse hasta que le des uno nuevo.",
+      ],
+      en: [
+        "A gateway token is the “key” your agent uses to get into your servers through JAHesclusa. Treat it like a password: do not share it or paste it in public places.",
+        "When you create it, it is shown in full only once. Afterwards you only see its name, scope, last use and status. If you lose it, revoke it and create another one.",
+        "Revoking a token disables it immediately; the agent using it will not be able to connect until you give it a new one.",
+      ],
+    },
+    palabras: "token clave llave secreto revocar crear gateway acceso secret key revoke create",
+    enlace: {
+      ruta: "/settings",
+      texto: { es: "Ir a «Ajustes y tokens»", en: "Go to “Settings & tokens”" },
+    },
+  },
+  {
+    id: "aprobar-publicaciones",
+    titulo: { es: "Aprobar o rechazar publicaciones", en: "Approve or reject posts" },
+    resumen: {
+      es: "Nada se publica en Instagram sin que tú lo apruebes.",
+      en: "Nothing is published on Instagram unless you approve it.",
+    },
+    cuerpo: {
+      es: [
+        "Lo que propone tu agente llega a la bandeja como «Pendiente de aprobación». Puedes corregir el texto, el texto alternativo y la fecha, y ver cómo quedará la publicación.",
+        "«Aprobar» la pasa a la cola: se publicará a su hora. «Aprobar y publicar ya» la publica en el siguiente ciclo (unos 15 segundos). «Rechazar» pide un motivo, que tu agente podrá leer para corregir su propuesta.",
+        "Si otra persona o el agente cambia la publicación mientras la editas, el panel te avisa sin borrar lo que has escrito.",
+        "¿Te has equivocado al aprobar? Mientras siga en cola puedes devolverla a «Pendiente de aprobación» con el botón de la propia publicación. Cuando ya se está publicando, no se puede deshacer.",
+      ],
+      en: [
+        "What your agent proposes arrives in the inbox as “Pending approval”. You can fix the text, the alt text and the date, and see how the post will look.",
+        "“Approve” puts it in the queue: it will be published at its time. “Approve and publish now” publishes it in the next cycle (about 15 seconds). “Reject” asks for a reason, which your agent can read to fix its proposal.",
+        "If someone else or the agent changes the post while you are editing it, the panel warns you without deleting what you typed.",
+        "Made a mistake approving? While it is still queued you can move it back to “Pending approval” with the button on the post itself. Once it is being published, it cannot be undone.",
+      ],
+    },
+    palabras:
+      "bandeja inbox aprobar rechazar publicar cola pendiente deshacer volver instagram editar fecha approve reject queue undo",
+    enlace: { ruta: "/inbox", texto: { es: "Ir a la bandeja", en: "Go to the inbox" } },
+  },
+  {
+    id: "servidores-mcp",
+    titulo: {
+      es: "Servidores MCP y la declaración de confianza",
+      en: "MCP servers and the trust declaration",
+    },
+    resumen: {
+      es: "Cómo añadir un servidor externo y qué firmas al hacerlo.",
+      en: "How to add an external server and what you sign when you do.",
+    },
+    cuerpo: {
+      es: [
+        "En «Servidores MCP» ves tus servidores y su estado. «Explorar» muestra las herramientas que ofrece cada uno (puedes abrir varios a la vez y cerrarlos cuando quieras) y «Ver esquema» enseña qué datos acepta cada herramienta.",
+        "Los servidores de la plataforma los opera JAHesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
+        "Solo se admiten direcciones públicas con HTTPS: las direcciones internas o sin HTTPS se rechazan por seguridad.",
+        "Puedes descargar todas tus declaraciones en «Mi cuenta y privacidad».",
+      ],
+      en: [
+        "In “MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
+        "Platform servers are operated by JAHesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
+        "Only public HTTPS addresses are accepted: internal addresses or ones without HTTPS are rejected for safety.",
+        "You can download all your declarations in “My account & privacy”.",
+      ],
+    },
+    palabras:
+      "servidor externo declaración confianza https ssrf herramientas esquema explorar añadir server external trust tools schema add",
+    enlace: { ruta: "/servers", texto: { es: "Ir a «Servidores MCP»", en: "Go to “MCP servers”" } },
+  },
+  {
+    id: "servidor-multiuso",
+    titulo: { es: "Servidor multiuso configurable", en: "Configurable multi-purpose server" },
+    resumen: {
+      es: "Un servidor de la plataforma que configuras por módulos, sin programar.",
+      en: "A platform server you set up by modules, with no coding.",
+    },
+    cuerpo: {
+      es: [
+        "Desde el «Catálogo» puedes configurar el servidor multiuso: eliges los módulos que necesitas (Instagram, webhook saliente, consulta a una API, notas y recordatorios) y tu agente solo verá las herramientas de los módulos que actives.",
+        "Los datos secretos (tokens, claves) se guardan cifrados, solo se usan para tus llamadas y nunca se mezclan con los de otras personas. Al escribirlos se ocultan; el botón «Ver» los muestra unos segundos para que compruebes que los has pegado bien.",
+        "Hoy es un ejemplo de lo que vendrá: el servidor real se construirá más adelante.",
+      ],
+      en: [
+        "From the “Catalog” you can configure the multi-purpose server: choose the modules you need (Instagram, outgoing webhook, API lookup, notes and reminders) and your agent will only see the tools of the modules you turn on.",
+        "Secret data (tokens, keys) is stored encrypted, used only for your calls and never mixed with other people’s. While you type them they are hidden; the “Show” button reveals them for a few seconds so you can check you pasted them correctly.",
+        "Today it is an example of what is coming: the real server will be built later.",
+      ],
+    },
+    palabras:
+      "catálogo multiuso módulos webhook api notas instagram configurar secreto catalog modules notes configure secret",
+    enlace: { ruta: "/catalog", texto: { es: "Ir al «Catálogo»", en: "Go to the “Catalog”" } },
+  },
+  {
+    id: "mi-cuenta",
+    titulo: { es: "Seguridad de mi cuenta", en: "My account security" },
+    resumen: {
+      es: "Contraseña, verificación en dos pasos, passkeys y sesiones.",
+      en: "Password, two-step verification, passkeys and sessions.",
+    },
+    cuerpo: {
+      es: [
+        "En «Mi cuenta y privacidad» puedes cambiar tu contraseña (al hacerlo se cierran las demás sesiones), activar la verificación en dos pasos y añadir passkeys.",
+        "Al activar la verificación en dos pasos se te muestran 10 códigos de recuperación, una sola vez: guárdalos en un lugar seguro. Cada uno sirve una vez, por si pierdes el acceso a tu aplicación de autenticación.",
+        "Si cambias de correo, el nuevo queda pendiente hasta que abras el enlace que te enviamos; tu correo anterior recibe un aviso con un enlace para revertir el cambio durante 7 días.",
+        "Puedes ver tus sesiones abiertas y cerrar las demás en cualquier momento.",
+      ],
+      en: [
+        "In “My account & privacy” you can change your password (the other sessions are closed when you do), turn on two-step verification and add passkeys.",
+        "When you turn on two-step verification you are shown 10 recovery codes, only once: keep them somewhere safe. Each works once, in case you lose access to your authenticator app.",
+        "If you change your email, the new one stays pending until you open the link we send you; your old email gets a notice with a link to undo the change for 7 days.",
+        "You can see your open sessions and close the others at any time.",
+      ],
+    },
+    palabras:
+      "contraseña 2fa dos pasos verificación passkey sesión sesiones correo seguridad código recuperación password two-step session email security recovery",
+    enlace: {
+      ruta: "/account",
+      texto: { es: "Ir a «Mi cuenta y privacidad»", en: "Go to “My account & privacy”" },
+    },
+  },
+  {
+    id: "mis-datos-baja",
+    titulo: {
+      es: "Descargar mis datos y darme de baja",
+      en: "Download my data and delete my account",
+    },
+    resumen: {
+      es: "Tus derechos sobre tus datos y cómo funciona la baja.",
+      en: "Your rights over your data and how deletion works.",
+    },
+    cuerpo: {
+      es: [
+        "«Descargar mis datos (JSON)» te da un archivo con lo que tienes en JAHesclusa: tu cuenta, tus servidores y declaraciones y los nombres de tus tokens. Nunca incluye contraseñas ni los valores de tus tokens ni las credenciales de tus servidores.",
+        "«Borrar mi cuenta» pide tu contraseña y programa la baja con 14 días de gracia: durante ese tiempo puedes cancelarla desde el aviso de la pantalla. Pasado el plazo se eliminan tus datos; solo se conserva lo mínimo que exige la ley o que hace falta para defender reclamaciones.",
+        "Si pasas 12 meses sin conectarte, la cuenta se da de baja automáticamente (te avisamos a los 11 meses).",
+      ],
+      en: [
+        "“Download my data (JSON)” gives you a file with what you have in JAHesclusa: your account, your servers and declarations and the names of your tokens. It never includes passwords, token values or your servers’ credentials.",
+        "“Delete my account” asks for your password and schedules the deletion with a 14-day grace period: during that time you can cancel it from the notice on the screen. After that your data is erased; only the bare minimum required by law or needed to defend claims is kept.",
+        "If you do not connect for 12 months, the account is deleted automatically (we warn you at 11 months).",
+      ],
+    },
+    palabras:
+      "datos exportar descargar borrar baja cuenta privacidad rgpd data export delete account privacy gdpr",
+    enlace: {
+      ruta: "/account",
+      texto: { es: "Ir a «Mi cuenta y privacidad»", en: "Go to “My account & privacy”" },
+    },
+  },
+  {
+    id: "contenido-ilicito",
+    titulo: { es: "Avisar de contenido ilícito", en: "Report illegal content" },
+    resumen: {
+      es: "Cómo notificarnos algo que creas ilícito.",
+      en: "How to tell us about something you believe is illegal.",
+    },
+    cuerpo: {
+      es: [
+        "Cualquier persona, tenga o no cuenta, puede avisarnos de contenido que crea ilícito desde el enlace «Denuncias» del pie de página: indica qué contenido es, dónde está y por qué es ilícito. Tus datos son opcionales; si das tu correo, te enviaremos el acuse de recibo y nuestra decisión.",
+        "Una persona revisará cada aviso sin demora indebida. Los avisos de mala fe reiterados pueden ignorarse.",
+      ],
+      en: [
+        "Anyone, with or without an account, can tell us about content they believe is illegal from the “Reports” link in the footer: say what the content is, where it is and why it is illegal. Your details are optional; if you give your email, we will send you the acknowledgement and our decision.",
+        "A person will review each report without undue delay. Repeated bad-faith reports may be ignored.",
+      ],
+    },
+    palabras: "denuncia denunciar notificar ilícito contenido abuso report illegal abuse dsa",
+    enlace: {
+      ruta: "/legal/denuncias",
+      texto: { es: "Ir al formulario de denuncias", en: "Go to the reporting form" },
+    },
+  },
+  {
+    id: "invitar-personas",
+    titulo: { es: "Invitar a personas", en: "Invite people" },
+    resumen: {
+      es: "Cómo funcionan el enlace, el código y los tipos de cuenta.",
+      en: "How the link, the code and the account types work.",
+    },
+    cuerpo: {
+      es: [
+        "El registro es solo por invitación: la persona recibe un enlace por correo y tú le entregas por OTRO canal (mensaje, llamada, en persona) un código que solo ves una vez al crear la invitación. Si se pierde, puedes regenerarlo: el anterior deja de valer.",
+        "Eliges cuántos días valen el enlace y el código (de 1 a 7). Puedes reenviar el enlace hasta 3 veces y revocar la invitación mientras esté pendiente.",
+        "Puedes invitar como usuario normal o como administrador con permisos concretos (y una fecha de caducidad del permiso). El permiso entra en vigor cuando la persona se registra y activa la verificación en dos pasos.",
+      ],
+      en: [
+        "Registration is by invitation only: the person receives a link by email and you give them, through ANOTHER channel (message, call, in person), a code you only see once when you create the invitation. If it is lost you can regenerate it: the old one stops working.",
+        "You choose how many days the link and code are valid (1 to 7). You can resend the link up to 3 times and revoke the invitation while it is pending.",
+        "You can invite as a normal user or as an administrator with specific permissions (and an expiry date for the permission). The permission takes effect when the person registers and turns on two-step verification.",
+      ],
+    },
+    palabras:
+      "invitación invitar código enlace registro caducidad administrador invitation invite code link registration expiry",
+    enlace: {
+      ruta: "/admin/invitations",
+      texto: { es: "Ir a «Invitaciones»", en: "Go to “Invitations”" },
+    },
+    requiere: "invitations",
+  },
+  {
+    id: "moderacion",
+    titulo: { es: "Revisar casos de moderación", en: "Review moderation cases" },
+    resumen: {
+      es: "Qué hacer con cada caso y cuándo se bloquea una cuenta.",
+      en: "What to do with each case and when an account is blocked.",
+    },
+    cuerpo: {
+      es: [
+        "Cada detección del sistema suspende la cuenta de forma temporal y espera tu revisión: nada se bloquea de forma definitiva sin que una persona lo decida. Los casos críticos tienen un plazo de 24 horas y el resto de 3 días hábiles.",
+        "Con cada caso ves la regla que saltó, los avisos que ya tiene la cuenta, un extracto mínimo del contenido y la declaración de la persona, si la envió. Puedes marcarlo como falso positivo (se reactiva sin aviso), reactivar con aviso o bloquear la cuenta. La motivación es obligatoria y se comunica a la persona afectada.",
+        "Al tercer aviso la cuenta debe bloquearse: la opción de reactivar con aviso deja de estar disponible.",
+      ],
+      en: [
+        "Every detection by the system temporarily suspends the account and waits for your review: nothing is permanently blocked unless a person decides it. Critical cases have a 24-hour deadline and the rest 3 working days.",
+        "With each case you see the rule that triggered, the warnings the account already has, a minimal excerpt of the content and the person’s statement, if they sent one. You can mark it as a false positive (reactivated with no warning), reactivate with a warning or block the account. The reason is mandatory and is communicated to the person concerned.",
+        "At the third warning the account must be blocked: the option to reactivate with a warning is no longer available.",
+      ],
+    },
+    palabras:
+      "moderación caso aviso bloquear suspender falso positivo regla plazo moderation case warning block suspend false positive rule",
+    enlace: {
+      ruta: "/admin/moderation",
+      texto: { es: "Ir a «Moderación»", en: "Go to “Moderation”" },
+    },
+    requiere: "moderation",
+  },
+  {
+    id: "usuarios-permisos",
+    titulo: {
+      es: "Usuarios y permisos de administración",
+      en: "Users and administration permissions",
+    },
+    resumen: {
+      es: "Cómo delegar la administración de forma temporal.",
+      en: "How to delegate administration temporarily.",
+    },
+    cuerpo: {
+      es: [
+        "Solo tú ves «Usuarios». Puedes buscar por nombre o correo y gestionar cada cuenta: dar el rol de administrador a alguien (con los permisos de invitar y/o moderar), cambiarlo o quitarlo cuando quieras.",
+        "Pensado para delegar sin compartir tu contraseña: elige una fecha de caducidad del rol (con atajos de 1 semana, 1 mes o 3 meses) y el permiso se pierde solo, o revócalo al instante. Quien administra necesita la verificación en dos pasos.",
+        "Por privacidad, solo ves quién es la persona, su rol y cuándo se conectó por última vez: nunca lo que hace en la plataforma ni sus servidores.",
+      ],
+      en: [
+        "Only you see “Users”. You can search by name or email and manage each account: give someone the administrator role (with the permissions to invite and/or moderate), change it or remove it whenever you want.",
+        "Designed to delegate without sharing your password: choose an expiry date for the role (with shortcuts for 1 week, 1 month or 3 months) and the permission ends by itself, or revoke it immediately. Whoever administers needs two-step verification.",
+        "For privacy, you only see who the person is, their role and when they last connected: never what they do on the platform or their servers.",
+      ],
+    },
+    palabras:
+      "usuarios administrador permisos delegar caducidad rol buscar users administrator permissions delegate expiry role search",
+    enlace: { ruta: "/admin/users", texto: { es: "Ir a «Usuarios»", en: "Go to “Users”" } },
+    requiere: "owner",
+  },
+];

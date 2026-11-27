@@ -299,7 +299,6 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDe
       {/* Ya aprobada y en cola: aún se puede deshacer. Una vez que empieza a publicarse, ya no. */}
       {p.estado === "pending" && (
         <div style={{ gridColumn: "1 / -1" }}>
-          <Alerta tipo="info">{t("undoHint")}</Alerta>
           <div className="actions">
             <Boton variante="primary" onClick={deshacer} disabled={ocupado}>
               {t("undoApproval")}

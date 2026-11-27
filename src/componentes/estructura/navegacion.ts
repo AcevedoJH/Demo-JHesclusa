@@ -3,6 +3,19 @@
  * título de cada pantalla, para no repetirlo en varios componentes.
  */
 import type { ClaveTexto } from "@/i18n/es";
+import type { ComponentType } from "react";
+import {
+  IconoAjustes,
+  IconoAyuda,
+  IconoBandeja,
+  IconoCatalogo,
+  IconoCuenta,
+  IconoHistorial,
+  IconoInvitar,
+  IconoModeracion,
+  IconoServidor,
+  IconoUsuarios,
+} from "@/componentes/ui/Iconos";
 import type { Usuario } from "@/datos/tipos";
 import { cumple, type Requisito } from "@/lib/permisos";
 
@@ -16,16 +29,25 @@ export interface ElementoMenu {
   contador?: "bandeja" | "moderacion";
   /** Lo que se exige para verla (solo la administración); sin valor = cualquier persona con sesión. */
   requiere?: Requisito;
+  /** Icono que se ve solo cuando el menú está colapsado. */
+  icono: ComponentType;
 }
 
 /** Pantallas para cualquier persona con sesión. */
 export const MENU_GENERAL: readonly ElementoMenu[] = [
-  { ruta: "/inbox", texto: "nav_inbox", titulo: "title_inbox", contador: "bandeja" },
-  { ruta: "/history", texto: "nav_history", titulo: "title_history" },
-  { ruta: "/servers", texto: "nav_servers", titulo: "title_servers" },
-  { ruta: "/catalog", texto: "nav_catalog", titulo: "title_catalog" },
-  { ruta: "/settings", texto: "nav_settings", titulo: "title_settings" },
-  { ruta: "/account", texto: "nav_account", titulo: "title_account" },
+  {
+    ruta: "/inbox",
+    icono: IconoBandeja,
+    texto: "nav_inbox",
+    titulo: "title_inbox",
+    contador: "bandeja",
+  },
+  { ruta: "/history", icono: IconoHistorial, texto: "nav_history", titulo: "title_history" },
+  { ruta: "/servers", icono: IconoServidor, texto: "nav_servers", titulo: "title_servers" },
+  { ruta: "/catalog", icono: IconoCatalogo, texto: "nav_catalog", titulo: "title_catalog" },
+  { ruta: "/settings", icono: IconoAjustes, texto: "nav_settings", titulo: "title_settings" },
+  { ruta: "/account", icono: IconoCuenta, texto: "nav_account", titulo: "title_account" },
+  { ruta: "/help", icono: IconoAyuda, texto: "nav_help", titulo: "title_help" },
 ];
 
 /**
@@ -33,15 +55,23 @@ export const MENU_GENERAL: readonly ElementoMenu[] = [
  * el titular y los administradores delegados que tengan ese permiso (doc 20 §3.10).
  */
 export const MENU_ADMIN: readonly ElementoMenu[] = [
-  { ruta: "/admin/users", texto: "nav_users", titulo: "title_users", requiere: "owner" },
+  {
+    ruta: "/admin/users",
+    icono: IconoUsuarios,
+    texto: "nav_users",
+    titulo: "title_users",
+    requiere: "owner",
+  },
   {
     ruta: "/admin/invitations",
+    icono: IconoInvitar,
     texto: "nav_invites",
     titulo: "title_invites",
     requiere: "invitations",
   },
   {
     ruta: "/admin/moderation",
+    icono: IconoModeracion,
     texto: "nav_moderation",
     titulo: "title_moderation",
     contador: "moderacion",

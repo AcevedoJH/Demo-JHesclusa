@@ -20,6 +20,7 @@ import { ProveedorModeracion } from "@/componentes/administracion/ProveedorModer
 import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { useSesion } from "@/datos/sesion";
 import { cumple } from "@/lib/permisos";
+import { CLAVE_MENU, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
 import { ZONA } from "@/lib/zonaHoraria";
 
@@ -31,6 +32,13 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   // Se guarda EN QUÉ pantalla se abrió el menú: así se cierra solo al navegar, sin efectos.
   const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
   const menuAbierto = menuAbiertoEn === ruta;
+  // Menú lateral colapsado (solo iconos). Se recuerda entre visitas; por defecto, fijo y abierto.
+  const [colapsado, setColapsado] = useState(() => leerAlmacen(CLAVE_MENU) === "collapsed");
+  function alternarColapso() {
+    const siguiente = !colapsado;
+    setColapsado(siguiente);
+    guardarAlmacen(CLAVE_MENU, siguiente ? "collapsed" : "fixed");
+  }
 
   // ¿Puede esta persona ver esta pantalla? Si no, NO se pinta nada de ella (ni su título): para quien
   // no tiene permiso, las pantallas de administración no existen (doc 20 §3.10).
@@ -83,8 +91,14 @@ export function PanelLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#contenido">
           {t("skipLink")}
         </a>
-        <div className="app">
-          <BarraLateral abierta={menuAbierto} usuario={sesion.usuario} onCerrarSesion={salir} />
+        <div className={`app ${colapsado ? "menu-colapsado" : ""}`.trim()}>
+          <BarraLateral
+            abierta={menuAbierto}
+            colapsado={colapsado}
+            onAlternarColapso={alternarColapso}
+            usuario={sesion.usuario}
+            onCerrarSesion={salir}
+          />
           <main className="main" id="contenido" tabIndex={-1}>
             <div className="topbar">
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>

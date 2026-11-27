@@ -14,6 +14,8 @@ export type Idioma = "es" | "en";
 /** Claves con las que se guarda cada preferencia (las mismas que la maqueta). */
 export const CLAVE_TEMA = "jah-theme";
 export const CLAVE_IDIOMA = "jah-lang";
+/** Menú lateral: «collapsed» (colapsado) o «fixed» (fijo, el valor por defecto). */
+export const CLAVE_MENU = "jah-menu";
 
 /** Lee un valor del almacenamiento; devuelve null si no existe o no se puede leer. */
 export function leerAlmacen(clave: string): string | null {

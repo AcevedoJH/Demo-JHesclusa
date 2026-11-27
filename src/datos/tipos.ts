@@ -92,6 +92,29 @@ export interface UsuarioListado {
 }
 
 /* ------------------------------------------------------------------ */
+/* Contacto con soporte técnico                                        */
+/* ------------------------------------------------------------------ */
+
+export type TipoContacto = "doubt" | "problem" | "suggestion";
+
+/** Mensaje al soporte técnico. Cualquiera puede escribir, con o sin cuenta. */
+export interface SolicitudContacto {
+  tipo: TipoContacto;
+  asunto: string;
+  mensaje: string;
+  /** Correo donde responder (obligatorio: si no, no se puede contestar). */
+  correo: string;
+  /** Campo trampa anti-spam (las personas no lo ven; los robots sí lo rellenan). */
+  web: string;
+}
+
+/** Acuse de recibo de un mensaje de soporte. */
+export interface AcuseContacto {
+  referencia: string;
+  recibidoEn: string;
+}
+
+/* ------------------------------------------------------------------ */
 /* Denuncias de terceros (doc 11 §8; DSA art. 16)                      */
 /* ------------------------------------------------------------------ */
 
@@ -302,6 +325,11 @@ export interface Publicacion {
   ediciones: EdicionPublicacion[];
   /** Mensaje de error si la publicación falló. */
   error?: string;
+  /**
+   * Si está en la PAPELERA: desde cuándo (ISO) y en qué estado estaba. Una publicación en la papelera
+   * no se publica, no cuenta en los contadores y solo se puede restaurar o eliminar para siempre.
+   */
+  enPapelera?: { desde: string; estadoAnterior: EstadoPublicacion };
   /** Solo en la fuente de ejemplo: índice del color de la miniatura (el medio real se referencia por URL). */
   muestraColor?: number;
 }
@@ -318,7 +346,7 @@ export interface CambiosPublicacion {
 
 /** Evento en tiempo real (el servidor real los envía por SSE). */
 export interface EventoBandeja {
-  tipo: "job.created" | "job.updated" | "job.status_changed";
+  tipo: "job.created" | "job.updated" | "job.status_changed" | "job.deleted";
   publicacion: Publicacion;
 }
 

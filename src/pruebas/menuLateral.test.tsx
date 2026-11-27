@@ -1,0 +1,94 @@
+// Menú lateral colapsable: la flecha lo contrae/fija y se recuerda entre visitas.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { PanelLayout } from "@/componentes/estructura/PanelLayout";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { ProveedorDatos } from "@/datos/fuente";
+import { ProveedorSesion } from "@/datos/sesion";
+import { crearFuenteDatosMock } from "@/datos/mock";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/inbox",
+}));
+
+function renderizar() {
+  sessionStorage.setItem(
+    "jah-sesion-demo",
+    JSON.stringify({ correo: "u@ejemplo.com", nombre: "Usuario", rol: "user", permisos: [] }),
+  );
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+        <ProveedorSesion>
+          <PanelLayout>
+            <p>contenido</p>
+          </PanelLayout>
+        </ProveedorSesion>
+      </ProveedorDatos>
+    </Proveedores>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe("menú lateral colapsable", () => {
+  it("por defecto está fijo y abierto; la flecha dice «Contraer el menú»", async () => {
+    const { container } = renderizar();
+    const flecha = await screen.findByRole("button", { name: "Contraer el menú" });
+    expect(flecha).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector(".app")).not.toHaveClass("menu-colapsado");
+  });
+
+  it("contraer deja solo iconos (los textos siguen en el DOM para los lectores de pantalla) y se recuerda", async () => {
+    const usuario = userEvent.setup();
+    const { container, unmount } = renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Contraer el menú" }));
+    expect(container.querySelector(".app")).toHaveClass("menu-colapsado");
+    expect(localStorage.getItem("jah-menu")).toBe("collapsed");
+    // Cada enlace sigue teniendo su nombre accesible aunque no se vea el texto.
+    expect(screen.getByRole("link", { name: /Bandeja/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ayuda" })).toBeInTheDocument();
+    // Con el menú colapsado, la flecha pasa a «Mantener el menú abierto».
+    const fijar = screen.getByRole("button", { name: "Mantener el menú abierto" });
+    expect(fijar).toHaveAttribute("aria-expanded", "false");
+    unmount();
+    // Al volver a abrir la aplicación, sigue colapsado.
+    const otra = renderizar();
+    await screen.findByRole("button", { name: "Mantener el menú abierto" });
+    expect(otra.container.querySelector(".app")).toHaveClass("menu-colapsado");
+  });
+
+  it("fijar abierto lo vuelve a expandir y lo recuerda", async () => {
+    const usuario = userEvent.setup();
+    localStorage.setItem("jah-menu", "collapsed");
+    const { container } = renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Mantener el menú abierto" }));
+    expect(container.querySelector(".app")).not.toHaveClass("menu-colapsado");
+    expect(localStorage.getItem("jah-menu")).toBe("fixed");
+  });
+
+  it("al volver a pintarse el menú, los enlaces siguen siendo los mismos (así no se pierde el foco del teclado)", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await screen.findByRole("button", { name: "Contraer el menú" });
+    const antes = screen.getByRole("link", { name: /Historial/ });
+    antes.focus();
+    // Cambiar el estado del menú obliga a pintarlo otra vez.
+    await usuario.click(screen.getByRole("button", { name: "Contraer el menú" }));
+    const despues = screen.getByRole("link", { name: /Historial/ });
+    expect(despues).toBe(antes);
+  });
+
+  it("cada pantalla del menú tiene su icono", async () => {
+    const { container } = renderizar();
+    await screen.findByRole("button", { name: "Contraer el menú" });
+    const enlaces = container.querySelectorAll(".nav a");
+    expect(enlaces.length).toBeGreaterThan(0);
+    for (const a of enlaces) expect(a.querySelector(".icono-menu svg")).not.toBeNull();
+  });
+});

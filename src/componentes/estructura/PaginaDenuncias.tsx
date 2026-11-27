@@ -16,6 +16,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { BotonVolver } from "@/componentes/estructura/BotonVolver";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
@@ -189,6 +190,9 @@ export function PaginaDenuncias() {
             </div>
           </form>
         )}
+        <p style={{ marginTop: 12 }}>
+          <BotonVolver />
+        </p>
       </Tarjeta>
       <PieLegal />
     </main>

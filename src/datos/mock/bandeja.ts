@@ -170,6 +170,12 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
     if (!p) throw new ErrorFuente("no_existe");
     return p;
   };
+  /** Como «requerir», pero además exige que NO esté en la papelera (lo que está en la papelera no se edita ni se aprueba). */
+  const requerirActiva = (id: string): Publicacion => {
+    const p = requerir(id);
+    if (p.enPapelera) throw new ErrorFuente("estado");
+    return p;
+  };
   /** Comprueba la versión que vio la persona (concurrencia optimista). */
   const versionOk = (p: Publicacion, version: number) => {
     if (p.version !== version) throw new ErrorFuente("version", { versionActual: p.version });
@@ -195,7 +201,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async editar(id, version, cambios: CambiosPublicacion) {
       await esperar();
-      const p = requerir(id);
+      const p = requerirActiva(id);
       versionOk(p, version);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       const problemas = validarCambios(p.medio.tipo, cambios, reloj());
@@ -240,7 +246,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async aprobar(id, version, { ahora }) {
       await esperar();
-      const p = requerir(id);
+      const p = requerirActiva(id);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       versionOk(p, version);
       if (ahora) p.publicarEn = reloj().toISOString();
@@ -253,7 +259,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       // Con «publicar ya», el planificador del servidor la publica en el siguiente ciclo (~15 s).
       if (ahora) {
         setTimeout(() => {
-          if (p.estado === "pending") {
+          if (p.estado === "pending" && !p.enPapelera) {
             p.estado = "published";
             tocar(p);
             emitir("job.status_changed", p);
@@ -265,7 +271,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async deshacerAprobacion(id, version) {
       await esperar();
-      const p = requerir(id);
+      const p = requerirActiva(id);
       // Solo se puede mientras siga en cola: «processing», publicada, fallida, etc. → error de estado.
       if (p.estado !== "pending") throw new ErrorFuente("estado");
       versionOk(p, version);
@@ -278,7 +284,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async rechazar(id, version, motivo) {
       await esperar();
-      const p = requerir(id);
+      const p = requerirActiva(id);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       versionOk(p, version);
       const limpio = motivo.trim();
@@ -293,6 +299,53 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       tocar(p);
       emitir("job.status_changed", p);
       return structuredClone(p);
+    },
+
+    async enviarAPapelera(id, version) {
+      await esperar();
+      const p = requerirActiva(id);
+      versionOk(p, version);
+      // Mientras se está publicando ya no se puede retirar.
+      if (p.estado === "processing") throw new ErrorFuente("estado");
+      p.enPapelera = { desde: reloj().toISOString(), estadoAnterior: p.estado };
+      tocar(p);
+      emitir("job.updated", p);
+      return structuredClone(p);
+    },
+
+    async restaurar(id, version) {
+      await esperar();
+      const p = requerir(id);
+      if (!p.enPapelera) throw new ErrorFuente("estado");
+      versionOk(p, version);
+      // Lo que estaba en cola vuelve a «pendiente de aprobación»: hay que aprobarlo otra vez.
+      if (p.enPapelera.estadoAnterior === "pending") {
+        p.estado = "pending_approval";
+        delete p.aprobadaPor;
+      }
+      delete p.enPapelera;
+      tocar(p);
+      emitir("job.updated", p);
+      return structuredClone(p);
+    },
+
+    async eliminarDefinitivamente(id, version) {
+      await esperar();
+      const p = requerir(id);
+      if (!p.enPapelera) throw new ErrorFuente("estado");
+      versionOk(p, version);
+      publicaciones.splice(publicaciones.indexOf(p), 1);
+      emitir("job.deleted", p);
+    },
+
+    async vaciarPapelera() {
+      await esperar();
+      const enPapelera = publicaciones.filter((p) => p.enPapelera);
+      for (const p of enPapelera) {
+        publicaciones.splice(publicaciones.indexOf(p), 1);
+        emitir("job.deleted", p);
+      }
+      return enPapelera.length;
     },
 
     async avisos() {
