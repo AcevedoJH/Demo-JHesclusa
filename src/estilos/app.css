@@ -268,3 +268,39 @@ html:not([data-listo]) body {
   color: var(--err);
   font-weight: var(--fw-bold);
 }
+
+/* Cuadro de ayuda del modo demo (en la maqueta se llamaba «solo maqueta»). */
+.mock-only {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 14px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+
+/* Páginas legales: tarjeta ancha y alineada arriba, con secciones separadas. */
+.login.legal {
+  width: min(760px, 100%);
+  align-self: start;
+  margin-top: 48px;
+}
+.legal h1 {
+  margin-bottom: 4px;
+}
+.legal h2 {
+  margin: 18px 0 6px;
+}
+.legal .normas a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Enlaces dentro de un texto: subrayados, para que no dependan solo del color (WCAG 1.4.1). */
+.check a,
+.mock-only a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

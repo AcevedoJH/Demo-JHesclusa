@@ -1,0 +1,40 @@
+// Pruebas de las páginas legales (FE-2): contenido, enlaces directos a las normas e idioma.
+import { expect, test } from "@playwright/test";
+
+const PAGINAS = [
+  { ruta: "/legal/aviso", titulo: "Aviso legal" },
+  { ruta: "/legal/privacidad", titulo: "Política de privacidad" },
+  { ruta: "/legal/cookies", titulo: "Política de cookies" },
+  { ruta: "/legal/terminos", titulo: "Términos de uso" },
+];
+
+test.describe("páginas legales", () => {
+  for (const { ruta, titulo } of PAGINAS) {
+    test(`${ruta}: título, aviso de borrador y normas con enlace oficial`, async ({ page }) => {
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+      await expect(page.getByText(/Borrador: texto de ejemplo/)).toBeVisible();
+      // Cada norma citada es un enlace directo a BOE o EUR-Lex.
+      const enlaces = page.locator("a[target=_blank]");
+      expect(await enlaces.count()).toBeGreaterThan(0);
+      for (const href of await enlaces.evaluateAll((els) =>
+        els.map((e) => (e as HTMLAnchorElement).href),
+      )) {
+        expect(href).toMatch(/^https:\/\/(www\.boe\.es|eur-lex\.europa\.eu)\//);
+      }
+    });
+  }
+
+  test("el aviso legal muestra al titular y no el NIF", async ({ page }) => {
+    await page.goto("/legal/aviso");
+    await expect(page.getByText(/Javier Acevedo Herrera/)).toBeVisible();
+    await expect(page.getByText(/contacto@acevedojavier\.dev/)).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/\b\d{8}[A-Z]\b/);
+  });
+
+  test("cambia de idioma y se mantiene", async ({ page }) => {
+    await page.goto("/legal/privacidad");
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  });
+});

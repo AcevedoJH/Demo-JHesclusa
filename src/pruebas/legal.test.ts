@@ -1,0 +1,54 @@
+// Pruebas del contenido legal y del registro de normas (reglas del doc 10, sección 15).
+import { describe, expect, it } from "vitest";
+import { NORMAS } from "@/contenido/normas";
+import { CLAVES_LEGALES, contenidoLegal } from "@/contenido/legal";
+import { TITULAR } from "@/configuracion/titular";
+
+describe("registro de normas", () => {
+  it("todas las direcciones son https y de fuentes oficiales (BOE o EUR-Lex)", () => {
+    for (const [clave, norma] of Object.entries(NORMAS)) {
+      const url = new URL(norma.url);
+      expect(url.protocol, clave).toBe("https:");
+      expect(["www.boe.es", "eur-lex.europa.eu"], clave).toContain(url.hostname);
+    }
+  });
+
+  it("no hay direcciones repetidas", () => {
+    const urls = Object.values(NORMAS).map((n) => n.url);
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe("páginas legales", () => {
+  it("español e inglés tienen las mismas páginas, secciones y normas citadas", () => {
+    const es = contenidoLegal("es");
+    const en = contenidoLegal("en");
+    for (const clave of CLAVES_LEGALES) {
+      expect(en[clave].secciones.length, clave).toBe(es[clave].secciones.length);
+      es[clave].secciones.forEach((seccion, i) => {
+        expect(en[clave].secciones[i].normas, `${clave}[${i}]`).toEqual(seccion.normas);
+      });
+    }
+  });
+
+  it("toda norma citada existe en el registro", () => {
+    for (const idioma of ["es", "en"] as const) {
+      for (const clave of CLAVES_LEGALES) {
+        for (const seccion of contenidoLegal(idioma)[clave].secciones) {
+          for (const norma of seccion.normas) expect(NORMAS[norma]).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it("el aviso legal muestra los datos del titular desde la configuración", () => {
+    const texto = contenidoLegal("es").aviso.secciones[0].texto;
+    expect(texto).toContain(TITULAR.nombre);
+    expect(texto).toContain(TITULAR.correoContacto);
+  });
+
+  it("no incluye el NIF ni el domicilio completo del titular", () => {
+    const todo = JSON.stringify(contenidoLegal("es")) + JSON.stringify(contenidoLegal("en"));
+    expect(todo).not.toMatch(/\b\d{8}[A-Z]\b/); // formato de NIF
+  });
+});

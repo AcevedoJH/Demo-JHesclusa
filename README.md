@@ -6,9 +6,13 @@ Esta carpeta es una de las tres del proyecto; el diseño, las reglas y la maquet
 
 ## Estado
 
-**Fase FE-1 (fundamentos visuales) hecha:** tokens y componentes portados de la maqueta, tema
-claro/oscuro sin parpadeo, idioma ES/EN, componentes base, pantalla de acceso (`/login`) y galería de
-componentes (`/dev/componentes`, solo en desarrollo). **Todo con datos de ejemplo: aún no hay backend.**
+**FE-1 (fundamentos visuales) y FE-2 (acceso) hechas:** tokens y componentes portados de la maqueta,
+tema claro/oscuro sin parpadeo, idioma ES/EN, componentes base; pantallas `/login`, `/register`
+(invitación), `/suspended`, páginas legales `/legal/*` con enlaces a las normas, 404 y error; galería
+`/dev/componentes` (solo en desarrollo). **Todo con datos de ejemplo: aún no hay backend.**
+
+**Modo demo:** en desarrollo (o compilando con `NEXT_PUBLIC_MODO_DEMO=1`) se muestran enlaces y códigos
+de prueba (invitación `demo-token`, código `JAH-7K4Q-9M2X`). En producción real está desactivado.
 
 ## Reglas del proyecto
 
@@ -32,7 +36,10 @@ componentes (`/dev/componentes`, solo en desarrollo). **Todo con datos de ejempl
 
 ## Estructura (`src/`)
 
-- `app/` — pantallas (rutas de Next.js). `(publico)/` acceso y legales; `dev/` solo desarrollo.
+- `app/` — pantallas (rutas de Next.js). `(publico)/` acceso, registro, suspendida y legales; `dev/` solo desarrollo.
+- `componentes/pantallas/` — pantallas completas (registro, cuenta suspendida).
+- `contenido/` — textos legales y registro de normas con enlaces oficiales. `configuracion/` — datos del titular y modo demo.
+- `datos/` — fuente de datos (interfaz y versión de ejemplo).
 - `componentes/ui/` — piezas reutilizables (botón, tarjeta, campo, etiqueta, alerta, modal, pestañas, avisos).
 - `componentes/estructura/` — marco de la app (marca, pie legal, selectores de tema e idioma).
 - `estilos/` — `tokens.css` (único sitio con colores y medidas), `componentes.css`, `app.css`.

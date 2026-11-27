@@ -33,7 +33,9 @@ test.describe("pantalla de acceso", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 
-  test("los enlaces del pie y el de crear cuenta no dan 404", async ({ page }) => {
+  test("los enlaces del pie y el de crear cuenta llevan a páginas reales; lo desconocido da 404", async ({
+    page,
+  }) => {
     for (const ruta of [
       "/legal/aviso",
       "/legal/privacidad",
@@ -46,6 +48,7 @@ test.describe("pantalla de acceso", () => {
     }
     const desconocida = await page.goto("/legal/inventada");
     expect(desconocida?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   });
 
   test("la galería de componentes no existe en producción", async ({ page }) => {

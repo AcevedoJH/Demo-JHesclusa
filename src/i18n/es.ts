@@ -8,7 +8,7 @@
 export const es = {
   docTitle: "JAHesclusa — Maqueta",
   loginTitle: "Iniciar sesión",
-  loginSub: "Acceso privado. El registro está cerrado.",
+  loginSub: "Acceso privado. El registro es solo por invitación.",
   email: "Correo electrónico",
   password: "Contraseña",
   enter: "Entrar",
@@ -163,7 +163,7 @@ export const es = {
   themeLight: "Claro",
   themeDark: "Oscuro",
   themeSystem: "Sistema",
-  goRegister: "¿No tienes cuenta? Crear cuenta",
+  goRegister: "¿Tienes una invitación? Crear cuenta",
   mockOnly: "Solo maqueta:",
   mockSuspended: "ver la pantalla de cuenta suspendida",
   mockSeeAs: "Solo maqueta · ver como aviso nº:",
@@ -343,8 +343,6 @@ export const es = {
   modToastClear: "Cuenta reactivada sin aviso; la regla se revisará (maqueta)",
   modToastWarn: "Cuenta reactivada con aviso {n} de 3 (maqueta)",
   modToastBlock: "Cuenta bloqueada tras revisión humana (maqueta)",
-  lgDraft:
-    "Maqueta: texto de ejemplo para ver la estructura. No es el texto legal definitivo; se redactará y revisará antes de publicar.",
   lgBack: "Volver",
   lgUpdated: "Última actualización: pendiente de publicación",
   lgLaws: "Normas citadas:",
@@ -352,6 +350,27 @@ export const es = {
   r_format: "Meta rechazó el vídeo: formato no admitido.",
   feLoginSoon: "Acceso simulado: la bandeja llegará en la fase FE-3 del plan.",
   feSoon: "Esta pantalla se construye en la fase {fase} del plan.",
+  lgDraft:
+    "Borrador: texto de ejemplo para ver la estructura. No es el texto legal definitivo; se redactará y revisará antes de publicar.",
+  regTermsA: "He leído y acepto los ",
+  regTermsC: " y la ",
+  regTermsD:
+    ", incluidos los controles automáticos y la revisión humana de contenido no permitido.",
+  regNoLink:
+    "Para registrarte necesitas el enlace de invitación que te enviamos por correo y el código que te dio el titular.",
+  nfTitle: "Página no encontrada",
+  nfText: "La dirección no existe o ha cambiado.",
+  errTitle: "Algo ha fallado",
+  errText: "Ha ocurrido un error inesperado. Puedes intentarlo de nuevo.",
+  errRetry: "Reintentar",
+  demoTitle: "Modo demo (datos de ejemplo)",
+  demoRegister: "Registro con invitación de prueba",
+  demoCodeLbl: "Código de prueba:",
+  demoSeeAs: "Cuenta suspendida, aviso nº:",
+  susSending: "Enviando…",
+  regSending: "Creando la cuenta…",
+  cargando: "Cargando…",
+  susNeedText: "Escribe tu declaración para que una persona pueda revisar el caso.",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */

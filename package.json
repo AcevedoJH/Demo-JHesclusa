@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "e2e": "playwright test"
+    "e2e": "npm run build:demo && playwright test",
+    "build:demo": "NEXT_PUBLIC_MODO_DEMO=1 next build"
   },
   "dependencies": {
     "next": "16.4.6",

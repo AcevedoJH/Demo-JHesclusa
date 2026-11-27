@@ -16,6 +16,6 @@ export default defineConfig({
   },
   resolve: {
     // Permite escribir "@/..." en las importaciones, igual que en la aplicación.
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
 });

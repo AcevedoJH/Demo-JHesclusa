@@ -1,6 +1,11 @@
-/** Registro por invitación: provisional hasta la fase FE-2 (doc 25). */
-import { EnConstruccion } from "@/componentes/estructura/EnConstruccion";
+/** Registro por invitación. useSearchParams exige un «Suspense» alrededor (norma de Next.js). */
+import { Suspense } from "react";
+import { Registro } from "@/componentes/pantallas/Registro";
 
 export default function PaginaRegistro() {
-  return <EnConstruccion tituloClave="regTitle" fase="FE-2" />;
+  return (
+    <Suspense>
+      <Registro />
+    </Suspense>
+  );
 }

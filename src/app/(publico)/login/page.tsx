@@ -14,6 +14,7 @@ import { useAviso } from "@/componentes/ui/Avisos";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { PistaDemo } from "@/componentes/estructura/PistaDemo";
 import { useTexto } from "@/i18n/proveedor";
 
 export default function PaginaLogin() {
@@ -60,6 +61,7 @@ export default function PaginaLogin() {
           <p className="small login-enlace">
             <Link href="/register">{t("goRegister")}</Link>
           </p>
+          <PistaDemo />
         </form>
       </Tarjeta>
       <PieLegal />
