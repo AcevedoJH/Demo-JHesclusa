@@ -1,6 +1,7 @@
 // Accesibilidad (axe, WCAG 2.2 AA) de todas las pantallas públicas, en tema claro y oscuro.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { conSesion } from "./ayudas";
 
 const PANTALLAS = [
   "/login",
@@ -31,5 +32,44 @@ for (const tema of ["light", "dark"] as const) {
         expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
       });
     }
+  });
+}
+
+// Pantallas del panel (exigen sesión): se abre una sesión de ejemplo antes de cargar cada una.
+const PANTALLAS_PANEL = ["/inbox", "/history", "/servers", "/admin/moderation"];
+
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`accesibilidad del panel (${tema})`, () => {
+    for (const ruta of PANTALLAS_PANEL) {
+      test(`${ruta}`, async ({ page }) => {
+        await conSesion(page);
+        await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
+        await page.goto(ruta);
+        await page.waitForSelector("html[data-listo]");
+        await page.locator("#contenido").waitFor();
+        const resultado = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+          .analyze();
+        const graves = resultado.violations.filter(
+          (v) => v.impact === "serious" || v.impact === "critical",
+        );
+        expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      });
+    }
+
+    test(`bandeja con el modal de rechazo abierto`, async ({ page }) => {
+      await conSesion(page);
+      await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
+      await page.goto("/inbox");
+      await page.getByRole("button", { name: "Rechazar", exact: true }).click();
+      await page.getByRole("dialog").waitFor();
+      const resultado = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+        .analyze();
+      const graves = resultado.violations.filter(
+        (v) => v.impact === "serious" || v.impact === "critical",
+      );
+      expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    });
   });
 }

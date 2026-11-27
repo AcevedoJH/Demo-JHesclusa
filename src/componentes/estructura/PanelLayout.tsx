@@ -1,0 +1,107 @@
+"use client";
+
+/**
+ * Marco de todas las pantallas del panel (las que exigen sesión): barra lateral, cabecera con
+ * el título y la zona horaria, contenido y pie legal.
+ *
+ * Detalles de accesibilidad:
+ *  - Enlace «Saltar al contenido» para quien navega con teclado.
+ *  - El botón de menú móvil indica si el menú está abierto (aria-expanded) y se cierra con Escape
+ *    o al cambiar de pantalla.
+ */
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Boton } from "@/componentes/ui/Boton";
+import { IconoMenu } from "@/componentes/ui/Iconos";
+import { BarraLateral } from "@/componentes/estructura/BarraLateral";
+import { PieLegal } from "@/componentes/estructura/PieLegal";
+import { elementoDeRuta } from "@/componentes/estructura/navegacion";
+import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
+import { useSesion } from "@/datos/sesion";
+import { useTexto } from "@/i18n/proveedor";
+import { ZONA } from "@/lib/zonaHoraria";
+
+export function PanelLayout({ children }: { children: ReactNode }) {
+  const t = useTexto();
+  const router = useRouter();
+  const ruta = usePathname();
+  const { sesion, cerrar } = useSesion();
+  // Se guarda EN QUÉ pantalla se abrió el menú: así se cierra solo al navegar, sin efectos.
+  const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
+  const menuAbierto = menuAbiertoEn === ruta;
+
+  const esAdminRuta = ruta.startsWith("/admin");
+  const elemento = elementoDeRuta(ruta);
+  const titulo = elemento ? t(elemento.titulo) : "";
+
+  // Sin sesión → al acceso. Sin permisos de administración → a la bandeja.
+  useEffect(() => {
+    if (sesion.estado === "anonimo") router.replace("/login");
+    else if (sesion.estado === "autenticado" && esAdminRuta && sesion.usuario.rol !== "admin")
+      router.replace("/inbox");
+  }, [sesion, esAdminRuta, router]);
+
+  // El título de la pestaña del navegador sigue a la pantalla actual.
+  useEffect(() => {
+    document.title = titulo ? `${titulo} · JAHesclusa` : "JAHesclusa";
+  }, [titulo]);
+
+  // Escape cierra el menú móvil.
+  useEffect(() => {
+    if (!menuAbierto) return;
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuAbiertoEn(null);
+    };
+    document.addEventListener("keydown", alPulsar);
+    return () => document.removeEventListener("keydown", alPulsar);
+  }, [menuAbierto]);
+
+  // Mientras se lee la sesión (o se redirige) no se pinta el panel.
+  if (sesion.estado !== "autenticado") {
+    return (
+      <main className="login-wrap">
+        <p className="muted" role="status">
+          {t("cargando")}
+        </p>
+      </main>
+    );
+  }
+
+  async function salir() {
+    await cerrar();
+    router.replace("/login");
+  }
+
+  return (
+    <ProveedorBandeja>
+      <a className="skip-link" href="#contenido">
+        {t("skipLink")}
+      </a>
+      <div className="app">
+        <BarraLateral abierta={menuAbierto} usuario={sesion.usuario} onCerrarSesion={salir} />
+        <main className="main" id="contenido" tabIndex={-1}>
+          <div className="topbar">
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <Boton
+                pequeno
+                className="menu-btn"
+                aria-label={t("openMenu")}
+                aria-expanded={menuAbierto}
+                aria-controls="barra-lateral"
+                onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
+              >
+                <IconoMenu />
+              </Boton>
+              <h1>{titulo}</h1>
+            </div>
+            <div className="muted small">
+              {t("tz")} <b>{ZONA}</b>
+            </div>
+          </div>
+          {children}
+          <PieLegal />
+        </main>
+      </div>
+    </ProveedorBandeja>
+  );
+}

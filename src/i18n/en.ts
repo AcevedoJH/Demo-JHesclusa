@@ -348,7 +348,6 @@ export const en: Record<ClaveTexto, string> = {
   lgLaws: "Cited rules:",
   r_logo: "The image does not follow the brand guide: the logo is missing.",
   r_format: "Meta rejected the video: unsupported format.",
-  feLoginSoon: "Simulated sign-in: the inbox arrives in phase FE-3 of the plan.",
   feSoon: "This screen is built in phase {fase} of the plan.",
   lgDraft:
     "Draft: sample text to show the structure. It is not the final legal text; it will be drafted and reviewed before publishing.",
@@ -370,4 +369,29 @@ export const en: Record<ClaveTexto, string> = {
   regSending: "Creating the account…",
   cargando: "Loading…",
   susNeedText: "Write your statement so a person can review the case.",
+  skipLink: "Skip to content",
+  tokenAlertN:
+    "The Instagram token expires in <b>{n} days</b>. Renew it from Meta and update the server.",
+  liveCount: "Posts pending approval: {n}.",
+  conflictChanged:
+    "Someone else changed this post. The latest version has been loaded: review it before continuing.",
+  errState: "This post is no longer pending approval.",
+  errTooSoon:
+    "The publication date must be at least 2 minutes in the future. Change the date or use “Approve and publish now”.",
+  errDateWindow: "The date must be between 2 minutes and 75 days in the future.",
+  errDate: "The date is not valid.",
+  errNotFound: "The post no longer exists.",
+  errGeneric: "The action could not be completed. Please try again.",
+  errLoad: "The posts could not be loaded.",
+  noChanges: "There are no changes to save",
+  editedByN: "Edited by {quien}",
+  roleAdmin: "administrator",
+  roleUser: "user",
+  loginError: "Incorrect email or password.",
+  panelSoon: "This screen is built in phase {fase} of the plan.",
+  demoConflict: "Simulate a change by someone else",
+  demoNew: "Simulate a new proposal from the agent",
+  changedLive:
+    "Someone else changed this post while you were editing. If you save or approve, the latest version will be loaded and you will need to review your changes.",
+  previewText: "Preview text",
 };

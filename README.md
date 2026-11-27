@@ -6,13 +6,13 @@ Esta carpeta es una de las tres del proyecto; el diseño, las reglas y la maquet
 
 ## Estado
 
-**FE-1 (fundamentos visuales) y FE-2 (acceso) hechas:** tokens y componentes portados de la maqueta,
+**FE-1 a FE-3 hechas (fundamentos visuales, acceso y bandeja de aprobación):** tokens y componentes portados de la maqueta,
 tema claro/oscuro sin parpadeo, idioma ES/EN, componentes base; pantallas `/login`, `/register`
 (invitación), `/suspended`, páginas legales `/legal/*` con enlaces a las normas, 404 y error; galería
-`/dev/componentes` (solo en desarrollo). **Todo con datos de ejemplo: aún no hay backend.**
+`/dev/componentes` (solo en desarrollo); panel con sesión simulada: `/inbox` (bandeja de aprobación) e `/history`, y secciones provisionales para las fases siguientes. **Todo con datos de ejemplo: aún no hay backend.**
 
 **Modo demo:** en desarrollo (o compilando con `NEXT_PUBLIC_MODO_DEMO=1`) se muestran enlaces y códigos
-de prueba (invitación `demo-token`, código `JAH-7K4Q-9M2X`). En producción real está desactivado.
+de prueba (invitación `demo-token`, código `JAH-7K4Q-9M2X`; en el acceso vale cualquier correo con forma válida y una contraseña; un correo que empiece por `usuario` entra sin permisos de administración). En producción real está desactivado.
 
 ## Reglas del proyecto
 
@@ -38,6 +38,7 @@ de prueba (invitación `demo-token`, código `JAH-7K4Q-9M2X`). En producción re
 
 - `app/` — pantallas (rutas de Next.js). `(publico)/` acceso, registro, suspendida y legales; `dev/` solo desarrollo.
 - `componentes/pantallas/` — pantallas completas (registro, cuenta suspendida).
+- `componentes/panel/` — bandeja de aprobación, detalle, vista previa, historial y estado compartido de la bandeja.
 - `contenido/` — textos legales y registro de normas con enlaces oficiales. `configuracion/` — datos del titular y modo demo.
 - `datos/` — fuente de datos (interfaz y versión de ejemplo).
 - `componentes/ui/` — piezas reutilizables (botón, tarjeta, campo, etiqueta, alerta, modal, pestañas, avisos).

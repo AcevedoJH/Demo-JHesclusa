@@ -7,7 +7,8 @@
 import { esMayorDeEdad } from "@/lib/edad";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
 import type { FuenteAcceso, FuenteDatos } from "../fuente";
-import type { ResultadoRegistro, SolicitudRegistro } from "../tipos";
+import type { ResultadoRegistro, SolicitudRegistro, Usuario } from "../tipos";
+import { crearFuenteBandejaMock } from "./bandeja";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO, LATENCIA_MS } from "./datosDemo";
 
 /** Espera artificial para simular el tiempo de respuesta de un servidor. */
@@ -21,6 +22,15 @@ const esperar = (ms: number = LATENCIA_MS) =>
 export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteAcceso {
   // Intentos fallidos acumulados por token de invitación.
   const intentosFallidos = new Map<string, number>();
+  // Sesión de ejemplo: se guarda en sessionStorage para que sobreviva a recargar la página.
+  const CLAVE_SESION = "jah-sesion-demo";
+  let sesion: Usuario | null = null;
+  try {
+    const guardada = sessionStorage.getItem(CLAVE_SESION);
+    if (guardada) sesion = JSON.parse(guardada) as Usuario;
+  } catch {
+    /* sin almacenamiento o dato corrupto: se empieza sin sesión */
+  }
 
   return {
     async consultarInvitacion(token) {
@@ -73,8 +83,53 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
     async enviarDeclaracion() {
       await esperar(latenciaMs);
     },
+
+    async obtenerSesion() {
+      await esperar(0);
+      return sesion;
+    },
+
+    async iniciarSesion(correo, clave) {
+      await esperar(latenciaMs);
+      // En el ejemplo vale cualquier correo con forma válida y una contraseña no vacía.
+      if (!correoValido(correo) || clave.length === 0) return null;
+      // Los correos que empiezan por «usuario» entran como usuario normal (sin menú de administración).
+      const esAdmin = !correo.trim().toLowerCase().startsWith("usuario");
+      sesion = {
+        correo: correo.trim(),
+        nombre: esAdmin ? "Titular" : "Usuario",
+        rol: esAdmin ? "admin" : "user",
+      };
+      try {
+        sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+      } catch {
+        /* sin almacenamiento: la sesión dura mientras la página siga abierta */
+      }
+      return sesion;
+    },
+
+    async cerrarSesion() {
+      await esperar(0);
+      sesion = null;
+      try {
+        sessionStorage.removeItem(CLAVE_SESION);
+      } catch {
+        /* nada que borrar */
+      }
+    },
+  };
+}
+
+/** Crea un conjunto COMPLETO de fuentes de ejemplo nuevas (cada prueba usa el suyo, sin pausas si latenciaMs = 0). */
+export function crearFuenteDatosMock(latenciaMs: number = LATENCIA_MS): FuenteDatos {
+  return {
+    acceso: crearFuenteAccesoMock(latenciaMs),
+    bandeja: crearFuenteBandejaMock({ latenciaMs }),
   };
 }
 
 /** Fuente de datos de ejemplo que usa la aplicación por defecto. */
-export const fuenteMock: FuenteDatos = { acceso: crearFuenteAccesoMock() };
+export const fuenteMock: FuenteDatos = {
+  acceso: crearFuenteAccesoMock(),
+  bandeja: crearFuenteBandejaMock(),
+};

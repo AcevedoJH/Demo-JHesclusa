@@ -35,3 +35,16 @@ export const IconoSistema = () => (
     <path d="M8 20h8M12 16v4" />
   </svg>
 );
+
+export const IconoMenu = () => (
+  <svg {...base}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
+
+export const IconoAviso = () => (
+  <svg {...base}>
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    <path d="M12 9v4M12 17h.01" />
+  </svg>
+);

@@ -1,0 +1,22 @@
+/**
+ * Errores que puede devolver «el servidor» a la interfaz, con un código estable.
+ * La interfaz decide el mensaje según el código (no según un texto del servidor).
+ * Equivalencias con la API de administración (doc 05 y doc 26 §6):
+ *   version → 412 · estado → 409 · validacion → 422 · fecha_proxima → 422 publish_at_too_soon
+ *   no_existe → 404 · inesperado → 500 u otro
+ */
+import type { Problema } from "@/lib/reglasPublicacion";
+
+export type CodigoErrorFuente =
+  "version" | "estado" | "validacion" | "fecha_proxima" | "no_existe" | "inesperado";
+
+export class ErrorFuente extends Error {
+  constructor(
+    public readonly codigo: CodigoErrorFuente,
+    /** Datos extra según el código. */
+    public readonly detalle: { versionActual?: number; problemas?: Problema[] } = {},
+  ) {
+    super(`Error de la fuente de datos: ${codigo}`);
+    this.name = "ErrorFuente";
+  }
+}

@@ -1,0 +1,198 @@
+// Pruebas de extremo a extremo del panel y la bandeja de aprobación (FE-3).
+import { expect, test } from "@playwright/test";
+import { conSesion } from "./ayudas";
+
+test.describe("acceso al panel", () => {
+  test("sin sesión, el panel lleva al acceso", async ({ page }) => {
+    await page.goto("/inbox");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("iniciar sesión lleva a la bandeja; cerrar sesión vuelve al acceso y el panel queda protegido", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByLabel("Correo electrónico").fill("titular@ejemplo.com");
+    await page.getByLabel("Contraseña").fill("lo-que-sea");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL(/\/inbox$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Bandeja de aprobación" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto("/inbox");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("credenciales vacías o inválidas muestran un error neutro", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Correo electrónico").fill("no-es-un-correo");
+    await page.getByLabel("Contraseña").fill("x");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator(".alert.err")).toContainText("Correo o contraseña incorrectos");
+  });
+});
+
+test.describe("bandeja", () => {
+  test.beforeEach(async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
+  });
+
+  test("muestra contadores, 3 pendientes y el detalle de la primera", async ({ page }) => {
+    await expect(page.locator(".list .item")).toHaveCount(3);
+    await expect(page.locator(".stat .n").first()).toHaveText("3");
+    await expect(page.getByRole("group", { name: "Vista previa" })).toBeVisible();
+    await expect(page.getByText(/caduca en/)).toContainText("9 días");
+  });
+
+  test("editar y guardar sube la versión; aprobar la manda a «En cola»", async ({ page }) => {
+    const texto = page.getByLabel("Texto (caption)");
+    await texto.fill("Texto corregido por la persona");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Cambios guardados (v2)")).toBeVisible();
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+    await expect(page.locator(".stat .n").first()).toHaveText("2");
+    await page.getByRole("tab", { name: "En cola" }).click();
+    await expect(
+      page.getByRole("button", { name: /Texto corregido por la persona/ }),
+    ).toBeVisible();
+  });
+
+  test("rechazar pide un motivo y lo guarda", async ({ page }) => {
+    await page.getByRole("button", { name: "Rechazar", exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
+    await modal.getByRole("button", { name: "Rechazar" }).click();
+    await expect(page.getByText("El motivo es obligatorio")).toBeVisible();
+    await modal.getByLabel(/Motivo/).fill("Falta el logotipo");
+    await modal.getByRole("button", { name: "Rechazar" }).click();
+    await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
+    await page.getByRole("tab", { name: "Todas" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await expect(page.getByText(/Falta el logotipo/)).toBeVisible();
+  });
+
+  test("el modal de rechazo atrapa el foco y se cierra con Escape devolviendo el foco", async ({
+    page,
+  }) => {
+    const abrir = page.getByRole("button", { name: "Rechazar", exact: true });
+    await abrir.click();
+    const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
+    await expect(modal).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+    expect(await modal.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    await expect(abrir).toBeFocused();
+  });
+
+  test("conflicto: si otra persona cambia la publicación se avisa sin borrar lo escrito (tiempo real)", async ({
+    page,
+  }) => {
+    await page.getByLabel("Texto (caption)").pressSequentially(" (mi cambio)");
+    await page.getByRole("button", { name: "Simular un cambio de otra persona" }).click();
+    await expect(page.getByText(/mientras la editabas/)).toBeVisible();
+    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/\(mi cambio\)/);
+    // Al guardar, el servidor detecta el conflicto y se recarga la última versión.
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText(/Se ha cargado la última versión/)).toBeVisible();
+    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/otra persona/);
+  });
+
+  test("una propuesta nueva del agente aparece sola", async ({ page }) => {
+    await page.getByRole("button", { name: "Simular una propuesta nueva del agente" }).click();
+    await expect(page.getByRole("button", { name: /Propuesta nueva del agente/ })).toBeVisible();
+    await expect(page.locator(".stat .n").first()).toHaveText("4");
+  });
+});
+
+test.describe("estructura del panel", () => {
+  test("el menú lleva al historial y marca la pantalla activa", async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await page.getByRole("link", { name: "Historial" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Historial" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Historial" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.locator("tbody tr")).toHaveCount(7);
+    await expect(page.getByText("formato no admitido")).toBeVisible();
+  });
+
+  test("las secciones futuras existen con una pantalla provisional", async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/servers");
+    await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
+    await expect(page.getByText(/se construye en la fase FE-4/)).toBeVisible();
+  });
+
+  test("un usuario sin permisos de administración no ve ni entra en la administración", async ({
+    page,
+  }) => {
+    await conSesion(page, "user");
+    await page.goto("/inbox");
+    await expect(page.getByRole("link", { name: "Invitaciones" })).toHaveCount(0);
+    await page.goto("/admin/moderation");
+    await expect(page).toHaveURL(/\/inbox$/);
+  });
+
+  test("el administrador ve la sección de administración", async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.getByRole("link", { name: "Invitaciones" })).toBeVisible();
+    await page.getByRole("link", { name: "Moderación" }).click();
+    await expect(page).toHaveURL(/\/admin\/moderation$/);
+  });
+
+  test("«Saltar al contenido» es lo primero que recibe el foco y lleva al contenido", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
+    await page.keyboard.press("Tab");
+    const enlace = page.getByRole("link", { name: "Saltar al contenido" });
+    await expect(enlace).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#contenido")).toBeFocused();
+  });
+
+  test("el idioma elegido se mantiene en el panel", async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Approval inbox" })).toBeVisible();
+    await page.getByRole("link", { name: "History" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+  });
+});
+
+test.describe("panel en el móvil", () => {
+  test.use({ viewport: { width: 420, height: 800 } });
+
+  test("el menú se abre con el botón, indica su estado y se cierra con Escape o al navegar", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    const boton = page.getByRole("button", { name: "Abrir menú" });
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await boton.click();
+    await expect(boton).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#barra-lateral")).toHaveClass(/open/);
+    await page.keyboard.press("Escape");
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await boton.click();
+    await page.getByRole("link", { name: "Historial" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await expect(page.getByRole("button", { name: "Abrir menú" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+});

@@ -7,10 +7,15 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  AvisosBandeja,
+  CambiosPublicacion,
   DeclaracionUsuario,
   EstadoCuentaSuspendida,
-  SolicitudRegistro,
+  EventoBandeja,
+  Publicacion,
   ResultadoRegistro,
+  SolicitudRegistro,
+  Usuario,
 } from "./tipos";
 import { fuenteMock } from "./mock";
 
@@ -24,11 +29,44 @@ export interface FuenteAcceso {
   estadoCuentaSuspendida(): Promise<EstadoCuentaSuspendida>;
   /** Envía la declaración del usuario para la revisión humana. */
   enviarDeclaracion(declaracion: DeclaracionUsuario): Promise<void>;
+  /** Persona con sesión iniciada, o null si no hay. */
+  obtenerSesion(): Promise<Usuario | null>;
+  /** Inicia sesión; devuelve la persona o null si las credenciales no son válidas (sin más detalle). */
+  iniciarSesion(correo: string, clave: string): Promise<Usuario | null>;
+  /** Cierra la sesión. */
+  cerrarSesion(): Promise<void>;
+}
+
+/**
+ * Bandeja de aprobación: las publicaciones que propone el agente y las acciones de una persona.
+ * Cada operación que modifica indica la `version` que la persona vio; si ya cambió, falla con
+ * ErrorFuente("version"). Los errores son siempre ErrorFuente (ver errores.ts).
+ */
+export interface FuenteBandeja {
+  /** Todas las publicaciones (más recientes primero). */
+  listar(): Promise<Publicacion[]>;
+  /** Una publicación por id (para recargarla tras un conflicto). */
+  obtener(id: string): Promise<Publicacion>;
+  editar(id: string, version: number, cambios: CambiosPublicacion): Promise<Publicacion>;
+  /** Aprueba; con `ahora` se publica de inmediato. */
+  aprobar(id: string, version: number, opciones: { ahora: boolean }): Promise<Publicacion>;
+  rechazar(id: string, version: number, motivo: string): Promise<Publicacion>;
+  avisos(): Promise<AvisosBandeja>;
+  /** Se suscribe a los cambios en tiempo real. Devuelve la función para cancelar. */
+  suscribir(oyente: (evento: EventoBandeja) => void): () => void;
+  /** Solo la fuente de ejemplo: acciones para probar casos difíciles en el modo demo. */
+  demo?: {
+    /** Simula que OTRA persona cambió la publicación (provoca un conflicto de versión). */
+    simularCambioAjeno(id: string): void;
+    /** Simula que el agente propone una publicación nueva. */
+    simularNuevaPropuesta(): void;
+  };
 }
 
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase (bandeja, servidores…). */
 export interface FuenteDatos {
   acceso: FuenteAcceso;
+  bandeja: FuenteBandeja;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

@@ -1,0 +1,305 @@
+"use client";
+
+/**
+ * Detalle de una publicación: vista previa, formulario de edición (texto, texto alternativo y
+ * fecha), historial de ediciones y acciones (guardar, rechazar, aprobar).
+ *
+ * Reglas importantes:
+ *  - Solo se edita si está «pendiente de aprobación».
+ *  - Cada acción manda la VERSIÓN que la persona vio. Si otra persona la cambió mientras tanto, el
+ *    servidor responde con un conflicto: se recarga la última versión y se avisa (nada se pisa).
+ *  - «Aprobar» guarda antes los cambios pendientes y aprueba la versión resultante.
+ *  - El borrador parte de la versión que se vio al abrir (`versionBase`). Si otra persona cambia la
+ *    publicación mientras se edita, se avisa SIN borrar lo escrito; al guardar o aprobar el servidor
+ *    detecta el conflicto y se carga la última versión (la bandeja reinicia entonces el borrador).
+ */
+import { useState } from "react";
+import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
+import { AreaTexto } from "@/componentes/ui/AreaTexto";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Modal } from "@/componentes/ui/Modal";
+import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { useDatos } from "@/datos/fuente";
+import { ErrorFuente } from "@/datos/errores";
+import type { CambiosPublicacion, Publicacion } from "@/datos/tipos";
+import { usePreferencias } from "@/i18n/proveedor";
+import type { ClaveTexto } from "@/i18n/es";
+import {
+  MAX_CARACTERES,
+  MAX_HASHTAGS,
+  MAX_MOTIVO,
+  contarHashtags,
+  validarCambios,
+} from "@/lib/reglasPublicacion";
+import { formatearFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/zonaHoraria";
+import { useBandeja } from "./ProveedorBandeja";
+import { useCuando } from "./useCuando";
+import { VistaPreviaIG } from "./VistaPreviaIG";
+
+/** Aviso que la bandeja muestra sobre el detalle (errores y conflictos). */
+export interface AlertaBandeja {
+  tipo: "err" | "warn" | "info";
+  clave: ClaveTexto;
+}
+
+interface Props {
+  publicacion: Publicacion;
+  onAlerta: (alerta: AlertaBandeja | null) => void;
+  /** Pide a la bandeja crear de nuevo este detalle con los datos más recientes (borrador limpio). */
+  onReiniciar: () => void;
+}
+
+export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar }: Props) {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const cuando = useCuando();
+  const { reemplazar, recargar } = useBandeja();
+
+  const editable = p.estado === "pending_approval";
+  // Versión que la persona está viendo y sobre la que edita (no cambia aunque llegue otra por tiempo real).
+  const [versionBase] = useState(p.version);
+  const cambioAjeno = p.version !== versionBase;
+
+  // Borrador: lo que la persona escribe (parte de lo guardado en el servidor).
+  const [texto, setTexto] = useState(p.texto ?? "");
+  const [textoAlt, setTextoAlt] = useState(p.textoAlt ?? "");
+  const [fecha, setFecha] = useState(isoAInputLocal(p.publicarEn));
+  const [ocupado, setOcupado] = useState(false);
+  const [modalRechazo, setModalRechazo] = useState(false);
+  const [motivo, setMotivo] = useState("");
+
+  const hashtags = contarHashtags(texto);
+
+  /** Cambios respecto a lo guardado, ya validados. Devuelve null si algo no es válido (y avisa). */
+  function prepararCambios(): CambiosPublicacion | null {
+    const cambios: CambiosPublicacion = {};
+    if (texto !== (p.texto ?? "")) cambios.texto = texto;
+    if (textoAlt !== (p.textoAlt ?? "")) cambios.textoAlt = textoAlt;
+    if (fecha !== isoAInputLocal(p.publicarEn)) {
+      const iso = inputLocalAIso(fecha);
+      if (!iso) {
+        onAlerta({ tipo: "err", clave: "errDate" });
+        return null;
+      }
+      cambios.publicarEn = iso;
+    }
+    const problemas = validarCambios(p.medio.tipo, cambios);
+    if (problemas.length > 0) {
+      if (problemas.some((x) => x.campo === "publicarEn"))
+        onAlerta({ tipo: "err", clave: "errDateWindow" });
+      else avisar(t("limitsToast"));
+      return null;
+    }
+    return cambios;
+  }
+
+  /** Vuelve a pedir ESTA publicación al servidor (tras un conflicto) y la sustituye. */
+  function recargarEsta() {
+    datos.bandeja
+      .obtener(p.id)
+      .then((ultima) => {
+        reemplazar(ultima);
+        onReiniciar();
+      })
+      .catch(() => recargar());
+  }
+
+  /** Traduce un error de la fuente de datos en un aviso comprensible. */
+  function manejarError(err: unknown) {
+    if (!(err instanceof ErrorFuente)) return onAlerta({ tipo: "err", clave: "errGeneric" });
+    switch (err.codigo) {
+      case "version":
+        recargarEsta();
+        return onAlerta({ tipo: "warn", clave: "conflictChanged" });
+      case "estado":
+        recargarEsta();
+        return onAlerta({ tipo: "err", clave: "errState" });
+      case "fecha_proxima":
+        return onAlerta({ tipo: "err", clave: "errTooSoon" });
+      case "validacion":
+        return avisar(t("limitsToast"));
+      case "no_existe":
+        recargar();
+        return onAlerta({ tipo: "err", clave: "errNotFound" });
+      default:
+        return onAlerta({ tipo: "err", clave: "errGeneric" });
+    }
+  }
+
+  /** Ejecuta una acción con el estado «ocupado» y el tratamiento de errores común. */
+  async function ejecutar(accion: () => Promise<void>) {
+    onAlerta(null);
+    setOcupado(true);
+    try {
+      await accion();
+    } catch (err) {
+      manejarError(err);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const guardar = () =>
+    ejecutar(async () => {
+      const cambios = prepararCambios();
+      if (!cambios) return;
+      if (Object.keys(cambios).length === 0) return avisar(t("noChanges"));
+      const nueva = await datos.bandeja.editar(p.id, versionBase, cambios);
+      reemplazar(nueva);
+      onReiniciar();
+      avisar(t("savedToast", { v: nueva.version }));
+    });
+
+  const aprobar = (ahora: boolean) =>
+    ejecutar(async () => {
+      const cambios = prepararCambios();
+      if (!cambios) return;
+      // Primero se guardan los cambios pendientes (si los hay) y se aprueba la versión resultante.
+      let version = versionBase;
+      if (Object.keys(cambios).length > 0) {
+        const editada = await datos.bandeja.editar(p.id, version, cambios);
+        reemplazar(editada);
+        version = editada.version;
+      }
+      const aprobada = await datos.bandeja.aprobar(p.id, version, { ahora });
+      reemplazar(aprobada);
+      onReiniciar();
+      avisar(t(ahora ? "approvedNow" : "approvedQueue"));
+    });
+
+  const rechazar = () =>
+    ejecutar(async () => {
+      if (!motivo.trim()) return avisar(t("reasonReq"));
+      const rechazada = await datos.bandeja.rechazar(p.id, versionBase, motivo);
+      setModalRechazo(false);
+      reemplazar(rechazada);
+      onReiniciar();
+      avisar(t("rejectedToast"));
+    });
+
+  return (
+    <div className="detail">
+      <VistaPreviaIG publicacion={p} texto={texto} />
+
+      <div className="form">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 8,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <div>
+            <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>{" "}
+            <span className="muted small mono">
+              {p.id} · v{p.version}
+            </span>
+          </div>
+          <span className="muted small">
+            <TextoNegrita texto={t("proposedBy", { when: cuando(p.creadaEn) })} />
+          </span>
+        </div>
+
+        {editable && cambioAjeno && (
+          <Alerta tipo="warn" style={{ margin: 0 }}>
+            {t("changedLive")}
+          </Alerta>
+        )}
+
+        {(p.estado === "rejected" || p.estado === "failed") && (
+          <Alerta tipo="err" style={{ margin: 0 }}>
+            <b>{p.estado === "rejected" ? t("rejReason") : t("errorLbl")}:</b>{" "}
+            {p.rechazoMotivo ?? p.error}
+          </Alerta>
+        )}
+
+        <AreaTexto
+          etiqueta={t("caption")}
+          value={texto}
+          disabled={!editable}
+          onChange={(e) => setTexto(e.target.value)}
+          pie={
+            <>
+              <span className={texto.length > MAX_CARACTERES ? "over" : ""}>
+                {t("chars", { n: texto.length })}
+              </span>
+              <span className={hashtags > MAX_HASHTAGS ? "over" : ""}>
+                {t("tags", { n: hashtags })}
+              </span>
+            </>
+          }
+        />
+        {p.medio.tipo === "IMAGE" && (
+          <Campo
+            etiqueta={t("altText")}
+            value={textoAlt}
+            disabled={!editable}
+            onChange={(e) => setTextoAlt(e.target.value)}
+          />
+        )}
+        <Campo
+          etiqueta={t("pubDate")}
+          type="datetime-local"
+          value={fecha}
+          disabled={!editable}
+          onChange={(e) => setFecha(e.target.value)}
+          ayuda={t("dateHint")}
+        />
+        <Campo etiqueta={t("mediaLbl")} value={p.medio.url} disabled readOnly />
+
+        {p.ediciones.length > 0 && (
+          <div>
+            <h3>{t("editHistory")}</h3>
+            <ul className="timeline">
+              {p.ediciones.map((e, i) => (
+                <li key={i}>
+                  {formatearFechaHora(e.cuando, idioma)} — {t("editedByN", { quien: e.quien })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {editable && (
+          <div className="actions">
+            <Boton onClick={guardar} disabled={ocupado}>
+              {t("save")}
+            </Boton>
+            <Boton variante="danger" onClick={() => setModalRechazo(true)} disabled={ocupado}>
+              {t("reject")}
+            </Boton>
+            <Boton alFinal onClick={() => aprobar(true)} disabled={ocupado}>
+              {t("approveNow")}
+            </Boton>
+            <Boton variante="primary" onClick={() => aprobar(false)} disabled={ocupado}>
+              {t("approve")}
+            </Boton>
+          </div>
+        )}
+      </div>
+
+      <Modal abierto={modalRechazo} titulo={t("rjTitle")} onCerrar={() => setModalRechazo(false)}>
+        <p className="muted small">{t("rjText")}</p>
+        <AreaTexto
+          etiqueta={t("rjLabel")}
+          maxLength={MAX_MOTIVO}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          style={{ minHeight: 90 }}
+        />
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => setModalRechazo(false)}>{t("cancel")}</Boton>
+          <Boton variante="danger" alFinal onClick={rechazar} disabled={ocupado}>
+            {t("reject")}
+          </Boton>
+        </div>
+      </Modal>
+    </div>
+  );
+}

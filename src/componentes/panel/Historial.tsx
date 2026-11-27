@@ -1,0 +1,55 @@
+"use client";
+
+/** Historial: todas las publicaciones con su estado, fecha y detalle (motivo de rechazo o error). */
+import { Alerta } from "@/componentes/ui/Alerta";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { usePreferencias } from "@/i18n/proveedor";
+import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { useBandeja } from "./ProveedorBandeja";
+
+export function Historial() {
+  const { idioma, t } = usePreferencias();
+  const { publicaciones, cargando, error } = useBandeja();
+
+  if (cargando && publicaciones.length === 0) {
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+  }
+  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+
+  return (
+    <Tarjeta className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{t("colPost")}</th>
+            <th>{t("colServer")}</th>
+            <th>{t("colStatus")}</th>
+            <th>{t("colDate")}</th>
+            <th>{t("colDetail")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {publicaciones.map((p) => (
+            <tr key={p.id}>
+              <td>
+                <b>{p.texto?.split("\n")[0] || `(${p.medio.tipo})`}</b>
+                <div className="muted small mono">{p.id}</div>
+              </td>
+              <td>{p.servidor}</td>
+              <td>
+                <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
+              </td>
+              <td className="muted">{formatearFechaHora(p.publicarEn, idioma)}</td>
+              <td className="muted small">{p.rechazoMotivo ?? p.error ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Tarjeta>
+  );
+}

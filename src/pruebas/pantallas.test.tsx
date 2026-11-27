@@ -7,7 +7,7 @@ import { Registro } from "@/componentes/pantallas/Registro";
 import { CuentaSuspendida } from "@/componentes/pantallas/CuentaSuspendida";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
-import { crearFuenteAccesoMock } from "@/datos/mock";
+import { crearFuenteDatosMock } from "@/datos/mock";
 import { INVITACION_DEMO } from "@/datos/mock/datosDemo";
 
 // --- Simulación de la navegación de Next.js (en las pruebas no hay enrutador real) ---
@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 
 /** Envuelve la pantalla con los proveedores y una fuente de datos de ejemplo sin pausas. */
 function renderizar(pantalla: ReactNode, fuente?: FuenteDatos) {
-  const f = fuente ?? { acceso: crearFuenteAccesoMock(0) };
+  const f = fuente ?? crearFuenteDatosMock(0);
   return render(
     <Proveedores>
       <ProveedorDatos fuente={f}>{pantalla}</ProveedorDatos>
@@ -89,7 +89,7 @@ describe("Registro", () => {
   it("un menor de 18 años es rechazado sin llegar al servidor", async () => {
     parametros = new URLSearchParams({ i: INVITACION_DEMO.token });
     const usuario = userEvent.setup();
-    const fuente = { acceso: crearFuenteAccesoMock(0) };
+    const fuente = crearFuenteDatosMock(0);
     const espia = vi.spyOn(fuente.acceso, "registrar");
     renderizar(<Registro />, fuente);
     await waitFor(() =>

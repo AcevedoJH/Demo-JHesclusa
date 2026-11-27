@@ -348,7 +348,6 @@ export const es = {
   lgLaws: "Normas citadas:",
   r_logo: "La imagen no cumple la guía de marca: falta el logotipo.",
   r_format: "Meta rechazó el vídeo: formato no admitido.",
-  feLoginSoon: "Acceso simulado: la bandeja llegará en la fase FE-3 del plan.",
   feSoon: "Esta pantalla se construye en la fase {fase} del plan.",
   lgDraft:
     "Borrador: texto de ejemplo para ver la estructura. No es el texto legal definitivo; se redactará y revisará antes de publicar.",
@@ -371,6 +370,31 @@ export const es = {
   regSending: "Creando la cuenta…",
   cargando: "Cargando…",
   susNeedText: "Escribe tu declaración para que una persona pueda revisar el caso.",
+  skipLink: "Saltar al contenido",
+  tokenAlertN:
+    "El token de Instagram caduca en <b>{n} días</b>. Renuévalo desde Meta y actualiza el servidor.",
+  liveCount: "Publicaciones pendientes de aprobación: {n}.",
+  conflictChanged:
+    "Otra persona ha cambiado esta publicación. Se ha cargado la última versión: revísala antes de continuar.",
+  errState: "Esta publicación ya no está pendiente de aprobación.",
+  errTooSoon:
+    "La fecha de publicación debe ser al menos 2 minutos en el futuro. Cambia la fecha o usa «Aprobar y publicar ya».",
+  errDateWindow: "La fecha debe estar entre 2 minutos y 75 días en el futuro.",
+  errDate: "La fecha no es válida.",
+  errNotFound: "La publicación ya no existe.",
+  errGeneric: "No se ha podido completar la acción. Inténtalo de nuevo.",
+  errLoad: "No se han podido cargar las publicaciones.",
+  noChanges: "No hay cambios que guardar",
+  editedByN: "Editado por {quien}",
+  roleAdmin: "administrador",
+  roleUser: "usuario",
+  loginError: "Correo o contraseña incorrectos.",
+  panelSoon: "Esta pantalla se construye en la fase {fase} del plan.",
+  demoConflict: "Simular un cambio de otra persona",
+  demoNew: "Simular una propuesta nueva del agente",
+  changedLive:
+    "Otra persona ha cambiado esta publicación mientras la editabas. Si guardas o apruebas, se cargará la última versión y tendrás que revisar tus cambios.",
+  previewText: "Texto de la vista previa",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */
