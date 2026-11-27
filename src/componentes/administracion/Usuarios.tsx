@@ -19,6 +19,7 @@ import type { UsuarioListado } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
 import { fechaEnZona } from "@/lib/fechas";
 import { ModalGestionarUsuario } from "./ModalGestionarUsuario";
+import { useTextoRol } from "./useTextoRol";
 
 /** Opciones del selector «Mostrar». */
 const TAMANOS = ["10", "20", "50", "200", "all"] as const;
@@ -76,16 +77,7 @@ export function Usuarios() {
     return fechaEnZona(fecha);
   }
 
-  /** «Administrador (Moderación + Invitaciones · hasta 2026-12-27)». */
-  function textoRol(u: UsuarioListado): string {
-    if (u.rol === "owner") return t("roleOwner");
-    if (u.rol === "user") return t("roleUser");
-    const permisos = u.permisos
-      .map((p) => t(p === "moderation" ? "permModShort" : "permInvShort"))
-      .join(" + ");
-    const hasta = u.caducaRol ? ` · ${t("permUntil", { d: u.caducaRol })}` : "";
-    return `${t("roleAdminDeleg")} (${permisos}${hasta})`;
-  }
+  const textoRol = useTextoRol();
 
   if (error) return <Alerta tipo="err">{t("usrLoadErr")}</Alerta>;
   if (usuarios === null) {
@@ -168,7 +160,7 @@ export function Usuarios() {
                   <b>{u.nombre}</b>
                 </td>
                 <td className="muted">{u.correo}</td>
-                <td>{textoRol(u)}</td>
+                <td>{textoRol(u.rol, u.permisos, u.caducaRol)}</td>
                 <td>
                   <Etiqueta estado={u.estado === "active" ? "online" : "rejected"}>
                     {t(u.estado === "active" ? "usrActive" : "usrSuspended")}

@@ -1,0 +1,222 @@
+"use client";
+
+/**
+ * Pantalla «Invitaciones» (el titular y los administradores con el permiso de invitar; doc 23).
+ * El registro es SOLO por invitación: un enlace enviado por correo y un código que quien invita
+ * entrega por otro canal. Desde aquí se invita (con caducidad de 1 a 7 días y tipo de cuenta), se
+ * reenvía el enlace (máximo 3 veces), se regenera el código y se revoca.
+ */
+import { useEffect, useState } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Etiqueta, type EstadoEtiqueta } from "@/componentes/ui/Etiqueta";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
+import type { EstadoInvitacion, ListaInvitaciones } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
+import { useTexto } from "@/i18n/proveedor";
+import { ModalCodigoInvitacion } from "./ModalCodigoInvitacion";
+import { ModalInvitar } from "./ModalInvitar";
+import { useTextoRol } from "./useTextoRol";
+
+/** Topes de la beta (doc 23 §2.5). */
+const MAX_PENDIENTES = 10;
+const MAX_ENVIOS = 3;
+
+const TEXTO_ESTADO: Record<EstadoInvitacion, ClaveTexto> = {
+  pending: "invPending",
+  used: "invUsed",
+  expired: "invExpired",
+  revoked: "invRevoked",
+};
+const COLOR_ESTADO: Record<EstadoInvitacion, EstadoEtiqueta> = {
+  pending: "pending_approval",
+  used: "online",
+  expired: "offline",
+  revoked: "rejected",
+};
+
+export function Invitaciones() {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const textoRol = useTextoRol();
+  const [lista, setLista] = useState<ListaInvitaciones | null>(null);
+  const [error, setError] = useState(false);
+  const [invitando, setInvitando] = useState(false);
+  // Código que se muestra una sola vez (al crear o regenerar) y el aviso de éxito de esa ventana.
+  const [codigo, setCodigo] = useState<{ valor: string; mensaje: ClaveTexto } | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    datos.invitaciones
+      .listar()
+      .then((l) => {
+        if (activo) setLista(l);
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
+  /** Vuelve a pedir la lista (para actualizar contadores y estados tras una acción). */
+  const recargar = () => datos.invitaciones.listar().then(setLista, () => setError(true));
+
+  const pendientes = lista?.invitaciones.filter((i) => i.estado === "pending").length ?? 0;
+
+  function abrirInvitar() {
+    if (pendientes >= MAX_PENDIENTES) return avisar(t("invLimit"));
+    setInvitando(true);
+  }
+
+  /** Ejecuta una acción sobre una invitación y traduce los errores en un aviso comprensible. */
+  async function accion(hacer: () => Promise<void>) {
+    try {
+      await hacer();
+      await recargar();
+    } catch (err) {
+      if (err instanceof ErrorFuente && err.codigo === "limite") avisar(t("errResendLimit"));
+      else if (err instanceof ErrorFuente && err.codigo === "estado") {
+        avisar(t("errState"));
+        await recargar();
+      } else avisar(t("errGeneric"));
+    }
+  }
+
+  if (error) return <Alerta tipo="err">{t("invLoadErr")}</Alerta>;
+  if (lista === null) {
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+  }
+
+  return (
+    <section>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+          alignItems: "center",
+          marginBottom: 12,
+        }}
+      >
+        <p className="muted" style={{ margin: 0 }}>
+          {t("invIntro")}
+        </p>
+        <Boton variante="primary" onClick={abrirInvitar}>
+          {t("invNew")}
+        </Boton>
+      </div>
+
+      <Tarjeta className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{t("email")}</th>
+              <th>{t("usrRole")}</th>
+              <th>{t("colStatus")}</th>
+              <th>{t("invExpires")}</th>
+              <th>{t("invSent")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {lista.invitaciones.map((i) => (
+              <tr key={i.id}>
+                <td>
+                  <b>{i.correo}</b>
+                  {i.nota && <div className="muted small">{i.nota}</div>}
+                </td>
+                <td className="small">{textoRol(i.rol, i.permisos, i.caducaRol)}</td>
+                <td>
+                  <Etiqueta estado={COLOR_ESTADO[i.estado]}>{t(TEXTO_ESTADO[i.estado])}</Etiqueta>
+                </td>
+                <td className="muted">{i.caduca}</td>
+                <td className="muted">
+                  {i.envios}/{MAX_ENVIOS}
+                </td>
+                <td>
+                  {/* Solo las pendientes admiten acciones. */}
+                  {i.estado === "pending" && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <Boton
+                        pequeno
+                        aria-label={t("invActionsFor", {
+                          accion: t("invResend"),
+                          correo: i.correo,
+                        })}
+                        onClick={() =>
+                          accion(async () => {
+                            await datos.invitaciones.reenviar(i.id);
+                            avisar(t("invResentToast"));
+                          })
+                        }
+                      >
+                        {t("invResend")}
+                      </Boton>
+                      <Boton
+                        pequeno
+                        aria-label={t("invActionsFor", { accion: t("invRegen"), correo: i.correo })}
+                        onClick={() =>
+                          accion(async () => {
+                            const r = await datos.invitaciones.regenerar(i.id);
+                            setCodigo({ valor: r.codigo, mensaje: "invRegenToast" });
+                          })
+                        }
+                      >
+                        {t("invRegen")}
+                      </Boton>
+                      <Boton
+                        pequeno
+                        variante="danger"
+                        aria-label={t("invActionsFor", {
+                          accion: t("invRevoke"),
+                          correo: i.correo,
+                        })}
+                        onClick={() =>
+                          accion(async () => {
+                            await datos.invitaciones.revocar(i.id);
+                            avisar(t("invRevokedToast"));
+                          })
+                        }
+                      >
+                        {t("invRevoke")}
+                      </Boton>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Tarjeta>
+      <p className="muted small" role="status" aria-live="polite">
+        {t("invCaps", { u: lista.usuariosActivos, p: pendientes })}
+      </p>
+
+      <ModalInvitar
+        abierto={invitando}
+        onCerrar={() => setInvitando(false)}
+        onCreada={(r) => {
+          setInvitando(false);
+          setCodigo({ valor: r.codigo, mensaje: "invSentOk" });
+          void recargar();
+        }}
+      />
+      <ModalCodigoInvitacion
+        codigo={codigo?.valor ?? null}
+        mensaje={codigo?.mensaje ?? "invSentOk"}
+        onCerrar={() => setCodigo(null)}
+      />
+    </section>
+  );
+}

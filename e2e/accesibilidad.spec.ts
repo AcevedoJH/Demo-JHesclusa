@@ -42,6 +42,8 @@ const PANTALLAS_PANEL = [
   "/servers",
   "/catalog",
   "/settings",
+  "/admin/users",
+  "/admin/invitations",
   "/admin/moderation",
 ];
 

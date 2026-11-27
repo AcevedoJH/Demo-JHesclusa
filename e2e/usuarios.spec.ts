@@ -105,5 +105,42 @@ for (const tema of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Gestionar: Ana López" }).click();
     await page.getByRole("dialog").getByRole("radio", { name: "Administrador" }).check();
     expect(await revisar(), "ventana").toEqual([]);
+    await page.goto("/admin/invitations");
+    await page.getByRole("button", { name: "+ Invitar" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("radio", { name: /Administrador/ })
+      .check();
+    expect(await revisar(), "ventana de invitar").toEqual([]);
   });
 }
+
+test.describe("pantalla Invitaciones", () => {
+  test("el titular invita, ve el código una sola vez y se actualizan los topes", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/admin/invitations");
+    await expect(page.getByText(/Invitaciones pendientes: 1 de 10/)).toBeVisible();
+    await page.getByRole("button", { name: "+ Invitar" }).click();
+    const modal = page.getByRole("dialog", { name: "Invitar a una persona" });
+    await modal.getByLabel("Correo electrónico").fill("nueva@ejemplo.com");
+    await modal.getByLabel("Caduca").selectOption("5");
+    await modal.getByRole("button", { name: "Crear y enviar enlace" }).click();
+    await expect(page.getByTestId("codigo-invitacion")).toHaveText(/^JAH-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    await page.getByRole("button", { name: "Hecho" }).click();
+    await expect(page.getByText("nueva@ejemplo.com")).toBeVisible();
+    await expect(page.getByText(/Invitaciones pendientes: 2 de 10/)).toBeVisible();
+  });
+
+  test("un administrador con el permiso de invitar entra; el de solo moderación no", async ({
+    page,
+  }) => {
+    await conSesion(page, "invitador");
+    await page.goto("/admin/invitations");
+    await expect(page.getByRole("button", { name: "+ Invitar" })).toBeVisible();
+    await conSesion(page, "moderador");
+    await page.goto("/admin/invitations");
+    await expect(page).toHaveURL(/\/inbox$/);
+  });
+});

@@ -14,18 +14,16 @@
  *  - la caducidad, si se pone, es una fecha futura.
  */
 import { useId, useState, type FormEvent } from "react";
+import { CamposPermisos } from "@/componentes/administracion/CamposPermisos";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
-import { Campo } from "@/componentes/ui/Campo";
-import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { PermisoAdmin, UsuarioListado } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
-import { sumarDias } from "@/lib/fechas";
 
 interface Props {
   /** Cuenta que se gestiona; null = ventana cerrada. */
@@ -38,14 +36,6 @@ interface Props {
   /** Fecha prevista de baja automática por inactividad (12 meses sin conexión; doc 20 D4). */
   bajaPrevista: (iso: string) => string;
 }
-
-/** Los atajos de fecha: días hasta la caducidad (0 = sin caducidad). */
-const ATAJOS: { dias: number; texto: ClaveTexto }[] = [
-  { dias: 7, texto: "permQ1w" },
-  { dias: 30, texto: "permQ1m" },
-  { dias: 90, texto: "permQ3m" },
-  { dias: 0, texto: "permQNone" },
-];
 
 /** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta. */
 function Formulario({
@@ -65,18 +55,9 @@ function Formulario({
   const [caduca, setCaduca] = useState(usuario.caducaRol ?? "");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
-  // «Hoy» se fija al abrir la ventana; la fecha mínima de caducidad es mañana.
-  const [manana] = useState(() => sumarDias(new Date(), 1));
-
   // Sin 2FA o sin ningún permiso no se puede dar el rol de administrador.
   const falta2FA = esAdmin && !usuario.tiene2FA;
   const puedeGuardar = !enviando && (!esAdmin || (usuario.tiene2FA && permisos.length > 0));
-
-  function alternar(permiso: PermisoAdmin, marcado: boolean) {
-    setPermisos((previos) =>
-      marcado ? [...previos, permiso] : previos.filter((p) => p !== permiso),
-    );
-  }
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -151,52 +132,18 @@ function Formulario({
         </div>
 
         {esAdmin && (
-          <div className="card card-pad" style={{ margin: 0 }}>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>{t("permTitle")}</div>
-            <Casilla
-              checked={permisos.includes("invitations")}
-              onChange={(e) => alternar("invitations", e.target.checked)}
-            >
-              {t("permInvitations")}
-            </Casilla>
-            <Casilla
-              checked={permisos.includes("moderation")}
-              onChange={(e) => alternar("moderation", e.target.checked)}
-            >
-              {t("permModeration")}
-            </Casilla>
-            <div style={{ marginTop: 8 }}>
-              <Campo
-                etiqueta={t("permExpires")}
-                type="date"
-                min={manana}
-                value={caduca}
-                onChange={(e) => setCaduca(e.target.value)}
-                ayuda={t("permExpiresHint")}
-              />
-              <div
-                style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}
-                role="group"
-                aria-label={t("permQuick")}
-              >
-                {ATAJOS.map((a) => (
-                  <Boton
-                    key={a.texto}
-                    pequeno
-                    type="button"
-                    onClick={() => setCaduca(a.dias > 0 ? sumarDias(new Date(), a.dias) : "")}
-                  >
-                    {t(a.texto)}
-                  </Boton>
-                ))}
-              </div>
-            </div>
+          <CamposPermisos
+            permisos={permisos}
+            onPermisos={setPermisos}
+            caduca={caduca}
+            onCaduca={setCaduca}
+          >
             {falta2FA && (
               <Alerta tipo="warn" style={{ margin: "8px 0 0" }}>
                 {t("perm2faMissing")}
               </Alerta>
             )}
-          </div>
+          </CamposPermisos>
         )}
 
         {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}

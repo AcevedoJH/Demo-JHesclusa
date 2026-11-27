@@ -91,6 +91,52 @@ export interface UsuarioListado {
   tiene2FA: boolean;
 }
 
+/* ------------------------------------------------------------------ */
+/* Invitaciones (doc 23)                                               */
+/* ------------------------------------------------------------------ */
+
+export type EstadoInvitacion = "pending" | "used" | "expired" | "revoked";
+
+/** Invitación para registrarse. El código NUNCA forma parte de ella: solo se ve al crearla o regenerarla. */
+export interface Invitacion {
+  id: string;
+  correo: string;
+  nota: string;
+  estado: EstadoInvitacion;
+  /** Fecha (AAAA-MM-DD) en la que caduca el enlace y el código para registrarse. */
+  caduca: string;
+  /** Veces que se envió el enlace (máximo 3). */
+  envios: number;
+  /** Tipo de cuenta que tendrá al registrarse; el permiso entra en vigor al activar el 2FA. */
+  rol: "user" | "admin";
+  permisos: PermisoAdmin[];
+  /** Fecha (AAAA-MM-DD) en la que caduca el rol de administrador; null = no caduca. */
+  caducaRol: string | null;
+}
+
+/** Lista de invitaciones con los topes de la beta (doc 23 §2.5). */
+export interface ListaInvitaciones {
+  invitaciones: Invitacion[];
+  usuariosActivos: number;
+}
+
+/** Lo que el titular rellena al invitar. */
+export interface SolicitudInvitacion {
+  correo: string;
+  nota: string;
+  /** Días de validez del enlace y del código: de 1 a 7. */
+  dias: number;
+  rol: "user" | "admin";
+  permisos: PermisoAdmin[];
+  caducaRol: string | null;
+}
+
+/** Resultado de crear o regenerar: la invitación y su código (se muestra UNA sola vez). */
+export interface InvitacionConCodigo {
+  invitacion: Invitacion;
+  codigo: string;
+}
+
 /** Cambio de rol que pide el titular. */
 export interface CambioRol {
   rol: "user" | "admin";

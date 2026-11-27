@@ -14,10 +14,14 @@ import type {
   EstadoCuentaSuspendida,
   EventoBandeja,
   HerramientaMcp,
+  Invitacion,
+  InvitacionConCodigo,
+  ListaInvitaciones,
   Publicacion,
   ResultadoRegistro,
   SeccionCatalogo,
   ServidorMcp,
+  SolicitudInvitacion,
   SolicitudRegistro,
   SolicitudServidor,
   TokenCreado,
@@ -116,6 +120,21 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
 }
 
+/** Invitaciones para registrarse (doc 23): crear, reenviar, regenerar el código y revocar. */
+export interface FuenteInvitaciones {
+  listar(): Promise<ListaInvitaciones>;
+  /**
+   * Crea la invitación y «envía» el enlace por correo. Errores: `validacion` (correo, días 1–7,
+   * permisos o fecha) y `limite` (demasiadas pendientes).
+   */
+  crear(solicitud: SolicitudInvitacion): Promise<InvitacionConCodigo>;
+  /** Reenvía el enlace (máximo 3 envíos → `limite`). Solo las pendientes (`estado`). */
+  reenviar(id: string): Promise<Invitacion>;
+  /** Genera un código nuevo; el anterior deja de valer. Solo las pendientes (`estado`). */
+  regenerar(id: string): Promise<InvitacionConCodigo>;
+  revocar(id: string): Promise<Invitacion>;
+}
+
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
 export interface FuenteDatos {
   acceso: FuenteAcceso;
@@ -124,6 +143,7 @@ export interface FuenteDatos {
   tokens: FuenteTokens;
   catalogo: FuenteCatalogo;
   usuarios: FuenteUsuarios;
+  invitaciones: FuenteInvitaciones;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

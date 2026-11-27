@@ -1,0 +1,177 @@
+// Pruebas de la pantalla «Invitaciones» (con la fuente de datos de ejemplo, sin pausas).
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Invitaciones } from "@/componentes/administracion/Invitaciones";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { ProveedorDatos } from "@/datos/fuente";
+import { crearFuenteDatosMock } from "@/datos/mock";
+
+function renderizar() {
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+        <Invitaciones />
+      </ProveedorDatos>
+    </Proveedores>,
+  );
+}
+
+beforeEach(() => localStorage.clear());
+
+/** Abre la ventana de invitar. */
+async function abrirInvitar(usuario: ReturnType<typeof userEvent.setup>) {
+  renderizar();
+  await usuario.click(await screen.findByRole("button", { name: "+ Invitar" }));
+  return screen.findByRole("dialog", { name: "Invitar a una persona" });
+}
+
+describe("Invitaciones: lista", () => {
+  it("muestra las invitaciones con su estado, los envíos y los topes de la beta", async () => {
+    renderizar();
+    expect(await screen.findByText("ana@ejemplo.com")).toBeInTheDocument();
+    expect(screen.getByText("Pendiente")).toBeInTheDocument();
+    expect(screen.getByText("Usada")).toBeInTheDocument();
+    expect(screen.getByText("Caducada")).toBeInTheDocument();
+    expect(
+      screen.getByText("Usuarios activos: 2 de 20 · Invitaciones pendientes: 1 de 10"),
+    ).toBeInTheDocument();
+    // Solo la pendiente tiene acciones.
+    expect(screen.getAllByRole("button", { name: /Reenviar enlace:/ })).toHaveLength(1);
+  });
+});
+
+describe("Invitaciones: invitar", () => {
+  it("la caducidad ofrece todos los días del 1 al 7 (7 por defecto)", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    const selector = within(modal).getByLabelText("Caduca") as HTMLSelectElement;
+    expect(
+      within(selector)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(selector.value).toBe("7");
+  });
+
+  it("crear una invitación: muestra el código UNA vez y la lista se actualiza", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "nueva@ejemplo.com");
+    await usuario.selectOptions(within(modal).getByLabelText("Caduca"), "3");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    const codigo = await screen.findByTestId("codigo-invitacion");
+    expect(codigo.textContent).toMatch(/^JAH-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(screen.getByText(/Solo se muestra ahora/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Hecho" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("nueva@ejemplo.com")).toBeInTheDocument();
+    expect(screen.getByText(/Invitaciones pendientes: 2 de 10/)).toBeInTheDocument();
+    // El código ya no se vuelve a mostrar en ninguna parte.
+    expect(screen.queryByText(codigo.textContent ?? "—")).not.toBeInTheDocument();
+  });
+
+  it("copiar el código lo envía al portapapeles", async () => {
+    const usuario = userEvent.setup();
+    const escribir = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: escribir },
+      configurable: true,
+    });
+    const modal = await abrirInvitar(usuario);
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "x@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    const codigo = (await screen.findByTestId("codigo-invitacion")).textContent;
+    await usuario.click(screen.getByRole("button", { name: "Copiar código" }));
+    expect(escribir).toHaveBeenCalledWith(codigo);
+    expect(await screen.findByText("Código copiado")).toBeInTheDocument();
+  });
+
+  it("un correo inválido se avisa y no se crea nada", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "no-es-un-correo");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("Escribe un correo válido");
+    expect(screen.queryByTestId("codigo-invitacion")).not.toBeInTheDocument();
+  });
+
+  it("invitar como administrador: permisos y fecha de caducidad del permiso; sin ningún permiso no se crea", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "ayuda@ejemplo.com");
+    expect(within(modal).queryByText("Permisos de administrador")).not.toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("radio", { name: /Administrador/ }));
+    expect(within(modal).getByText(/activar la verificación en dos pasos/)).toBeInTheDocument();
+    // Por defecto solo «invitar»: se la quitamos y no se puede crear.
+    await usuario.click(within(modal).getByRole("checkbox", { name: "Puede invitar a gente" }));
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("Marca al menos un permiso");
+    await usuario.click(
+      within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
+    );
+    await usuario.click(within(modal).getByRole("button", { name: "1 mes" }));
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    await screen.findByTestId("codigo-invitacion");
+    await usuario.click(screen.getByRole("button", { name: "Hecho" }));
+    expect(
+      screen.getByText(/Administrador \(Moderación · hasta \d{4}-\d{2}-\d{2}\)/),
+    ).toBeInTheDocument();
+  });
+
+  it("al llegar a 10 pendientes, «+ Invitar» avisa del máximo", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    for (let n = 0; n < 9; n++) {
+      await usuario.click(await screen.findByRole("button", { name: "+ Invitar" }));
+      const modal = await screen.findByRole("dialog", { name: "Invitar a una persona" });
+      await usuario.type(within(modal).getByLabelText("Correo electrónico"), `p${n}@ejemplo.com`);
+      await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+      await screen.findByTestId("codigo-invitacion");
+      await usuario.click(screen.getByRole("button", { name: "Hecho" }));
+    }
+    await waitFor(() =>
+      expect(screen.getByText(/Invitaciones pendientes: 10 de 10/)).toBeInTheDocument(),
+    );
+    await usuario.click(screen.getByRole("button", { name: "+ Invitar" }));
+    expect(
+      await screen.findByText("Has llegado al máximo de invitaciones pendientes"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Invitaciones: acciones sobre una pendiente", () => {
+  it("reenviar cuenta los envíos y al tercero ya no deja más", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    const boton = () => screen.getByRole("button", { name: "Reenviar enlace: ana@ejemplo.com" });
+    await usuario.click(
+      await screen.findByRole("button", { name: "Reenviar enlace: ana@ejemplo.com" }),
+    );
+    expect(await screen.findByText("Enlace reenviado")).toBeInTheDocument();
+    const fila = () => screen.getByRole("row", { name: /ana@ejemplo.com/ });
+    await waitFor(() => expect(within(fila()).getByText("2/3")).toBeInTheDocument());
+    await usuario.click(boton());
+    await waitFor(() => expect(within(fila()).getByText("3/3")).toBeInTheDocument());
+    await usuario.click(boton());
+    expect(
+      await screen.findByText("Esta invitación ya se envió 3 veces: es el máximo."),
+    ).toBeInTheDocument();
+  });
+
+  it("regenerar muestra un código nuevo y revocar la deja revocada sin acciones", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(
+      await screen.findByRole("button", { name: "Regenerar código: ana@ejemplo.com" }),
+    );
+    expect((await screen.findByTestId("codigo-invitacion")).textContent).toMatch(/^JAH-/);
+    expect(screen.getByText(/Código nuevo generado; el anterior ya no vale/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Hecho" }));
+    await usuario.click(screen.getByRole("button", { name: "Revocar: ana@ejemplo.com" }));
+    expect(await screen.findByText("Invitación revocada")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Revocada")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /ana@ejemplo.com/ })).not.toBeInTheDocument();
+  });
+});

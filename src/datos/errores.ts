@@ -5,6 +5,7 @@
  *   version → 412 · estado → 409 · validacion → 422 · fecha_proxima → 422 publish_at_too_soon
  *   no_existe → 404 · confianza → 422 trust_required · url_no_permitida → 422 ssrf_blocked / host_blocked
  *   sin_2fa → 422 (la persona no tiene 2FA) · prohibido → 403 (no se puede tocar al titular)
+ *   limite → 409 (tope de invitaciones pendientes o de reenvíos)
  *   inesperado → 500 u otro
  */
 import type { Problema } from "@/lib/reglasPublicacion";
@@ -18,6 +19,7 @@ export type CodigoErrorFuente =
   | "confianza"
   | "url_no_permitida"
   | "sin_2fa"
+  | "limite"
   | "prohibido"
   | "inesperado";
 
