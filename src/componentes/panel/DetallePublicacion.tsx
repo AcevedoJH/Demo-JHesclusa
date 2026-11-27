@@ -50,9 +50,11 @@ interface Props {
   onAlerta: (alerta: AlertaBandeja | null) => void;
   /** Pide a la bandeja crear de nuevo este detalle con los datos más recientes (borrador limpio). */
   onReiniciar: () => void;
+  /** Se llama tras deshacer la aprobación: la bandeja muestra la publicación en «Pendientes». */
+  onDevuelta: (id: string) => void;
 }
 
-export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar }: Props) {
+export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar, onDevuelta }: Props) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const avisar = useAviso();
@@ -171,6 +173,16 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar }: Pr
       avisar(t(ahora ? "approvedNow" : "approvedQueue"));
     });
 
+  /** Vuelta atrás: la publicación aprobada (en cola) vuelve a «pendiente de aprobación». */
+  const deshacer = () =>
+    ejecutar(async () => {
+      const devuelta = await datos.bandeja.deshacerAprobacion(p.id, versionBase);
+      reemplazar(devuelta);
+      onReiniciar();
+      onDevuelta(devuelta.id);
+      avisar(t("undoToast"));
+    });
+
   const rechazar = () =>
     ejecutar(async () => {
       if (!motivo.trim()) return avisar(t("reasonReq"));
@@ -283,6 +295,19 @@ export function DetallePublicacion({ publicacion: p, onAlerta, onReiniciar }: Pr
           </div>
         )}
       </div>
+
+      {/* Ya aprobada y en cola: aún se puede deshacer. Una vez que empieza a publicarse, ya no. */}
+      {p.estado === "pending" && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <Alerta tipo="info">{t("undoHint")}</Alerta>
+          <div className="actions">
+            <Boton variante="primary" onClick={deshacer} disabled={ocupado}>
+              {t("undoApproval")}
+            </Boton>
+          </div>
+        </div>
+      )}
+      {p.estado === "processing" && <Alerta tipo="warn">{t("undoTooLate")}</Alerta>}
 
       <Modal abierto={modalRechazo} titulo={t("rjTitle")} onCerrar={() => setModalRechazo(false)}>
         <p className="muted small">{t("rjText")}</p>

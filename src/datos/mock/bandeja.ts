@@ -263,6 +263,19 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       return structuredClone(p);
     },
 
+    async deshacerAprobacion(id, version) {
+      await esperar();
+      const p = requerir(id);
+      // Solo se puede mientras siga en cola: «processing», publicada, fallida, etc. → error de estado.
+      if (p.estado !== "pending") throw new ErrorFuente("estado");
+      versionOk(p, version);
+      p.estado = "pending_approval";
+      delete p.aprobadaPor; // la aprobación anterior deja de valer
+      tocar(p);
+      emitir("job.status_changed", p);
+      return structuredClone(p);
+    },
+
     async rechazar(id, version, motivo) {
       await esperar();
       const p = requerir(id);

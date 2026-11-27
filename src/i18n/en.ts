@@ -80,6 +80,11 @@ export const en: Record<ClaveTexto, string> = {
   savedToast: "Changes saved (v{v})",
   approvedNow: "Approved: it will be published in the next cycle (~15 s)",
   approvedQueue: "Approved: moved to the queue",
+  undoApproval: "Move back to pending approval",
+  undoHint:
+    "It is approved and queued: it will be published at its time. Made a mistake or forgot to change something? Move it back to “Pending approval” to edit it, and approve it again when it is ready.",
+  undoTooLate: "It is already being published: it can no longer be undone.",
+  undoToast: "Back to pending approval",
   reasonReq: "A reason is required",
   rejectedToast: "Rejected. The agent will see the reason.",
   rjTitle: "Reject post",

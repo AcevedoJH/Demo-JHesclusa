@@ -76,6 +76,11 @@ export const es = {
   savedToast: "Cambios guardados (v{v})",
   approvedNow: "Aprobada: se publicará en el próximo ciclo (~15 s)",
   approvedQueue: "Aprobada: pasa a la cola",
+  undoApproval: "Volver a pendiente de aprobación",
+  undoHint:
+    "Está aprobada y en cola: se publicará a su hora. ¿Te has equivocado o falta algo por cambiar? Devuélvela a «Pendiente de aprobación» para editarla, y vuelve a aprobarla cuando esté lista.",
+  undoTooLate: "Ya se está publicando: no se puede deshacer.",
+  undoToast: "Vuelve a estar pendiente de aprobación",
   reasonReq: "El motivo es obligatorio",
   rejectedToast: "Rechazada. El agente verá el motivo.",
   rjTitle: "Rechazar publicación",

@@ -57,6 +57,11 @@ export interface FuenteBandeja {
   /** Aprueba; con `ahora` se publica de inmediato. */
   aprobar(id: string, version: number, opciones: { ahora: boolean }): Promise<Publicacion>;
   rechazar(id: string, version: number, motivo: string): Promise<Publicacion>;
+  /**
+   * DESHACE una aprobación: una publicación aprobada y aún en cola ("pending") vuelve a
+   * "pending_approval" para poder corregirla (MCP-06). Si ya se está publicando → error «estado».
+   */
+  deshacerAprobacion(id: string, version: number): Promise<Publicacion>;
   avisos(): Promise<AvisosBandeja>;
   /** Se suscribe a los cambios en tiempo real. Devuelve la función para cancelar. */
   suscribir(oyente: (evento: EventoBandeja) => void): () => void;

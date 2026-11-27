@@ -130,6 +130,39 @@ describe("Bandeja", () => {
     expect(await item("3 ejercicios")).toBeInTheDocument();
   });
 
+  it("deshacer la aprobación: la publicación vuelve a «Pendientes», editable y con el contador recuperado", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
+    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await item("3 ejercicios"));
+    // En cola: se explica y ofrece la vuelta atrás; ya no se puede editar.
+    expect(screen.getByText(/Está aprobada y en cola/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Texto (caption)")).toBeDisabled();
+    await usuario.click(screen.getByRole("button", { name: "Volver a pendiente de aprobación" }));
+    expect(await screen.findByText("Vuelve a estar pendiente de aprobación")).toBeInTheDocument();
+    // Se muestra en «Pendientes», seleccionada y editable otra vez.
+    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await waitFor(() => expect(screen.getByLabelText("Texto (caption)")).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
+    expect(document.querySelector(".stat .n")).toHaveTextContent("3");
+  });
+
+  it("una publicación ya publicada no ofrece deshacer", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("tab", { name: "Todas" }));
+    await usuario.click(await item("Mitos sobre el dolor lumbar"));
+    expect(
+      screen.queryByRole("button", { name: "Volver a pendiente de aprobación" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
+  });
+
   it("rechazar exige un motivo, que luego se muestra en la publicación", async () => {
     const usuario = userEvent.setup();
     renderizar();

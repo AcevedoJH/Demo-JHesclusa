@@ -95,4 +95,37 @@ describe("bandeja de ejemplo", () => {
     f.demo?.simularNuevaPropuesta();
     expect(await f.listar()).toHaveLength(8);
   });
+
+  it("deshacer la aprobación: «pending» vuelve a «pending_approval», sube la versión y se puede editar y aprobar otra vez", async () => {
+    const f = nueva();
+    const eventos: EventoBandeja[] = [];
+    f.suscribir((e) => eventos.push(e));
+    const aprobada = await f.aprobar("j-8f2a", 1, { ahora: false });
+    const devuelta = await f.deshacerAprobacion("j-8f2a", aprobada.version);
+    expect(devuelta.estado).toBe("pending_approval");
+    expect(devuelta.version).toBe(aprobada.version + 1);
+    expect(devuelta.aprobadaPor).toBeUndefined();
+    expect(eventos.map((e) => e.tipo)).toEqual(["job.status_changed", "job.status_changed"]);
+    const editada = await f.editar("j-8f2a", devuelta.version, { texto: "Corregido #a" });
+    const otraVez = await f.aprobar("j-8f2a", editada.version, { ahora: false });
+    expect(otraVez.estado).toBe("pending");
+  });
+
+  it("deshacer solo vale mientras está en cola: pendiente, rechazada o publicada dan error de estado; versión vieja, de versión", async () => {
+    const f = nueva();
+    await expect(f.deshacerAprobacion("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // sin aprobar
+    await expect(f.deshacerAprobacion("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
+    await expect(f.deshacerAprobacion("j-3a77", 1)).rejects.toMatchObject({ codigo: "version" }); // en cola, versión vieja
+    await expect(f.deshacerAprobacion("no-existe", 1)).rejects.toMatchObject({
+      codigo: "no_existe",
+    });
+  });
+
+  it("si se deshace antes de que el planificador la publique («publicar ya»), NO se publica", async () => {
+    const f = nueva();
+    const aprobada = await f.aprobar("j-8f2a", 1, { ahora: true });
+    await f.deshacerAprobacion("j-8f2a", aprobada.version);
+    await new Promise((r) => setTimeout(r, 2100));
+    expect((await f.obtener("j-8f2a")).estado).toBe("pending_approval");
+  });
 });

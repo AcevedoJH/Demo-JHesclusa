@@ -143,6 +143,11 @@ export function Bandeja() {
                 publicacion={seleccionada}
                 onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
                 onReiniciar={() => setReinicio((n) => n + 1)}
+                onDevuelta={(id) => {
+                  // Se muestra en «Pendientes» para que la persona la vea y pueda corregirla.
+                  setFiltro("pending_approval");
+                  setSeleccionId(id);
+                }}
               />
             </>
           ) : (

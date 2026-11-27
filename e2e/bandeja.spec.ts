@@ -62,6 +62,21 @@ test.describe("bandeja", () => {
     ).toBeVisible();
   });
 
+  test("vuelta atrás: una publicación aprobada vuelve a pendiente, se corrige y se aprueba de nuevo", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+    await page.getByRole("tab", { name: "En cola" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await page.getByRole("button", { name: "Volver a pendiente de aprobación" }).click();
+    await expect(page.getByText("Vuelve a estar pendiente de aprobación")).toBeVisible();
+    await expect(page.locator(".stat .n").first()).toHaveText("3");
+    await page.getByLabel("Texto (caption)").fill("Texto corregido tras deshacer");
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+  });
+
   test("rechazar pide un motivo y lo guarda", async ({ page }) => {
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
