@@ -1,0 +1,224 @@
+// Pruebas de las pantallas de servidores, catálogo y ajustes (con las fuentes de datos de ejemplo).
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { Ajustes } from "@/componentes/servidores/Ajustes";
+import { Catalogo } from "@/componentes/servidores/Catalogo";
+import { Servidores } from "@/componentes/servidores/Servidores";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { ProveedorDatos } from "@/datos/fuente";
+import { crearFuenteDatosMock } from "@/datos/mock";
+
+/** Envuelve la pantalla con los proveedores y fuentes de ejemplo sin pausas. */
+function renderizar(pantalla: ReactNode) {
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>{pantalla}</ProveedorDatos>
+    </Proveedores>,
+  );
+}
+
+beforeEach(() => localStorage.clear());
+
+describe("Servidores", () => {
+  it("lista los servidores con su insignia de origen", async () => {
+    renderizar(<Servidores />);
+    const filas = await screen.findAllByRole("row");
+    expect(filas).toHaveLength(3); // cabecera + 2
+    expect(within(filas[1]!).getByText("Plataforma")).toBeInTheDocument();
+    expect(within(filas[2]!).getByText("Externo · declaración firmada")).toBeInTheDocument();
+    expect(within(filas[1]!).getByText("/mcp/instagram")).toBeInTheDocument();
+  });
+
+  it("«Explorar» muestra las herramientas del servidor y permite ver su esquema", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Servidores />);
+    await usuario.click(await screen.findByRole("button", { name: "Explorar" }));
+    expect(await screen.findByText("schedule_instagram_post")).toBeInTheDocument();
+    await usuario.click(screen.getAllByRole("button", { name: "Ver esquema" })[0]!);
+    const modal = await screen.findByRole("dialog", {
+      name: /Esquema de «schedule_instagram_post»/,
+    });
+    expect(modal).toHaveTextContent('"media_url"');
+    await usuario.click(within(modal).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("reintentar un servidor caído: al segundo intento vuelve a estar en línea", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Servidores />);
+    await usuario.click(await screen.findByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Comprobación realizada")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("En línea")).toHaveLength(2);
+  });
+
+  describe("añadir un servidor externo (declaración de confianza)", () => {
+    /** Abre la ventana y devuelve sus elementos principales. */
+    async function abrir(usuario: ReturnType<typeof userEvent.setup>) {
+      renderizar(<Servidores />);
+      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
+      const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
+      return {
+        modal,
+        aceptar: within(modal).getByRole("button", { name: "Aceptar y añadir" }),
+        nombre: within(modal).getByLabelText("Nombre"),
+        url: within(modal).getByLabelText("URL del servidor (externo, HTTPS)"),
+        token: within(modal).getByLabelText("Token del servidor"),
+        casilla: within(modal).getByRole("checkbox"),
+        clave: within(modal).getByLabelText(
+          "Confirma con tu contraseña para firmar la declaración",
+        ),
+      };
+    }
+
+    it("muestra el aviso completo y el botón de aceptar desactivado hasta cumplirlo todo", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      expect(f.modal).toHaveTextContent("no procede de JAHesclusa");
+      expect(f.modal).toHaveTextContent("Tú eres responsable");
+      expect(f.casilla).not.toBeChecked(); // nunca premarcada
+      expect(f.aceptar).toBeDisabled();
+      await usuario.type(f.url, "https://mcp.otro-ejemplo.org/mcp");
+      expect(f.modal).toHaveTextContent("mcp.otro-ejemplo.org"); // la dirección se muestra destacada
+      expect(f.aceptar).toBeDisabled();
+      await usuario.click(f.casilla);
+      expect(f.aceptar).toBeDisabled(); // falta la contraseña
+      await usuario.type(f.clave, "mi-contraseña");
+      expect(f.aceptar).toBeEnabled();
+    });
+
+    it("una dirección sin HTTPS no permite aceptar", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      await usuario.type(f.url, "http://mcp.otro-ejemplo.org");
+      await usuario.click(f.casilla);
+      await usuario.type(f.clave, "x");
+      expect(f.aceptar).toBeDisabled();
+    });
+
+    it("con todo correcto guarda el servidor, lo marca como Externo y avisa", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      await usuario.type(f.nombre, "Mi servidor nuevo");
+      await usuario.type(f.url, "https://mcp.otro-ejemplo.org/mcp");
+      await usuario.type(f.token, "secreto");
+      await usuario.click(f.casilla);
+      await usuario.type(f.clave, "mi-contraseña");
+      await usuario.click(f.aceptar);
+      expect(
+        await screen.findByText("Declaración registrada y servidor añadido"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Mi servidor nuevo")).toBeInTheDocument();
+      expect(screen.getByText("/mcp/mi-servidor-nuevo")).toBeInTheDocument();
+    });
+
+    it("una dirección de red interna la rechaza el servidor con un mensaje claro", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      await usuario.type(f.nombre, "Interno");
+      await usuario.type(f.url, "https://localhost/mcp");
+      await usuario.type(f.token, "secreto");
+      await usuario.click(f.casilla);
+      await usuario.type(f.clave, "mi-contraseña");
+      await usuario.click(f.aceptar);
+      expect(await within(f.modal).findByRole("alert")).toHaveTextContent(
+        "Esa dirección no está permitida",
+      );
+    });
+
+    it("si falla la reautenticación no se guarda el servidor", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      await usuario.type(f.nombre, "Otro");
+      await usuario.type(f.url, "https://mcp.otro-ejemplo.org/mcp");
+      await usuario.type(f.token, "secreto");
+      await usuario.click(f.casilla);
+      await usuario.type(f.clave, "incorrecta");
+      await usuario.click(f.aceptar);
+      expect(await within(f.modal).findByRole("alert")).toHaveTextContent(
+        "No se pudo registrar la declaración",
+      );
+      expect(screen.getAllByRole("row")).toHaveLength(3); // sigue habiendo solo 2 servidores
+    });
+
+    it("exige nombre y token antes de guardar", async () => {
+      const usuario = userEvent.setup();
+      const f = await abrir(usuario);
+      await usuario.type(f.url, "https://mcp.otro-ejemplo.org/mcp");
+      await usuario.click(f.casilla);
+      await usuario.type(f.clave, "x");
+      await usuario.click(f.aceptar);
+      expect(await within(f.modal).findByRole("alert")).toHaveTextContent(
+        "Escribe el nombre y el token",
+      );
+    });
+  });
+});
+
+describe("Catálogo", () => {
+  it("muestra el servidor de la plataforma y permite activarlo sin declaración", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Catalogo />);
+    expect(await screen.findByText("Redes sociales")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Activar" }));
+    expect(await screen.findByText("Servidor activado en tu cuenta")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Activar" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Activado").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Ajustes: tokens de gateway", () => {
+  it("crea un token, lo muestra UNA vez y luego solo queda el registro", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Ajustes />);
+    await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
+    const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
+    const nombre = within(modal).getByLabelText("Nombre del token");
+    await usuario.clear(nombre);
+    await usuario.type(nombre, "Mi portátil nuevo");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear token" }));
+    const valor = (await screen.findByTestId("token-nuevo")).textContent ?? "";
+    expect(valor).toMatch(/^jah_ejemplo_[0-9a-f]{32}$/);
+    expect(screen.getByText(/no se volverá a mostrar/)).toBeInTheDocument();
+    expect(screen.getByText("Mi portátil nuevo")).toBeInTheDocument();
+  });
+
+  it("revocar un token activo lo marca como revocado", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Ajustes />);
+    await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
+    expect(await screen.findByText("Token revocado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Revocar: Claude Code/ })).not.toBeInTheDocument();
+  });
+
+  it("muestra la dirección del gateway y el comando para Claude Code, que se puede copiar", async () => {
+    const usuario = userEvent.setup();
+    const escribir = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: escribir },
+      configurable: true,
+    });
+    renderizar(<Ajustes />);
+    expect(
+      await screen.findByText(/jahesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "p" }),
+    ).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
+    expect(escribir).toHaveBeenCalledWith(
+      expect.stringContaining("claude mcp add --transport http"),
+    );
+    expect(await screen.findByText("Comando copiado")).toBeInTheDocument();
+  });
+
+  it("el comando nunca pide claves de Anthropic: solo el token de gateway", async () => {
+    renderizar(<Ajustes />);
+    const comando = await screen.findByText(/claude mcp add/);
+    expect(comando).toHaveTextContent("Bearer <TOKEN>");
+    expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
+  });
+});

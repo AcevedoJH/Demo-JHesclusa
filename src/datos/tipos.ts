@@ -123,3 +123,96 @@ export interface AvisosBandeja {
   /** Días que le quedan al token de Instagram (null si no se conoce). */
   tokenCaducaEnDias: number | null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Servidores MCP, catálogo y tokens de gateway                        */
+/* ------------------------------------------------------------------ */
+
+/** Un texto con una versión por idioma (los datos que vienen del servidor, p. ej. el catálogo). */
+export type TextoLocalizado = Record<"es" | "en", string>;
+
+/** Quién opera el servidor: el titular (plataforma) o un tercero que añade el usuario (doc 12). */
+export type OrigenServidor = "platform" | "external";
+
+/** Tipo de servidor: con bandeja de aprobación (doc 05) o genérico. */
+export type TipoServidor = "generic" | "approval-queue";
+
+/** Transporte MCP del servidor: el antiguo SSE o Streamable HTTP (doc 02 y doc 26). */
+export type TransporteServidor = "sse" | "streamable-http";
+
+/** Constancia de que el usuario declaró confiar en un servidor externo (doc 12 §3–4). */
+export interface DeclaracionConfianza {
+  aceptadaEn: string;
+  /** Dominio del servidor en que declaró confiar. */
+  host: string;
+  /** Versión del texto de la declaración que aceptó. */
+  version: string;
+}
+
+/** Un servidor MCP registrado en la cuenta. */
+export interface ServidorMcp {
+  id: string;
+  nombre: string;
+  /** Parte de la dirección del gateway: /mcp/<slug>. */
+  slug: string;
+  origen: OrigenServidor;
+  tipo: TipoServidor;
+  transporte: TransporteServidor;
+  estado: "online" | "offline";
+  /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
+  herramientas: number | null;
+  ultimaComprobacion: string;
+  /** Solo los externos: la declaración firmada al añadirlos. */
+  declaracion?: DeclaracionConfianza;
+}
+
+/** Una herramienta que anuncia un servidor MCP (lo escribe el servidor: no se traduce). */
+export interface HerramientaMcp {
+  nombre: string;
+  descripcion: string;
+  /** Esquema JSON de los argumentos. */
+  esquema: Record<string, unknown>;
+}
+
+/** Datos para añadir un servidor externo. */
+export interface SolicitudServidor {
+  nombre: string;
+  /** Dirección HTTPS del servidor. */
+  url: string;
+  /** Token con el que el panel se autentica ante ese servidor (se guarda cifrado). */
+  token: string;
+  /** La declaración de confianza: casilla marcada y contraseña de reautenticación (doc 12 §3.3). */
+  confianza: { aceptada: boolean; clave: string };
+}
+
+/** Un token de gateway: la credencial que usa Claude Code para llegar a los servidores a través del panel. */
+export interface TokenGateway {
+  id: string;
+  nombre: string;
+  /** Nombres de los servidores a los que da acceso, o «all» para todos. */
+  alcance: string[] | "all";
+  creadoEn: string;
+  ultimoUso: string | null;
+  estado: "active" | "revoked";
+}
+
+/** Resultado de crear un token: el valor completo SOLO se devuelve esta vez (en BD solo queda su huella). */
+export interface TokenCreado {
+  token: string;
+  registro: TokenGateway;
+}
+
+/** Un servidor de la plataforma ofrecido en el catálogo. */
+export interface ElementoCatalogo {
+  id: string;
+  nombre: string;
+  descripcion: TextoLocalizado;
+  activado: boolean;
+}
+
+/** Sección del catálogo: agrupa servidores por tarea. */
+export interface SeccionCatalogo {
+  id: string;
+  titulo: TextoLocalizado;
+  servidores: ElementoCatalogo[];
+}

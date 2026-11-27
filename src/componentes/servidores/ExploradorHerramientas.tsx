@@ -1,0 +1,91 @@
+"use client";
+
+/**
+ * Explorador de herramientas: lista lo que anuncia un servidor MCP (nombre, descripción) y permite
+ * ver el esquema JSON de los argumentos de cada una. Las descripciones las escribe el propio
+ * servidor, por eso no se traducen. (Ejecutar una herramienta a mano llega con la API real, Fase 4.)
+ */
+import { useEffect, useState } from "react";
+import { Boton } from "@/componentes/ui/Boton";
+import { Modal } from "@/componentes/ui/Modal";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { useDatos } from "@/datos/fuente";
+import type { HerramientaMcp, ServidorMcp } from "@/datos/tipos";
+import { useTexto } from "@/i18n/proveedor";
+
+export function ExploradorHerramientas({ servidor }: { servidor: ServidorMcp }) {
+  const t = useTexto();
+  const datos = useDatos();
+  // null = cargando; [] = sin herramientas.
+  const [herramientas, setHerramientas] = useState<HerramientaMcp[] | null>(null);
+  const [verEsquema, setVerEsquema] = useState<HerramientaMcp | null>(null);
+
+  // Se vuelven a pedir las herramientas cada vez que se elige otro servidor.
+  useEffect(() => {
+    let activo = true;
+    datos.servidores
+      .herramientas(servidor.id)
+      .then((lista) => {
+        if (activo) setHerramientas(lista);
+      })
+      .catch(() => {
+        if (activo) setHerramientas([]);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos, servidor.id]);
+
+  return (
+    <Tarjeta relleno style={{ marginTop: 16 }} id="herramientas">
+      <h2>{t("toolsTitleN", { servidor: servidor.nombre })}</h2>
+      {herramientas === null ? (
+        <p className="muted" role="status">
+          {t("cargando")}
+        </p>
+      ) : herramientas.length === 0 ? (
+        <p className="muted">{t("toolsNone")}</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("tool")}</th>
+                <th>{t("desc")}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {herramientas.map((h) => (
+                <tr key={h.nombre}>
+                  <td className="mono">{h.nombre}</td>
+                  <td>{h.descripcion}</td>
+                  <td>
+                    <Boton pequeno onClick={() => setVerEsquema(h)}>
+                      {t("viewSchema")}
+                    </Boton>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal
+        abierto={verEsquema !== null}
+        titulo={t("schemaTitle", { tool: verEsquema?.nombre ?? "" })}
+        onCerrar={() => setVerEsquema(null)}
+      >
+        <pre className="code" tabIndex={0} style={{ maxHeight: 320, overflow: "auto" }}>
+          {JSON.stringify(verEsquema?.esquema ?? {}, null, 2)}
+        </pre>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton variante="primary" alFinal onClick={() => setVerEsquema(null)}>
+            {t("close")}
+          </Boton>
+        </div>
+      </Modal>
+    </Tarjeta>
+  );
+}

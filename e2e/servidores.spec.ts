@@ -1,0 +1,79 @@
+// Pruebas de extremo a extremo de servidores, catálogo y ajustes (FE-4).
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { conSesion } from "./ayudas";
+
+test.beforeEach(async ({ page }) => {
+  await conSesion(page);
+});
+
+test("servidores: lista, explora herramientas y añade uno externo con declaración", async ({
+  page,
+}) => {
+  await page.goto("/servers");
+  await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
+  await expect(page.getByText("Plataforma").first()).toBeVisible();
+
+  // Explorar herramientas y ver el esquema.
+  await page.getByRole("button", { name: "Explorar" }).click();
+  await expect(page.getByText("schedule_instagram_post")).toBeVisible();
+
+  // Añadir servidor: el botón queda desactivado hasta cumplir la declaración.
+  await page.getByRole("button", { name: "+ Añadir servidor" }).click();
+  const modal = page.getByRole("dialog", { name: "Añadir servidor MCP" });
+  await expect(modal.getByRole("button", { name: "Aceptar y añadir" })).toBeDisabled();
+  await modal.getByLabel("Nombre").fill("Servidor de prueba");
+  await modal
+    .getByLabel("URL del servidor (externo, HTTPS)")
+    .fill("https://mcp.otro-ejemplo.org/mcp");
+  await modal.getByLabel("Token del servidor").fill("secreto");
+  await modal.getByRole("checkbox").check();
+  await modal
+    .getByLabel("Confirma con tu contraseña para firmar la declaración")
+    .fill("mi-contraseña");
+  await modal.getByRole("button", { name: "Aceptar y añadir" }).click({ timeout: 5000 });
+  await expect(page.getByText("Declaración registrada y servidor añadido")).toBeVisible();
+  await expect(page.getByText("Servidor de prueba")).toBeVisible();
+});
+
+test("catálogo: activar el servidor de la plataforma", async ({ page }) => {
+  await page.goto("/catalog");
+  await page.getByRole("button", { name: "Activar" }).click();
+  await expect(page.getByText("Servidor activado en tu cuenta")).toBeVisible();
+});
+
+test("ajustes: crear un token lo muestra una sola vez y revocar uno existente", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "+ Nuevo token" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
+  await expect(page.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
+  await page.getByRole("button", { name: /Revocar: Claude Code/ }).click();
+  await expect(page.getByText("Token revocado")).toBeVisible();
+});
+
+for (const tema of ["light", "dark"] as const) {
+  test(`accesibilidad (${tema}): ajustes, catálogo y modal de añadir servidor`, async ({
+    page,
+  }) => {
+    await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
+    const revisar = async () => {
+      const r = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+        .analyze();
+      return r.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.id}: ${v.help}`);
+    };
+    for (const ruta of ["/settings", "/catalog"]) {
+      await page.goto(ruta);
+      await page.locator("#contenido").waitFor();
+      expect(await revisar(), ruta).toEqual([]);
+    }
+    await page.goto("/servers");
+    await page.getByRole("button", { name: "+ Añadir servidor" }).click();
+    await page.getByRole("dialog").waitFor();
+    expect(await revisar(), "modal").toEqual([]);
+  });
+}

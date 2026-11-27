@@ -1,0 +1,242 @@
+"use client";
+
+/**
+ * Tokens de gateway: la credencial que usa Claude Code para llegar a tus servidores a través del
+ * panel (ADR-011: nunca es una clave de Anthropic). El valor completo se muestra UNA sola vez, al
+ * crearlo; después solo se ve su nombre, alcance y último uso. Se pueden revocar.
+ */
+import { useEffect, useState, type FormEvent } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Modal } from "@/componentes/ui/Modal";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { URL_PUBLICA } from "@/configuracion/sitio";
+import { useDatos } from "@/datos/fuente";
+import type { ServidorMcp, TokenGateway } from "@/datos/tipos";
+import { useTexto } from "@/i18n/proveedor";
+import { copiarAlPortapapeles } from "@/lib/copiar";
+import { useHace } from "./useHace";
+
+/** Valor que representa «todos los servidores» en el selector de alcance. */
+const TODOS = "__todos__";
+
+/** Formulario del token nuevo (vive dentro del Modal: al cerrarse se limpia solo). */
+function FormularioToken({
+  servidores,
+  numero,
+  onCrear,
+  onCerrar,
+}: {
+  servidores: ServidorMcp[];
+  numero: number;
+  onCrear: (nombre: string, alcance: string[] | "all") => Promise<void>;
+  onCerrar: () => void;
+}) {
+  const t = useTexto();
+  const [nombre, setNombre] = useState(t("tokenNameDefault", { n: numero }));
+  const [alcance, setAlcance] = useState(TODOS);
+  const [enviando, setEnviando] = useState(false);
+
+  async function alEnviar(evento: FormEvent) {
+    evento.preventDefault();
+    setEnviando(true);
+    await onCrear(nombre, alcance === TODOS ? "all" : [alcance]);
+    setEnviando(false);
+  }
+
+  return (
+    <form onSubmit={alEnviar} noValidate>
+      <div className="form">
+        <Campo
+          etiqueta={t("tokNameLbl")}
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          maxLength={80}
+        />
+        <div className="field">
+          <label htmlFor="alcance-token">{t("colScope")}</label>
+          <select id="alcance-token" value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+            <option value={TODOS}>{t("scopeAll")}</option>
+            {servidores.map((s) => (
+              <option key={s.id} value={s.nombre}>
+                {s.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="actions" style={{ border: 0, marginTop: 12 }}>
+        <Boton onClick={onCerrar}>{t("cancel")}</Boton>
+        <Boton variante="primary" type="submit" alFinal disabled={enviando || nombre.trim() === ""}>
+          {t("tokCreate")}
+        </Boton>
+      </div>
+    </form>
+  );
+}
+
+export function TokensGateway() {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const { hace, refrescar } = useHace();
+  const [tokens, setTokens] = useState<TokenGateway[] | null>(null);
+  const [servidores, setServidores] = useState<ServidorMcp[]>([]);
+  const [error, setError] = useState(false);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  // El valor completo del último token creado: se muestra una sola vez.
+  const [recienCreado, setRecienCreado] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    Promise.all([datos.tokens.listar(), datos.servidores.listar()])
+      .then(([tk, sv]) => {
+        if (!activo) return;
+        setTokens(tk);
+        setServidores(sv);
+        refrescar();
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos, refrescar]);
+
+  async function crear(nombre: string, alcance: string[] | "all") {
+    try {
+      const creado = await datos.tokens.crear(nombre, alcance);
+      setTokens((lista) => [creado.registro, ...(lista ?? [])]);
+      setRecienCreado(creado.token);
+      setModalAbierto(false);
+    } catch {
+      avisar(t("errGeneric"));
+    }
+  }
+
+  async function revocar(id: string) {
+    try {
+      const actualizado = await datos.tokens.revocar(id);
+      setTokens((lista) => (lista ?? []).map((x) => (x.id === id ? actualizado : x)));
+      avisar(t("tokenRevoked"));
+    } catch {
+      avisar(t("errGeneric"));
+    }
+  }
+
+  async function copiar(valor: string) {
+    avisar(t((await copiarAlPortapapeles(valor)) ? "ccCopied" : "errGeneric"));
+  }
+
+  if (error) return <Alerta tipo="err">{t("tokLoadErr")}</Alerta>;
+  // Dirección del gateway del primer servidor de la plataforma (o del primero que haya).
+  const servidorGateway = servidores.find((s) => s.origen === "platform") ?? servidores[0];
+
+  return (
+    <Tarjeta relleno style={{ marginBottom: 16 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 8,
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
+      >
+        <div>
+          <h2 style={{ margin: 0 }}>{t("gwTitle")}</h2>
+          <p className="muted small" style={{ margin: "2px 0 0" }}>
+            {t("gwDesc")}
+          </p>
+        </div>
+        <Boton variante="primary" onClick={() => setModalAbierto(true)}>
+          {t("newToken")}
+        </Boton>
+      </div>
+
+      {recienCreado && (
+        <Alerta tipo="ok">
+          <b>{t("tokenCreated")}</b>
+          <br />
+          <span className="mono" data-testid="token-nuevo">
+            {recienCreado}
+          </span>{" "}
+          <Boton pequeno onClick={() => copiar(recienCreado)}>
+            {t("copyToken")}
+          </Boton>
+        </Alerta>
+      )}
+
+      {tokens === null ? (
+        <p className="muted" role="status">
+          {t("cargando")}
+        </p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{t("colName")}</th>
+                <th>{t("colScope")}</th>
+                <th>{t("colLastUse")}</th>
+                <th>{t("colStatus")}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {tokens.map((tk) => (
+                <tr key={tk.id}>
+                  <td>
+                    <b>{tk.nombre}</b>
+                  </td>
+                  <td>{tk.alcance === "all" ? t("scopeAll") : tk.alcance.join(", ")}</td>
+                  <td className="muted">{tk.ultimoUso ? hace(tk.ultimoUso) : t("never")}</td>
+                  <td>
+                    <Etiqueta estado={tk.estado === "active" ? "online" : "rejected"}>
+                      {t(tk.estado === "active" ? "active" : "revoked")}
+                    </Etiqueta>
+                  </td>
+                  <td>
+                    {tk.estado === "active" && (
+                      <Boton
+                        pequeno
+                        variante="danger"
+                        onClick={() => revocar(tk.id)}
+                        aria-label={`${t("revoke")}: ${tk.nombre}`}
+                      >
+                        {t("revoke")}
+                      </Boton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {servidorGateway && (
+        <p className="small muted mono" style={{ marginBottom: 0 }}>
+          {t("gwUrl")} {URL_PUBLICA}/mcp/{servidorGateway.slug}
+        </p>
+      )}
+
+      <Modal
+        abierto={modalAbierto}
+        titulo={t("tokNewTitle")}
+        onCerrar={() => setModalAbierto(false)}
+      >
+        <FormularioToken
+          servidores={servidores}
+          numero={(tokens?.length ?? 0) + 1}
+          onCrear={crear}
+          onCerrar={() => setModalAbierto(false)}
+        />
+      </Modal>
+    </Tarjeta>
+  );
+}

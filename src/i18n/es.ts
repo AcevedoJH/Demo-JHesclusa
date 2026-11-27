@@ -395,6 +395,27 @@ export const es = {
   changedLive:
     "Otra persona ha cambiado esta publicación mientras la editabas. Si guardas o apruebas, se cargará la última versión y tendrás que revisar tus cambios.",
   previewText: "Texto de la vista previa",
+  toolsTitleN: "Herramientas de «{servidor}»",
+  schemaTitle: "Esquema de «{tool}»",
+  close: "Cerrar",
+  checkDone: "Comprobación realizada",
+  tokenRevoked: "Token revocado",
+  copyToken: "Copiar token",
+  tokenNameDefault: "Token {n}",
+  agoH: "hace {n} h",
+  addServerFields: "Escribe el nombre y el token del servidor.",
+  errUrlBlocked: "Esa dirección no está permitida: debe ser un dominio público con HTTPS.",
+  errTrust: "No se pudo registrar la declaración. Revisa tu contraseña y vuelve a intentarlo.",
+  catActivatedOk: "Servidor activado en tu cuenta",
+  catActivatedLbl: "Activado",
+  trustOk: "Declaración registrada y servidor añadido",
+  declSigned: "Declaración firmada el {fecha}",
+  tokNewTitle: "Nuevo token de gateway",
+  tokCreate: "Crear token",
+  tokNameLbl: "Nombre del token",
+  tokLoadErr: "No se han podido cargar los tokens.",
+  srvLoadErr: "No se han podido cargar los servidores.",
+  toolsNone: "Este servidor no anuncia herramientas o no responde.",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */

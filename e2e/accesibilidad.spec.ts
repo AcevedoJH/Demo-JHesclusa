@@ -36,7 +36,14 @@ for (const tema of ["light", "dark"] as const) {
 }
 
 // Pantallas del panel (exigen sesión): se abre una sesión de ejemplo antes de cargar cada una.
-const PANTALLAS_PANEL = ["/inbox", "/history", "/servers", "/admin/moderation"];
+const PANTALLAS_PANEL = [
+  "/inbox",
+  "/history",
+  "/servers",
+  "/catalog",
+  "/settings",
+  "/admin/moderation",
+];
 
 for (const tema of ["light", "dark"] as const) {
   test.describe(`accesibilidad del panel (${tema})`, () => {

@@ -3,12 +3,20 @@
  * La interfaz decide el mensaje según el código (no según un texto del servidor).
  * Equivalencias con la API de administración (doc 05 y doc 26 §6):
  *   version → 412 · estado → 409 · validacion → 422 · fecha_proxima → 422 publish_at_too_soon
- *   no_existe → 404 · inesperado → 500 u otro
+ *   no_existe → 404 · confianza → 422 trust_required · url_no_permitida → 422 ssrf_blocked / host_blocked
+ *   inesperado → 500 u otro
  */
 import type { Problema } from "@/lib/reglasPublicacion";
 
 export type CodigoErrorFuente =
-  "version" | "estado" | "validacion" | "fecha_proxima" | "no_existe" | "inesperado";
+  | "version"
+  | "estado"
+  | "validacion"
+  | "fecha_proxima"
+  | "no_existe"
+  | "confianza"
+  | "url_no_permitida"
+  | "inesperado";
 
 export class ErrorFuente extends Error {
   constructor(

@@ -7,8 +7,7 @@ import { Historial } from "@/componentes/panel/Historial";
 import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
-import { crearFuenteAccesoMock } from "@/datos/mock";
-import { crearFuenteBandejaMock } from "@/datos/mock/bandeja";
+import { crearFuenteDatosMock } from "@/datos/mock";
 
 // En las pruebas no hay enrutador real de Next.js.
 vi.mock("next/navigation", () => ({
@@ -18,9 +17,10 @@ vi.mock("next/navigation", () => ({
 
 /** Fuente de datos de ejemplo sin pausas. Se puede anular la suscripción en tiempo real para probar conflictos. */
 function fuente(opciones: { sinTiempoReal?: boolean } = {}) {
-  const bandeja = crearFuenteBandejaMock({ latenciaMs: 0 });
+  const base = crearFuenteDatosMock(0);
+  const bandeja = base.bandeja;
   const f: FuenteDatos = {
-    acceso: crearFuenteAccesoMock(0),
+    ...base,
     bandeja: opciones.sinTiempoReal ? { ...bandeja, suscribir: () => () => {} } : bandeja,
   };
   return { f, bandeja };

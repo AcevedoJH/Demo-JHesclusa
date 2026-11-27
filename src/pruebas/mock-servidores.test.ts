@@ -1,0 +1,125 @@
+// Pruebas de las fuentes de ejemplo de servidores, tokens y catálogo (reglas del doc 12 y de la API del panel).
+import { describe, expect, it } from "vitest";
+import { crearFuenteCatalogoMock } from "@/datos/mock/catalogo";
+import { crearFuenteServidoresMock } from "@/datos/mock/servidores";
+import { crearFuenteTokensMock } from "@/datos/mock/tokens";
+import type { SolicitudServidor } from "@/datos/tipos";
+
+const servidores = () => crearFuenteServidoresMock({ latenciaMs: 0 });
+
+/** Solicitud válida de partida; cada prueba cambia solo lo que quiere probar. */
+const base: SolicitudServidor = {
+  nombre: "Mi servidor",
+  url: "https://mcp.otro-ejemplo.org/mcp",
+  token: "secreto-del-servidor",
+  confianza: { aceptada: true, clave: "mi-contraseña" },
+};
+
+describe("servidores de ejemplo", () => {
+  it("lista el de la plataforma (con herramientas) y el externo (caído, con su declaración)", async () => {
+    const lista = await servidores().listar();
+    expect(lista.map((s) => [s.origen, s.estado])).toEqual([
+      ["platform", "online"],
+      ["external", "offline"],
+    ]);
+    expect(lista[1]?.declaracion?.host).toBe("mcp.ejemplo.org");
+    expect(lista[0]?.declaracion).toBeUndefined();
+  });
+
+  it("anuncia las herramientas de un servidor activo y ninguna de uno caído", async () => {
+    const f = servidores();
+    expect((await f.herramientas("s-instagram")).map((h) => h.nombre)).toEqual([
+      "schedule_instagram_post",
+      "get_scheduled_post_status",
+    ]);
+    expect(await f.herramientas("s-ejemplo")).toEqual([]);
+  });
+
+  it("reintentar un servidor caído: el primer intento sigue caído y el segundo reconecta", async () => {
+    const f = servidores();
+    expect((await f.comprobar("s-ejemplo")).estado).toBe("offline");
+    const segundo = await f.comprobar("s-ejemplo");
+    expect(segundo.estado).toBe("online");
+    expect(segundo.herramientas).toBe(1);
+  });
+
+  it("añadir un servidor externo guarda la declaración con su dominio y un «slug» único", async () => {
+    const f = servidores();
+    const uno = await f.anadir(base);
+    const dos = await f.anadir(base);
+    expect(uno).toMatchObject({ origen: "external", tipo: "generic", slug: "mi-servidor" });
+    expect(uno.declaracion?.host).toBe("mcp.otro-ejemplo.org");
+    expect(dos.slug).toBe("mi-servidor-2");
+    expect((await f.listar()).length).toBe(4);
+  });
+
+  it("sin declaración de confianza (casilla o contraseña) NO se guarda", async () => {
+    const f = servidores();
+    await expect(
+      f.anadir({ ...base, confianza: { aceptada: false, clave: "x" } }),
+    ).rejects.toMatchObject({ codigo: "confianza" });
+    await expect(
+      f.anadir({ ...base, confianza: { aceptada: true, clave: "" } }),
+    ).rejects.toMatchObject({ codigo: "confianza" });
+    await expect(
+      f.anadir({ ...base, confianza: { aceptada: true, clave: "incorrecta" } }),
+    ).rejects.toMatchObject({ codigo: "confianza" });
+    expect((await f.listar()).length).toBe(2);
+  });
+
+  it("rechaza direcciones internas o sin HTTPS (protección anti-SSRF)", async () => {
+    const f = servidores();
+    for (const url of [
+      "https://localhost/mcp",
+      "https://192.168.1.5/mcp",
+      "http://mcp.otro-ejemplo.org",
+      "https://nas.local/mcp",
+    ]) {
+      await expect(f.anadir({ ...base, url }), url).rejects.toMatchObject({
+        codigo: "url_no_permitida",
+      });
+    }
+  });
+
+  it("exige nombre y token", async () => {
+    const f = servidores();
+    await expect(f.anadir({ ...base, nombre: "  " })).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+    await expect(f.anadir({ ...base, token: "" })).rejects.toMatchObject({ codigo: "validacion" });
+  });
+});
+
+describe("tokens de gateway de ejemplo", () => {
+  it("crear devuelve el valor completo UNA sola vez; la lista solo guarda los datos del registro", async () => {
+    const f = crearFuenteTokensMock({ latenciaMs: 0 });
+    const creado = await f.crear("Mi portátil", "all");
+    expect(creado.token).toMatch(/^jah_ejemplo_[0-9a-f]{32}$/);
+    const lista = await f.listar();
+    expect(lista[0]).toMatchObject({ nombre: "Mi portátil", estado: "active", ultimoUso: null });
+    // Ningún campo del registro contiene el valor del token.
+    expect(JSON.stringify(lista)).not.toContain(creado.token);
+  });
+
+  it("dos tokens nunca tienen el mismo valor", async () => {
+    const f = crearFuenteTokensMock({ latenciaMs: 0 });
+    expect((await f.crear("A", "all")).token).not.toBe((await f.crear("B", "all")).token);
+  });
+
+  it("revocar cambia el estado; el nombre es obligatorio", async () => {
+    const f = crearFuenteTokensMock({ latenciaMs: 0 });
+    expect((await f.revocar("t-portatil")).estado).toBe("revoked");
+    await expect(f.revocar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
+    await expect(f.crear("   ", "all")).rejects.toMatchObject({ codigo: "validacion" });
+  });
+});
+
+describe("catálogo de ejemplo", () => {
+  it("activar un servidor de la plataforma lo marca como activado", async () => {
+    const f = crearFuenteCatalogoMock(0);
+    expect((await f.listar())[0]?.servidores[0]?.activado).toBe(false);
+    const tras = await f.activar("c-instagram");
+    expect(tras[0]?.servidores[0]?.activado).toBe(true);
+    await expect(f.activar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+});

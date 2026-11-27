@@ -1,0 +1,183 @@
+/**
+ * Servidores MCP de EJEMPLO (mock): simula la lista de servidores, sus herramientas, la
+ * comprobación de conexión y el alta de servidores externos con la declaración de confianza.
+ * Reproduce las reglas del doc 12 y de la API del panel (doc 15): sin declaración no se guarda,
+ * y las direcciones internas o sin HTTPS se rechazan.
+ */
+import { ErrorFuente } from "../errores";
+import type { FuenteServidores } from "../fuente";
+import type { HerramientaMcp, ServidorMcp } from "../tipos";
+import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
+import { LATENCIA_MS } from "./datosDemo";
+
+/** Versión del texto de la declaración de confianza que se guarda junto a la firma (doc 12 §4). */
+const VERSION_DECLARACION = "1";
+
+/** Herramientas del servidor de Instagram (las del MCP v1.1.0; el texto lo escribe el propio servidor). */
+const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
+  {
+    nombre: "schedule_instagram_post",
+    descripcion:
+      "Propone una imagen, Reel o Story. Con la aprobación humana activada, queda en pending_approval hasta que una persona la apruebe.",
+    esquema: {
+      type: "object",
+      required: ["media_url"],
+      properties: {
+        media_type: { enum: ["IMAGE", "REELS", "STORIES"], default: "IMAGE" },
+        media_url: { type: "string", format: "uri", description: "URL pública HTTPS del medio" },
+        caption: { type: "string", maxLength: 2200 },
+        alt_text: { type: "string", maxLength: 1000 },
+        share_to_feed: { type: "boolean" },
+        publish_at: { type: "string", format: "date-time" },
+      },
+    },
+  },
+  {
+    nombre: "get_scheduled_post_status",
+    descripcion:
+      "Devuelve el estado de una publicación; si fue rechazada, incluye el motivo para que el agente pueda corregirla.",
+    esquema: {
+      type: "object",
+      required: ["job_id"],
+      properties: { job_id: { type: "string", format: "uuid" } },
+    },
+  },
+];
+
+/** Herramienta del servidor externo de ejemplo. */
+const HERRAMIENTAS_EJEMPLO: HerramientaMcp[] = [
+  {
+    nombre: "echo",
+    descripcion: "Devuelve el mismo texto que recibe (herramienta de ejemplo).",
+    esquema: { type: "object", required: ["texto"], properties: { texto: { type: "string" } } },
+  },
+];
+
+export interface OpcionesServidoresMock {
+  latenciaMs?: number;
+  ahora?: () => Date;
+}
+
+/** Crea una fuente de servidores NUEVA con su propio estado (cada prueba usa la suya). */
+export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {}): FuenteServidores {
+  const latencia = opciones.latenciaMs ?? LATENCIA_MS;
+  const reloj = opciones.ahora ?? (() => new Date());
+  const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
+  const t0 = reloj().getTime();
+  const iso = (ms: number) => new Date(ms).toISOString();
+
+  let servidores: ServidorMcp[] = [
+    {
+      id: "s-instagram",
+      nombre: "Instagram RecuperaFit",
+      slug: "instagram",
+      origen: "platform",
+      tipo: "approval-queue",
+      transporte: "sse",
+      estado: "online",
+      herramientas: 2,
+      ultimaComprobacion: iso(t0 - 12_000),
+    },
+    {
+      id: "s-ejemplo",
+      nombre: "Ejemplo genérico",
+      slug: "ejemplo",
+      origen: "external",
+      tipo: "generic",
+      transporte: "streamable-http",
+      estado: "offline",
+      herramientas: null,
+      ultimaComprobacion: iso(t0 - 3 * 60_000),
+      declaracion: {
+        aceptadaEn: iso(t0 - 2 * 86_400_000),
+        host: "mcp.ejemplo.org",
+        version: VERSION_DECLARACION,
+      },
+    },
+  ];
+  /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
+  const reintentos = new Map<string, number>();
+
+  const requerir = (id: string): ServidorMcp => {
+    const s = servidores.find((x) => x.id === id);
+    if (!s) throw new ErrorFuente("no_existe");
+    return s;
+  };
+
+  return {
+    async listar() {
+      await esperar();
+      return structuredClone(servidores);
+    },
+
+    async herramientas(id) {
+      await esperar();
+      const s = requerir(id);
+      if (s.estado === "offline") return [];
+      return structuredClone(
+        s.origen === "platform" ? HERRAMIENTAS_INSTAGRAM : HERRAMIENTAS_EJEMPLO,
+      );
+    },
+
+    async comprobar(id) {
+      await esperar();
+      const s = requerir(id);
+      s.ultimaComprobacion = reloj().toISOString();
+      if (s.estado === "offline") {
+        const veces = (reintentos.get(id) ?? 0) + 1;
+        reintentos.set(id, veces);
+        // Simulación: el primer reintento sigue sin respuesta; el segundo reconecta.
+        if (veces >= 2) {
+          s.estado = "online";
+          s.herramientas = HERRAMIENTAS_EJEMPLO.length;
+        }
+      }
+      return structuredClone(s);
+    },
+
+    async anadir(solicitud) {
+      await esperar();
+      const nombre = solicitud.nombre.trim();
+      if (nombre === "" || nombre.length > 80 || solicitud.token.trim() === "") {
+        throw new ErrorFuente("validacion", {
+          problemas: [{ campo: "texto", mensaje: "Nombre y token obligatorios" }],
+        });
+      }
+      // Sin declaración de confianza (casilla + contraseña) NO se guarda un servidor externo.
+      if (
+        !solicitud.confianza.aceptada ||
+        solicitud.confianza.clave.length === 0 ||
+        solicitud.confianza.clave === "incorrecta"
+      ) {
+        throw new ErrorFuente("confianza");
+      }
+      // Protección anti-SSRF (simulada): solo HTTPS a dominios públicos.
+      if (!urlServidorPermitida(solicitud.url)) throw new ErrorFuente("url_no_permitida");
+
+      // Un «slug» único: si ya existe, se le añade un número.
+      let slug = slugDe(nombre);
+      let n = 2;
+      while (servidores.some((s) => s.slug === slug)) slug = `${slugDe(nombre)}-${n++}`;
+
+      const ahora = reloj().toISOString();
+      const nuevo: ServidorMcp = {
+        id: `s-${slug}`,
+        nombre,
+        slug,
+        origen: "external",
+        tipo: "generic",
+        transporte: "streamable-http",
+        estado: "online",
+        herramientas: HERRAMIENTAS_EJEMPLO.length,
+        ultimaComprobacion: ahora,
+        declaracion: {
+          aceptadaEn: ahora,
+          host: dominioDe(solicitud.url),
+          version: VERSION_DECLARACION,
+        },
+      };
+      servidores = [...servidores, nuevo];
+      return structuredClone(nuevo);
+    },
+  };
+}

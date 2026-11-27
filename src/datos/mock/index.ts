@@ -9,6 +9,9 @@ import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones"
 import type { FuenteAcceso, FuenteDatos } from "../fuente";
 import type { ResultadoRegistro, SolicitudRegistro, Usuario } from "../tipos";
 import { crearFuenteBandejaMock } from "./bandeja";
+import { crearFuenteCatalogoMock } from "./catalogo";
+import { crearFuenteServidoresMock } from "./servidores";
+import { crearFuenteTokensMock } from "./tokens";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO, LATENCIA_MS } from "./datosDemo";
 
 /** Espera artificial para simular el tiempo de respuesta de un servidor. */
@@ -125,11 +128,11 @@ export function crearFuenteDatosMock(latenciaMs: number = LATENCIA_MS): FuenteDa
   return {
     acceso: crearFuenteAccesoMock(latenciaMs),
     bandeja: crearFuenteBandejaMock({ latenciaMs }),
+    servidores: crearFuenteServidoresMock({ latenciaMs }),
+    tokens: crearFuenteTokensMock({ latenciaMs }),
+    catalogo: crearFuenteCatalogoMock(latenciaMs),
   };
 }
 
 /** Fuente de datos de ejemplo que usa la aplicación por defecto. */
-export const fuenteMock: FuenteDatos = {
-  acceso: crearFuenteAccesoMock(),
-  bandeja: crearFuenteBandejaMock(),
-};
+export const fuenteMock: FuenteDatos = crearFuenteDatosMock();

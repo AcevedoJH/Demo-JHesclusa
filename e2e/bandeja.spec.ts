@@ -124,11 +124,10 @@ test.describe("estructura del panel", () => {
     await expect(page.getByText("formato no admitido")).toBeVisible();
   });
 
-  test("las secciones futuras existen con una pantalla provisional", async ({ page }) => {
+  test("las secciones de FE-5 siguen con pantalla provisional", async ({ page }) => {
     await conSesion(page);
-    await page.goto("/servers");
-    await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
-    await expect(page.getByText(/se construye en la fase FE-4/)).toBeVisible();
+    await page.goto("/account");
+    await expect(page.getByText(/se construye en la fase FE-5/)).toBeVisible();
   });
 
   test("un usuario sin permisos de administración no ve ni entra en la administración", async ({

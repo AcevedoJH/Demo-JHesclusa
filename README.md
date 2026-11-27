@@ -1,49 +1,96 @@
-# JAHesclusa (aplicación)
+# JAHesclusa
 
-Código de la **aplicación** (panel web). Repositorio **independiente** (lo crea y versiona el titular).
-Esta carpeta es una de las tres del proyecto; el diseño, las reglas y la maqueta están en
-`../planificacion-proyecto/` (empezar por su `README.md`; plan del frontend en el doc 25).
+🇬🇧 English (default) · [🇪🇸 Español](README.es.md)
 
-## Estado
+Web panel to **connect and supervise MCP servers** and to **review, edit and approve** what an AI agent
+(Claude Code) proposes to publish. Nothing is published until a person approves it. Private repository;
+the design, rules and mock-up live outside it, in `../planificacion-proyecto/` (start with its `README.md`;
+frontend plan in document 25).
 
-**FE-1 a FE-3 hechas (fundamentos visuales, acceso y bandeja de aprobación):** tokens y componentes portados de la maqueta,
-tema claro/oscuro sin parpadeo, idioma ES/EN, componentes base; pantallas `/login`, `/register`
-(invitación), `/suspended`, páginas legales `/legal/*` con enlaces a las normas, 404 y error; galería
-`/dev/componentes` (solo en desarrollo); panel con sesión simulada: `/inbox` (bandeja de aprobación) e `/history`, y secciones provisionales para las fases siguientes. **Todo con datos de ejemplo: aún no hay backend.**
+> **Current state:** the **frontend is being built first, with sample data** (no backend yet). The real
+> backend (login, database, gateway) follows its own phases after the interface is approved.
 
-**Modo demo:** en desarrollo (o compilando con `NEXT_PUBLIC_MODO_DEMO=1`) se muestran enlaces y códigos
-de prueba (invitación `demo-token`, código `JAH-7K4Q-9M2X`; en el acceso vale cualquier correo con forma válida y una contraseña; un correo que empiece por `usuario` entra sin permisos de administración). En producción real está desactivado.
+## Progress checklist
 
-## Reglas del proyecto
+Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow doc 25; project phases follow doc 07.
 
-- Código **comentado para un programador junior** (breve, por bloque: qué hace y por qué).
-- **Coste cero**: dependencias mínimas y gratuitas.
-- Los commits y envíos los hace el titular; Cloudflare lo gestiona solo el titular.
+### Frontend (this repository)
 
-## Comandos (necesita Node 22)
+- [x] **FE-1 — Visual foundations**
+  - [x] Next.js + strict TypeScript, lint, formatting and quality scripts
+  - [x] Mock-up styles ported without changing values (`tokens.css`, `componentes.css`, `app.css`)
+  - [x] Light / dark / system theme without flicker
+  - [x] Spanish and English interface (typed dictionaries, parity checked by a test)
+  - [x] Base components (button, card, field, pill, alert, tabs, accessible modal, toasts…)
+  - [x] Sign-in screen and a component gallery (development only)
+- [x] **FE-2 — Public and access screens**
+  - [x] Registration by invitation (link + code, age ≥ 18, lock after 5 attempts)
+  - [x] Temporarily suspended account (notices 1/2/3) with the user's statement form
+  - [x] Legal pages (ES/EN) with direct links to every cited law
+  - [x] 404 and unexpected-error screens, sample data source and demo mode
+- [x] **FE-3 — Panel structure and approval inbox**
+  - [x] Sidebar, header, accessible mobile menu, "skip to content", simulated session and protected routes
+  - [x] Inbox: counters, filters, list, Instagram-style preview, edit, approve / approve now / reject
+  - [x] Edit conflicts (version check) without losing what was typed, real-time updates
+  - [x] History and alignment with the real MCP server contract (v1.1.0)
+- [x] **FE-4 — Servers, catalog and tokens**
+  - [x] Servers list with Platform / External badge and status
+  - [x] Add a server with the trust warning and signed declaration (password re-check)
+  - [x] Tool explorer
+  - [x] Catalog of platform servers by task
+  - [x] Gateway tokens (shown only once) and "Connect Claude Code"
+  - [x] Tests (unit, end-to-end and accessibility)
+- [ ] **FE-5 — Account and administration**
+  - [ ] My account and privacy (2FA, sessions, my declarations, export and delete data)
+  - [ ] Invitations (invite by email, one-time code, resend / regenerate / revoke)
+  - [ ] Moderation queue and public report form
+- [ ] **FE-6 — Quality, accessibility and mock-up comparison**
+- [ ] **FE-7 — Backend preparation** (typed data source following the API contract, loading and error states)
 
-| Comando                       | Para qué                                                                           |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| `npm install`                 | Instala las dependencias                                                           |
-| `npm run dev`                 | Arranca en modo desarrollo (http://localhost:3000)                                 |
-| `npm run build` y `npm start` | Compila y arranca la versión de producción                                         |
-| `npm run typecheck`           | Comprueba los tipos (TypeScript estricto)                                          |
-| `npm run lint`                | Revisa el código con ESLint                                                        |
-| `npm test`                    | Pruebas unitarias y de componentes (Vitest)                                        |
-| `npm run e2e`                 | Pruebas de navegador (Playwright con el Chrome del sistema; antes `npm run build`) |
-| `npm run check`               | Tipos + lint + pruebas                                                             |
-| `npm run format`              | Da formato al código (Prettier)                                                    |
+### Project (all phases, doc 07)
 
-## Estructura (`src/`)
+- [x] **Phase 0 — Planning and mock-up** (owner's final review pending)
+- [ ] **Phase 1 — MCP approval and admin API** (code and tests done in the MCP repository; deployment pending)
+- [ ] **Phase 2 — Panel base** (real login, database, CI, hardened image)
+- [ ] **Phase 3 — Approval inbox with the real MCP server**
+- [ ] **Phase 4 — MCP server management**
+- [ ] **Phase 5 — MCP gateway** (Claude Code goes through the panel)
+- [ ] **Phase 6 — Hardening and operations** (backups, alerts, secrets guardian)
+- [ ] **Phase 7 — Legal compliance and invitation-only beta**
 
-- `app/` — pantallas (rutas de Next.js). `(publico)/` acceso, registro, suspendida y legales; `dev/` solo desarrollo.
-- `componentes/pantallas/` — pantallas completas (registro, cuenta suspendida).
-- `componentes/panel/` — bandeja de aprobación, detalle, vista previa, historial y estado compartido de la bandeja.
-- `contenido/` — textos legales y registro de normas con enlaces oficiales. `configuracion/` — datos del titular y modo demo.
-- `datos/` — fuente de datos (interfaz y versión de ejemplo).
-- `componentes/ui/` — piezas reutilizables (botón, tarjeta, campo, etiqueta, alerta, modal, pestañas, avisos).
-- `componentes/estructura/` — marco de la app (marca, pie legal, selectores de tema e idioma).
-- `estilos/` — `tokens.css` (único sitio con colores y medidas), `componentes.css`, `app.css`.
-- `i18n/` — textos en español e inglés (`es.ts`, `en.ts`) y proveedor de idioma y tema.
-- `servidor/` — lógica de negocio **sin importar nada de Next.js** (ADR-022); vacía hasta el backend.
-- `lib/` — utilidades. `pruebas/` — pruebas unitarias.
+## Project rules
+
+- Code is **commented for a junior programmer** (brief, per block: what it does and why).
+- **Zero cost**: minimal, free dependencies.
+- The owner makes all commits and pushes; Cloudflare is managed only by the owner.
+
+## Demo mode
+
+In development (or building with `NEXT_PUBLIC_MODO_DEMO=1`) helper links and test codes are shown
+(invitation `demo-token`, code `JAH-7K4Q-9M2X`). Sign-in accepts any valid-looking email and any password;
+an email starting with `usuario` signs in without administration rights. Disabled in real production.
+
+## Commands (Node 22)
+
+| Command                       | Purpose                                                                |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `npm install`                 | Install dependencies                                                   |
+| `npm run dev`                 | Development mode (http://localhost:3000)                               |
+| `npm run build` / `npm start` | Build and run the production version                                   |
+| `npm run typecheck`           | Type check (strict TypeScript)                                         |
+| `npm run lint`                | ESLint                                                                 |
+| `npm test`                    | Unit and component tests (Vitest)                                      |
+| `npm run e2e`                 | Builds in demo mode and runs browser tests (Playwright, system Chrome) |
+| `npm run check`               | Types + lint + tests                                                   |
+| `npm run format`              | Format the code (Prettier)                                             |
+
+## Structure (`src/`)
+
+- `app/` — screens (Next.js routes): `(publico)` access, registration, suspended, legal; `(panel)` signed-in panel; `dev/` development only.
+- `componentes/ui/` — reusable pieces. `componentes/estructura/` — app frame. `componentes/pantallas/` and `componentes/panel/` — full screens.
+- `contenido/` — legal texts and the register of laws with official links. `configuracion/` — owner data and demo mode.
+- `datos/` — data source (interfaces and the sample implementation).
+- `estilos/` — `tokens.css` (the only place with colors and sizes), `componentes.css`, `app.css`.
+- `i18n/` — Spanish and English texts and the language/theme provider.
+- `servidor/` — business logic **without importing anything from Next.js** (ADR-022); empty until the backend.
+- `lib/` — utilities. `pruebas/` — unit tests. `e2e/` (project root) — browser tests.

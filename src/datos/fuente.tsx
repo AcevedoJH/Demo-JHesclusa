@@ -12,9 +12,15 @@ import type {
   DeclaracionUsuario,
   EstadoCuentaSuspendida,
   EventoBandeja,
+  HerramientaMcp,
   Publicacion,
   ResultadoRegistro,
+  SeccionCatalogo,
+  ServidorMcp,
   SolicitudRegistro,
+  SolicitudServidor,
+  TokenCreado,
+  TokenGateway,
   Usuario,
 } from "./tipos";
 import { fuenteMock } from "./mock";
@@ -63,10 +69,42 @@ export interface FuenteBandeja {
   };
 }
 
-/** Conjunto de todas las fuentes de datos. Se amplía con cada fase (bandeja, servidores…). */
+/** Servidores MCP registrados: lista, herramientas, comprobación de salud y alta de servidores externos. */
+export interface FuenteServidores {
+  listar(): Promise<ServidorMcp[]>;
+  /** Herramientas que anuncia un servidor. */
+  herramientas(id: string): Promise<HerramientaMcp[]>;
+  /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */
+  comprobar(id: string): Promise<ServidorMcp>;
+  /**
+   * Añade un servidor EXTERNO. Exige la declaración de confianza (casilla + contraseña): sin ella
+   * falla con ErrorFuente("confianza"); una dirección no permitida, con ErrorFuente("url_no_permitida").
+   */
+  anadir(solicitud: SolicitudServidor): Promise<ServidorMcp>;
+}
+
+/** Tokens de gateway de la persona (doc 02 y ADR-011: nunca son credenciales de Anthropic). */
+export interface FuenteTokens {
+  listar(): Promise<TokenGateway[]>;
+  /** Crea un token. El valor completo se devuelve SOLO aquí. */
+  crear(nombre: string, alcance: string[] | "all"): Promise<TokenCreado>;
+  revocar(id: string): Promise<TokenGateway>;
+}
+
+/** Catálogo de servidores de la plataforma, por secciones de tareas. */
+export interface FuenteCatalogo {
+  listar(): Promise<SeccionCatalogo[]>;
+  /** Activa un servidor de la plataforma en la cuenta (no requiere declaración de confianza). */
+  activar(id: string): Promise<SeccionCatalogo[]>;
+}
+
+/** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
 export interface FuenteDatos {
   acceso: FuenteAcceso;
   bandeja: FuenteBandeja;
+  servidores: FuenteServidores;
+  tokens: FuenteTokens;
+  catalogo: FuenteCatalogo;
 }
 
 const ContextoDatos = createContext<FuenteDatos>(fuenteMock);

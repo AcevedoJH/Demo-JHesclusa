@@ -447,11 +447,13 @@ tr:last-child td {
   display: grid;
   place-items: center;
   padding: 16px;
+  overflow-y: auto; /* si la ventana no cabe en pantalla, se desplaza (WCAG reflow) */
   z-index: var(--z-modal);
 }
 .modal {
   width: min(480px, 100%);
   padding: 20px;
+  margin: auto; /* centrada si cabe; si no cabe, empieza arriba y se puede desplazar */
 }
 .modal h2 {
   margin-bottom: 10px;

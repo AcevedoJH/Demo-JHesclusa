@@ -1,0 +1,104 @@
+"use client";
+
+/**
+ * Catálogo de servidores de la PLATAFORMA: los crea y opera el titular, agrupados por tareas.
+ * Se activan con un clic y NO piden declaración de confianza (a diferencia de los externos, doc 12).
+ * Los nombres y descripciones los envía el servidor en cada idioma.
+ */
+import { useEffect, useState } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { useDatos } from "@/datos/fuente";
+import type { SeccionCatalogo } from "@/datos/tipos";
+import { usePreferencias } from "@/i18n/proveedor";
+
+export function Catalogo() {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const [secciones, setSecciones] = useState<SeccionCatalogo[] | null>(null);
+  const [error, setError] = useState(false);
+  const [activando, setActivando] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    datos.catalogo
+      .listar()
+      .then((lista) => {
+        if (activo) setSecciones(lista);
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
+  async function activar(id: string) {
+    setActivando(id);
+    try {
+      setSecciones(await datos.catalogo.activar(id));
+      avisar(t("catActivatedOk"));
+    } catch {
+      avisar(t("errGeneric"));
+    } finally {
+      setActivando(null);
+    }
+  }
+
+  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+  if (secciones === null) {
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+  }
+
+  return (
+    <section>
+      <p className="muted">{t("catIntro")}</p>
+      {secciones.map((seccion) => (
+        <div key={seccion.id}>
+          <h2>{seccion.titulo[idioma]}</h2>
+          {seccion.servidores.map((s) => (
+            <Tarjeta
+              key={s.id}
+              relleno
+              style={{
+                display: "flex",
+                gap: 12,
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                marginBottom: 16,
+              }}
+            >
+              <div>
+                <b>{s.nombre}</b> <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
+                <div className="muted small">{s.descripcion[idioma]}</div>
+              </div>
+              {s.activado ? (
+                <Etiqueta estado="online">{t("catActivatedLbl")}</Etiqueta>
+              ) : (
+                <Boton disabled={activando === s.id} onClick={() => activar(s.id)}>
+                  {t("catActivate")}
+                </Boton>
+              )}
+            </Tarjeta>
+          ))}
+        </div>
+      ))}
+
+      <h2>{t("catSec2")}</h2>
+      <Tarjeta relleno style={{ marginBottom: 16 }}>
+        <span className="muted">{t("catSoon")}</span>
+      </Tarjeta>
+      <Alerta tipo="info">{t("catExternalNote")}</Alerta>
+    </section>
+  );
+}

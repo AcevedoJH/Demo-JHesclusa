@@ -1,0 +1,170 @@
+"use client";
+
+/**
+ * Pantalla «Servidores MCP»: los servidores registrados en la cuenta. Cada uno lleva una insignia
+ * que indica quién lo opera: «Plataforma» (el titular) o «Externo» (un tercero, con declaración de
+ * confianza firmada; doc 12). Desde aquí se exploran sus herramientas, se reintenta la conexión y
+ * se añaden servidores externos.
+ */
+import { useEffect, useState } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { useDatos } from "@/datos/fuente";
+import type { ServidorMcp } from "@/datos/tipos";
+import { usePreferencias } from "@/i18n/proveedor";
+import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { ExploradorHerramientas } from "./ExploradorHerramientas";
+import { ModalAnadirServidor } from "./ModalAnadirServidor";
+import { useHace } from "./useHace";
+
+export function Servidores() {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const { hace, refrescar } = useHace();
+  // null = cargando.
+  const [servidores, setServidores] = useState<ServidorMcp[] | null>(null);
+  const [error, setError] = useState(false);
+  const [explorandoId, setExplorandoId] = useState<string | null>(null);
+  const [comprobando, setComprobando] = useState<string | null>(null);
+  const [modalAbierto, setModalAbierto] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    datos.servidores
+      .listar()
+      .then((lista) => {
+        if (activo) setServidores(lista);
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
+  /** Vuelve a comprobar la conexión de un servidor y actualiza su fila. */
+  async function reintentar(id: string) {
+    setComprobando(id);
+    try {
+      const actualizado = await datos.servidores.comprobar(id);
+      setServidores((lista) => (lista ?? []).map((s) => (s.id === id ? actualizado : s)));
+      refrescar();
+      avisar(t("checkDone"));
+    } catch {
+      avisar(t("errGeneric"));
+    } finally {
+      setComprobando(null);
+    }
+  }
+
+  if (error) return <Alerta tipo="err">{t("srvLoadErr")}</Alerta>;
+  if (servidores === null) {
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+  }
+  const explorando = servidores.find((s) => s.id === explorandoId) ?? null;
+
+  return (
+    <section>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 14,
+          gap: 8,
+          flexWrap: "wrap",
+        }}
+      >
+        <p className="muted" style={{ margin: 0 }}>
+          {t("serversIntro")}
+        </p>
+        <Boton variante="primary" onClick={() => setModalAbierto(true)}>
+          {t("addServer")}
+        </Boton>
+      </div>
+
+      <Tarjeta className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{t("colName")}</th>
+              <th>{t("colType")}</th>
+              <th>{t("colStatus")}</th>
+              <th>{t("colTools")}</th>
+              <th>{t("colLast")}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {servidores.map((s) => (
+              <tr key={s.id}>
+                <td>
+                  <b>{s.nombre}</b>{" "}
+                  {s.origen === "platform" ? (
+                    <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
+                  ) : (
+                    <Etiqueta
+                      estado="rejected"
+                      title={
+                        s.declaracion
+                          ? t("declSigned", {
+                              fecha: formatearFechaHora(s.declaracion.aceptadaEn, idioma),
+                            })
+                          : undefined
+                      }
+                    >
+                      {t("originExternal")}
+                    </Etiqueta>
+                  )}
+                  <div className="muted small mono">/mcp/{s.slug}</div>
+                </td>
+                <td>{s.tipo}</td>
+                <td>
+                  {s.estado === "online" ? (
+                    <Etiqueta estado="online" punto>
+                      {t("online")}
+                    </Etiqueta>
+                  ) : (
+                    <Etiqueta estado="offline" punto>
+                      {t("noResp")}
+                    </Etiqueta>
+                  )}
+                </td>
+                <td>{s.herramientas ?? "—"}</td>
+                <td className="muted">{hace(s.ultimaComprobacion)}</td>
+                <td>
+                  {s.estado === "online" ? (
+                    <Boton pequeno onClick={() => setExplorandoId(s.id)}>
+                      {t("explore")}
+                    </Boton>
+                  ) : (
+                    <Boton pequeno disabled={comprobando === s.id} onClick={() => reintentar(s.id)}>
+                      {t("retry")}
+                    </Boton>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Tarjeta>
+
+      {explorando && <ExploradorHerramientas servidor={explorando} />}
+
+      <ModalAnadirServidor
+        abierto={modalAbierto}
+        onCerrar={() => setModalAbierto(false)}
+        onAnadido={(nuevo) => setServidores((lista) => [...(lista ?? []), nuevo])}
+      />
+    </section>
+  );
+}
