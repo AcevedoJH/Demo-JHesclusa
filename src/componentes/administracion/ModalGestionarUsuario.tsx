@@ -13,6 +13,7 @@
  *  - necesita la verificación en dos pasos activada,
  *  - la caducidad, si se pone, es una fecha futura.
  */
+import { claveDeError } from "@/i18n/errores";
 import { useId, useState, type FormEvent } from "react";
 import { CamposPermisos } from "@/componentes/administracion/CamposPermisos";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -77,7 +78,7 @@ function Formulario({
       else if (err instanceof ErrorFuente && err.codigo === "prohibido") setError("errForbidden");
       else if (err instanceof ErrorFuente && err.codigo === "validacion")
         setError(permisos.length === 0 ? "errPermNone" : "errDateFuture");
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

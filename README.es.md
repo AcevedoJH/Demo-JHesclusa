@@ -57,7 +57,15 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Pestañas de la bandeja Pendientes · En cola · Publicadas · Todas · Papelera; enviar a la papelera (con confirmación), restaurar, eliminar definitivamente y vaciar la papelera (MCP-07 ya está en el servidor, v1.3.0; falta conectar el panel al servidor real)
   - [x] Las herramientas de varios servidores pueden estar abiertas a la vez, cada una con su botón de cerrar
 - [x] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
-- [ ] **FE-7 — Preparación para el backend** (fuente de datos tipada según el contrato de la API, estados de carga y error)
+  - [x] Barrido de accesibilidad con axe (WCAG 2.x AA + buenas prácticas) en 21 pantallas × escritorio/móvil × claro/oscuro × ES/EN: 0 incidencias y 0 desbordes
+  - [x] Teclado, trampa y retorno del foco, «saltar al contenido», movimiento reducido; maqueta y app comparadas pantalla a pantalla
+- [x] **FE-7 — Preparación para el backend**
+  - [x] Fuente de datos HTTP (`src/datos/http/`) que implementa todas las fuentes de la interfaz con el mismo contrato que la de ejemplo
+  - [x] Esquemas Zod en la frontera: una respuesta que incumple el contrato nunca se pinta
+  - [x] Manejo de 401 / 403 / 404 / 412 / 422 / 429 / 5xx y de fallos de red; renovación automática del CSRF; `If-Match` e `Idempotency-Key`
+  - [x] Estados de carga y error con botón «Reintentar» en todas las pantallas; un 401 cierra la sesión local y una cuenta suspendida va a su pantalla
+  - [x] Selección de la fuente al compilar (`NEXT_PUBLIC_FUENTE_DATOS`) y `npm run check:sin-mock`: la fuente de ejemplo no puede llegar a un paquete de producción
+  - [x] Documento de entrega para el backend (doc 30): rutas por pantalla, tabla de errores, qué falta
 
 ### Proyecto (todas las fases, doc 07)
 
@@ -85,24 +93,26 @@ real está desactivado.
 
 ## Comandos (necesita Node 22)
 
-| Comando                       | Para qué                                                                     |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| `npm install`                 | Instala las dependencias                                                     |
-| `npm run dev`                 | Arranca en modo desarrollo (http://localhost:3000)                           |
-| `npm run build` / `npm start` | Compila y arranca la versión de producción                                   |
-| `npm run typecheck`           | Comprueba los tipos (TypeScript estricto)                                    |
-| `npm run lint`                | Revisa el código con ESLint                                                  |
-| `npm test`                    | Pruebas unitarias y de componentes (Vitest)                                  |
-| `npm run e2e`                 | Compila en modo demo y ejecuta las pruebas de navegador (Playwright, Chrome) |
-| `npm run check`               | Tipos + lint + pruebas                                                       |
-| `npm run format`              | Da formato al código (Prettier)                                              |
+| Comando                       | Para qué                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `npm install`                 | Instala las dependencias                                                       |
+| `npm run dev`                 | Arranca en modo desarrollo (http://localhost:3000)                             |
+| `npm run build` / `npm start` | Compila y arranca la versión de producción                                     |
+| `npm run typecheck`           | Comprueba los tipos (TypeScript estricto)                                      |
+| `npm run lint`                | Revisa el código con ESLint                                                    |
+| `npm test`                    | Pruebas unitarias y de componentes (Vitest)                                    |
+| `npm run e2e`                 | Compila en modo demo y ejecuta las pruebas de navegador (Playwright, Chrome)   |
+| `npm run build:http`          | Compilación de producción contra la API real (`NEXT_PUBLIC_FUENTE_DATOS=http`) |
+| `npm run check:sin-mock`      | `build:http` + falla si la fuente de ejemplo está dentro del paquete           |
+| `npm run check`               | Tipos + lint + pruebas                                                         |
+| `npm run format`              | Da formato al código (Prettier)                                                |
 
 ## Estructura (`src/`)
 
 - `app/` — pantallas (rutas de Next.js): `(publico)` acceso, registro, suspendida y legales; `(panel)` panel con sesión; `dev/` solo desarrollo.
 - `componentes/ui/` — piezas reutilizables. `componentes/estructura/` — marco de la app. `componentes/pantallas/` y `componentes/panel/` — pantallas completas.
 - `contenido/` — textos legales y registro de normas con enlaces oficiales. `configuracion/` — datos del titular y modo demo.
-- `datos/` — fuente de datos (interfaces y versión de ejemplo).
+- `datos/` — fuente de datos: interfaz, versión de ejemplo (`mock/`), versión real por HTTP (`http/`: cliente, errores, esquemas Zod) y selección al compilar (`seleccion.ts`).
 - `estilos/` — `tokens.css` (único sitio con colores y medidas), `componentes.css`, `app.css`.
 - `i18n/` — textos en español e inglés y proveedor de idioma y tema.
 - `servidor/` — lógica de negocio **sin importar nada de Next.js** (ADR-022); vacía hasta el backend.

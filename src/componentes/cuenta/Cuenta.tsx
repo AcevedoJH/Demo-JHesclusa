@@ -7,6 +7,8 @@
  *
  * Es de CUALQUIER persona con sesión (no es de administración).
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -38,7 +40,8 @@ export function Cuenta() {
   const { sesion } = useSesion();
   const [cuenta, setCuenta] = useState<EstadoCuenta | null>(null);
   const [servidores, setServidores] = useState<ServidorMcp[]>([]);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   const [ventana, setVentana] = useState<Ventana>(null);
 
   useEffect(() => {
@@ -49,15 +52,25 @@ export function Cuenta() {
         setCuenta(c);
         setServidores(s);
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, intento]);
 
-  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="errLoad"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (cuenta === null || sesion.estado !== "autenticado") {
     return (
       <p className="muted" role="status">
@@ -79,8 +92,8 @@ export function Cuenta() {
     try {
       setCuenta(await hacer());
       avisar(t(aviso));
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     }
   }
 
@@ -88,8 +101,8 @@ export function Cuenta() {
     try {
       descargarJson("mis-datos-jahesclusa.json", await exportarMisDatos(datos));
       avisar(t("accExported"));
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     }
   }
 

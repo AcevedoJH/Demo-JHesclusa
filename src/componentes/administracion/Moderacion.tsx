@@ -6,10 +6,10 @@
  * persona: nada se bloquea de forma definitiva sin que alguien lo decida. Los casos más urgentes
  * (los que vencen antes) salen primero; los resueltos, al final.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { useState } from "react";
 import { useModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { useCuando } from "@/componentes/panel/useCuando";
-import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta, type EstadoEtiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
@@ -39,7 +39,7 @@ const HORA_MS = 3_600_000;
 
 export function Moderacion() {
   const t = useTexto();
-  const { casos, cargando, error, reemplazar } = useModeracion();
+  const { casos, cargando, error, recargar, reemplazar } = useModeracion();
   const cuando = useCuando();
   const [revisando, setRevisando] = useState<CasoModeracion | null>(null);
   // «Ahora» se fija al abrir la pantalla (los plazos no cambian solos en cada pintado).
@@ -53,7 +53,7 @@ export function Moderacion() {
     return t("modDueD", { n: Math.ceil(horas / 24) });
   }
 
-  if (error) return <Alerta tipo="err">{t("modLoadErr")}</Alerta>;
+  if (error) return <ErrorCarga mensaje="modLoadErr" error={error} onReintentar={recargar} />;
   if (cargando) {
     return (
       <p className="muted" role="status">

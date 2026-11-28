@@ -8,6 +8,7 @@
  *    UNA sola vez.
  * Cada ventana vive dentro de un Modal: al cerrarse, su estado (y lo escrito) se descarta.
  */
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -72,7 +73,7 @@ function useEnvio() {
     try {
       await accion();
     } catch (err) {
-      setError(err instanceof ErrorFuente ? traducir(err) : "errGeneric");
+      setError(err instanceof ErrorFuente ? traducir(err) : claveDeError(err));
     } finally {
       setEnviando(false);
     }
@@ -100,7 +101,12 @@ function FormularioCorreo({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
         onCambio(await datos.cuenta.cambiarCorreo(nuevo, clave));
         setEnviado(true);
       },
-      (err) => (err.codigo === "clave" ? "errPwWrong" : "errEmailBad"),
+      (err) =>
+        err.codigo === "clave"
+          ? "errPwWrong"
+          : err.codigo === "validacion"
+            ? "errEmailBad"
+            : claveDeError(err),
     );
   }
 
@@ -175,7 +181,12 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
         avisar(t("pwChanged"));
         onCerrar();
       },
-      (err) => (err.codigo === "clave" ? "errPwWrong" : "errPwShort"),
+      (err) =>
+        err.codigo === "clave"
+          ? "errPwWrong"
+          : err.codigo === "validacion"
+            ? "errPwShort"
+            : claveDeError(err),
     );
   }
 
@@ -344,7 +355,12 @@ function FormularioDesactivar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">
         avisar(t("tfaOffDone"));
         onCerrar();
       },
-      (err) => (err.codigo === "clave" ? "errPwWrong" : "acc2faRequired"),
+      (err) =>
+        err.codigo === "clave"
+          ? "errPwWrong"
+          : err.codigo === "validacion"
+            ? "acc2faRequired"
+            : claveDeError(err),
     );
   }
 
@@ -401,7 +417,7 @@ function FormularioBorrar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
         avisar(t("delToast"));
         onCerrar();
       },
-      (err) => (err.codigo === "clave" ? "delPwWrong" : "errGeneric"),
+      (err) => (err.codigo === "clave" ? "delPwWrong" : claveDeError(err)),
     );
   }
 

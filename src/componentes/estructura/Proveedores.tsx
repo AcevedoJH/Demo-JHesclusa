@@ -7,15 +7,26 @@
 import type { ReactNode } from "react";
 import { ProveedorPreferencias } from "@/i18n/proveedor";
 import { ProveedorAvisos } from "@/componentes/ui/Avisos";
-import { ProveedorDatos } from "@/datos/fuente";
+import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { ProveedorSesion } from "@/datos/sesion";
+import { ErroresGlobales } from "./ErroresGlobales";
 
-export function Proveedores({ children }: { children: ReactNode }) {
+export function Proveedores({
+  children,
+  fuente,
+}: {
+  children: ReactNode;
+  /** Fuente de datos a usar (las pruebas inyectan la suya; por defecto, la de esta compilación). */
+  fuente?: FuenteDatos;
+}) {
   return (
     <ProveedorPreferencias>
       <ProveedorAvisos>
-        <ProveedorDatos>
-          <ProveedorSesion>{children}</ProveedorSesion>
+        <ProveedorDatos fuente={fuente}>
+          <ProveedorSesion>
+            <ErroresGlobales />
+            {children}
+          </ProveedorSesion>
         </ProveedorDatos>
       </ProveedorAvisos>
     </ProveedorPreferencias>

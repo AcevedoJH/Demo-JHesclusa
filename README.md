@@ -56,7 +56,15 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] Inbox tabs Pending · Queued · Published · All · Trash; send to the trash (with confirmation), restore, delete forever and empty the trash (MCP-07 is now in the server, v1.3.0; the panel still has to be connected to the real server)
   - [x] Tool lists of several servers can be open at once, each with its close button
 - [x] **FE-6 — Quality, accessibility and mock-up comparison**
-- [ ] **FE-7 — Backend preparation** (typed data source following the API contract, loading and error states)
+  - [x] Accessibility sweep with axe (WCAG 2.x AA + best practices) over 21 screens × desktop/mobile × light/dark × ES/EN: 0 issues, 0 horizontal overflow
+  - [x] Keyboard, focus trap/return, skip-to-content, reduced motion; mock-up and app compared screen by screen
+- [x] **FE-7 — Backend preparation**
+  - [x] HTTP data source (`src/datos/http/`) implementing every data source of the interface with the same contract as the sample one
+  - [x] Zod schemas at the boundary: a response that breaks the contract is never rendered
+  - [x] Error handling for 401 / 403 / 404 / 412 / 422 / 429 / 5xx and network failures; automatic CSRF renewal; `If-Match` and `Idempotency-Key`
+  - [x] Loading and error states with a "Retry" button on every screen; a 401 closes the local session, a suspended account goes to its screen
+  - [x] Build-time source selection (`NEXT_PUBLIC_FUENTE_DATOS`) and `npm run check:sin-mock`: the sample source can never reach a production bundle
+  - [x] Hand-over document for the backend (doc 30): endpoints per screen, error table, what is missing
 
 ### Project (all phases, doc 07)
 
@@ -83,24 +91,26 @@ an email starting with `usuario` signs in without administration rights. Disable
 
 ## Commands (Node 22)
 
-| Command                       | Purpose                                                                |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `npm install`                 | Install dependencies                                                   |
-| `npm run dev`                 | Development mode (http://localhost:3000)                               |
-| `npm run build` / `npm start` | Build and run the production version                                   |
-| `npm run typecheck`           | Type check (strict TypeScript)                                         |
-| `npm run lint`                | ESLint                                                                 |
-| `npm test`                    | Unit and component tests (Vitest)                                      |
-| `npm run e2e`                 | Builds in demo mode and runs browser tests (Playwright, system Chrome) |
-| `npm run check`               | Types + lint + tests                                                   |
-| `npm run format`              | Format the code (Prettier)                                             |
+| Command                       | Purpose                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `npm install`                 | Install dependencies                                                    |
+| `npm run dev`                 | Development mode (http://localhost:3000)                                |
+| `npm run build` / `npm start` | Build and run the production version                                    |
+| `npm run typecheck`           | Type check (strict TypeScript)                                          |
+| `npm run lint`                | ESLint                                                                  |
+| `npm test`                    | Unit and component tests (Vitest)                                       |
+| `npm run e2e`                 | Builds in demo mode and runs browser tests (Playwright, system Chrome)  |
+| `npm run build:http`          | Production build against the real API (`NEXT_PUBLIC_FUENTE_DATOS=http`) |
+| `npm run check:sin-mock`      | `build:http` + fails if the sample source is inside the bundle          |
+| `npm run check`               | Types + lint + tests                                                    |
+| `npm run format`              | Format the code (Prettier)                                              |
 
 ## Structure (`src/`)
 
 - `app/` — screens (Next.js routes): `(publico)` access, registration, suspended, legal; `(panel)` signed-in panel; `dev/` development only.
 - `componentes/ui/` — reusable pieces. `componentes/estructura/` — app frame. `componentes/pantallas/` and `componentes/panel/` — full screens.
 - `contenido/` — legal texts and the register of laws with official links. `configuracion/` — owner data and demo mode.
-- `datos/` — data source (interfaces and the sample implementation).
+- `datos/` — data source: interface, sample implementation (`mock/`), real HTTP implementation (`http/`: client, errors, Zod schemas) and the build-time selection (`seleccion.ts`).
 - `estilos/` — `tokens.css` (the only place with colors and sizes), `componentes.css`, `app.css`.
 - `i18n/` — Spanish and English texts and the language/theme provider.
 - `servidor/` — business logic **without importing anything from Next.js** (ADR-022); empty until the backend.

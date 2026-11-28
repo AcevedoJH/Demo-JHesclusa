@@ -7,7 +7,12 @@
  *   sin_2fa → 422 (la persona no tiene 2FA) · prohibido → 403 (no se puede tocar al titular)
  *   clave → 403 (la contraseña que confirma una acción delicada no es correcta)
  *   limite → 409 (tope de invitaciones pendientes o de reenvíos)
- *   inesperado → 500 u otro
+ *   no_autenticado → 401 (sin sesión o caducada) · demasiadas_peticiones → 429 (con Retry-After)
+ *   cuenta_suspendida → 403 account_suspended · contenido_bloqueado → 422 content_blocked
+ *   invitacion_invalida / menor → 422 invalid_invitation / underage (solo el registro)
+ *   red → no se pudo conectar · servidor → 5xx (incl. upstream_error) · respuesta_invalida → el servidor
+ *   respondió con una forma que no cumple el contrato (Zod)
+ *   inesperado → cualquier otro
  */
 import type { Problema } from "@/lib/reglasPublicacion";
 
@@ -23,13 +28,32 @@ export type CodigoErrorFuente =
   | "limite"
   | "clave"
   | "prohibido"
+  | "no_autenticado"
+  | "demasiadas_peticiones"
+  | "cuenta_suspendida"
+  | "contenido_bloqueado"
+  | "invitacion_invalida"
+  | "invitacion_bloqueada"
+  | "menor"
+  | "red"
+  | "servidor"
+  | "respuesta_invalida"
   | "inesperado";
 
 export class ErrorFuente extends Error {
   constructor(
     public readonly codigo: CodigoErrorFuente,
     /** Datos extra según el código. */
-    public readonly detalle: { versionActual?: number; problemas?: Problema[] } = {},
+    public readonly detalle: {
+      versionActual?: number;
+      problemas?: Problema[];
+      /** Con `demasiadas_peticiones`: segundos que indica el servidor (Retry-After). */
+      esperarSegundos?: number;
+      /** Con `invitacion_invalida`: intentos que quedan antes de bloquear la invitación. */
+      intentosRestantes?: number;
+      /** Identificador de la petición (X-Request-Id / request_id) para citarlo al pedir soporte. */
+      idPeticion?: string;
+    } = {},
   ) {
     super(`Error de la fuente de datos: ${codigo}`);
     this.name = "ErrorFuente";

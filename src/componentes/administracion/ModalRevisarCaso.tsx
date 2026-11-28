@@ -8,6 +8,7 @@
  *   - bloquear la cuenta (siempre disponible; obligatorio al tercer aviso).
  * La motivación es obligatoria: se comunica a la persona afectada (DSA art. 17).
  */
+import { claveDeError } from "@/i18n/errores";
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -66,7 +67,7 @@ function Formulario({
         setError(
           tercerAviso && decision === "reactivate_warn" ? "modThirdBlock" : "errNoReasonMax",
         );
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

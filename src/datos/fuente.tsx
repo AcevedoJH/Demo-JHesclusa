@@ -37,7 +37,7 @@ import type {
   Usuario,
   UsuarioListado,
 } from "./tipos";
-import { fuenteMock } from "./mock";
+import { crearFuenteDatos } from "./seleccion";
 
 /** Operaciones de acceso y cuenta (registro, invitación, cuenta suspendida). */
 export interface FuenteAcceso {
@@ -223,18 +223,20 @@ export interface FuenteDatos {
   contacto: FuenteContacto;
 }
 
-const ContextoDatos = createContext<FuenteDatos>(fuenteMock);
+const porDefecto = crearFuenteDatos();
+const ContextoDatos = createContext<FuenteDatos>(porDefecto);
 
 /** Ofrece la fuente de datos a la aplicación (por defecto, la de ejemplo). */
 export function ProveedorDatos({
   children,
-  fuente = fuenteMock,
+  fuente,
 }: {
   children: ReactNode;
   /** Permite inyectar otra fuente (por ejemplo, en las pruebas). */
   fuente?: FuenteDatos;
 }) {
-  return <ContextoDatos.Provider value={fuente}>{children}</ContextoDatos.Provider>;
+  // Sin fuente inyectada, la que corresponde a esta compilación (mock o http).
+  return <ContextoDatos.Provider value={fuente ?? porDefecto}>{children}</ContextoDatos.Provider>;
 }
 
 /** Acceso a la fuente de datos desde cualquier componente de cliente. */

@@ -6,6 +6,7 @@
  * Es distinto del canal de DENUNCIAS (contenido ilícito, `/legal/denuncias`): cada uno tiene su
  * propia página y su propia cola. Anti-spam: campo trampa invisible y límite de envíos seguidos.
  */
+import { claveDeError } from "@/i18n/errores";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -58,7 +59,7 @@ export function PaginaContacto() {
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("conLimit");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("conMissing");
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

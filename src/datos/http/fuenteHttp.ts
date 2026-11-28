@@ -1,0 +1,632 @@
+/**
+ * FUENTE DE DATOS «HTTP»: cumple el mismo contrato (`FuenteDatos`) que la fuente de ejemplo, pero
+ * habla con la API del panel (doc 15) a través del cliente validado con Zod. Las pantallas no
+ * cambian: solo se sustituye quién responde (ver `seleccion.ts`).
+ *
+ * Cada método indica la ruta que usa. Las rutas que el doc 15 aún no recogía están marcadas como
+ * «(propuesta)» y listadas en el doc 30, para añadirlas al servidor cuando se construya.
+ */
+import { z } from "zod";
+import { ErrorFuente } from "../errores";
+import type {
+  FuenteAcceso,
+  FuenteBandeja,
+  FuenteCatalogo,
+  FuenteContacto,
+  FuenteCuenta,
+  FuenteDatos,
+  FuenteDenuncias,
+  FuenteInvitaciones,
+  FuenteModeracion,
+  FuenteServidores,
+  FuenteTokens,
+  FuenteUsuarios,
+} from "../fuente";
+import type { EventoBandeja, Publicacion, ResultadoRegistro } from "../tipos";
+import { ClienteApi, type OpcionesCliente } from "./cliente";
+import {
+  DECISION_A_API,
+  EsquemaAcuse,
+  EsquemaCaso,
+  EsquemaCatalogo,
+  EsquemaConfirmar2FA,
+  EsquemaEstadisticas,
+  EsquemaEstadoSuspendida,
+  EsquemaEventoPost,
+  EsquemaHerramientas,
+  EsquemaInicio2FA,
+  EsquemaInvitacionConCodigo,
+  EsquemaInvitacionPublica,
+  EsquemaListaInvitaciones,
+  EsquemaPost,
+  EsquemaServidor,
+  EsquemaToken,
+  EsquemaTokenCreado,
+  EsquemaUsuarioListado,
+  EsquemaVaciado,
+  EsquemaYo,
+  Pagina,
+  aAcuseContacto,
+  aAcuseDenuncia,
+  aAvisos,
+  aCaso,
+  aCatalogo,
+  aEstadoCuenta,
+  aEventoBandeja,
+  aHerramienta,
+  aInvitacion,
+  aInvitacionConCodigo,
+  aListaInvitaciones,
+  aPublicacion,
+  aServidor,
+  aToken,
+  aTokenCreado,
+  aUsuario,
+  aUsuarioListado,
+} from "./esquemas";
+
+const API = "/api/v1";
+
+/** Lo mínimo que usamos de un `EventSource` (así se puede sustituir en las pruebas). */
+export interface EventSourceLike {
+  addEventListener(tipo: string, oyente: (e: { data: string }) => void): void;
+  close(): void;
+}
+
+export interface OpcionesFuenteHttp extends OpcionesCliente {
+  /** Servidor MCP cuya bandeja se muestra. Si no se indica, el primero de tipo `approval-queue`. */
+  servidorBandejaId?: string;
+  /** Token de reCAPTCHA v3 para el formulario de contacto (se pide justo antes de enviar). */
+  obtenerTokenCaptcha?: (accion: string) => Promise<string>;
+  /** Abre el canal de tiempo real (SSE). Por defecto, `EventSource` del navegador. */
+  crearEventSource?: (url: string) => EventSourceLike;
+}
+
+/** Tipos de evento SSE que escucha la bandeja. */
+const EVENTOS: EventoBandeja["tipo"][] = [
+  "job.created",
+  "job.updated",
+  "job.status_changed",
+  "job.deleted",
+];
+/** Tope de páginas que se siguen en una lista (evita bucles si el servidor devolviera siempre cursor). */
+const MAX_PAGINAS = 50;
+
+export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteDatos {
+  const c = new ClienteApi(opciones);
+
+  /** Sigue el cursor hasta juntar todos los elementos de una lista paginada. */
+  async function todos<T extends z.ZodType>(
+    ruta: string,
+    esquema: T,
+    consulta: Record<string, string> = {},
+  ) {
+    const items: z.infer<T>[] = [];
+    let cursor: string | undefined;
+    for (let i = 0; i < MAX_PAGINAS; i++) {
+      const pagina = await c.pedir({
+        metodo: "GET",
+        ruta,
+        consulta: { limit: 100, ...consulta, ...(cursor ? { cursor } : {}) },
+        esquema: Pagina(esquema),
+      });
+      items.push(...pagina.items);
+      if (!pagina.next_cursor) break;
+      cursor = pagina.next_cursor;
+    }
+    return items;
+  }
+
+  /* ------------------------------ acceso ------------------------------ */
+  const acceso: FuenteAcceso = {
+    // (propuesta) POST con el token en el cuerpo: así no queda en el historial ni en los registros.
+    async consultarInvitacion(token) {
+      try {
+        const r = await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/auth/invitation/validate`,
+          cuerpo: { token },
+          esquema: EsquemaInvitacionPublica,
+        });
+        return { correo: r.email };
+      } catch (err) {
+        // Invitación inválida, caducada o usada: un único resultado neutro.
+        if (
+          err instanceof ErrorFuente &&
+          ["invitacion_invalida", "invitacion_bloqueada", "no_existe", "validacion"].includes(
+            err.codigo,
+          )
+        ) {
+          return null;
+        }
+        throw err;
+      }
+    },
+
+    async registrar(s) {
+      try {
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/auth/register`,
+          cuerpo: {
+            invitation_token: s.tokenInvitacion,
+            invitation_code: s.codigo,
+            email: s.correo,
+            password: s.clave,
+            birth_date: s.fechaNacimiento,
+            age_declaration: s.declaraMayorEdad,
+            terms_accepted: s.aceptaTerminos,
+          },
+          esquema: null,
+        });
+        return { ok: true };
+      } catch (err) {
+        if (!(err instanceof ErrorFuente)) throw err;
+        const falla = (r: ResultadoRegistro) => r;
+        if (err.codigo === "invitacion_invalida")
+          return falla({
+            ok: false,
+            motivo: "invitacion",
+            intentosRestantes: err.detalle.intentosRestantes ?? null,
+          });
+        if (err.codigo === "invitacion_bloqueada") return falla({ ok: false, motivo: "bloqueada" });
+        if (err.codigo === "menor") return falla({ ok: false, motivo: "menor" });
+        if (err.codigo === "validacion") return falla({ ok: false, motivo: "datos" });
+        throw err;
+      }
+    },
+
+    async estadoCuentaSuspendida() {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/account/status`,
+        esquema: EsquemaEstadoSuspendida,
+      });
+      return { aviso: r.level };
+    },
+
+    async enviarDeclaracion(d) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/account/statement`,
+        cuerpo: { text: d.texto, contact_email: d.correo },
+        esquema: null,
+      });
+    },
+
+    async obtenerSesion() {
+      try {
+        return aUsuario(await c.pedir({ metodo: "GET", ruta: `${API}/me`, esquema: EsquemaYo }));
+      } catch (err) {
+        // Sin sesión no es un fallo: es «nadie ha entrado».
+        if (err instanceof ErrorFuente && err.codigo === "no_autenticado") return null;
+        throw err;
+      }
+    },
+
+    async iniciarSesion(correo, clave) {
+      try {
+        return aUsuario(
+          await c.pedir({
+            metodo: "POST",
+            ruta: `${API}/auth/login`,
+            cuerpo: { email: correo, password: clave },
+            esquema: EsquemaYo,
+          }),
+        );
+      } catch (err) {
+        // Credenciales no válidas: respuesta neutra (null), sin decir si falló el correo o la contraseña.
+        if (err instanceof ErrorFuente && ["no_autenticado", "validacion"].includes(err.codigo))
+          return null;
+        throw err;
+      }
+    },
+
+    async cerrarSesion() {
+      await c.pedir({ metodo: "POST", ruta: `${API}/auth/logout`, esquema: null });
+    },
+  };
+
+  /* ------------------------------ servidores ------------------------------ */
+  const servidores: FuenteServidores = {
+    async listar() {
+      return (await todos(`${API}/servers`, EsquemaServidor)).map(aServidor);
+    },
+    async herramientas(id) {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/servers/${id}/tools`,
+        esquema: EsquemaHerramientas,
+      });
+      return r.items.map(aHerramienta);
+    },
+    async comprobar(id) {
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers/${id}/health-check`,
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
+    async anadir(s) {
+      // Declaración de confianza: primero se vuelve a pedir la contraseña (reautenticación) y después se da de alta.
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: s.confianza.clave },
+        esquema: null,
+      });
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers`,
+          cuerpo: {
+            name: s.nombre,
+            url: s.url,
+            token: s.token,
+            transport: "streamable-http",
+            trust_declaration: { accepted: s.confianza.aceptada },
+          },
+          idempotente: true,
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
+  };
+
+  /* ------------------------------ bandeja ------------------------------ */
+  let servidorBandeja: string | null = opciones.servidorBandejaId ?? null;
+  /** Servidor cuya cola de aprobación se muestra (se descubre una vez y se recuerda). */
+  async function sid(): Promise<string> {
+    if (servidorBandeja) return servidorBandeja;
+    const lista = await todos(`${API}/servers`, EsquemaServidor);
+    const cola = lista.find((s) => s.type === "approval-queue");
+    if (!cola) throw new ErrorFuente("no_existe");
+    servidorBandeja = cola.id;
+    return cola.id;
+  }
+  const ruta = async (id?: string, accion?: string) =>
+    `${API}/servers/${await sid()}/posts${id ? `/${id}` : ""}${accion ? `/${accion}` : ""}`;
+  /** Acciones de una publicación que solo llevan la versión (y devuelven la publicación actualizada). */
+  const accionPost = async (id: string, version: number, accion: string, cuerpo: unknown = {}) =>
+    aPublicacion(
+      await c.pedir({
+        metodo: "POST",
+        ruta: await ruta(id, accion),
+        cuerpo,
+        version,
+        esquema: EsquemaPost,
+      }),
+    );
+
+  const bandeja: FuenteBandeja = {
+    async listar() {
+      const base = await ruta();
+      // La papelera se pide aparte (por defecto el servidor no la incluye).
+      const [activas, enPapelera] = await Promise.all([
+        todos(base, EsquemaPost),
+        todos(base, EsquemaPost, { trashed: "true" }),
+      ]);
+      return [...activas, ...enPapelera]
+        .map(aPublicacion)
+        .sort((a, b) => Date.parse(b.creadaEn) - Date.parse(a.creadaEn));
+    },
+    async obtener(id) {
+      return aPublicacion(
+        await c.pedir({ metodo: "GET", ruta: await ruta(id), esquema: EsquemaPost }),
+      );
+    },
+    async editar(id, version, cambios) {
+      return aPublicacion(
+        await c.pedir({
+          metodo: "PATCH",
+          ruta: await ruta(id),
+          version,
+          cuerpo: {
+            ...(cambios.texto !== undefined ? { caption: cambios.texto } : {}),
+            ...(cambios.textoAlt !== undefined ? { alt_text: cambios.textoAlt } : {}),
+            ...(cambios.publicarEn !== undefined ? { publish_at: cambios.publicarEn } : {}),
+          },
+          esquema: EsquemaPost,
+        }),
+      );
+    },
+    async aprobar(id, version, { ahora }) {
+      return aPublicacion(
+        await c.pedir({
+          metodo: "POST",
+          ruta: await ruta(id, "approve"),
+          version,
+          cuerpo: { publish_now: ahora },
+          idempotente: true, // aprobar dos veces no debe publicar dos veces
+          esquema: EsquemaPost,
+        }),
+      );
+    },
+    rechazar: (id, version, motivo) => accionPost(id, version, "reject", { reason: motivo }),
+    deshacerAprobacion: (id, version) => accionPost(id, version, "unapprove"),
+    enviarAPapelera: (id, version) => accionPost(id, version, "trash"),
+    restaurar: (id, version) => accionPost(id, version, "restore"),
+    async eliminarDefinitivamente(id, version) {
+      await c.pedir({ metodo: "DELETE", ruta: await ruta(id), version, esquema: null });
+    },
+    async vaciarPapelera() {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/servers/${await sid()}/trash/empty`,
+        cuerpo: {},
+        esquema: EsquemaVaciado,
+      });
+      return r.deleted;
+    },
+    async avisos() {
+      return aAvisos(
+        await c.pedir({ metodo: "GET", ruta: `${API}/stats`, esquema: EsquemaEstadisticas }),
+      );
+    },
+
+    /** Tiempo real por SSE (`GET /api/v1/events`). Devuelve la función que cierra el canal. */
+    suscribir(oyente) {
+      const abrir =
+        opciones.crearEventSource ??
+        ((url: string) => new EventSource(url) as unknown as EventSourceLike);
+      const canal = abrir(`${(opciones.baseUrl ?? "") + API}/events`);
+      for (const tipo of EVENTOS) {
+        canal.addEventListener(tipo, (e) => {
+          try {
+            const r = EsquemaEventoPost.safeParse(JSON.parse(e.data));
+            // Un evento que no cumple el contrato se ignora (no se inventa nada).
+            if (r.success) oyente(aEventoBandeja(tipo, r.data));
+          } catch {
+            /* JSON roto: se ignora */
+          }
+        });
+      }
+      return () => canal.close();
+    },
+  };
+
+  /* ------------------------------ tokens y catálogo ------------------------------ */
+  const tokens: FuenteTokens = {
+    async listar() {
+      return (await todos(`${API}/gateway-tokens`, EsquemaToken)).map(aToken);
+    },
+    async crear(nombre, alcance) {
+      return aTokenCreado(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/gateway-tokens`,
+          cuerpo: { name: nombre, scope: alcance },
+          idempotente: true, // el valor del token solo se ve una vez: un reintento no debe crear otro
+          esquema: EsquemaTokenCreado,
+        }),
+      );
+    },
+    async revocar(id) {
+      return aToken(
+        await c.pedir({
+          metodo: "DELETE",
+          ruta: `${API}/gateway-tokens/${id}`,
+          esquema: EsquemaToken,
+        }),
+      );
+    },
+  };
+
+  const catalogo: FuenteCatalogo = {
+    async listar() {
+      return aCatalogo(
+        await c.pedir({ metodo: "GET", ruta: `${API}/catalog`, esquema: EsquemaCatalogo }),
+      );
+    },
+    async activar(id) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/catalog/${id}/activate`,
+        cuerpo: {},
+        esquema: null,
+      });
+      return catalogo.listar();
+    },
+  };
+
+  /* ------------------------------ administración ------------------------------ */
+  const usuarios: FuenteUsuarios = {
+    async listar() {
+      return (await todos(`${API}/admin/users`, EsquemaUsuarioListado)).map(aUsuarioListado);
+    },
+    // (propuesta) PUT del rol de administrador con permisos y caducidad.
+    async cambiarRol(id, cambio) {
+      return aUsuarioListado(
+        await c.pedir({
+          metodo: "PUT",
+          ruta: `${API}/admin/users/${id}/admin-role`,
+          cuerpo: { role: cambio.rol, permissions: cambio.permisos, expires_on: cambio.caduca },
+          esquema: EsquemaUsuarioListado,
+        }),
+      );
+    },
+  };
+
+  const invitaciones: FuenteInvitaciones = {
+    async listar() {
+      return aListaInvitaciones(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/admin/invitations`,
+          esquema: EsquemaListaInvitaciones,
+        }),
+      );
+    },
+    async crear(s) {
+      return aInvitacionConCodigo(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/invitations`,
+          cuerpo: {
+            email: s.correo,
+            note: s.nota,
+            days: s.dias,
+            role: s.rol,
+            permissions: s.permisos,
+            role_expires_on: s.caducaRol,
+          },
+          idempotente: true, // el código solo se ve una vez
+          esquema: EsquemaInvitacionConCodigo,
+        }),
+      );
+    },
+    async reenviar(id) {
+      return aInvitacion(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/invitations/${id}/resend`,
+          cuerpo: {},
+          esquema: EsquemaListaInvitaciones.shape.invitations.element,
+        }),
+      );
+    },
+    async regenerar(id) {
+      return aInvitacionConCodigo(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/invitations/${id}/regenerate-code`,
+          cuerpo: {},
+          esquema: EsquemaInvitacionConCodigo,
+        }),
+      );
+    },
+    async revocar(id) {
+      return aInvitacion(
+        await c.pedir({
+          metodo: "DELETE",
+          ruta: `${API}/admin/invitations/${id}`,
+          esquema: EsquemaListaInvitaciones.shape.invitations.element,
+        }),
+      );
+    },
+  };
+
+  const moderacion: FuenteModeracion = {
+    async listar() {
+      return (await todos(`${API}/admin/moderation/queue`, EsquemaCaso)).map(aCaso);
+    },
+    async resolver(id, decision, motivo) {
+      return aCaso(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/moderation/${id}/decision`,
+          cuerpo: { decision: DECISION_A_API[decision], reason: motivo },
+          esquema: EsquemaCaso,
+        }),
+      );
+    },
+  };
+
+  /* ------------------------------ cuenta ------------------------------ */
+  const yo = async () =>
+    aEstadoCuenta(await c.pedir({ metodo: "GET", ruta: `${API}/me`, esquema: EsquemaYo }));
+  /** Hace un cambio en la cuenta y devuelve el estado ya actualizado (se vuelve a leer `/me`). */
+  const cambiar = async (metodo: "POST" | "PATCH" | "DELETE", ruta: string, cuerpo: unknown) => {
+    await c.pedir({ metodo, ruta, cuerpo, esquema: null });
+    return yo();
+  };
+  const cuenta: FuenteCuenta = {
+    obtener: yo,
+    cambiarCorreo: (nuevo, clave) =>
+      cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),
+    cambiarClave: (actual, nueva) =>
+      cambiar("POST", `${API}/auth/password/change`, {
+        current_password: actual,
+        new_password: nueva,
+      }),
+    async iniciarDosFactores() {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/2fa/start`,
+        cuerpo: {},
+        esquema: EsquemaInicio2FA,
+      });
+      return { secreto: r.secret };
+    },
+    async confirmarDosFactores(codigo) {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/2fa/confirm`,
+        cuerpo: { code: codigo },
+        esquema: EsquemaConfirmar2FA,
+      });
+      return { codigosRecuperacion: r.recovery_codes, estado: await yo() };
+    },
+    desactivarDosFactores: (clave) =>
+      cambiar("POST", `${API}/auth/2fa/disable`, { password: clave }),
+    anadirPasskey: (nombre) => cambiar("POST", `${API}/auth/passkeys`, { name: nombre }),
+    cerrarOtrasSesiones: () => cambiar("POST", `${API}/auth/logout-others`, {}),
+    programarBaja: (clave) => cambiar("DELETE", `${API}/me`, { password: clave }),
+    cancelarBaja: () => cambiar("POST", `${API}/me/cancel-deletion`, {}),
+  };
+
+  /* ------------------------------ formularios públicos ------------------------------ */
+  const contacto: FuenteContacto = {
+    async enviar(s) {
+      // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el servidor lo verifica.
+      const captcha = opciones.obtenerTokenCaptcha
+        ? await opciones.obtenerTokenCaptcha("contact")
+        : undefined;
+      return aAcuseContacto(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/contact`,
+          cuerpo: {
+            type: s.tipo,
+            subject: s.asunto,
+            message: s.mensaje,
+            email: s.correo,
+            website: s.web,
+            ...(captcha !== undefined ? { captcha_token: captcha } : {}),
+          },
+          esquema: EsquemaAcuse,
+        }),
+      );
+    },
+  };
+
+  const denuncias: FuenteDenuncias = {
+    async enviar(s) {
+      return aAcuseDenuncia(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/abuse-reports`,
+          cuerpo: {
+            content: s.contenido,
+            location: s.ubicacion,
+            reason: s.motivo,
+            name: s.nombre,
+            email: s.correo,
+            good_faith: s.buenaFe,
+            website: s.web,
+          },
+          esquema: EsquemaAcuse,
+        }),
+      );
+    },
+  };
+
+  return {
+    acceso,
+    bandeja,
+    servidores,
+    tokens,
+    catalogo,
+    usuarios,
+    invitaciones,
+    moderacion,
+    cuenta,
+    contacto,
+    denuncias,
+  };
+}
+
+/** Evita el aviso de «importada pero no usada» en tipos que solo sirven para documentar. */
+export type { Publicacion };

@@ -9,6 +9,7 @@
  * Se envía un correo con un enlace; el CÓDIGO no va en el correo: se muestra una sola vez después
  * de crear la invitación y se entrega por otro canal.
  */
+import { claveDeError } from "@/i18n/errores";
 import { useId, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
@@ -69,7 +70,7 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("invLimit");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("errDateFuture");
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

@@ -20,7 +20,9 @@ import type { CasoModeracion } from "@/datos/tipos";
 interface ValorModeracion {
   casos: CasoModeracion[];
   cargando: boolean;
-  error: boolean;
+  error: unknown;
+  /** Vuelve a pedir la cola tras un fallo de carga. */
+  recargar(): void;
   /** Casos que aún esperan revisión (el contador del menú). */
   abiertos: number;
   /** Sustituye un caso por su versión más reciente (p. ej. tras resolverlo). */
@@ -40,7 +42,13 @@ export function ProveedorModeracion({
   const datos = useDatos();
   const [casos, setCasos] = useState<CasoModeracion[]>([]);
   const [cargando, setCargando] = useState(activo);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
+  const recargar = useCallback(() => {
+    setError(false);
+    setCargando(true);
+    setIntento((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!activo) return;
@@ -52,15 +60,15 @@ export function ProveedorModeracion({
         setCasos(lista);
         setCargando(false);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!vivo) return;
-        setError(true);
+        setError(err);
         setCargando(false);
       });
     return () => {
       vivo = false;
     };
-  }, [datos, activo]);
+  }, [datos, activo, intento]);
 
   const reemplazar = useCallback(
     (caso: CasoModeracion) => setCasos((lista) => lista.map((c) => (c.id === caso.id ? caso : c))),
@@ -69,8 +77,8 @@ export function ProveedorModeracion({
   const abiertos = casos.filter((c) => c.estado !== "done").length;
 
   const valor = useMemo(
-    () => ({ casos, cargando, error, abiertos, reemplazar }),
-    [casos, cargando, error, abiertos, reemplazar],
+    () => ({ casos, cargando, error, recargar, abiertos, reemplazar }),
+    [casos, cargando, error, recargar, abiertos, reemplazar],
   );
   return <ContextoModeracion.Provider value={valor}>{children}</ContextoModeracion.Provider>;
 }

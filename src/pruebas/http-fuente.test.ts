@@ -1,0 +1,536 @@
+// Fuente de datos HTTP: cada método usa la ruta, las cabeceras y el cuerpo del contrato (doc 15 / doc 30)
+// y devuelve los tipos de la interfaz. Se prueba con un `fetch` de mentira.
+import { describe, expect, it, vi } from "vitest";
+import { crearFuenteDatosHttp, type EventSourceLike } from "@/datos/http/fuenteHttp";
+import { crearFetchFalso } from "./ayudas/fetchFalso";
+
+const CSRF = { "GET /api/v1/csrf": { json: { token: "T" } } };
+const AHORA = "2026-11-28T10:00:00Z";
+
+const post = (id: string, extra: object = {}) => ({
+  id,
+  status: "pending_approval",
+  version: 2,
+  created_at: AHORA,
+  updated_at: AHORA,
+  publish_at: "2026-12-01T10:00:00Z",
+  created_by: "agente",
+  server_name: "RecuperaFit",
+  request: { media_type: "IMAGE", media_url: "https://x.test/a.jpg", caption: "Hola" },
+  ...extra,
+});
+const servidor = (id: string, type = "generic") => ({
+  id,
+  name: `S-${id}`,
+  slug: `s-${id}`,
+  origin: "external",
+  type,
+  transport: "streamable-http",
+  status: "online",
+  tools_count: 3,
+  last_checked_at: AHORA,
+});
+const yo = (extra: object = {}) => ({
+  email: "a@b.es",
+  name: "Ana",
+  role: "owner",
+  permissions: ["moderation"],
+  ...extra,
+});
+const invitacion = {
+  id: "i1",
+  email: "n@b.es",
+  status: "pending",
+  expires_on: "2026-12-01",
+  sends: 1,
+  role: "user",
+};
+
+function fuente(rutas: Parameters<typeof crearFetchFalso>[0], extra: object = {}) {
+  const f = crearFetchFalso({ ...CSRF, ...rutas });
+  return { ...f, datos: crearFuenteDatosHttp({ fetch: f.fetch, ...extra }) };
+}
+
+describe("acceso", () => {
+  it("la invitación válida da el correo; inválida o caducada da null (respuesta neutra)", async () => {
+    const ok = fuente({ "POST /api/v1/auth/invitation/validate": { json: { email: "n@b.es" } } });
+    expect(await ok.datos.acceso.consultarInvitacion("tok")).toEqual({ correo: "n@b.es" });
+    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({ token: "tok" });
+    const mal = fuente({
+      "POST /api/v1/auth/invitation/validate": {
+        estado: 422,
+        json: { code: "invalid_invitation" },
+      },
+    });
+    expect(await mal.datos.acceso.consultarInvitacion("tok")).toBeNull();
+  });
+
+  it("registrar: éxito, y cada motivo de fallo conocido", async () => {
+    const solicitud = {
+      tokenInvitacion: "t",
+      codigo: "ABCD",
+      correo: "a@b.es",
+      clave: "x",
+      fechaNacimiento: "1990-01-01",
+      declaraMayorEdad: true,
+      aceptaTerminos: true,
+    };
+    const r = (estado: number, json?: object) =>
+      fuente({ "POST /api/v1/auth/register": { estado, json } }).datos.acceso.registrar(solicitud);
+    expect(await r(201)).toEqual({ ok: true });
+    expect(await r(422, { code: "invalid_invitation", attempts_left: 2 })).toEqual({
+      ok: false,
+      motivo: "invitacion",
+      intentosRestantes: 2,
+    });
+    expect(await r(422, { code: "invitation_locked" })).toEqual({ ok: false, motivo: "bloqueada" });
+    expect(await r(422, { code: "underage" })).toEqual({ ok: false, motivo: "menor" });
+    expect(await r(422, { code: "validation_failed" })).toEqual({ ok: false, motivo: "datos" });
+    await expect(r(500)).rejects.toMatchObject({ codigo: "servidor" });
+  });
+
+  it("obtenerSesion: 401 es «nadie ha entrado» (null); un usuario normal nunca lleva permisos", async () => {
+    expect(
+      await fuente({ "GET /api/v1/me": { estado: 401 } }).datos.acceso.obtenerSesion(),
+    ).toBeNull();
+    const u = await fuente({
+      "GET /api/v1/me": { json: yo({ role: "user" }) },
+    }).datos.acceso.obtenerSesion();
+    expect(u).toEqual({ correo: "a@b.es", nombre: "Ana", rol: "user", permisos: [] });
+    await expect(
+      fuente({ "GET /api/v1/me": { estado: 500 } }).datos.acceso.obtenerSesion(),
+    ).rejects.toMatchObject({ codigo: "servidor" });
+  });
+
+  it("iniciarSesion: credenciales malas → null; éxito → usuario", async () => {
+    const mal = fuente({
+      "POST /api/v1/auth/login": { estado: 401, json: { code: "unauthenticated" } },
+    });
+    expect(await mal.datos.acceso.iniciarSesion("a@b.es", "x")).toBeNull();
+    const bien = fuente({ "POST /api/v1/auth/login": { json: yo() } });
+    expect((await bien.datos.acceso.iniciarSesion("a@b.es", "x"))?.rol).toBe("owner");
+    expect(bien.llamadas.at(-1)!.cuerpo).toEqual({ email: "a@b.es", password: "x" });
+  });
+
+  it("cuenta suspendida: nivel de aviso y declaración", async () => {
+    const f = fuente({
+      "GET /api/v1/account/status": { json: { level: 2 } },
+      "POST /api/v1/account/statement": { estado: 204 },
+    });
+    expect(await f.datos.acceso.estadoCuentaSuspendida()).toEqual({ aviso: 2 });
+    await f.datos.acceso.enviarDeclaracion({ texto: "hola", correo: "a@b.es" });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ text: "hola", contact_email: "a@b.es" });
+  });
+});
+
+describe("servidores", () => {
+  it("listar sigue el cursor hasta el final", async () => {
+    const f = fuente({
+      "GET /api/v1/servers": [
+        { json: { items: [servidor("1")], next_cursor: "c2" } },
+        { json: { items: [servidor("2")], next_cursor: null } },
+      ],
+    });
+    const lista = await f.datos.servidores.listar();
+    expect(lista.map((s) => s.id)).toEqual(["1", "2"]);
+    expect(f.llamadas.filter((l) => l.url.startsWith("/api/v1/servers"))[1]!.url).toContain(
+      "cursor=c2",
+    );
+  });
+
+  it("añadir externo: reautentica con la contraseña y da de alta con la declaración", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "POST /api/v1/servers": { estado: 201, json: servidor("9") },
+    });
+    const s = await f.datos.servidores.anadir({
+      nombre: "N",
+      url: "https://m.test/mcp",
+      token: "tk",
+      confianza: { aceptada: true, clave: "pw" },
+    });
+    expect(s.id).toBe("9");
+    const post = f.llamadas.filter((l) => l.metodo === "POST");
+    expect(post[0]!.url).toBe("/api/v1/auth/reauth");
+    expect(post[0]!.cuerpo).toEqual({ password: "pw" });
+    expect(post[1]!.cuerpo).toMatchObject({ trust_declaration: { accepted: true } });
+    expect(post[1]!.cabeceras["Idempotency-Key"]).toBeTruthy();
+  });
+
+  it("contraseña de reautenticación mala → «clave»; URL bloqueada → «url_no_permitida»", async () => {
+    const solicitud = {
+      nombre: "N",
+      url: "https://m.test",
+      token: "t",
+      confianza: { aceptada: true, clave: "x" },
+    };
+    const a = fuente({
+      "POST /api/v1/auth/reauth": { estado: 403, json: { code: "invalid_password" } },
+    });
+    await expect(a.datos.servidores.anadir(solicitud)).rejects.toMatchObject({ codigo: "clave" });
+    const b = fuente({
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "POST /api/v1/servers": { estado: 422, json: { code: "ssrf_blocked" } },
+    });
+    await expect(b.datos.servidores.anadir(solicitud)).rejects.toMatchObject({
+      codigo: "url_no_permitida",
+    });
+  });
+
+  it("herramientas y comprobar", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/tools": {
+        json: { items: [{ name: "t", description: "d", input_schema: {} }] },
+      },
+      "POST /api/v1/servers/1/health-check": { json: servidor("1") },
+    });
+    expect((await f.datos.servidores.herramientas("1"))[0]).toEqual({
+      nombre: "t",
+      descripcion: "d",
+      esquema: {},
+    });
+    expect((await f.datos.servidores.comprobar("1")).estado).toBe("online");
+  });
+});
+
+describe("bandeja", () => {
+  const rutasBase = {
+    "GET /api/v1/servers": { json: { items: [servidor("g"), servidor("q", "approval-queue")] } },
+  };
+
+  it("descubre el servidor de aprobación y junta activas + papelera, de la más nueva a la más antigua", async () => {
+    const f = fuente({
+      ...rutasBase,
+      "GET /api/v1/servers/q/posts?limit=100": {
+        json: { items: [post("a", { created_at: "2026-11-01T00:00:00Z" })] },
+      },
+      "GET /api/v1/servers/q/posts?limit=100&trashed=true": {
+        json: {
+          items: [
+            post("b", {
+              created_at: "2026-11-20T00:00:00Z",
+              trashed_at: AHORA,
+              trashed_from_status: "rejected",
+            }),
+          ],
+        },
+      },
+    });
+    const lista = await f.datos.bandeja.listar();
+    expect(lista.map((p) => p.id)).toEqual(["b", "a"]);
+    expect(lista[0]!.enPapelera).toEqual({ desde: AHORA, estadoAnterior: "rejected" });
+    expect(lista[1]!.enPapelera).toBeUndefined();
+  });
+
+  it("sin servidor de aprobación → «no_existe»", async () => {
+    const f = fuente({ "GET /api/v1/servers": { json: { items: [servidor("g")] } } });
+    await expect(f.datos.bandeja.obtener("a")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
+  it("editar: traduce campos, manda If-Match y devuelve la publicación nueva", async () => {
+    const f = fuente(
+      { "PATCH /api/v1/servers/q/posts/a": { json: post("a", { version: 3 }) } },
+      { servidorBandejaId: "q" },
+    );
+    const p = await f.datos.bandeja.editar("a", 2, {
+      texto: "Nuevo",
+      textoAlt: "alt",
+      publicarEn: "2026-12-02T10:00:00Z",
+    });
+    expect(p.version).toBe(3);
+    const l = f.llamadas.at(-1)!;
+    expect(l.cabeceras["If-Match"]).toBe('"2"');
+    expect(l.cuerpo).toEqual({
+      caption: "Nuevo",
+      alt_text: "alt",
+      publish_at: "2026-12-02T10:00:00Z",
+    });
+  });
+
+  it("aprobar es idempotente y lleva «publicar ahora»; rechazar lleva el motivo", async () => {
+    const f = fuente(
+      {
+        "POST /api/v1/servers/q/posts/a/approve": { json: post("a", { status: "pending" }) },
+        "POST /api/v1/servers/q/posts/a/reject": { json: post("a", { status: "rejected" }) },
+      },
+      { servidorBandejaId: "q" },
+    );
+    await f.datos.bandeja.aprobar("a", 2, { ahora: true });
+    const ap = f.llamadas.at(-1)!;
+    expect(ap.cuerpo).toEqual({ publish_now: true });
+    expect(ap.cabeceras["Idempotency-Key"]).toBeTruthy();
+    expect(ap.cabeceras["If-Match"]).toBe('"2"');
+    await f.datos.bandeja.rechazar("a", 2, "no encaja");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ reason: "no encaja" });
+  });
+
+  it.each([
+    ["deshacerAprobacion", "unapprove"],
+    ["enviarAPapelera", "trash"],
+    ["restaurar", "restore"],
+  ] as const)("%s → POST …/%s con If-Match", async (metodo, accion) => {
+    const f = fuente(
+      { [`POST /api/v1/servers/q/posts/a/${accion}`]: { json: post("a") } },
+      { servidorBandejaId: "q" },
+    );
+    await f.datos.bandeja[metodo]("a", 5);
+    expect(f.llamadas.at(-1)!.cabeceras["If-Match"]).toBe('"5"');
+  });
+
+  it("un 412 llega como «version» con la versión actual", async () => {
+    const f = fuente(
+      {
+        "POST /api/v1/servers/q/posts/a/approve": {
+          estado: 412,
+          json: { code: "version_conflict", current_version: 8 },
+        },
+      },
+      { servidorBandejaId: "q" },
+    );
+    await expect(f.datos.bandeja.aprobar("a", 2, { ahora: false })).rejects.toMatchObject({
+      codigo: "version",
+      detalle: { versionActual: 8 },
+    });
+  });
+
+  it("eliminar definitivamente y vaciar la papelera", async () => {
+    const f = fuente(
+      {
+        "DELETE /api/v1/servers/q/posts/a": { estado: 204 },
+        "POST /api/v1/servers/q/trash/empty": { json: { deleted: 4 } },
+      },
+      { servidorBandejaId: "q" },
+    );
+    await f.datos.bandeja.eliminarDefinitivamente("a", 7);
+    expect(f.llamadas.at(-1)!.cabeceras["If-Match"]).toBe('"7"');
+    expect(await f.datos.bandeja.vaciarPapelera()).toBe(4);
+  });
+
+  it("avisos: días hasta que caduca el token", async () => {
+    const f = fuente({ "GET /api/v1/stats": { json: { token_expires_in_days: 5 } } });
+    expect(await f.datos.bandeja.avisos()).toEqual({ tokenCaducaEnDias: 5 });
+  });
+
+  it("tiempo real: reenvía los eventos válidos, ignora los rotos y se puede cerrar", () => {
+    const oyentes = new Map<string, (e: { data: string }) => void>();
+    const cerrar = vi.fn();
+    let url = "";
+    const crearEventSource = (u: string): EventSourceLike => {
+      url = u;
+      return { addEventListener: (t, o) => void oyentes.set(t, o), close: cerrar };
+    };
+    const { datos } = fuente({}, { crearEventSource });
+    const recibidos: string[] = [];
+    const parar = datos.bandeja.suscribir((e) => recibidos.push(`${e.tipo}:${e.publicacion.id}`));
+    expect(url).toBe("/api/v1/events");
+    oyentes.get("job.created")!({ data: JSON.stringify({ job: post("a") }) });
+    oyentes.get("job.updated")!({ data: "no es json" });
+    oyentes.get("job.updated")!({ data: JSON.stringify({ job: { id: 1 } }) });
+    oyentes.get("job.deleted")!({ data: JSON.stringify({ job: post("b") }) });
+    expect(recibidos).toEqual(["job.created:a", "job.deleted:b"]);
+    parar();
+    expect(cerrar).toHaveBeenCalled();
+  });
+});
+
+describe("tokens y catálogo", () => {
+  const tk = {
+    id: "t1",
+    name: "N",
+    scope: "all",
+    created_at: AHORA,
+    last_used_at: null,
+    status: "active",
+  };
+  it("crear: idempotente y devuelve el valor una sola vez; revocar", async () => {
+    const f = fuente({
+      "POST /api/v1/gateway-tokens": { json: { token: "SECRETO", record: tk } },
+      "DELETE /api/v1/gateway-tokens/t1": { json: { ...tk, status: "revoked" } },
+    });
+    const c = await f.datos.tokens.crear("N", "all");
+    expect(c.token).toBe("SECRETO");
+    expect(f.llamadas.at(-1)!.cabeceras["Idempotency-Key"]).toBeTruthy();
+    expect((await f.datos.tokens.revocar("t1")).estado).toBe("revoked");
+  });
+  it("catálogo: activar y volver a leer", async () => {
+    const seccion = {
+      sections: [
+        {
+          id: "s",
+          title: { es: "S", en: "S" },
+          servers: [{ id: "x", name: "X", description: { es: "d", en: "d" }, activated: true }],
+        },
+      ],
+    };
+    const f = fuente({
+      "POST /api/v1/catalog/x/activate": { estado: 204 },
+      "GET /api/v1/catalog": { json: seccion },
+    });
+    const r = await f.datos.catalogo.activar("x");
+    expect(r[0]!.servidores[0]!.activado).toBe(true);
+  });
+});
+
+describe("administración", () => {
+  const u = {
+    id: "u1",
+    name: "N",
+    email: "n@b.es",
+    role: "admin",
+    permissions: ["moderation"],
+    role_expires_on: "2027-01-01",
+    status: "active",
+    last_connection_at: AHORA,
+    joined_on: "2026-01-01",
+    two_factor_enabled: true,
+  };
+  it("usuarios: listar y cambiar rol", async () => {
+    const f = fuente({
+      "GET /api/v1/admin/users": { json: { items: [u] } },
+      "PUT /api/v1/admin/users/u1/admin-role": { json: u },
+    });
+    expect((await f.datos.usuarios.listar())[0]!.caducaRol).toBe("2027-01-01");
+    await f.datos.usuarios.cambiarRol("u1", {
+      rol: "admin",
+      permisos: ["moderation"],
+      caduca: "2027-01-01",
+    });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+      role: "admin",
+      permissions: ["moderation"],
+      expires_on: "2027-01-01",
+    });
+  });
+  it("invitaciones: listar, crear (con código), reenviar, regenerar y revocar", async () => {
+    const f = fuente({
+      "GET /api/v1/admin/invitations": { json: { invitations: [invitacion], active_users: 3 } },
+      "POST /api/v1/admin/invitations": {
+        estado: 201,
+        json: { invitation: invitacion, code: "ABCD-1234" },
+      },
+      "POST /api/v1/admin/invitations/i1/resend": { json: invitacion },
+      "POST /api/v1/admin/invitations/i1/regenerate-code": {
+        json: { invitation: invitacion, code: "NUEVO" },
+      },
+      "DELETE /api/v1/admin/invitations/i1": { json: { ...invitacion, status: "revoked" } },
+    });
+    expect((await f.datos.invitaciones.listar()).usuariosActivos).toBe(3);
+    const c = await f.datos.invitaciones.crear({
+      correo: "n@b.es",
+      nota: "",
+      dias: 3,
+      rol: "user",
+      permisos: [],
+      caducaRol: null,
+    });
+    expect(c.codigo).toBe("ABCD-1234");
+    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ email: "n@b.es", days: 3 });
+    expect((await f.datos.invitaciones.reenviar("i1")).id).toBe("i1");
+    expect((await f.datos.invitaciones.regenerar("i1")).codigo).toBe("NUEVO");
+    expect((await f.datos.invitaciones.revocar("i1")).estado).toBe("revoked");
+  });
+  it("moderación: la decisión de la interfaz se traduce a la de la API", async () => {
+    const caso = {
+      id: "c1",
+      user_email: "n@b.es",
+      category: "spam",
+      severity: "light",
+      detected_at: AHORA,
+      due_at: AHORA,
+      rule: "r",
+      warnings: 0,
+      excerpt: null,
+      statement: null,
+      status: "done",
+      decision: "reactivate_no_warning",
+    };
+    const f = fuente({
+      "GET /api/v1/admin/moderation/queue": { json: { items: [caso] } },
+      "POST /api/v1/admin/moderation/c1/decision": { json: caso },
+    });
+    expect((await f.datos.moderacion.listar())[0]!.categoria).toBe("spam");
+    const r = await f.datos.moderacion.resolver("c1", "reactivate_clear", "motivo");
+    expect(r.decision).toBe("reactivate_clear");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+      decision: "reactivate_no_warning",
+      reason: "motivo",
+    });
+  });
+});
+
+describe("cuenta y formularios", () => {
+  it("cada cambio de cuenta devuelve el estado releído de /me", async () => {
+    const f = fuente({
+      "PATCH /api/v1/me": { estado: 202 },
+      "GET /api/v1/me": { json: yo({ pending_email: "nuevo@b.es" }) },
+    });
+    const estado = await f.datos.cuenta.cambiarCorreo("nuevo@b.es", "pw");
+    expect(estado.correoPendiente).toBe("nuevo@b.es");
+    expect(f.llamadas.find((l) => l.metodo === "PATCH")!.cuerpo).toEqual({
+      email: "nuevo@b.es",
+      password: "pw",
+    });
+  });
+  it("2FA: secreto, confirmación con códigos de recuperación", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/2fa/start": { json: { secret: "JBSW" } },
+      "POST /api/v1/auth/2fa/confirm": { json: { recovery_codes: ["a", "b"] } },
+      "GET /api/v1/me": { json: yo({ two_factor_enabled: true }) },
+    });
+    expect(await f.datos.cuenta.iniciarDosFactores()).toEqual({ secreto: "JBSW" });
+    const r = await f.datos.cuenta.confirmarDosFactores("123456");
+    expect(r.codigosRecuperacion).toEqual(["a", "b"]);
+    expect(r.estado.dosFactores).toBe(true);
+  });
+  it("contraseña mala al cambiar → «clave»", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/password/change": { estado: 403, json: { code: "invalid_password" } },
+    });
+    await expect(f.datos.cuenta.cambiarClave("a", "b")).rejects.toMatchObject({ codigo: "clave" });
+  });
+  it("contacto: manda el token de reCAPTCHA y el campo trampa; 429 → «demasiadas_peticiones»", async () => {
+    const obtenerTokenCaptcha = vi.fn(async () => "captcha-1");
+    const f = fuente(
+      { "POST /api/v1/contact": { json: { reference: "C-1", received_at: AHORA } } },
+      { obtenerTokenCaptcha },
+    );
+    const a = await f.datos.contacto.enviar({
+      tipo: "doubt",
+      asunto: "a",
+      mensaje: "m",
+      correo: "a@b.es",
+      web: "",
+    });
+    expect(a.referencia).toBe("C-1");
+    expect(obtenerTokenCaptcha).toHaveBeenCalledWith("contact");
+    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ captcha_token: "captcha-1", website: "" });
+    const g = fuente({
+      "POST /api/v1/contact": { estado: 429, cabeceras: { "Retry-After": "30" } },
+    });
+    await expect(
+      g.datos.contacto.enviar({
+        tipo: "doubt",
+        asunto: "a",
+        mensaje: "m",
+        correo: "a@b.es",
+        web: "",
+      }),
+    ).rejects.toMatchObject({ codigo: "demasiadas_peticiones", detalle: { esperarSegundos: 30 } });
+  });
+  it("denuncias: mapea los campos a la API", async () => {
+    const f = fuente({
+      "POST /api/v1/abuse-reports": { json: { reference: "D-1", received_at: AHORA } },
+    });
+    const r = await f.datos.denuncias.enviar({
+      contenido: "c",
+      ubicacion: "u",
+      motivo: "m",
+      nombre: "n",
+      correo: "",
+      buenaFe: true,
+      web: "",
+    });
+    expect(r.referencia).toBe("D-1");
+    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ good_faith: true, location: "u" });
+  });
+});

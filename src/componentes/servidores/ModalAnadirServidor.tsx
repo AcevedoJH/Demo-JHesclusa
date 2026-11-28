@@ -10,6 +10,7 @@
  *   - el botón de aceptar está desactivado hasta cumplirlo todo.
  * El servidor guarda un registro de esa declaración (usuario, dirección, texto, IP, fecha).
  */
+import { claveDeError } from "@/i18n/errores";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -72,7 +73,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
       else if (err instanceof ErrorFuente && err.codigo === "confianza") setError("errTrust");
       else if (err instanceof ErrorFuente && err.codigo === "validacion")
         setError("addServerFields");
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

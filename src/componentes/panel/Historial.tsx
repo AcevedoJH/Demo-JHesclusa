@@ -1,7 +1,7 @@
 "use client";
 
 /** Historial: todas las publicaciones con su estado, fecha y detalle (motivo de rechazo o error). */
-import { Alerta } from "@/componentes/ui/Alerta";
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -10,7 +10,7 @@ import { useBandeja } from "./ProveedorBandeja";
 
 export function Historial() {
   const { idioma, t } = usePreferencias();
-  const { publicaciones, cargando, error } = useBandeja();
+  const { publicaciones, cargando, error, recargar } = useBandeja();
 
   if (cargando && publicaciones.length === 0) {
     return (
@@ -19,7 +19,7 @@ export function Historial() {
       </p>
     );
   }
-  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+  if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   return (
     <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_history")}>

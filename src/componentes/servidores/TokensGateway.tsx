@@ -5,6 +5,8 @@
  * panel (ADR-011: nunca es una clave de Anthropic). El valor completo se muestra UNA sola vez, al
  * crearlo; después solo se ve su nombre, alcance y último uso. Se pueden revocar.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -85,7 +87,8 @@ export function TokensGateway() {
   const { hace, refrescar } = useHace();
   const [tokens, setTokens] = useState<TokenGateway[] | null>(null);
   const [servidores, setServidores] = useState<ServidorMcp[]>([]);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   const [modalAbierto, setModalAbierto] = useState(false);
   // El valor completo del último token creado: se muestra una sola vez.
   const [recienCreado, setRecienCreado] = useState<string | null>(null);
@@ -99,13 +102,13 @@ export function TokensGateway() {
         setServidores(sv);
         refrescar();
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos, refrescar]);
+  }, [datos, refrescar, intento]);
 
   async function crear(nombre: string, alcance: string[] | "all") {
     try {
@@ -113,8 +116,8 @@ export function TokensGateway() {
       setTokens((lista) => [creado.registro, ...(lista ?? [])]);
       setRecienCreado(creado.token);
       setModalAbierto(false);
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     }
   }
 
@@ -123,8 +126,8 @@ export function TokensGateway() {
       const actualizado = await datos.tokens.revocar(id);
       setTokens((lista) => (lista ?? []).map((x) => (x.id === id ? actualizado : x)));
       avisar(t("tokenRevoked"));
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     }
   }
 
@@ -132,7 +135,17 @@ export function TokensGateway() {
     avisar(t((await copiarAlPortapapeles(valor)) ? "ccCopied" : "errGeneric"));
   }
 
-  if (error) return <Alerta tipo="err">{t("tokLoadErr")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="tokLoadErr"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   // Dirección del gateway del primer servidor de la plataforma (o del primero que haya).
   const servidorGateway = servidores.find((s) => s.origen === "platform") ?? servidores[0];
 

@@ -5,6 +5,8 @@
  * (Maqueta «Bandeja».) Las publicaciones las propone el agente; aquí una persona las revisa,
  * las edita si hace falta y las aprueba o rechaza. Nada se publica sin esta aprobación.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useMemo, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -69,16 +71,7 @@ export function Bandeja() {
       </p>
     );
   }
-  if (error) {
-    return (
-      <Alerta tipo="err">
-        {t("errLoad")}{" "}
-        <Boton pequeno onClick={recargar}>
-          {t("retry")}
-        </Boton>
-      </Alerta>
-    );
-  }
+  if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   const alertaVisible = alerta && seleccionada && alerta.paraId === seleccionada.id ? alerta : null;
   const dias = avisos?.tokenCaducaEnDias;
@@ -208,8 +201,8 @@ export function Bandeja() {
                 await datos.bandeja.vaciarPapelera();
                 ids.forEach(quitar);
                 avisar(t("emptiedToast"));
-              } catch {
-                avisar(t("errGeneric"));
+              } catch (err) {
+                avisar(t(claveDeError(err)));
               } finally {
                 setVaciando(false);
               }

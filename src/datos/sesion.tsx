@@ -27,6 +27,8 @@ interface ValorSesion {
   /** Inicia sesión; devuelve true si las credenciales eran válidas. */
   iniciar(correo: string, clave: string): Promise<boolean>;
   cerrar(): Promise<void>;
+  /** La sesión ha caducado en el servidor (401): se olvida la sesión local sin llamar a la red. */
+  caducar(): void;
 }
 
 const ContextoSesion = createContext<ValorSesion | null>(null);
@@ -61,7 +63,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     setSesion({ estado: "anonimo" });
   }, [datos]);
 
-  const valor = useMemo(() => ({ sesion, iniciar, cerrar }), [sesion, iniciar, cerrar]);
+  const caducar = useCallback(() => setSesion({ estado: "anonimo" }), []);
+
+  const valor = useMemo(
+    () => ({ sesion, iniciar, cerrar, caducar }),
+    [sesion, iniciar, cerrar, caducar],
+  );
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
 }
 

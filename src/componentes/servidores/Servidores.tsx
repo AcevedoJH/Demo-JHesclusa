@@ -6,8 +6,9 @@
  * confianza firmada; doc 12). Desde aquí se exploran sus herramientas, se reintenta la conexión y
  * se añaden servidores externos.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState } from "react";
-import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
@@ -27,7 +28,8 @@ export function Servidores() {
   const { hace, refrescar } = useHace();
   // null = cargando.
   const [servidores, setServidores] = useState<ServidorMcp[] | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   // Servidores cuyas herramientas se están viendo, en el orden en que se abrieron (el último, abajo).
   const [explorandoIds, setExplorandoIds] = useState<string[]>([]);
   const [comprobando, setComprobando] = useState<string | null>(null);
@@ -40,13 +42,13 @@ export function Servidores() {
       .then((lista) => {
         if (activo) setServidores(lista);
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, intento]);
 
   /** Vuelve a comprobar la conexión de un servidor y actualiza su fila. */
   async function reintentar(id: string) {
@@ -56,14 +58,24 @@ export function Servidores() {
       setServidores((lista) => (lista ?? []).map((s) => (s.id === id ? actualizado : s)));
       refrescar();
       avisar(t("checkDone"));
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     } finally {
       setComprobando(null);
     }
   }
 
-  if (error) return <Alerta tipo="err">{t("srvLoadErr")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="srvLoadErr"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (servidores === null) {
     return (
       <p className="muted" role="status">

@@ -21,7 +21,7 @@ interface ValorBandeja {
   publicaciones: Publicacion[];
   cargando: boolean;
   /** true si falló la carga inicial. */
-  error: boolean;
+  error: unknown;
   avisos: AvisosBandeja | null;
   recargar(): void;
   /** Sustituye (o añade) una publicación con la versión más reciente. */
@@ -45,7 +45,7 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
   const datos = useDatos();
   const [publicaciones, setPublicaciones] = useState<Publicacion[]>([]);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
   const [avisos, setAvisos] = useState<AvisosBandeja | null>(null);
   // Cada vez que cambia este número, se vuelve a cargar la lista.
   const [recarga, setRecarga] = useState(0);
@@ -61,9 +61,9 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
         setError(false);
         setCargando(false);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!activo) return;
-        setError(true);
+        setError(err);
         setCargando(false);
       });
     return () => {

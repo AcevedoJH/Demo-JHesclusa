@@ -1,0 +1,431 @@
+/**
+ * ESQUEMAS de la frontera con la API del panel (doc 15), escritos con ZOD.
+ *
+ * Aquí se define, una sola vez, la FORMA de lo que responde el servidor (campos en snake_case,
+ * fechas ISO UTC) y cómo se convierte a los tipos de la interfaz (camelCase, en español). Si el
+ * servidor responde algo que no cumple el esquema, el cliente lo rechaza (`respuesta_invalida`):
+ * la interfaz nunca pinta datos que no entiende.
+ *
+ * Las formas de cada ruta son la PROPUESTA del frontend (doc 30); cuando se construya el backend
+ * se ajustan AQUÍ y en ningún otro sitio.
+ */
+import { z } from "zod";
+import type {
+  AcuseContacto,
+  AcuseDenuncia,
+  AvisosBandeja,
+  CasoModeracion,
+  EstadoCuenta,
+  EventoBandeja,
+  HerramientaMcp,
+  Invitacion,
+  InvitacionConCodigo,
+  ListaInvitaciones,
+  Publicacion,
+  SeccionCatalogo,
+  ServidorMcp,
+  TokenCreado,
+  TokenGateway,
+  Usuario,
+  UsuarioListado,
+} from "../tipos";
+
+/* ------------------------------------------------------------------ */
+/* Piezas reutilizables                                                */
+/* ------------------------------------------------------------------ */
+
+const Texto = z.string();
+const FechaHora = z.string(); // ISO 8601 UTC («2026-11-28T10:00:00Z»)
+const Fecha = z.string(); // AAAA-MM-DD
+const Rol = z.enum(["owner", "admin", "user"]);
+const Permiso = z.enum(["moderation", "invitations"]);
+const EstadoPost = z.enum([
+  "pending_approval",
+  "rejected",
+  "pending",
+  "processing",
+  "published",
+  "failed",
+]);
+const Textos = z.object({ es: Texto, en: Texto });
+
+/** Lista paginada por cursor (doc 15 §1). */
+export const Pagina = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), next_cursor: z.string().nullable().optional() });
+
+/* ------------------------------------------------------------------ */
+/* Sesión y cuenta                                                     */
+/* ------------------------------------------------------------------ */
+
+export const EsquemaYo = z.object({
+  email: Texto,
+  name: Texto,
+  role: Rol,
+  permissions: z.array(Permiso).default([]),
+  pending_email: Texto.nullable().default(null),
+  age_declared_on: Fecha.default(""),
+  two_factor_enabled: z.boolean().default(false),
+  passkeys: z.array(z.object({ id: Texto, name: Texto, created_on: Fecha })).default([]),
+  sessions: z
+    .array(
+      z.object({ id: Texto, device: Texto, last_activity_at: FechaHora, current: z.boolean() }),
+    )
+    .default([]),
+  deletion_scheduled_for: Fecha.nullable().default(null),
+});
+export type Yo = z.infer<typeof EsquemaYo>;
+
+export const aUsuario = (d: Yo): Usuario => ({
+  correo: d.email,
+  nombre: d.name,
+  rol: d.role,
+  // Un usuario normal NUNCA lleva permisos de administración, vengan como vengan (defensa en profundidad).
+  permisos: d.role === "user" ? [] : d.permissions,
+});
+
+export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
+  correo: d.email,
+  correoPendiente: d.pending_email,
+  edadDeclaradaEl: d.age_declared_on,
+  dosFactores: d.two_factor_enabled,
+  passkeys: d.passkeys.map((p) => ({ id: p.id, nombre: p.name, creada: p.created_on })),
+  sesiones: d.sessions.map((s) => ({
+    id: s.id,
+    dispositivo: s.device,
+    ultimaActividad: s.last_activity_at,
+    actual: s.current,
+  })),
+  bajaProgramadaPara: d.deletion_scheduled_for,
+});
+
+export const EsquemaInvitacionPublica = z.object({ email: Texto });
+export const EsquemaEstadoSuspendida = z.object({
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+});
+export const EsquemaInicio2FA = z.object({ secret: Texto });
+export const EsquemaConfirmar2FA = z.object({ recovery_codes: z.array(Texto) });
+export const EsquemaCsrf = z.object({ token: Texto });
+
+/* ------------------------------------------------------------------ */
+/* Bandeja de aprobación (proxy al contrato del MCP, doc 05)           */
+/* ------------------------------------------------------------------ */
+
+export const EsquemaPost = z.object({
+  id: Texto,
+  status: EstadoPost,
+  version: z.number().int(),
+  created_at: FechaHora,
+  updated_at: FechaHora,
+  publish_at: FechaHora,
+  created_by: Texto,
+  server_name: Texto.default(""),
+  request: z.object({
+    media_type: z.enum(["IMAGE", "REELS", "STORIES"]),
+    media_url: Texto,
+    caption: Texto.optional(),
+    alt_text: Texto.optional(),
+  }),
+  approved_by: Texto.optional(),
+  rejected_by: Texto.optional(),
+  rejection_reason: Texto.optional(),
+  edits: z
+    .array(
+      z.object({
+        at: FechaHora,
+        by: Texto,
+        field: z.enum(["caption", "alt_text", "publish_at"]),
+        from: Texto.nullable(),
+        to: Texto.nullable(),
+      }),
+    )
+    .default([]),
+  error: Texto.optional(),
+  trashed_at: FechaHora.optional(),
+  trashed_from_status: EstadoPost.optional(),
+});
+export type Post = z.infer<typeof EsquemaPost>;
+
+const CAMPO_EDITABLE = {
+  caption: "texto",
+  alt_text: "textoAlt",
+  publish_at: "publicarEn",
+} as const;
+
+export const aPublicacion = (d: Post): Publicacion => ({
+  id: d.id,
+  estado: d.status,
+  version: d.version,
+  creadaEn: d.created_at,
+  actualizadaEn: d.updated_at,
+  publicarEn: d.publish_at,
+  creadaPor: d.created_by,
+  servidor: d.server_name,
+  medio: { tipo: d.request.media_type, url: d.request.media_url },
+  ...(d.request.caption !== undefined ? { texto: d.request.caption } : {}),
+  ...(d.request.alt_text !== undefined ? { textoAlt: d.request.alt_text } : {}),
+  ...(d.approved_by !== undefined ? { aprobadaPor: d.approved_by } : {}),
+  ...(d.rejected_by !== undefined ? { rechazadaPor: d.rejected_by } : {}),
+  ...(d.rejection_reason !== undefined ? { rechazoMotivo: d.rejection_reason } : {}),
+  ediciones: d.edits.map((e) => ({
+    cuando: e.at,
+    quien: e.by,
+    campo: CAMPO_EDITABLE[e.field],
+    de: e.from,
+    a: e.to,
+  })),
+  ...(d.error !== undefined ? { error: d.error } : {}),
+  // Papelera: solo si el servidor la marca (con el estado que tenía).
+  ...(d.trashed_at !== undefined
+    ? { enPapelera: { desde: d.trashed_at, estadoAnterior: d.trashed_from_status ?? d.status } }
+    : {}),
+});
+
+export const EsquemaEventoPost = z.object({ job: EsquemaPost });
+export const aEventoBandeja = (
+  tipo: EventoBandeja["tipo"],
+  d: z.infer<typeof EsquemaEventoPost>,
+): EventoBandeja => ({
+  tipo,
+  publicacion: aPublicacion(d.job),
+});
+
+export const EsquemaEstadisticas = z.object({
+  token_expires_in_days: z.number().int().nullable().default(null),
+});
+export const aAvisos = (d: z.infer<typeof EsquemaEstadisticas>): AvisosBandeja => ({
+  tokenCaducaEnDias: d.token_expires_in_days,
+});
+
+export const EsquemaVaciado = z.object({ deleted: z.number().int() });
+
+/* ------------------------------------------------------------------ */
+/* Servidores MCP, catálogo y tokens                                   */
+/* ------------------------------------------------------------------ */
+
+export const EsquemaServidor = z.object({
+  id: Texto,
+  name: Texto,
+  slug: Texto,
+  origin: z.enum(["platform", "external"]),
+  type: z.enum(["generic", "approval-queue"]),
+  transport: z.enum(["sse", "streamable-http"]),
+  status: z.enum(["online", "offline"]),
+  tools_count: z.number().int().nullable().default(null),
+  last_checked_at: FechaHora,
+  trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
+});
+export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
+  id: d.id,
+  nombre: d.name,
+  slug: d.slug,
+  origen: d.origin,
+  tipo: d.type,
+  transporte: d.transport,
+  estado: d.status,
+  herramientas: d.tools_count,
+  ultimaComprobacion: d.last_checked_at,
+  ...(d.trust_declaration
+    ? {
+        declaracion: {
+          aceptadaEn: d.trust_declaration.accepted_at,
+          host: d.trust_declaration.host,
+          version: d.trust_declaration.version,
+        },
+      }
+    : {}),
+});
+
+export const EsquemaHerramientas = z.object({
+  items: z.array(
+    z.object({ name: Texto, description: Texto, input_schema: z.record(z.string(), z.unknown()) }),
+  ),
+});
+export const aHerramienta = (
+  d: z.infer<typeof EsquemaHerramientas>["items"][number],
+): HerramientaMcp => ({
+  nombre: d.name,
+  descripcion: d.description,
+  esquema: d.input_schema,
+});
+
+export const EsquemaToken = z.object({
+  id: Texto,
+  name: Texto,
+  scope: z.union([z.literal("all"), z.array(Texto)]),
+  created_at: FechaHora,
+  last_used_at: FechaHora.nullable(),
+  status: z.enum(["active", "revoked"]),
+});
+export const aToken = (d: z.infer<typeof EsquemaToken>): TokenGateway => ({
+  id: d.id,
+  nombre: d.name,
+  alcance: d.scope,
+  creadoEn: d.created_at,
+  ultimoUso: d.last_used_at,
+  estado: d.status,
+});
+export const EsquemaTokenCreado = z.object({ token: Texto, record: EsquemaToken });
+export const aTokenCreado = (d: z.infer<typeof EsquemaTokenCreado>): TokenCreado => ({
+  token: d.token,
+  registro: aToken(d.record),
+});
+
+export const EsquemaCatalogo = z.object({
+  sections: z.array(
+    z.object({
+      id: Texto,
+      title: Textos,
+      servers: z.array(
+        z.object({
+          id: Texto,
+          name: Texto,
+          description: Textos,
+          activated: z.boolean(),
+          configurable: z.boolean().optional(),
+          example: z.boolean().optional(),
+        }),
+      ),
+    }),
+  ),
+});
+export const aCatalogo = (d: z.infer<typeof EsquemaCatalogo>): SeccionCatalogo[] =>
+  d.sections.map((s) => ({
+    id: s.id,
+    titulo: s.title,
+    servidores: s.servers.map((x) => ({
+      id: x.id,
+      nombre: x.name,
+      descripcion: x.description,
+      activado: x.activated,
+      ...(x.configurable !== undefined ? { configurable: x.configurable } : {}),
+      ...(x.example !== undefined ? { ejemplo: x.example } : {}),
+    })),
+  }));
+
+/* ------------------------------------------------------------------ */
+/* Administración: usuarios, invitaciones y moderación                 */
+/* ------------------------------------------------------------------ */
+
+export const EsquemaUsuarioListado = z.object({
+  id: Texto,
+  name: Texto,
+  email: Texto,
+  role: Rol,
+  permissions: z.array(Permiso).default([]),
+  role_expires_on: Fecha.nullable().default(null),
+  status: z.enum(["active", "suspended"]),
+  last_connection_at: FechaHora,
+  joined_on: Fecha,
+  two_factor_enabled: z.boolean(),
+});
+export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): UsuarioListado => ({
+  id: d.id,
+  nombre: d.name,
+  correo: d.email,
+  rol: d.role,
+  permisos: d.role === "user" ? [] : d.permissions,
+  caducaRol: d.role_expires_on,
+  estado: d.status,
+  ultimaConexion: d.last_connection_at,
+  alta: d.joined_on,
+  tiene2FA: d.two_factor_enabled,
+});
+
+export const EsquemaInvitacion = z.object({
+  id: Texto,
+  email: Texto,
+  note: Texto.default(""),
+  status: z.enum(["pending", "used", "expired", "revoked"]),
+  expires_on: Fecha,
+  sends: z.number().int(),
+  role: z.enum(["user", "admin"]),
+  permissions: z.array(Permiso).default([]),
+  role_expires_on: Fecha.nullable().default(null),
+});
+export const aInvitacion = (d: z.infer<typeof EsquemaInvitacion>): Invitacion => ({
+  id: d.id,
+  correo: d.email,
+  nota: d.note,
+  estado: d.status,
+  caduca: d.expires_on,
+  envios: d.sends,
+  rol: d.role,
+  permisos: d.role === "user" ? [] : d.permissions,
+  caducaRol: d.role_expires_on,
+});
+export const EsquemaListaInvitaciones = z.object({
+  invitations: z.array(EsquemaInvitacion),
+  active_users: z.number().int(),
+});
+export const aListaInvitaciones = (
+  d: z.infer<typeof EsquemaListaInvitaciones>,
+): ListaInvitaciones => ({
+  invitaciones: d.invitations.map(aInvitacion),
+  usuariosActivos: d.active_users,
+});
+export const EsquemaInvitacionConCodigo = z.object({ invitation: EsquemaInvitacion, code: Texto });
+export const aInvitacionConCodigo = (
+  d: z.infer<typeof EsquemaInvitacionConCodigo>,
+): InvitacionConCodigo => ({
+  invitacion: aInvitacion(d.invitation),
+  codigo: d.code,
+});
+
+export const EsquemaCaso = z.object({
+  id: Texto,
+  user_email: Texto,
+  category: z.enum(["third_party_data", "phishing", "spam"]),
+  severity: z.enum(["critical", "grave", "light"]),
+  detected_at: FechaHora,
+  due_at: FechaHora,
+  rule: Texto,
+  warnings: z.number().int(),
+  excerpt: Texto.nullable(),
+  statement: Texto.nullable(),
+  status: z.enum(["open", "statement", "done"]),
+  decision: z.enum(["reactivate", "reactivate_no_warning", "block"]).optional(),
+});
+const CATEGORIA = {
+  third_party_data: "thirdPartyData",
+  phishing: "phishing",
+  spam: "spam",
+} as const;
+/** Decisiones: nombre de la interfaz ↔ nombre de la API. */
+export const DECISION_A_API = {
+  reactivate_clear: "reactivate_no_warning",
+  reactivate_warn: "reactivate",
+  block: "block",
+} as const;
+const DECISION_DE_API = {
+  reactivate_no_warning: "reactivate_clear",
+  reactivate: "reactivate_warn",
+  block: "block",
+} as const;
+export const aCaso = (d: z.infer<typeof EsquemaCaso>): CasoModeracion => ({
+  id: d.id,
+  usuario: d.user_email,
+  categoria: CATEGORIA[d.category],
+  severidad: d.severity,
+  detectado: d.detected_at,
+  vence: d.due_at,
+  regla: d.rule,
+  avisos: d.warnings,
+  extracto: d.excerpt,
+  declaracion: d.statement,
+  estado: d.status,
+  ...(d.decision !== undefined ? { decision: DECISION_DE_API[d.decision] } : {}),
+});
+
+/* ------------------------------------------------------------------ */
+/* Formularios públicos                                                */
+/* ------------------------------------------------------------------ */
+
+export const EsquemaAcuse = z.object({ reference: Texto, received_at: FechaHora });
+export const aAcuseContacto = (d: z.infer<typeof EsquemaAcuse>): AcuseContacto => ({
+  referencia: d.reference,
+  recibidoEn: d.received_at,
+});
+export const aAcuseDenuncia = (d: z.infer<typeof EsquemaAcuse>): AcuseDenuncia => ({
+  referencia: d.reference,
+  recibidaEn: d.received_at,
+});

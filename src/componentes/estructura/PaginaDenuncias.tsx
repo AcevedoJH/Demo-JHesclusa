@@ -9,6 +9,7 @@
  * Anti-spam: un campo trampa que las personas no ven (los robots sí lo rellenan) y el límite de
  * envíos seguidos que aplica el servidor. Los avisos de mala fe reiterados pueden ignorarse.
  */
+import { claveDeError } from "@/i18n/errores";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { AreaTexto } from "@/componentes/ui/AreaTexto";
@@ -72,7 +73,7 @@ export function PaginaDenuncias() {
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("repLimit");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("repMissing");
-      else setError("errGeneric");
+      else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }

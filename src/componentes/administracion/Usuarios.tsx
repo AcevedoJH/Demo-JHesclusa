@@ -8,8 +8,8 @@
  *
  * Privacidad: solo se ve quién es la persona, su rol y su última conexión; nunca lo que hace.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { useEffect, useId, useState } from "react";
-import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
@@ -35,7 +35,8 @@ export function Usuarios() {
   const datos = useDatos();
   const idTamano = useId();
   const [usuarios, setUsuarios] = useState<UsuarioListado[] | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   const [consulta, setConsulta] = useState("");
   const [tamano, setTamano] = useState<Tamano>("10");
   // Cuántos se muestran; null = el tamaño elegido. «Mostrar más» lo aumenta; cambiar la búsqueda lo reinicia.
@@ -51,13 +52,13 @@ export function Usuarios() {
       .then((lista) => {
         if (activo) setUsuarios(lista);
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, intento]);
 
   /** «hoy», «hace 9 días», «hace 3 meses», «hace más de un año». */
   function ultimaConexion(iso: string): string {
@@ -79,7 +80,17 @@ export function Usuarios() {
 
   const textoRol = useTextoRol();
 
-  if (error) return <Alerta tipo="err">{t("usrLoadErr")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="usrLoadErr"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (usuarios === null) {
     return (
       <p className="muted" role="status">

@@ -13,6 +13,7 @@
  *    publicación mientras se edita, se avisa SIN borrar lo escrito; al guardar o aprobar el servidor
  *    detecta el conflicto y se carga la última versión (la bandeja reinicia entonces el borrador).
  */
+import { claveDeError } from "@/i18n/errores";
 import { useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
@@ -123,7 +124,7 @@ export function DetallePublicacion({
 
   /** Traduce un error de la fuente de datos en un aviso comprensible. */
   function manejarError(err: unknown) {
-    if (!(err instanceof ErrorFuente)) return onAlerta({ tipo: "err", clave: "errGeneric" });
+    if (!(err instanceof ErrorFuente)) return onAlerta({ tipo: "err", clave: claveDeError(err) });
     switch (err.codigo) {
       case "version":
         recargarEsta();
@@ -139,7 +140,7 @@ export function DetallePublicacion({
         recargar();
         return onAlerta({ tipo: "err", clave: "errNotFound" });
       default:
-        return onAlerta({ tipo: "err", clave: "errGeneric" });
+        return onAlerta({ tipo: "err", clave: claveDeError(err) });
     }
   }
 

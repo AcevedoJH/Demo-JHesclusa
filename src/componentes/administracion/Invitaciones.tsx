@@ -6,8 +6,9 @@
  * entrega por otro canal. Desde aquí se invita (con caducidad de 1 a 7 días y tipo de cuenta), se
  * reenvía el enlace (máximo 3 veces), se regenera el código y se revoca.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState } from "react";
-import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta, type EstadoEtiqueta } from "@/componentes/ui/Etiqueta";
@@ -44,7 +45,8 @@ export function Invitaciones() {
   const avisar = useAviso();
   const textoRol = useTextoRol();
   const [lista, setLista] = useState<ListaInvitaciones | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   const [invitando, setInvitando] = useState(false);
   // Código que se muestra una sola vez (al crear o regenerar) y el aviso de éxito de esa ventana.
   const [codigo, setCodigo] = useState<{ valor: string; mensaje: ClaveTexto } | null>(null);
@@ -56,13 +58,13 @@ export function Invitaciones() {
       .then((l) => {
         if (activo) setLista(l);
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, intento]);
 
   /** Vuelve a pedir la lista (para actualizar contadores y estados tras una acción). */
   const recargar = () => datos.invitaciones.listar().then(setLista, () => setError(true));
@@ -84,11 +86,21 @@ export function Invitaciones() {
       else if (err instanceof ErrorFuente && err.codigo === "estado") {
         avisar(t("errState"));
         await recargar();
-      } else avisar(t("errGeneric"));
+      } else avisar(t(claveDeError(err)));
     }
   }
 
-  if (error) return <Alerta tipo="err">{t("invLoadErr")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="invLoadErr"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (lista === null) {
     return (
       <p className="muted" role="status">

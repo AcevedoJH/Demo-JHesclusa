@@ -5,6 +5,8 @@
  * Se activan con un clic y NO piden declaración de confianza (a diferencia de los externos, doc 12).
  * Los nombres y descripciones los envía el servidor en cada idioma.
  */
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { claveDeError } from "@/i18n/errores";
 import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -22,7 +24,8 @@ export function Catalogo() {
   const datos = useDatos();
   const avisar = useAviso();
   const [secciones, setSecciones] = useState<SeccionCatalogo[] | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
   const [activando, setActivando] = useState<string | null>(null);
   // Servidor multiuso cuya ventana de configuración está abierta (null = ninguna).
   const [configurando, setConfigurando] = useState<string | null>(null);
@@ -34,27 +37,37 @@ export function Catalogo() {
       .then((lista) => {
         if (activo) setSecciones(lista);
       })
-      .catch(() => {
-        if (activo) setError(true);
+      .catch((err) => {
+        if (activo) setError(err);
       });
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, intento]);
 
   async function activar(id: string, aviso: ClaveTexto = "catActivatedOk") {
     setActivando(id);
     try {
       setSecciones(await datos.catalogo.activar(id));
       avisar(t(aviso));
-    } catch {
-      avisar(t("errGeneric"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
     } finally {
       setActivando(null);
     }
   }
 
-  if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="errLoad"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
   if (secciones === null) {
     return (
       <p className="muted" role="status">

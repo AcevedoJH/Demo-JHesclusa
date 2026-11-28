@@ -167,5 +167,12 @@ export function crearFuenteDatosMock(latenciaMs: number = LATENCIA_MS): FuenteDa
   };
 }
 
-/** Fuente de datos de ejemplo que usa la aplicación por defecto. */
-export const fuenteMock: FuenteDatos = crearFuenteDatosMock();
+/**
+ * Fuente de datos de ejemplo que usa la aplicación por defecto. Se crea al pedirla (no al importar el
+ * módulo) para que, si nadie la pide, el empaquetador pueda descartar todo este código.
+ */
+let unica: FuenteDatos | null = null;
+export function obtenerFuenteMock(): FuenteDatos {
+  unica ??= crearFuenteDatosMock();
+  return unica;
+}

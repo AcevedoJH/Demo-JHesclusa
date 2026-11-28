@@ -14,12 +14,15 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "e2e": "npm run build:demo && playwright test",
-    "build:demo": "NEXT_PUBLIC_MODO_DEMO=1 next build"
+    "build:demo": "NEXT_PUBLIC_MODO_DEMO=1 next build",
+    "build:http": "NEXT_PUBLIC_FUENTE_DATOS=http next build",
+    "check:sin-mock": "npm run build:http && node scripts/comprobar-sin-mock.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
