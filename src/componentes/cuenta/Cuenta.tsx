@@ -204,14 +204,16 @@ export function Cuenta() {
         {declaraciones.length === 0 ? (
           <p className="muted small">{t("accDeclNone")}</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("accDecl")}>
             <table>
               <thead>
                 <tr>
                   <th>{t("accHost")}</th>
                   <th>{t("colDate")}</th>
                   <th>{t("colStatus")}</th>
-                  <th />
+                  <th>
+                    <span className="sin-ver">{t("colActions")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

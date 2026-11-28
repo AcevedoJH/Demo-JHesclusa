@@ -5,10 +5,9 @@
  * contenido/legal.ts en el idioma elegido y convierte cada norma citada en un enlace
  * directo al texto oficial (regla del titular; doc 10 §15).
  */
-import { useRouter } from "next/navigation";
 import { Alerta } from "@/componentes/ui/Alerta";
-import { Boton } from "@/componentes/ui/Boton";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { BotonVolver } from "@/componentes/estructura/BotonVolver";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
@@ -18,14 +17,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 
 export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
   const { idioma, t } = usePreferencias();
-  const router = useRouter();
   const pagina = contenidoLegal(idioma)[clave];
-
-  // «Volver»: atrás en el historial si lo hay; si se abrió la página directamente, al acceso.
-  function volver() {
-    if (window.history.length > 1) router.back();
-    else router.push("/login");
-  }
 
   return (
     <main className="login-wrap">
@@ -55,9 +47,7 @@ export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
           </section>
         ))}
         <p style={{ marginTop: 18 }}>
-          <Boton pequeno onClick={volver}>
-            {t("lgBack")}
-          </Boton>
+          <BotonVolver />
         </p>
       </Tarjeta>
       <PieLegal />

@@ -71,6 +71,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
+        titulo: "Formulario de contacto y protección frente al abuso (reCAPTCHA)",
+        texto:
+          "Si nos escribes, tratamos tu correo, el asunto y el mensaje solo para responderte. Para protegernos del spam y del abuso, el formulario usa reCAPTCHA, un servicio de Google que analiza señales del dispositivo y de la navegación para distinguir personas de robots. Nosotros somos los responsables de ese tratamiento y Google actúa como encargado, con la finalidad de seguridad y prevención del fraude y del abuso. Base: interés legítimo en la seguridad del servicio (RGPD, art. 6.1.f).",
+        normas: ["rgpd"],
+      },
+      {
         titulo: "Decisiones automatizadas",
         texto:
           "El sistema puede suspender temporalmente una cuenta al detectar contenido no permitido; siempre revisa el caso una persona antes de cualquier bloqueo.",
@@ -90,8 +96,14 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Qué usamos",
         texto:
-          "Solo una cookie técnica de sesión y preferencias de interfaz (tema e idioma) guardadas en tu navegador. No hay analítica ni publicidad.",
+          "Una cookie técnica de sesión y preferencias de interfaz (tema e idioma) guardadas en tu navegador. No hay analítica ni publicidad.",
         normas: ["lssi"],
+      },
+      {
+        titulo: "reCAPTCHA (solo en el formulario de contacto)",
+        texto:
+          "Solo en la página de contacto se carga reCAPTCHA (Google), que establece la cookie técnica _GRECAPTCHA para su análisis de riesgo, con finalidad de seguridad y prevención del abuso; Google la describe como necesaria. Su carga puede usar el dominio www.google.com. Puedes borrarla desde tu navegador.",
+        normas: ["lssi", "eprivacy"],
       },
       {
         titulo: "Cómo gestionarlas",
@@ -115,6 +127,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         texto:
           "Se analiza automáticamente el contenido en tránsito. Si se detecta contenido no permitido, la cuenta se suspende temporalmente hasta una revisión humana; tras el tercer aviso se bloquea.",
         normas: ["lssi", "dsa"],
+      },
+      {
+        titulo: "Formularios públicos",
+        texto:
+          "El formulario de contacto y el de denuncias están protegidos contra el spam (incluido reCAPTCHA en el de contacto). Al usarlos aceptas el tratamiento descrito en la política de privacidad y te comprometes a no enviar contraseñas, tokens ni avisos de mala fe.",
+        normas: [],
       },
       {
         titulo: "Servidores MCP externos",
@@ -170,6 +188,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
+        titulo: "Contact form and abuse protection (reCAPTCHA)",
+        texto:
+          "If you write to us, we process your email, the subject and the message only to reply to you. To protect ourselves from spam and abuse, the form uses reCAPTCHA, a Google service that analyses device and browsing signals to tell people from bots. We are the controller of that processing and Google acts as processor, for the purpose of security and fraud and abuse prevention. Basis: legitimate interest in the security of the service (GDPR, art. 6(1)(f)).",
+        normas: ["rgpd"],
+      },
+      {
         titulo: "Automated decisions",
         texto:
           "The system may temporarily suspend an account when it detects prohibited content; a person always reviews the case before any block.",
@@ -189,8 +213,14 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "What we use",
         texto:
-          "Only a technical session cookie and interface preferences (theme and language) stored in your browser. There is no analytics or advertising.",
+          "A technical session cookie and interface preferences (theme and language) stored in your browser. There is no analytics or advertising.",
         normas: ["lssi"],
+      },
+      {
+        titulo: "reCAPTCHA (contact form only)",
+        texto:
+          "Only on the contact page, reCAPTCHA (Google) is loaded; it sets the technical cookie _GRECAPTCHA for its risk analysis, for security and abuse-prevention purposes; Google describes it as necessary. Loading it may use the www.google.com domain. You can delete it from your browser.",
+        normas: ["lssi", "eprivacy"],
       },
       {
         titulo: "How to manage them",
@@ -214,6 +244,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         texto:
           "Content in transit is analysed automatically. If prohibited content is detected, the account is temporarily suspended pending human review; after the third notice it is blocked.",
         normas: ["lssi", "dsa"],
+      },
+      {
+        titulo: "Public forms",
+        texto:
+          "The contact form and the reporting form are protected against spam (including reCAPTCHA on the contact form). By using them you accept the processing described in the privacy policy and agree not to send passwords, tokens or bad-faith reports.",
+        normas: [],
       },
       {
         titulo: "External MCP servers",

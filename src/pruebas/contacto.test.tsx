@@ -70,18 +70,16 @@ describe("Contacto", () => {
     );
   });
 
-  it("muestra el aviso de reCAPTCHA (obligatorio al ocultar su insignia) con los enlaces de Google", () => {
+  it("indica que el sitio usa reCAPTCHA, SIN enlaces a la política ni a las condiciones de Google (Google ya no lo pide desde el 2-abr-2026)", () => {
     renderizar();
     const aviso = screen.getByTestId("aviso-recaptcha");
-    expect(aviso).toHaveTextContent("protegido por reCAPTCHA");
-    expect(within(aviso).getByRole("link", { name: "Política de privacidad" })).toHaveAttribute(
-      "href",
-      "https://policies.google.com/privacy",
-    );
-    expect(within(aviso).getByRole("link", { name: "Condiciones del servicio" })).toHaveAttribute(
-      "href",
-      "https://policies.google.com/terms",
-    );
+    expect(aviso).toHaveTextContent("Este sitio está protegido por reCAPTCHA.");
+    expect(within(aviso).queryAllByRole("link")).toHaveLength(0);
+    // Ningún enlace de la página va a Google: solo a NUESTRAS políticas y a la ayuda.
+    const externos = screen
+      .queryAllByRole("link")
+      .filter((a) => /google\.com/.test(a.getAttribute("href") ?? ""));
+    expect(externos).toHaveLength(0);
   });
 
   it("sin aceptar la política y los términos no se envía", async () => {

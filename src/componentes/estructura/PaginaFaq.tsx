@@ -19,7 +19,7 @@ export function PaginaFaq() {
         <Marca />
         <h1>{t("faqTitle")}</h1>
         <p className="muted">{t("faqIntro")}</p>
-        <PreguntasFrecuentes />
+        <PreguntasFrecuentes nivel={2} />
         <p className="small" style={{ marginTop: 16 }}>
           {t("helpContactCta")} <Link href="/contact">{t("helpContactLink")}</Link>
         </p>

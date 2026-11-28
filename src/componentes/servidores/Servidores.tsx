@@ -99,7 +99,7 @@ export function Servidores() {
         </Boton>
       </div>
 
-      <Tarjeta className="table-wrap">
+      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_servers")}>
         <table>
           <thead>
             <tr>
@@ -108,7 +108,9 @@ export function Servidores() {
               <th>{t("colStatus")}</th>
               <th>{t("colTools")}</th>
               <th>{t("colLast")}</th>
-              <th></th>
+              <th>
+                <span className="sin-ver">{t("colActions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

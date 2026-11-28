@@ -117,7 +117,7 @@ export function Invitaciones() {
         </Boton>
       </div>
 
-      <Tarjeta className="table-wrap">
+      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_invites")}>
         <table>
           <thead>
             <tr>
@@ -126,7 +126,9 @@ export function Invitaciones() {
               <th>{t("colStatus")}</th>
               <th>{t("invExpires")}</th>
               <th>{t("invSent")}</th>
-              <th />
+              <th>
+                <span className="sin-ver">{t("colActions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

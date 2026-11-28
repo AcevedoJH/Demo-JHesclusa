@@ -432,11 +432,7 @@ export const es = {
   conAcceptTerms: "Términos de uso",
   conNeedAccept:
     "Para enviar el mensaje debes marcar que has leído y aceptas la política de privacidad y los términos de uso.",
-  conRecaptcha1: "Este formulario está protegido por reCAPTCHA y se aplican la ",
-  conRecaptcha2: " y las ",
-  conRecaptcha3: " de Google.",
-  conRecaptchaPrivacy: "Política de privacidad",
-  conRecaptchaTerms: "Condiciones del servicio",
+  conRecaptcha: "Este sitio está protegido por reCAPTCHA.",
   lgBack: "Volver",
   lgUpdated: "Última actualización: pendiente de publicación",
   lgLaws: "Normas citadas:",
@@ -647,6 +643,7 @@ export const es = {
   emptyTrashText:
     "Se eliminarán para siempre las {n} publicaciones de la papelera. No se podrán recuperar.",
   emptiedToast: "Papelera vaciada",
+  colActions: "Acciones",
   close: "Cerrar",
   checkDone: "Comprobación realizada",
   tokenRevoked: "Token revocado",

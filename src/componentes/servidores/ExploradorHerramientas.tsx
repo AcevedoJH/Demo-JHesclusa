@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
+import { IconoCerrar } from "@/componentes/ui/Iconos";
 import { Modal } from "@/componentes/ui/Modal";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
@@ -54,7 +55,10 @@ export function ExploradorHerramientas({
           aria-label={t("toolsClose", { servidor: servidor.nombre })}
           onClick={onCerrar}
         >
-          <span aria-hidden="true">✕</span> {t("close")}
+          <span className="icono-inline">
+            <IconoCerrar />
+          </span>{" "}
+          {t("close")}
         </Boton>
       </div>
       {herramientas === null ? (
@@ -64,13 +68,20 @@ export function ExploradorHerramientas({
       ) : herramientas.length === 0 ? (
         <p className="muted">{t("toolsNone")}</p>
       ) : (
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label={t("toolsTitleN", { servidor: servidor.nombre })}
+        >
           <table>
             <thead>
               <tr>
                 <th>{t("tool")}</th>
                 <th>{t("desc")}</th>
-                <th></th>
+                <th>
+                  <span className="sin-ver">{t("colActions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody>

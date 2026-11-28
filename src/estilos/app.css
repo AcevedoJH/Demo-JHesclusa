@@ -525,3 +525,39 @@ p a.btn {
   text-decoration: none;
   color: var(--text);
 }
+
+/* Iconos dentro de un botón o enlace (sustituyen a símbolos de texto como ✕ o ←). */
+.icono-inline {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-right: 4px;
+}
+.icono-inline svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Direcciones y códigos largos (p. ej. la URL del gateway) se parten en vez de desbordar la pantalla en el móvil. */
+.mono {
+  overflow-wrap: anywhere;
+}
+/* Los enlaces del pie miden al menos 24 px de alto: se pulsan bien con el dedo (WCAG 2.5.8). */
+.site-footer .legal-links a {
+  display: inline-block;
+  padding: 3px 0;
+}
+
+/* Las tablas anchas se desplazan dentro de su caja; el texto «solo para lectores» (position: absolute) de
+   sus cabeceras debe quedar contenido en ella, si no ensancha toda la página en el móvil. */
+.table-wrap {
+  position: relative;
+}
+
+/* Botón ☰ del móvil: el icono necesita tamaño propio (un SVG con solo «viewBox» mide 0 × 0 dentro de un botón). */
+.menu-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}

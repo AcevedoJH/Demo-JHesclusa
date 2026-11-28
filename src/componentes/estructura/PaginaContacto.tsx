@@ -182,27 +182,14 @@ export function PaginaContacto() {
                   {error && <Alerta tipo="err">{t(error)}</Alerta>}
                 </div>
                 {/*
-                  reCAPTCHA v3 es INVISIBLE (no pide resolver nada). Cuando se conecte, se ocultará la
-                  insignia de Google y este texto pasa a ser obligatorio (doc 06 §reCAPTCHA).
+                  reCAPTCHA es INVISIBLE (no pide resolver nada). Si se oculta su insignia, Google solo
+                  exige dejar constancia de que se usa: «This site is protected by reCAPTCHA.». Desde
+                  el 2 de abril de 2026 Google recomienda NO enlazar a su política ni a sus condiciones
+                  (ya no hace falta: el responsable es este sitio); la información de privacidad va en
+                  NUESTRA política de privacidad y de cookies (doc 06 y doc 10).
                 */}
                 <p className="muted small" style={{ marginTop: 12 }} data-testid="aviso-recaptcha">
-                  {t("conRecaptcha1")}
-                  <a
-                    href="https://policies.google.com/privacy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("conRecaptchaPrivacy")}
-                  </a>
-                  {t("conRecaptcha2")}
-                  <a
-                    href="https://policies.google.com/terms"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("conRecaptchaTerms")}
-                  </a>
-                  {t("conRecaptcha3")}
+                  {t("conRecaptcha")}
                 </p>
                 <div className="actions" style={{ border: 0, marginTop: 12 }}>
                   <Boton variante="primary" type="submit" alFinal disabled={enviando}>

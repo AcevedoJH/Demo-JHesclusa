@@ -141,7 +141,7 @@ export function Usuarios() {
         </div>
       </Tarjeta>
 
-      <Tarjeta className="table-wrap">
+      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_users")}>
         <table>
           <thead>
             <tr>
@@ -150,7 +150,9 @@ export function Usuarios() {
               <th>{t("usrRole")}</th>
               <th>{t("colStatus")}</th>
               <th>{t("usrLast")}</th>
-              <th />
+              <th>
+                <span className="sin-ver">{t("colActions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

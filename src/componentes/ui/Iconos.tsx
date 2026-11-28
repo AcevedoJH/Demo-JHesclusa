@@ -132,3 +132,17 @@ export const IconoFlecha = () => (
     <path d="m12 6-6 6 6 6M19 6l-6 6 6 6" />
   </svg>
 );
+
+/** Aspa para cerrar (sustituye al símbolo ✕). */
+export const IconoCerrar = () => (
+  <svg {...base}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+/** Flecha hacia la izquierda para volver (sustituye al símbolo ←). */
+export const IconoVolver = () => (
+  <svg {...base}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+);

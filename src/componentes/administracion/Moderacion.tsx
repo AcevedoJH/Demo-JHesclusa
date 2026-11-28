@@ -71,7 +71,7 @@ export function Moderacion() {
   return (
     <section>
       <p className="muted">{t("modIntro")}</p>
-      <Tarjeta className="table-wrap">
+      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_moderation")}>
         <table>
           <thead>
             <tr>
@@ -81,7 +81,9 @@ export function Moderacion() {
               <th>{t("modDetected")}</th>
               <th>{t("modDue")}</th>
               <th>{t("colStatus")}</th>
-              <th />
+              <th>
+                <span className="sin-ver">{t("colActions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

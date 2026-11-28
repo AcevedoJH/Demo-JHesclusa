@@ -52,3 +52,16 @@ describe("páginas legales", () => {
     expect(todo).not.toMatch(/\b\d{8}[A-Z]\b/); // formato de NIF
   });
 });
+
+describe("reCAPTCHA en las páginas legales (el formulario ya no enlaza a Google)", () => {
+  it("la política de privacidad, la de cookies y los términos lo mencionan, en español y en inglés", () => {
+    for (const idioma of ["es", "en"] as const) {
+      const legal = contenidoLegal(idioma);
+      const texto = (clave: "privacidad" | "cookies" | "terminos") =>
+        legal[clave].secciones.map((x) => `${x.titulo} ${x.texto}`).join(" ");
+      expect(texto("privacidad"), `privacidad ${idioma}`).toMatch(/reCAPTCHA/);
+      expect(texto("cookies"), `cookies ${idioma}`).toMatch(/_GRECAPTCHA/);
+      expect(texto("terminos"), `terminos ${idioma}`).toMatch(/reCAPTCHA/);
+    }
+  });
+});

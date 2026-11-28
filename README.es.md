@@ -56,7 +56,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Menú lateral colapsable (doble flecha: solo iconos y el contenido ocupa todo el ancho; no se abre al pasar el ratón)
   - [x] Pestañas de la bandeja Pendientes · En cola · Publicadas · Todas · Papelera; enviar a la papelera (con confirmación), restaurar, eliminar definitivamente y vaciar la papelera (MCP-07 ya está en el servidor, v1.3.0; falta conectar el panel al servidor real)
   - [x] Las herramientas de varios servidores pueden estar abiertas a la vez, cada una con su botón de cerrar
-- [ ] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
+- [x] **FE-6 — Calidad, accesibilidad y comparación con la maqueta**
 - [ ] **FE-7 — Preparación para el backend** (fuente de datos tipada según el contrato de la API, estados de carga y error)
 
 ### Proyecto (todas las fases, doc 07)

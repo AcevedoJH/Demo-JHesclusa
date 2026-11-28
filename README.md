@@ -55,7 +55,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] Collapsible side menu (double arrow: icons only and the content takes the full width; it does not open on hover)
   - [x] Inbox tabs Pending · Queued · Published · All · Trash; send to the trash (with confirmation), restore, delete forever and empty the trash (MCP-07 is now in the server, v1.3.0; the panel still has to be connected to the real server)
   - [x] Tool lists of several servers can be open at once, each with its close button
-- [ ] **FE-6 — Quality, accessibility and mock-up comparison**
+- [x] **FE-6 — Quality, accessibility and mock-up comparison**
 - [ ] **FE-7 — Backend preparation** (typed data source following the API contract, loading and error states)
 
 ### Project (all phases, doc 07)

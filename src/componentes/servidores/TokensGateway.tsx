@@ -177,7 +177,7 @@ export function TokensGateway() {
           {t("cargando")}
         </p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("gwTitle")}>
           <table>
             <thead>
               <tr>
@@ -185,7 +185,9 @@ export function TokensGateway() {
                 <th>{t("colScope")}</th>
                 <th>{t("colLastUse")}</th>
                 <th>{t("colStatus")}</th>
-                <th></th>
+                <th>
+                  <span className="sin-ver">{t("colActions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody>

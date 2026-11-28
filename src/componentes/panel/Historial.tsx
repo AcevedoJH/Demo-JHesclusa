@@ -22,7 +22,7 @@ export function Historial() {
   if (error) return <Alerta tipo="err">{t("errLoad")}</Alerta>;
 
   return (
-    <Tarjeta className="table-wrap">
+    <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_history")}>
       <table>
         <thead>
           <tr>

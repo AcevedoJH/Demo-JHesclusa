@@ -9,7 +9,9 @@ import { useState } from "react";
 import { PREGUNTAS_FRECUENTES } from "@/contenido/faq";
 import { usePreferencias } from "@/i18n/proveedor";
 
-export function PreguntasFrecuentes() {
+export function PreguntasFrecuentes({ nivel = 3 }: { nivel?: 2 | 3 }) {
+  // Encabezado de cada pregunta: h3 si la lista va bajo un h2 (contacto) o h2 si va bajo el h1 (página de FAQ).
+  const Encabezado = nivel === 2 ? "h2" : "h3";
   const { idioma } = usePreferencias();
   const [abiertas, setAbiertas] = useState<string[]>([]);
   const alternar = (id: string) =>
@@ -21,7 +23,7 @@ export function PreguntasFrecuentes() {
         const abierta = abiertas.includes(p.id);
         return (
           <div key={p.id} className="faq-item">
-            <h3>
+            <Encabezado>
               <button
                 type="button"
                 className="help-toggle"
@@ -31,7 +33,7 @@ export function PreguntasFrecuentes() {
               >
                 {p.pregunta[idioma]}
               </button>
-            </h3>
+            </Encabezado>
             <div id={`faq-${p.id}`} hidden={!abierta}>
               <p className="small">{p.respuesta[idioma]}</p>
               {p.enlace && <Link href={p.enlace.ruta}>{p.enlace.texto[idioma]}</Link>}
