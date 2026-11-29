@@ -14,8 +14,10 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Modal } from "@/componentes/ui/Modal";
+import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { URL_PUBLICA } from "@/configuracion/sitio";
+import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp, TokenGateway } from "@/datos/tipos";
 import { useTexto } from "@/i18n/proveedor";
@@ -117,7 +119,9 @@ export function TokensGateway() {
       setRecienCreado(creado.token);
       setModalAbierto(false);
     } catch (err) {
-      avisar(t(claveDeError(err)));
+      // El servidor repite la exigencia del 2FA aunque la interfaz ya la haya comprobado.
+      if (err instanceof ErrorFuente && err.codigo === "sin_2fa") avisar(t("need2faToken"));
+      else avisar(t(claveDeError(err)));
     }
   }
 
@@ -245,12 +249,15 @@ export function TokensGateway() {
         titulo={t("tokNewTitle")}
         onCerrar={() => setModalAbierto(false)}
       >
-        <FormularioToken
-          servidores={servidores}
-          numero={(tokens?.length ?? 0) + 1}
-          onCrear={crear}
-          onCerrar={() => setModalAbierto(false)}
-        />
+        {/* Un token de gateway da acceso a tus servidores desde herramientas de terceros (Claude Code): exige 2FA (doc 20 §3.5). */}
+        <ExigeDosFactores motivo="need2faToken" onCerrar={() => setModalAbierto(false)}>
+          <FormularioToken
+            servidores={servidores}
+            numero={(tokens?.length ?? 0) + 1}
+            onCrear={crear}
+            onCerrar={() => setModalAbierto(false)}
+          />
+        </ExigeDosFactores>
       </Modal>
     </Tarjeta>
   );

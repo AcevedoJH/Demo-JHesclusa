@@ -492,6 +492,8 @@ export const en: Record<ClaveTexto, string> = {
   rec2faLink: "Turn it on now",
   need2fa:
     "To add an external server you must first turn on two-step verification: tokens are stored and data is sent to a third party.",
+  need2faToken:
+    "To create a gateway token you must first turn on two-step verification: it gives third-party tools, such as Claude Code, access to your servers.",
   need2faLink: "Go to “My account & privacy”",
   socialOr: "or continue with",
   socialGoogle: "Continue with Google",

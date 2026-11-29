@@ -492,6 +492,8 @@ export const es = {
   rec2faLink: "Activar ahora",
   need2fa:
     "Para añadir un servidor externo debes activar antes la verificación en dos pasos: ahí se guardan tokens y se envían datos a un tercero.",
+  need2faToken:
+    "Para crear un token de gateway debes activar antes la verificación en dos pasos: da acceso a tus servidores desde herramientas de terceros, como Claude Code.",
   need2faLink: "Ir a «Mi cuenta y privacidad»",
   socialOr: "o continúa con",
   socialGoogle: "Continuar con Google",

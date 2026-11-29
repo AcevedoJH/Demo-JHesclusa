@@ -68,7 +68,24 @@ test("catálogo: solo el servidor multiuso; se configura por módulos", async ({
 test("ajustes: crear un token lo muestra una sola vez y revocar uno existente", async ({
   page,
 }) => {
+  // Sin 2FA no se puede crear un token (doc 20 §3.5): primero se muestra el motivo.
   await page.goto("/settings");
+  await page.getByRole("button", { name: "+ Nuevo token" }).click();
+  await expect(
+    page.getByRole("dialog").getByText(/debes activar antes la verificación en dos pasos/),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog").getByLabel("Nombre del token")).toHaveCount(0);
+  // Se activa el 2FA en «Mi cuenta» y se vuelve por el menú (sin recargar: los datos viven en memoria).
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: /Mi cuenta y privacidad/ })
+    .click();
+  await page.getByRole("button", { name: "Activar" }).click();
+  const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
+  await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
+  await dosPasos.getByRole("button", { name: "Hecho" }).click();
+  await page.getByRole("link", { name: /Ajustes/ }).click();
   await page.getByRole("button", { name: "+ Nuevo token" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
   await expect(page.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);

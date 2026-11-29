@@ -11,8 +11,7 @@
  * El servidor guarda un registro de esa declaración (usuario, dirección, texto, IP, fecha).
  */
 import { claveDeError } from "@/i18n/errores";
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -20,6 +19,7 @@ import { Campo } from "@/componentes/ui/Campo";
 import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
+import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
@@ -145,51 +145,14 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   );
 }
 
-/**
- * Para añadir un servidor EXTERNO la cuenta debe tener la verificación en dos pasos (decisión del
- * titular, doc 20 §3.5 y doc 12 §3.3): ahí se guardan tokens y se envían datos a un tercero.
- * Se comprueba al abrir la ventana; el servidor real lo vuelve a comprobar (`sin_2fa`).
- */
-function ConGuardia2FA({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
-  const t = useTexto();
-  const datos = useDatos();
-  const [estado, setEstado] = useState<"cargando" | "si" | "no" | "error">("cargando");
-  useEffect(() => {
-    let activo = true;
-    datos.cuenta
-      .obtener()
-      .then((c) => activo && setEstado(c.dosFactores ? "si" : "no"))
-      .catch(() => activo && setEstado("error"));
-    return () => {
-      activo = false;
-    };
-  }, [datos]);
-
-  if (estado === "si") return <Formulario onCerrar={onCerrar} onAnadido={onAnadido} />;
-  if (estado === "cargando")
-    return (
-      <p className="muted" role="status">
-        {t("cargando")}
-      </p>
-    );
-  if (estado === "error") return <Alerta tipo="err">{t("errLoad")}</Alerta>;
-  return (
-    <>
-      <Alerta tipo="warn">
-        {t("need2fa")} <Link href="/account">{t("need2faLink")}</Link>
-      </Alerta>
-      <div className="actions" style={{ border: 0, marginTop: 12 }}>
-        <Boton onClick={onCerrar}>{t("cancel")}</Boton>
-      </div>
-    </>
-  );
-}
-
 export function ModalAnadirServidor({ abierto, onCerrar, onAnadido }: Props) {
   const t = useTexto();
   return (
     <Modal abierto={abierto} titulo={t("addTitle")} onCerrar={onCerrar}>
-      <ConGuardia2FA onCerrar={onCerrar} onAnadido={onAnadido} />
+      {/* Para añadir un servidor EXTERNO hace falta el 2FA (doc 20 §3.5 y doc 12 §3.3). */}
+      <ExigeDosFactores motivo="need2fa" onCerrar={onCerrar}>
+        <Formulario onCerrar={onCerrar} onAnadido={onAnadido} />
+      </ExigeDosFactores>
     </Modal>
   );
 }

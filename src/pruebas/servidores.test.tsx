@@ -271,12 +271,28 @@ describe("Campos secretos del servidor multiuso y del alta de servidor", () => {
 });
 
 describe("Ajustes: tokens de gateway", () => {
-  it("crea un token, lo muestra UNA vez y luego solo queda el registro", async () => {
+  it("sin verificación en dos pasos NO deja crear un token y enlaza a Mi cuenta", async () => {
     const usuario = userEvent.setup();
     renderizar(<Ajustes />);
     await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
     const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
-    const nombre = within(modal).getByLabelText("Nombre del token");
+    expect(
+      await within(modal).findByText(/debes activar antes la verificación en dos pasos/),
+    ).toBeVisible();
+    expect(within(modal).getByRole("link", { name: /Mi cuenta y privacidad/ })).toHaveAttribute(
+      "href",
+      "/account",
+    );
+    expect(within(modal).queryByLabelText("Nombre del token")).toBeNull();
+    expect(within(modal).queryByRole("button", { name: "Crear token" })).toBeNull();
+  });
+
+  it("crea un token, lo muestra UNA vez y luego solo queda el registro", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Ajustes />, await fuenteCon2FA());
+    await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
+    const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
+    const nombre = await within(modal).findByLabelText("Nombre del token");
     await usuario.clear(nombre);
     await usuario.type(nombre, "Mi portátil nuevo");
     await usuario.click(within(modal).getByRole("button", { name: "Crear token" }));
