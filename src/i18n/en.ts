@@ -527,6 +527,8 @@ export const en: Record<ClaveTexto, string> = {
   loginTooMany: "Too many attempts. Wait a few minutes before trying again.",
   tfaPwHint: "For your security, confirm your password to start turning on two-step verification.",
   tfaPwNext: "Continue",
+  errGen2fa:
+    "To use this screen you must first turn on two-step verification in Settings → My account.",
   rec2fa:
     "For your security, turn on two-step verification: it protects your account even if someone learns your password.",
   rec2faLink: "Turn it on now",

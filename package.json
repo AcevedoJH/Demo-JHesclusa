@@ -17,7 +17,8 @@
     "build:demo": "NEXT_PUBLIC_MODO_DEMO=1 next build",
     "build:http": "NEXT_PUBLIC_FUENTE_DATOS=http next build",
     "check:sin-mock": "npm run build:http && node scripts/comprobar-sin-mock.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "build:scripts": "esbuild scripts/sembrar.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist-scripts/sembrar.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -42,6 +43,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",

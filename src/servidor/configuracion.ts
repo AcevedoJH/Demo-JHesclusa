@@ -6,6 +6,7 @@
  *
  * Regla de la carpeta (ADR-022): este archivo no importa nada de Next.js.
  */
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 const Esquema = z.object({
@@ -26,7 +27,19 @@ export type Configuracion = z.infer<typeof Esquema>;
 export function leerConfiguracion(
   env: Record<string, string | undefined> = process.env,
 ): Configuracion {
-  const r = Esquema.safeParse(env);
+  // La cadena de conexión lleva la contraseña de la base de datos: en producción se entrega como «secreto
+  // de Docker» (un fichero) con `DATABASE_URL_FILE`, para que no aparezca en `docker inspect` ni en el entorno.
+  let entorno = env;
+  if (!env.DATABASE_URL && env.DATABASE_URL_FILE) {
+    let url: string;
+    try {
+      url = readFileSync(env.DATABASE_URL_FILE, "utf8").trim();
+    } catch {
+      throw new Error("Configuración no válida: no se pudo leer DATABASE_URL_FILE");
+    }
+    entorno = { ...env, DATABASE_URL: url };
+  }
+  const r = Esquema.safeParse(entorno);
   if (!r.success) {
     const problemas = r.error.issues.map((i) => `${i.path.join(".") || "(raíz)"}: ${i.message}`);
     throw new Error(`Configuración no válida: ${problemas.join("; ")}`);

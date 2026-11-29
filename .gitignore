@@ -43,3 +43,8 @@ next-env.d.ts
 # Pruebas automáticas (resultados generados)
 /test-results/
 /playwright-report/
+
+# despliegue: nunca se suben los secretos ni lo generado al empaquetar los scripts
+/secretos
+/dist-scripts
+

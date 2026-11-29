@@ -7,20 +7,20 @@
  */
 import { createHmac } from "node:crypto";
 import { crearAuth } from "./auth/auth";
-import { conectar } from "./bd/conexion";
-import { leerConfiguracion } from "./configuracion";
+import { iniciarBase } from "./bootstrap";
 import type { Servidor } from "./http/contexto";
 import { Limitador } from "./http/limitador";
-import { ProveedorSecretosEntorno } from "./secretos/proveedorEntorno";
+import { ConcentradorEventos } from "./mcp/concentradorEventos";
+import { resolverDestinoEventos } from "./http/manejadoresCola";
 
-let promesa: Promise<Servidor> | null = null;
+// El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
+// ruta por separado o recargue módulos en desarrollo (dos conexiones a la base de datos, dos bóvedas… no).
+const global = globalThis as { __jahServidor?: Promise<Servidor> | null };
 
 async function crear(): Promise<Servidor> {
-  const config = leerConfiguracion();
-  const secreto = await new ProveedorSecretosEntorno().obtener("BETTER_AUTH_SECRET");
-  const { bd, migrar } = conectar(config.DATABASE_URL);
-  await migrar();
-  return {
+  const { config, proveedor, bd, boveda } = await iniciarBase();
+  const secreto = await proveedor.obtener("BETTER_AUTH_SECRET");
+  const servidor: Servidor = {
     config,
     bd,
     auth: crearAuth({ bd, secreto, urlBase: config.APP_URL }),
@@ -29,13 +29,17 @@ async function crear(): Promise<Servidor> {
     secretoCsrf: createHmac("sha256", secreto).update("jah:csrf:v1").digest("base64url"),
     origenPanel: new URL(config.APP_URL).origin,
     produccion: config.NODE_ENV === "production",
+    boveda,
+    // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
+    eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
   };
+  return servidor;
 }
 
 export function obtenerServidor(): Promise<Servidor> {
-  promesa ??= crear().catch((e) => {
-    promesa = null; // se podrá volver a intentar
+  global.__jahServidor ??= crear().catch((e) => {
+    global.__jahServidor = null; // se podrá volver a intentar
     throw e;
   });
-  return promesa;
+  return global.__jahServidor;
 }

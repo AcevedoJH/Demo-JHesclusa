@@ -1,3 +1,7 @@
 .next
 node_modules
 package-lock.json
+
+# generado por drizzle-kit y por esbuild: no se formatea a mano
+drizzle/meta
+dist-scripts

@@ -9,6 +9,8 @@ export interface ExtrasError {
   /** Segundos que debe esperar el cliente (se envía también como cabecera `Retry-After`). */
   retryAfter?: number;
   attemptsLeft?: number;
+  /** Versión actual en un `412 version_conflict` (el cliente recarga y avisa). */
+  currentVersion?: number;
 }
 
 /** Un error «esperado» que se contesta al cliente con su estado HTTP y su `code`. */
@@ -29,6 +31,7 @@ export const prohibido = (code = "forbidden") => new ErrorHttp(403, code);
 export const noEncontrado = () => new ErrorHttp(404, "not_found");
 export const validacion = (errors: { field: string; code: string }[] = []) =>
   new ErrorHttp(422, "validation_failed", { errors });
+export const errorDelServidorDeOrigen = () => new ErrorHttp(502, "upstream_error");
 export const demasiadasPeticiones = (retryAfter: number) =>
   new ErrorHttp(429, "rate_limited", { retryAfter });
 
@@ -56,6 +59,8 @@ export function respuestaError(error: ErrorHttp, requestId: string): Response {
   };
   if (error.extras.errors) cuerpo.errors = error.extras.errors;
   if (error.extras.attemptsLeft !== undefined) cuerpo.attempts_left = error.extras.attemptsLeft;
+  if (error.extras.currentVersion !== undefined)
+    cuerpo.current_version = error.extras.currentVersion;
   const cabeceras = new Headers({
     "content-type": "application/problem+json",
     "cache-control": "no-store",

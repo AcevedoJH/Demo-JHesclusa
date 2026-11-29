@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { Auth } from "../auth/auth";
 import type { Bd } from "../bd/tipos";
 import type { Configuracion } from "../configuracion";
+import type { ConcentradorEventos } from "../mcp/concentradorEventos";
+import type { Boveda } from "../secretos/boveda";
 import {
   METODOS_QUE_MODIFICAN,
   leerCookie,
@@ -26,7 +28,16 @@ export interface Servidor {
   /** Origen del panel (`https://dominio`), para comprobar `Origin`. */
   origenPanel: string;
   produccion: boolean;
+  /** Cifrado de los secretos guardados (p. ej. el `ADMIN_TOKEN` de cada servidor MCP). */
+  boveda: Boveda;
+  /** Reparte los eventos en tiempo real de los servidores MCP a quien está viendo la bandeja. */
+  eventos: ConcentradorEventos;
+  /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
+  fetchMcp?: typeof fetch;
 }
+
+/** Parámetros de la ruta (`/servers/:sid/posts/:id` → `{ sid, id }`). */
+export type Parametros = Record<string, string>;
 
 /** IP de quien llama. Detrás del túnel de Cloudflare es `CF-Connecting-IP`; si no, el primer `X-Forwarded-For`. */
 export function ipDe(req: Request): string {
@@ -42,6 +53,25 @@ export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<
   let crudo: unknown;
   try {
     crudo = await req.json();
+  } catch {
+    throw validacion([{ field: "body", code: "invalid_json" }]);
+  }
+  const r = esquema.safeParse(crudo);
+  if (!r.success) {
+    throw validacion(
+      r.error.issues.map((i) => ({ field: i.path.join(".") || "body", code: i.code })),
+    );
+  }
+  return r.data;
+}
+
+/** Como `leerJson`, pero un cuerpo vacío vale `{}` (acciones que solo llevan la versión en `If-Match`). */
+export async function leerJsonOpcional<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
+  const texto = await req.text();
+  if (texto.trim() === "") return esquema.parse({});
+  let crudo: unknown;
+  try {
+    crudo = JSON.parse(texto);
   } catch {
     throw validacion([{ field: "body", code: "invalid_json" }]);
   }

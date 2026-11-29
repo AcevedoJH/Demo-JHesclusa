@@ -78,6 +78,7 @@ describe("claveDeError", () => {
   it.each([
     ["no_autenticado", "errGenSession"],
     ["prohibido", "errGenForbidden"],
+    ["sin_2fa", "errGen2fa"],
     ["no_existe", "errGenNotFound"],
     ["version", "errGenConflict"],
     ["estado", "errGenConflict"],

@@ -528,6 +528,8 @@ export const es = {
   tfaPwHint:
     "Por seguridad, confirma tu contraseña para empezar a activar la verificación en dos pasos.",
   tfaPwNext: "Continuar",
+  errGen2fa:
+    "Para usar esta pantalla debes activar antes la verificación en dos pasos en Ajustes → Mi cuenta.",
   rec2fa:
     "Por seguridad, activa la verificación en dos pasos: protege tu cuenta aunque alguien conozca tu contraseña.",
   rec2faLink: "Activar ahora",
