@@ -1,0 +1,24 @@
+/**
+ * Interfaz `ProveedorSecretos` (doc 24 §11): TODO secreto del servidor se pide a través de ella.
+ *
+ * Por qué existe: hoy los secretos salen de variables de entorno o de ficheros de Docker; mañana
+ * (hito 2) la clave maestra vendrá del guardián (un Worker de Cloudflare). Si el resto del código
+ * pidiera `process.env.LO_QUE_SEA` directamente, cambiar de origen obligaría a tocar todo.
+ * Con esta interfaz, solo se cambia la clase que se entrega al arrancar.
+ */
+
+/** Nombres de secretos que existen. Añadir uno nuevo exige añadirlo aquí (y al inventario del doc 24 §5). */
+export type NombreSecreto = "ENCRYPTION_KEY" | "BETTER_AUTH_SECRET";
+
+export interface ProveedorSecretos {
+  /** Devuelve el valor del secreto, o lanza `ErrorSecretoNoEncontrado` si no existe. */
+  obtener(nombre: NombreSecreto): Promise<string>;
+}
+
+export class ErrorSecretoNoEncontrado extends Error {
+  constructor(public readonly nombre: NombreSecreto) {
+    // El mensaje dice QUÉ falta, nunca su valor.
+    super(`No se encontró el secreto ${nombre}`);
+    this.name = "ErrorSecretoNoEncontrado";
+  }
+}
