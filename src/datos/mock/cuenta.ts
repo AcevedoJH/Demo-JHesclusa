@@ -100,8 +100,9 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
-    async iniciarDosFactores() {
+    async iniciarDosFactores(clave) {
       await esperar();
+      comprobarClave(clave);
       iniciado2FA = true;
       return { secreto: "JBSWY3DPEHPK3PXP" };
     },

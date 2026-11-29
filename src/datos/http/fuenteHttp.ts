@@ -38,6 +38,7 @@ import {
   EsquemaEventoPost,
   EsquemaHerramientas,
   EsquemaInicio2FA,
+  EsquemaLogin,
   EsquemaInvitacionConCodigo,
   EsquemaInvitacionPublica,
   EsquemaListaInvitaciones,
@@ -209,17 +210,40 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
 
     async iniciarSesion(correo, clave) {
       try {
+        const r = await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/auth/login`,
+          cuerpo: { email: correo, password: clave },
+          esquema: EsquemaLogin,
+        });
+        // Con 2FA activado la contraseña sola no abre sesión: falta el código (segundo paso).
+        if ("two_factor_required" in r) return { tipo: "dos_factores" };
+        return { tipo: "ok", usuario: aUsuario(r) };
+      } catch (err) {
+        // Credenciales no válidas: respuesta neutra, sin decir si falló el correo o la contraseña.
+        if (err instanceof ErrorFuente && ["no_autenticado", "validacion"].includes(err.codigo))
+          return { tipo: "credenciales" };
+        // Cualquier otro (p. ej. `demasiadas_peticiones`) lo trata la pantalla.
+        throw err;
+      }
+    },
+
+    async completarDosFactores(entrada) {
+      try {
         return aUsuario(
           await c.pedir({
             metodo: "POST",
-            ruta: `${API}/auth/login`,
-            cuerpo: { email: correo, password: clave },
+            ruta: `${API}/auth/login/2fa`,
+            cuerpo:
+              "codigo" in entrada
+                ? { code: entrada.codigo }
+                : { recovery_code: entrada.recuperacion },
             esquema: EsquemaYo,
           }),
         );
       } catch (err) {
-        // Credenciales no válidas: respuesta neutra (null), sin decir si falló el correo o la contraseña.
-        if (err instanceof ErrorFuente && ["no_autenticado", "validacion"].includes(err.codigo))
+        // Código incorrecto (422 invalid_code): null, para que la pantalla lo diga con su propio texto.
+        if (err instanceof ErrorFuente && ["validacion", "no_autenticado"].includes(err.codigo))
           return null;
         throw err;
       }
@@ -544,11 +568,11 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         current_password: actual,
         new_password: nueva,
       }),
-    async iniciarDosFactores() {
+    async iniciarDosFactores(clave) {
       const r = await c.pedir({
         metodo: "POST",
         ruta: `${API}/auth/2fa/start`,
-        cuerpo: {},
+        cuerpo: { password: clave },
         esquema: EsquemaInicio2FA,
       });
       return { secreto: r.secret };

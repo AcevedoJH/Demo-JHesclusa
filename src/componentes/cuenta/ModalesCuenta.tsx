@@ -9,7 +9,7 @@
  * Cada ventana vive dentro de un Modal: al cerrarse, su estado (y lo escrito) se descarta.
  */
 import { claveDeError } from "@/i18n/errores";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -237,22 +237,24 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // Clave que se introduce en la aplicación de autenticación (se pide al abrir la ventana).
+  // Primero se pide la contraseña (reautenticación); con ella el servidor entrega la clave que se
+  // introduce en la aplicación de autenticación.
+  const [clave, setClave] = useState("");
   const [secreto, setSecreto] = useState<string | null>(null);
   const [codigo, setCodigo] = useState("");
   // Códigos de recuperación: se muestran UNA vez, al terminar.
   const [codigos, setCodigos] = useState<string[] | null>(null);
   const { enviando, error, enviar } = useEnvio();
 
-  useEffect(() => {
-    let activo = true;
-    datos.cuenta.iniciarDosFactores().then((r) => {
-      if (activo) setSecreto(r.secreto);
-    });
-    return () => {
-      activo = false;
-    };
-  }, [datos]);
+  function empezar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      async () => {
+        setSecreto((await datos.cuenta.iniciarDosFactores(clave)).secreto);
+      },
+      (err) => (err.codigo === "clave" ? "errPwWrong" : claveDeError(err)),
+    );
+  }
 
   function verificar(e: FormEvent) {
     e.preventDefault();
@@ -296,6 +298,31 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
     );
   }
 
+  // Paso 1: la contraseña. Hasta que no es correcta no se muestra ninguna clave.
+  if (secreto === null) {
+    return (
+      <form onSubmit={empezar} noValidate>
+        <p className="small">{t("tfaPwHint")}</p>
+        <div className="form">
+          <Campo
+            etiqueta={t("password")}
+            type="password"
+            autoComplete="current-password"
+            value={clave}
+            onChange={(e) => setClave(e.target.value)}
+          />
+          {error && <Alerta tipo="err">{t(error)}</Alerta>}
+        </div>
+        <Acciones
+          onCerrar={onCerrar}
+          textoAccion={t("tfaPwNext")}
+          enviando={enviando}
+          deshabilitado={clave.length === 0}
+        />
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={verificar} noValidate>
       <p className="small">{t("tfaStep1")}</p>
@@ -304,7 +331,7 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
         style={{ fontSize: "1.2em", textAlign: "center" }}
         data-testid="clave-2fa"
       >
-        {secreto ?? "…"}
+        {secreto}
       </p>
       <div className="form">
         <Campo
@@ -321,7 +348,7 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
         onCerrar={onCerrar}
         textoAccion={t("tfaVerify")}
         enviando={enviando}
-        deshabilitado={codigo.length !== 6 || secreto === null}
+        deshabilitado={codigo.length !== 6}
       />
     </form>
   );

@@ -59,7 +59,9 @@ describe("cuenta de ejemplo", () => {
     await expect(f.confirmarDosFactores(CODIGO_2FA_DEMO)).rejects.toMatchObject({
       codigo: "validacion",
     }); // sin iniciar
-    expect((await f.iniciarDosFactores()).secreto).toMatch(/^[A-Z2-7]+$/);
+    // Antes de dar la clave pide la contraseña (reautenticación).
+    await expect(f.iniciarDosFactores("incorrecta")).rejects.toMatchObject({ codigo: "clave" });
+    expect((await f.iniciarDosFactores("bien")).secreto).toMatch(/^[A-Z2-7]+$/);
     await expect(f.confirmarDosFactores("000000")).rejects.toMatchObject({ codigo: "validacion" });
     expect((await f.obtener()).dosFactores).toBe(false);
     const r = await f.confirmarDosFactores(CODIGO_2FA_DEMO);
@@ -74,13 +76,13 @@ describe("cuenta de ejemplo", () => {
   it("desactivar el 2FA: un usuario normal puede (con contraseña); titular y administradores NO", async () => {
     for (const rol of ["owner", "admin"] as const) {
       const f = nueva(rol);
-      await f.iniciarDosFactores();
+      await f.iniciarDosFactores("bien");
       await f.confirmarDosFactores(CODIGO_2FA_DEMO);
       await expect(f.desactivarDosFactores("bien")).rejects.toMatchObject({ codigo: "prohibido" });
       expect((await f.obtener()).dosFactores).toBe(true);
     }
     const f = nueva("user");
-    await f.iniciarDosFactores();
+    await f.iniciarDosFactores("bien");
     await f.confirmarDosFactores(CODIGO_2FA_DEMO);
     await expect(f.desactivarDosFactores("incorrecta")).rejects.toMatchObject({ codigo: "clave" });
     expect((await f.desactivarDosFactores("bien")).dosFactores).toBe(false);

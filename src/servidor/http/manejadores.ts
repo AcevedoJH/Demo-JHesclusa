@@ -1,0 +1,300 @@
+/**
+ * Manejadores de la API de acceso y cuenta (`/api/v1`, doc 30 §3 y §8). Cada uno recibe la petición
+ * (Web `Request`) y el contexto del servidor y devuelve una `Response`. No importan Next.js (ADR-022):
+ * los archivos de `src/app/api/` son envoltorios de una línea.
+ */
+import { z } from "zod";
+import { guardarAjustes, obtenerAjustes, ErrorAjustesNoValidos } from "../ajustes/servicio";
+import { anotar } from "../auditoria";
+import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
+import { obtenerPerfil, type Rol } from "../auth/perfil";
+import { user } from "../bd/esquema";
+import { eq } from "drizzle-orm";
+import {
+  cookiesDe,
+  exigirSesion,
+  ipDe,
+  json,
+  leerJson,
+  sinContenido,
+  type Servidor,
+} from "./contexto";
+import { nombreCookieCsrf, nuevoValorCsrf, leerCookie, tokenCsrf } from "./csrf";
+import { ErrorHttp, demasiadasPeticiones, prohibido, validacion } from "./errores";
+
+/** Respuesta del servidor de acceso cuando algo sale mal → nuestro error. */
+async function errorDeLibreria(r: Response, porDefecto: ErrorHttp): Promise<ErrorHttp> {
+  await r.body?.cancel();
+  return porDefecto;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* CSRF                                                                                       */
+/* ------------------------------------------------------------------------------------------ */
+
+/** `GET /csrf`: entrega el token y, si hace falta, pone la cookie aleatoria con la que se firma. */
+export async function csrf(req: Request, srv: Servidor): Promise<Response> {
+  const nombre = nombreCookieCsrf(srv.produccion);
+  let valor = leerCookie(req.headers.get("cookie"), nombre);
+  const cabeceras = new Headers();
+  if (!valor) {
+    valor = nuevoValorCsrf();
+    // HttpOnly: el JavaScript de la página no la lee; solo viaja con las peticiones.
+    cabeceras.append(
+      "set-cookie",
+      `${nombre}=${valor}; Path=/; HttpOnly; SameSite=Lax${srv.produccion ? "; Secure" : ""}`,
+    );
+  }
+  return json({ token: tokenCsrf(srv.secretoCsrf, valor) }, 200, cabeceras);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Acceso                                                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+const Credenciales = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) });
+
+/**
+ * `POST /auth/login`. Sin 2FA activado: abre sesión y devuelve el perfil. Con 2FA: NO abre sesión;
+ * responde `{ two_factor_required: true }` y la interfaz pide el código (`/auth/login/2fa`).
+ */
+export async function login(req: Request, srv: Servidor): Promise<Response> {
+  const { email, password } = await leerJson(req, Credenciales);
+  const ip = ipDe(req);
+
+  // Antes de comprobar nada: ¿esta cuenta o esta IP están bloqueadas por demasiados fallos?
+  const espera = srv.limitador.bloqueo(ip, email);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+
+  const r = await srv.auth.api.signInEmail({
+    body: { email, password },
+    headers: req.headers,
+    asResponse: true,
+  });
+  if (!r.ok) {
+    await r.body?.cancel();
+    srv.limitador.registrarFallo(ip, email);
+    await anotar(srv.bd, { actor: "desconocido", accion: "acceso.login_fallido", ip });
+    // Mismo error si el correo no existe o la contraseña es incorrecta (no revela cuál de los dos).
+    throw new ErrorHttp(401, "invalid_credentials");
+  }
+  const cuerpo = (await r.json()) as {
+    twoFactorRedirect?: boolean;
+    token?: string;
+    user?: { id: string };
+  };
+  const cabeceras = cookiesDe(r);
+  if (cuerpo.twoFactorRedirect) {
+    return json({ two_factor_required: true }, 200, cabeceras);
+  }
+  srv.limitador.registrarExito(email);
+  const perfil = await obtenerPerfil(srv.bd, cuerpo.user!.id, cuerpo.token!);
+  await anotar(srv.bd, {
+    actor: cuerpo.user!.id,
+    propietario: cuerpo.user!.id,
+    accion: "acceso.login",
+    ip,
+  });
+  return json(perfil, 200, cabeceras);
+}
+
+const CodigoDosFactores = z.union([
+  z.object({ code: z.string().regex(/^\d{6}$/) }),
+  z.object({ recovery_code: z.string().min(4).max(32) }),
+]);
+
+/** `POST /auth/login/2fa`: segundo paso del acceso con el código de la app o un código de recuperación. */
+export async function loginDosFactores(req: Request, srv: Servidor): Promise<Response> {
+  const cuerpo = await leerJson(req, CodigoDosFactores);
+  const ip = ipDe(req);
+  // Los intentos de código fallidos cuentan contra la IP (la propia librería además bloquea la cuenta).
+  const espera = srv.limitador.bloqueo(ip, "2fa:" + ip);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+
+  const r =
+    "code" in cuerpo
+      ? await srv.auth.api.verifyTOTP({
+          body: { code: cuerpo.code },
+          headers: req.headers,
+          asResponse: true,
+        })
+      : await srv.auth.api.verifyBackupCode({
+          body: { code: cuerpo.recovery_code },
+          headers: req.headers,
+          asResponse: true,
+        });
+  if (!r.ok) {
+    srv.limitador.registrarFallo(ip, "2fa:" + ip);
+    throw await errorDeLibreria(r, new ErrorHttp(422, "invalid_code"));
+  }
+  const datos = (await r.json()) as { token?: string; user?: { id: string } };
+  const cabeceras = cookiesDe(r);
+  const perfil = await obtenerPerfil(srv.bd, datos.user!.id, datos.token!);
+  await anotar(srv.bd, {
+    actor: datos.user!.id,
+    propietario: datos.user!.id,
+    accion: "acceso.login_2fa",
+    ip,
+  });
+  return json(perfil, 200, cabeceras);
+}
+
+/** `POST /auth/logout`: cierra esta sesión (y borra la cookie). */
+export async function logout(req: Request, srv: Servidor): Promise<Response> {
+  const r = await srv.auth.api.signOut({ headers: req.headers, asResponse: true });
+  await r.body?.cancel();
+  return sinContenido(cookiesDe(r));
+}
+
+/** `GET /me`: el perfil de la persona con sesión (`401` si nadie ha entrado). */
+export async function yo(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const perfil = await obtenerPerfil(srv.bd, s.idUsuario, s.token);
+  if (!perfil) throw new ErrorHttp(401, "unauthenticated");
+  return json(perfil);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Seguridad de la cuenta                                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+const SoloClave = z.object({ password: z.string().min(1).max(128) });
+
+/** `POST /auth/2fa/start {password}`: reautentica y devuelve el secreto para la app autenticadora. */
+export async function dosFactoresIniciar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { password } = await leerJson(req, SoloClave);
+  try {
+    const inicio = await srv.auth.api.enableTwoFactor({ body: { password }, headers: req.headers });
+    if (inicio.method !== "totp") throw new ErrorHttp(500, "internal_error");
+    const secreto = new URL(inicio.totpURI).searchParams.get("secret");
+    if (!secreto) throw new ErrorHttp(500, "internal_error");
+    return json({ secret: secreto });
+  } catch (e) {
+    if (e instanceof ErrorHttp) throw e;
+    // Contraseña incorrecta o 2FA ya activado.
+    const ya = (await srv.bd.select().from(user).where(eq(user.id, s.idUsuario)))[0]
+      ?.twoFactorEnabled;
+    throw ya ? new ErrorHttp(409, "conflict") : new ErrorHttp(403, "invalid_password");
+  }
+}
+
+const Codigo6 = z.object({ code: z.string().regex(/^\d{6}$/) });
+
+/** `POST /auth/2fa/confirm {code}`: confirma con un código y entrega los códigos de recuperación UNA vez. */
+export async function dosFactoresConfirmar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { code } = await leerJson(req, Codigo6);
+  const r = await srv.auth.api.verifyTOTP({
+    body: { code },
+    headers: req.headers,
+    asResponse: true,
+  });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(422, "invalid_code"));
+  const cabeceras = cookiesDe(r);
+  // Los códigos de recuperación se guardan cifrados: aquí se leen para mostrarlos esta única vez.
+  const { backupCodes } = await srv.auth.api.viewBackupCodes({ body: { userId: s.idUsuario } });
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "dos_factores.activar",
+    ip: ipDe(req),
+  });
+  return json({ recovery_codes: backupCodes }, 200, cabeceras);
+}
+
+/** `POST /auth/2fa/disable {password}`: lo desactiva (nunca a quien administra: es obligatorio). */
+export async function dosFactoresDesactivar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { password } = await leerJson(req, SoloClave);
+  const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
+  if ((persona?.rol as Rol) !== "user") throw prohibido("two_factor_required");
+  const r = await srv.auth.api.disableTwoFactor({
+    body: { password },
+    headers: req.headers,
+    asResponse: true,
+  });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(403, "invalid_password"));
+  await r.body?.cancel();
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "dos_factores.desactivar",
+    ip: ipDe(req),
+  });
+  return sinContenido(cookiesDe(r));
+}
+
+const CambioClave = z.object({
+  current_password: z.string().min(1).max(128),
+  new_password: z.string().min(LONGITUD_MINIMA_CONTRASENA).max(128),
+});
+
+/** `POST /auth/password/change`: cambia la contraseña y CIERRA las demás sesiones (doc 20 §3.6). */
+export async function cambiarClave(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const cuerpo = await leerJson(req, CambioClave);
+  if (cuerpo.new_password === cuerpo.current_password) {
+    throw validacion([{ field: "new_password", code: "same_as_current" }]);
+  }
+  const r = await srv.auth.api.changePassword({
+    body: {
+      currentPassword: cuerpo.current_password,
+      newPassword: cuerpo.new_password,
+      revokeOtherSessions: true,
+    },
+    headers: req.headers,
+    asResponse: true,
+  });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(403, "invalid_password"));
+  await r.body?.cancel();
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "password.cambiar",
+    ip: ipDe(req),
+  });
+  return sinContenido(cookiesDe(r));
+}
+
+/** `POST /auth/logout-others`: cierra todas las sesiones menos esta. */
+export async function cerrarOtrasSesiones(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const r = await srv.auth.api.revokeOtherSessions({ headers: req.headers, asResponse: true });
+  await r.body?.cancel();
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "sesiones.cerrar_otras",
+    ip: ipDe(req),
+  });
+  return sinContenido(cookiesDe(r));
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Ajustes                                                                                    */
+/* ------------------------------------------------------------------------------------------ */
+
+/** `GET /me/settings`. */
+export async function ajustesObtener(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  return json(await obtenerAjustes(srv.bd, s.idUsuario));
+}
+
+const CambiosAjustes = z.object({
+  trash_retention_days: z.number().int().optional(),
+  confirmations: z.record(z.string(), z.boolean()).optional(),
+});
+
+/** `PUT /me/settings`: solo se envía lo que cambia. */
+export async function ajustesGuardar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const cambios = await leerJson(req, CambiosAjustes);
+  try {
+    return json(await guardarAjustes(srv.bd, s.idUsuario, cambios));
+  } catch (e) {
+    if (e instanceof ErrorAjustesNoValidos)
+      throw validacion([{ field: e.campo, code: "invalid_value" }]);
+    throw e;
+  }
+}

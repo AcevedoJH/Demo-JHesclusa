@@ -15,6 +15,9 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+  await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
   await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
   await dosPasos.getByRole("button", { name: "Hecho" }).click();
@@ -91,6 +94,9 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
     .click();
   await page.getByRole("button", { name: "Activar" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+  await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
   await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
   await dosPasos.getByRole("button", { name: "Hecho" }).click();

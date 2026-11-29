@@ -17,6 +17,9 @@ test("activar el 2FA y ver los códigos de recuperación una sola vez", async ({
   await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  await modal.getByLabel("Contraseña").fill("mi-clave");
+  await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
   await modal.getByLabel("Código de 6 dígitos").fill("123456");
   await modal.getByRole("button", { name: "Verificar y activar" }).click();
@@ -59,6 +62,9 @@ test("el titular no puede desactivar el 2FA", async ({ page }) => {
   await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  await modal.getByLabel("Contraseña").fill("mi-clave");
+  await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
   await modal.getByLabel("Código de 6 dígitos").fill("123456");
   await modal.getByRole("button", { name: "Verificar y activar" }).click();

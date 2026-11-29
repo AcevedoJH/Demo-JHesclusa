@@ -8,6 +8,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type {
   AjustesUsuario,
+  CodigoDosFactores,
+  ResultadoInicioSesion,
   CambiosAjustes,
   AcuseContacto,
   AcuseDenuncia,
@@ -53,8 +55,13 @@ export interface FuenteAcceso {
   enviarDeclaracion(declaracion: DeclaracionUsuario): Promise<void>;
   /** Persona con sesión iniciada, o null si no hay. */
   obtenerSesion(): Promise<Usuario | null>;
-  /** Inicia sesión; devuelve la persona o null si las credenciales no son válidas (sin más detalle). */
-  iniciarSesion(correo: string, clave: string): Promise<Usuario | null>;
+  /**
+   * Primer paso del acceso. Devuelve `ok` (con la persona), `dos_factores` (falta el código) o
+   * `credenciales` (no válidas, sin más detalle). Error: `demasiadas_peticiones` (límite de intentos).
+   */
+  iniciarSesion(correo: string, clave: string): Promise<ResultadoInicioSesion>;
+  /** Segundo paso (tras `dos_factores`): devuelve la persona, o null si el código no es válido. */
+  completarDosFactores(codigo: CodigoDosFactores): Promise<Usuario | null>;
   /** Cierra la sesión. */
   cerrarSesion(): Promise<void>;
 }
@@ -167,8 +174,11 @@ export interface FuenteCuenta {
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
   cambiarClave(actual: string, nueva: string): Promise<EstadoCuenta>;
-  /** Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación. */
-  iniciarDosFactores(): Promise<InicioDosFactores>;
+  /**
+   * Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación.
+   * Pide la contraseña (reautenticación: con una sesión robada no se puede ligar otro móvil). Error: `clave`.
+   */
+  iniciarDosFactores(clave: string): Promise<InicioDosFactores>;
   /** Confirma el código de 6 dígitos y devuelve los 10 códigos de recuperación (se ven UNA vez). Error: `validacion`. */
   confirmarDosFactores(
     codigo: string,

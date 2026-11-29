@@ -1,0 +1,100 @@
+/**
+ * Lo que necesita cualquier manejador de la API (se crea una vez al arrancar, ver `arranque.ts`) y las
+ * utilidades comunes: leer el cuerpo con Zod, exigir sesión y CSRF, y copiar las cookies de la librería.
+ */
+import { z } from "zod";
+import type { Auth } from "../auth/auth";
+import type { Bd } from "../bd/tipos";
+import type { Configuracion } from "../configuracion";
+import {
+  METODOS_QUE_MODIFICAN,
+  leerCookie,
+  nombreCookieCsrf,
+  origenValido,
+  tokenCsrfValido,
+} from "./csrf";
+import { ErrorHttp, noAutenticado, validacion } from "./errores";
+import type { Limitador } from "./limitador";
+
+export interface Servidor {
+  config: Configuracion;
+  bd: Bd;
+  auth: Auth;
+  limitador: Limitador;
+  /** Secreto para firmar los tokens CSRF (derivado, no es el secreto de sesiones tal cual). */
+  secretoCsrf: string;
+  /** Origen del panel (`https://dominio`), para comprobar `Origin`. */
+  origenPanel: string;
+  produccion: boolean;
+}
+
+/** IP de quien llama. Detrás del túnel de Cloudflare es `CF-Connecting-IP`; si no, el primer `X-Forwarded-For`. */
+export function ipDe(req: Request): string {
+  return (
+    req.headers.get("cf-connecting-ip") ??
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    "desconocida"
+  );
+}
+
+/** Lee el cuerpo JSON y lo valida; si no cumple, `422 validation_failed` con los campos que fallan. */
+export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
+  let crudo: unknown;
+  try {
+    crudo = await req.json();
+  } catch {
+    throw validacion([{ field: "body", code: "invalid_json" }]);
+  }
+  const r = esquema.safeParse(crudo);
+  if (!r.success) {
+    throw validacion(
+      r.error.issues.map((i) => ({ field: i.path.join(".") || "body", code: i.code })),
+    );
+  }
+  return r.data;
+}
+
+/** Respuesta JSON que nunca se guarda en cachés (ni del navegador ni de intermediarios). */
+export function json(cuerpo: unknown, status = 200, extra?: Headers): Response {
+  const h = new Headers(extra);
+  h.set("content-type", "application/json");
+  h.set("cache-control", "no-store");
+  return new Response(JSON.stringify(cuerpo), { status, headers: h });
+}
+
+export function sinContenido(extra?: Headers): Response {
+  const h = new Headers(extra);
+  h.set("cache-control", "no-store");
+  return new Response(null, { status: 204, headers: h });
+}
+
+/** Copia las cookies (`Set-Cookie`) que ha puesto la librería de acceso a nuestra respuesta. */
+export function cookiesDe(respuestaLibreria: Response, destino = new Headers()): Headers {
+  for (const c of respuestaLibreria.headers.getSetCookie()) destino.append("set-cookie", c);
+  return destino;
+}
+
+/** Antes de cualquier acción que modifica: comprueba el origen y el token CSRF (`403 csrf_invalid`). */
+export function exigirMutacion(req: Request, srv: Servidor): void {
+  if (!METODOS_QUE_MODIFICAN.has(req.method)) return;
+  const cookie = leerCookie(req.headers.get("cookie"), nombreCookieCsrf(srv.produccion));
+  if (
+    !origenValido(req, srv.origenPanel) ||
+    !tokenCsrfValido(srv.secretoCsrf, cookie, req.headers.get("x-csrf-token"))
+  ) {
+    throw new ErrorHttp(403, "csrf_invalid");
+  }
+}
+
+export interface SesionActual {
+  idUsuario: string;
+  /** Token de la sesión de esta petición (sirve para marcar «este dispositivo»). */
+  token: string;
+}
+
+/** Devuelve la sesión de la petición o `401 unauthenticated`. */
+export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionActual> {
+  const s = await srv.auth.api.getSession({ headers: req.headers });
+  if (!s) throw noAutenticado();
+  return { idUsuario: s.user.id, token: s.session.token };
+}

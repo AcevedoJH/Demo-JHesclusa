@@ -1,0 +1,68 @@
+/**
+ * Errores de la API en formato RFC 9457 («problem details»), doc 15 §5 y doc 30 §4.
+ * La interfaz decide qué mostrar por el `code` (estable) y NUNCA enseña el texto del servidor.
+ */
+
+export interface ExtrasError {
+  /** Errores por campo en un `validation_failed`. */
+  errors?: { field: string; code: string }[];
+  /** Segundos que debe esperar el cliente (se envía también como cabecera `Retry-After`). */
+  retryAfter?: number;
+  attemptsLeft?: number;
+}
+
+/** Un error «esperado» que se contesta al cliente con su estado HTTP y su `code`. */
+export class ErrorHttp extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    public readonly extras: ExtrasError = {},
+  ) {
+    super(code);
+    this.name = "ErrorHttp";
+  }
+}
+
+/** Atajos con el estado correcto para los errores más habituales. */
+export const noAutenticado = () => new ErrorHttp(401, "unauthenticated");
+export const prohibido = (code = "forbidden") => new ErrorHttp(403, code);
+export const noEncontrado = () => new ErrorHttp(404, "not_found");
+export const validacion = (errors: { field: string; code: string }[] = []) =>
+  new ErrorHttp(422, "validation_failed", { errors });
+export const demasiadasPeticiones = (retryAfter: number) =>
+  new ErrorHttp(429, "rate_limited", { retryAfter });
+
+const TITULOS: Record<number, string> = {
+  400: "Petición incorrecta",
+  401: "No autenticado",
+  403: "Prohibido",
+  404: "No encontrado",
+  409: "Conflicto",
+  412: "Versión desactualizada",
+  422: "Datos no válidos",
+  429: "Demasiadas peticiones",
+  500: "Error interno",
+  502: "Error del servidor de origen",
+};
+
+/** Construye la respuesta de error (`application/problem+json`). */
+export function respuestaError(error: ErrorHttp, requestId: string): Response {
+  const cuerpo: Record<string, unknown> = {
+    type: "about:blank",
+    title: TITULOS[error.status] ?? "Error",
+    status: error.status,
+    code: error.code,
+    request_id: requestId,
+  };
+  if (error.extras.errors) cuerpo.errors = error.extras.errors;
+  if (error.extras.attemptsLeft !== undefined) cuerpo.attempts_left = error.extras.attemptsLeft;
+  const cabeceras = new Headers({
+    "content-type": "application/problem+json",
+    "cache-control": "no-store",
+    "x-request-id": requestId,
+  });
+  if (error.extras.retryAfter !== undefined) {
+    cabeceras.set("retry-after", String(Math.ceil(error.extras.retryAfter)));
+  }
+  return new Response(JSON.stringify(cuerpo), { status: error.status, headers: cabeceras });
+}

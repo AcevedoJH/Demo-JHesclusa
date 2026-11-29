@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useDatos } from "./fuente";
-import type { Usuario } from "./tipos";
+import type { CodigoDosFactores, ResultadoInicioSesion, Usuario } from "./tipos";
 
 /** Estados posibles: leyendo la sesión guardada, sin sesión o con sesión. */
 export type EstadoSesion =
@@ -24,8 +24,13 @@ export type EstadoSesion =
 
 interface ValorSesion {
   sesion: EstadoSesion;
-  /** Inicia sesión; devuelve true si las credenciales eran válidas. */
-  iniciar(correo: string, clave: string): Promise<boolean>;
+  /**
+   * Primer paso: correo y contraseña. Si todo va bien con 2FA desactivado, la sesión queda abierta;
+   * con 2FA activado devuelve `dos_factores` (sin sesión) y hay que llamar a `completarDosFactores`.
+   */
+  iniciar(correo: string, clave: string): Promise<ResultadoInicioSesion>;
+  /** Segundo paso (código de la app o de recuperación): devuelve true y abre la sesión si es correcto. */
+  completarDosFactores(codigo: CodigoDosFactores): Promise<boolean>;
   cerrar(): Promise<void>;
   /** La sesión ha caducado en el servidor (401): se olvida la sesión local sin llamar a la red. */
   caducar(): void;
@@ -50,7 +55,16 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const iniciar = useCallback(
     async (correo: string, clave: string) => {
-      const usuario = await datos.acceso.iniciarSesion(correo, clave);
+      const resultado = await datos.acceso.iniciarSesion(correo, clave);
+      if (resultado.tipo === "ok") setSesion({ estado: "autenticado", usuario: resultado.usuario });
+      return resultado;
+    },
+    [datos],
+  );
+
+  const completarDosFactores = useCallback(
+    async (codigo: CodigoDosFactores) => {
+      const usuario = await datos.acceso.completarDosFactores(codigo);
       if (!usuario) return false;
       setSesion({ estado: "autenticado", usuario });
       return true;
@@ -66,8 +80,8 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const caducar = useCallback(() => setSesion({ estado: "anonimo" }), []);
 
   const valor = useMemo(
-    () => ({ sesion, iniciar, cerrar, caducar }),
-    [sesion, iniciar, cerrar, caducar],
+    () => ({ sesion, iniciar, completarDosFactores, cerrar, caducar }),
+    [sesion, iniciar, completarDosFactores, cerrar, caducar],
   );
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
 }

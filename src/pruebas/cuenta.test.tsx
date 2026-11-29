@@ -110,6 +110,15 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
+    // Paso 1: la contraseña (reautenticación). Con una incorrecta no se muestra ninguna clave.
+    expect(within(modal).queryByTestId("clave-2fa")).toBeNull();
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "incorrecta");
+    await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("contraseña no es correcta");
+    expect(within(modal).queryByTestId("clave-2fa")).toBeNull();
+    await usuario.clear(within(modal).getByLabelText("Contraseña"));
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
     await waitFor(() =>
       expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY3DPEHPK3PXP"),
     );
@@ -137,6 +146,8 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
     await waitFor(() => expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY"));
     await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
     await usuario.click(within(modal).getByRole("button", { name: "Verificar y activar" }));

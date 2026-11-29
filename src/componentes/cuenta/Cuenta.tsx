@@ -143,9 +143,12 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 {t("accEmailPending", { correo: cuenta.correoPendiente })}
               </Alerta>
             )}
-            <p className="small muted" style={{ margin: "6px 0" }}>
-              {t("accAgeDecl", { fecha: cuenta.edadDeclaradaEl })}
-            </p>
+            {/* El titular no hace declaración de edad: sin fecha, no se muestra la frase. */}
+            {cuenta.edadDeclaradaEl !== "" && (
+              <p className="small muted" style={{ margin: "6px 0" }}>
+                {t("accAgeDecl", { fecha: cuenta.edadDeclaradaEl })}
+              </p>
+            )}
           </Tarjeta>
 
           <Tarjeta relleno style={{ marginBottom: 16 }}>

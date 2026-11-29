@@ -87,3 +87,24 @@ describe("fuente de acceso de ejemplo", () => {
     });
   });
 });
+
+describe("inicio de sesión en dos pasos (ejemplo)", () => {
+  it("el correo «doble…» pide el código; el 123456 o el código de recuperación abren la sesión", async () => {
+    const { crearFuenteAccesoMock } = await import("@/datos/mock");
+    const f = crearFuenteAccesoMock(0);
+    expect(await f.iniciarSesion("doble@ejemplo.com", "x")).toEqual({ tipo: "dos_factores" });
+    // La contraseña sola NO abre sesión.
+    expect(await f.obtenerSesion()).toBeNull();
+    expect(await f.completarDosFactores({ codigo: "000000" })).toBeNull();
+    expect((await f.completarDosFactores({ codigo: "123456" }))?.rol).toBe("owner");
+    expect((await f.obtenerSesion())?.correo).toBe("doble@ejemplo.com");
+    const g = crearFuenteAccesoMock(0);
+    await g.iniciarSesion("doble@ejemplo.com", "x");
+    expect(await g.completarDosFactores({ recuperacion: "RECUP-DEMO" })).not.toBeNull();
+  });
+
+  it("sin haber puesto antes la contraseña, un código no sirve de nada", async () => {
+    const { crearFuenteAccesoMock } = await import("@/datos/mock");
+    expect(await crearFuenteAccesoMock(0).completarDosFactores({ codigo: "123456" })).toBeNull();
+  });
+});

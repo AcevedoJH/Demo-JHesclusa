@@ -7,9 +7,16 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as esquema from "./esquema";
+import { migrarPostgres } from "./migrar";
 import type { Bd } from "./tipos";
 
-export function conectar(urlConexion: string): { bd: Bd; cerrar: () => Promise<void> } {
+export function conectar(urlConexion: string): {
+  bd: Bd;
+  /** Aplica las migraciones pendientes (seguro repetirlo: lo ya aplicado se salta). */
+  migrar: () => Promise<void>;
+  cerrar: () => Promise<void>;
+} {
   const pool = new Pool({ connectionString: urlConexion, max: 10 });
-  return { bd: drizzle(pool, { schema: esquema }), cerrar: () => pool.end() };
+  const bd = drizzle(pool, { schema: esquema });
+  return { bd, migrar: () => migrarPostgres(bd), cerrar: () => pool.end() };
 }

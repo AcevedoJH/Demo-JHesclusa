@@ -102,14 +102,42 @@ describe("acceso", () => {
     ).rejects.toMatchObject({ codigo: "servidor" });
   });
 
-  it("iniciarSesion: credenciales malas → null; éxito → usuario", async () => {
+  it("iniciarSesion: credenciales malas → «credenciales»; éxito → usuario; 2FA activado → «dos_factores»", async () => {
     const mal = fuente({
-      "POST /api/v1/auth/login": { estado: 401, json: { code: "unauthenticated" } },
+      "POST /api/v1/auth/login": { estado: 401, json: { code: "invalid_credentials" } },
     });
-    expect(await mal.datos.acceso.iniciarSesion("a@b.es", "x")).toBeNull();
+    expect(await mal.datos.acceso.iniciarSesion("a@b.es", "x")).toEqual({ tipo: "credenciales" });
     const bien = fuente({ "POST /api/v1/auth/login": { json: yo() } });
-    expect((await bien.datos.acceso.iniciarSesion("a@b.es", "x"))?.rol).toBe("owner");
+    const r = await bien.datos.acceso.iniciarSesion("a@b.es", "x");
+    expect(r.tipo === "ok" && r.usuario.rol).toBe("owner");
     expect(bien.llamadas.at(-1)!.cuerpo).toEqual({ email: "a@b.es", password: "x" });
+    const doble = fuente({ "POST /api/v1/auth/login": { json: { two_factor_required: true } } });
+    expect(await doble.datos.acceso.iniciarSesion("a@b.es", "x")).toEqual({ tipo: "dos_factores" });
+  });
+
+  it("iniciarSesion: el límite de intentos (429) NO se disfraza de «credenciales»: lo trata la pantalla", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/login": {
+        estado: 429,
+        cabeceras: { "Retry-After": "60" },
+        json: { code: "rate_limited" },
+      },
+    });
+    await expect(f.datos.acceso.iniciarSesion("a@b.es", "x")).rejects.toMatchObject({
+      codigo: "demasiadas_peticiones",
+    });
+  });
+
+  it("completarDosFactores: código bueno → usuario; código malo (422) → null; envía el código o el de recuperación", async () => {
+    const bien = fuente({ "POST /api/v1/auth/login/2fa": { json: yo() } });
+    expect((await bien.datos.acceso.completarDosFactores({ codigo: "123456" }))?.rol).toBe("owner");
+    expect(bien.llamadas.at(-1)!.cuerpo).toEqual({ code: "123456" });
+    await bien.datos.acceso.completarDosFactores({ recuperacion: "ABCD-1234" });
+    expect(bien.llamadas.at(-1)!.cuerpo).toEqual({ recovery_code: "ABCD-1234" });
+    const mal = fuente({
+      "POST /api/v1/auth/login/2fa": { estado: 422, json: { code: "invalid_code" } },
+    });
+    expect(await mal.datos.acceso.completarDosFactores({ codigo: "000000" })).toBeNull();
   });
 
   it("cuenta suspendida: nivel de aviso y declaración", async () => {
@@ -477,7 +505,8 @@ describe("cuenta y formularios", () => {
       "POST /api/v1/auth/2fa/confirm": { json: { recovery_codes: ["a", "b"] } },
       "GET /api/v1/me": { json: yo({ two_factor_enabled: true }) },
     });
-    expect(await f.datos.cuenta.iniciarDosFactores()).toEqual({ secreto: "JBSW" });
+    expect(await f.datos.cuenta.iniciarDosFactores("mi-clave")).toEqual({ secreto: "JBSW" });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ password: "mi-clave" });
     const r = await f.datos.cuenta.confirmarDosFactores("123456");
     expect(r.codigosRecuperacion).toEqual(["a", "b"]);
     expect(r.estado.dosFactores).toBe(true);

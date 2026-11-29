@@ -24,7 +24,7 @@ function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosM
 /** Fuente de ejemplo cuya cuenta YA tiene la verificación en dos pasos (necesaria para añadir un servidor externo). */
 async function fuenteCon2FA(): Promise<FuenteDatos> {
   const fuente = crearFuenteDatosMock(0);
-  await fuente.cuenta.iniciarDosFactores();
+  await fuente.cuenta.iniciarDosFactores("cualquiera");
   await fuente.cuenta.confirmarDosFactores(CODIGO_2FA_DEMO);
   return fuente;
 }

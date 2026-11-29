@@ -66,4 +66,30 @@ test.describe("pantalla de acceso", () => {
     );
     expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
+
+  test("con 2FA activado la contraseña sola no entra: pide el código y es accesible (axe)", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByLabel("Correo electrónico").fill("doble@ejemplo.com");
+    await page.getByLabel("Contraseña").fill("una-clave-larga-1");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Verificación en dos pasos" })).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+    const resultado = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(
+      resultado.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.id}: ${v.help}`),
+    ).toEqual([]);
+    // Un código malo no entra; el bueno sí.
+    await page.getByLabel("Código de 6 dígitos").fill("000000");
+    await page.getByRole("button", { name: "Verificar y entrar" }).click();
+    await expect(page.locator(".alert.err")).toContainText("El código no es correcto");
+    await page.getByLabel("Código de 6 dígitos").fill("123456");
+    await page.getByRole("button", { name: "Verificar y entrar" }).click();
+    await expect(page).toHaveURL(/\/inbox$/);
+  });
 });

@@ -101,6 +101,12 @@ export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
   bajaProgramadaPara: d.deletion_scheduled_for,
 });
 
+/** Respuesta de `POST /auth/login`: el perfil, o «falta el código del 2FA» (no se abre sesión). */
+export const EsquemaLogin = z.union([
+  z.object({ two_factor_required: z.literal(true) }),
+  EsquemaYo,
+]);
+
 export const EsquemaInvitacionPublica = z.object({ email: Texto });
 export const EsquemaEstadoSuspendida = z.object({
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),

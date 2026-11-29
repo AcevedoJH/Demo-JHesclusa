@@ -19,7 +19,11 @@ import { crearFuenteModeracionMock } from "./moderacion";
 import { crearFuenteServidoresMock } from "./servidores";
 import { crearFuenteTokensMock } from "./tokens";
 import { crearFuenteUsuariosMock } from "./usuarios";
+import { CODIGO_2FA_DEMO } from "./cuenta";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO, LATENCIA_MS } from "./datosDemo";
+
+/** Código de recuperación de ejemplo (doc 20 §3.5): sirve en el segundo paso del acceso. */
+export const CODIGO_RECUPERACION_DEMO = "RECUP-DEMO";
 
 /** Espera artificial para simular el tiempo de respuesta de un servidor. */
 const esperar = (ms: number = LATENCIA_MS) =>
@@ -35,6 +39,18 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
   // Sesión de ejemplo: se guarda en sessionStorage para que sobreviva a recargar la página.
   const CLAVE_SESION = "jah-sesion-demo";
   let sesion: Usuario | null = null;
+  // Persona que ya puso bien la contraseña y espera el código del 2FA (aún sin sesión).
+  let pendienteDosFactores: Usuario | null = null;
+  /** Abre la sesión de ejemplo y la guarda para que sobreviva a recargar la página. */
+  function abrirSesion(persona: Usuario): Usuario {
+    sesion = persona;
+    try {
+      sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+    } catch {
+      /* sin almacenamiento: la sesión dura mientras la página siga abierta */
+    }
+    return persona;
+  }
   try {
     const guardada = sessionStorage.getItem(CLAVE_SESION);
     if (guardada) sesion = JSON.parse(guardada) as Usuario;
@@ -102,41 +118,56 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
     async iniciarSesion(correo, clave) {
       await esperar(latenciaMs);
       // En el ejemplo vale cualquier correo con forma válida y una contraseña no vacía.
-      if (!correoValido(correo) || clave.length === 0) return null;
+      if (!correoValido(correo) || clave.length === 0) return { tipo: "credenciales" };
       // Para probar los roles con datos de ejemplo (doc 20 §3.10), el rol sale del principio del correo:
       //   «usuario…» → usuario normal · «moderador…» → administrador solo con Moderación
       //   «invitador…» → administrador solo con Invitaciones · cualquier otro → el titular.
+      // «doble…» → el titular CON 2FA activado: tras la contraseña pide el código (123456).
       const inicio = correo.trim().toLowerCase();
+      let persona: Usuario;
       if (inicio.startsWith("usuario")) {
-        sesion = { correo: correo.trim(), nombre: "Usuario", rol: "user", permisos: [] };
+        persona = { correo: correo.trim(), nombre: "Usuario", rol: "user", permisos: [] };
       } else if (inicio.startsWith("moderador")) {
-        sesion = {
+        persona = {
           correo: correo.trim(),
           nombre: "Moderador",
           rol: "admin",
           permisos: ["moderation"],
         };
       } else if (inicio.startsWith("invitador")) {
-        sesion = {
+        persona = {
           correo: correo.trim(),
           nombre: "Invitador",
           rol: "admin",
           permisos: ["invitations"],
         };
       } else {
-        sesion = {
+        persona = {
           correo: correo.trim(),
           nombre: "Titular",
           rol: "owner",
           permisos: ["invitations", "moderation"],
         };
       }
-      try {
-        sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
-      } catch {
-        /* sin almacenamiento: la sesión dura mientras la página siga abierta */
+      if (inicio.startsWith("doble")) {
+        // La contraseña sola NO abre sesión: queda pendiente del código.
+        pendienteDosFactores = persona;
+        return { tipo: "dos_factores" };
       }
-      return sesion;
+      return { tipo: "ok", usuario: abrirSesion(persona) };
+    },
+
+    async completarDosFactores(entrada) {
+      await esperar(latenciaMs);
+      const persona = pendienteDosFactores;
+      if (!persona) return null;
+      const valido =
+        "codigo" in entrada
+          ? entrada.codigo.trim() === CODIGO_2FA_DEMO
+          : entrada.recuperacion.trim().toUpperCase() === CODIGO_RECUPERACION_DEMO;
+      if (!valido) return null;
+      pendienteDosFactores = null;
+      return abrirSesion(persona);
     },
 
     async cerrarSesion() {

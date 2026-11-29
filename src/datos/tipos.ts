@@ -496,3 +496,18 @@ export interface CambiosAjustes {
   diasPapelera?: DiasPapelera;
   confirmaciones?: Partial<Confirmaciones>;
 }
+
+/* ------------------------------------------------------------------ */
+/* Inicio de sesión en dos pasos                                       */
+/* ------------------------------------------------------------------ */
+
+/** Resultado de enviar correo y contraseña. Con 2FA activado la contraseña sola NO abre sesión. */
+export type ResultadoInicioSesion =
+  | { tipo: "ok"; usuario: Usuario }
+  /** Correo y contraseña correctos, pero falta el código de la aplicación autenticadora. */
+  | { tipo: "dos_factores" }
+  /** Credenciales no válidas (sin decir si falló el correo o la contraseña). */
+  | { tipo: "credenciales" };
+
+/** Segundo paso: el código de 6 dígitos de la aplicación o un código de recuperación. */
+export type CodigoDosFactores = { codigo: string } | { recuperacion: string };

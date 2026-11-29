@@ -34,7 +34,7 @@ describe("alerta de 2FA recomendado", () => {
   it("no aparece si ya lo tiene", async () => {
     ruta = "/inbox";
     const fuente = crearFuenteDatosMock(0);
-    await fuente.cuenta.iniciarDosFactores();
+    await fuente.cuenta.iniciarDosFactores("cualquiera");
     await fuente.cuenta.confirmarDosFactores(CODIGO_2FA_DEMO);
     const { container } = renderizar(fuente);
     // Se espera a que termine la comprobación antes de afirmar que no hay nada.
