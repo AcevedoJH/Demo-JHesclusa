@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
+import { IconoDesplegar } from "@/componentes/ui/Iconos";
 import { PREGUNTAS_FRECUENTES } from "@/contenido/faq";
 import { usePreferencias } from "@/i18n/proveedor";
 
@@ -31,7 +32,8 @@ export function PreguntasFrecuentes({ nivel = 3 }: { nivel?: 2 | 3 }) {
                 aria-controls={`faq-${p.id}`}
                 onClick={() => alternar(p.id)}
               >
-                {p.pregunta[idioma]}
+                <span>{p.pregunta[idioma]}</span>
+                <IconoDesplegar />
               </button>
             </Encabezado>
             <div id={`faq-${p.id}`} hidden={!abierta}>

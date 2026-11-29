@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Campo } from "@/componentes/ui/Campo";
+import { IconoDesplegar } from "@/componentes/ui/Iconos";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
 import { useSesion } from "@/datos/sesion";
@@ -61,7 +62,7 @@ export function Ayuda() {
           const abierto = abiertos.includes(a.id) || (hayBusqueda && resultados.length === 1);
           const idCuerpo = `ayuda-${a.id}`;
           return (
-            <Tarjeta key={a.id} relleno>
+            <Tarjeta key={a.id} relleno className="help-card">
               <h2 style={{ margin: 0 }}>
                 <button
                   type="button"
@@ -74,6 +75,8 @@ export function Ayuda() {
                   <span className="muted small" style={{ fontWeight: 400 }}>
                     {a.resumen[idioma]}
                   </span>
+                  {/* Punta de flecha: avisa de que el tema se despliega y gira al abrirse. */}
+                  <IconoDesplegar />
                 </button>
               </h2>
               <div id={idCuerpo} hidden={!abierto} style={{ marginTop: 8 }}>

@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Boton } from "@/componentes/ui/Boton";
-import { IconoFlecha } from "@/componentes/ui/Iconos";
+import { IconoCerrar, IconoFlecha } from "@/componentes/ui/Iconos";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import {
@@ -37,6 +37,8 @@ interface Props {
   onAlternarColapso: () => void;
   usuario: Usuario;
   onCerrarSesion: () => void;
+  /** Cierra el cajón en móvil (botón X de la esquina). */
+  onCerrarMenu: () => void;
 }
 
 export function BarraLateral({
@@ -45,6 +47,7 @@ export function BarraLateral({
   onAlternarColapso,
   usuario,
   onCerrarSesion,
+  onCerrarMenu,
 }: Props) {
   const t = useTexto();
   const ruta = usePathname();
@@ -102,6 +105,16 @@ export function BarraLateral({
           onClick={onAlternarColapso}
         >
           <IconoFlecha />
+        </button>
+        {/* Solo móvil: X en la esquina del cajón para cerrarlo. */}
+        <button
+          type="button"
+          className="btn sm cerrar-cajon-btn"
+          aria-label={t("closeMenu")}
+          title={t("closeMenu")}
+          onClick={onCerrarMenu}
+        >
+          <IconoCerrar />
         </button>
       </div>
       <nav className="nav" aria-label={t("navigation")}>

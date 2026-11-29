@@ -19,6 +19,7 @@ export const en: Record<ClaveTexto, string> = {
   cfNote: "Protected by Cloudflare Access (optional)",
   navigation: "Navigation",
   openMenu: "Open menu",
+  closeMenu: "Close menu",
   owner: "Owner",
   logout: "Sign out",
   nav_inbox: "Inbox",

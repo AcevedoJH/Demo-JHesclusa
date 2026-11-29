@@ -7,12 +7,12 @@
  * Detalles de accesibilidad:
  *  - Enlace «Saltar al contenido» para quien navega con teclado.
  *  - El botón de menú móvil indica si el menú está abierto (aria-expanded) y se cierra con Escape
- *    o al cambiar de pantalla.
+ *    o al cambiar de pantalla; también al pulsar el velo de fondo o la X del propio cajón.
  */
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
-import { IconoMenu } from "@/componentes/ui/Iconos";
+import { IconoCerrar, IconoMenu } from "@/componentes/ui/Iconos";
 import { BarraLateral } from "@/componentes/estructura/BarraLateral";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegacion";
@@ -98,19 +98,25 @@ export function PanelLayout({ children }: { children: ReactNode }) {
             onAlternarColapso={alternarColapso}
             usuario={sesion.usuario}
             onCerrarSesion={salir}
+            onCerrarMenu={() => setMenuAbiertoEn(null)}
           />
+          {/* Velo oscuro tras el cajón (solo móvil): pulsar fuera del panel lo cierra. */}
+          {menuAbierto && (
+            <div className="menu-velo" aria-hidden="true" onClick={() => setMenuAbiertoEn(null)} />
+          )}
           <main className="main" id="contenido" tabIndex={-1}>
             <div className="topbar">
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <Boton
                   pequeno
                   className="menu-btn"
-                  aria-label={t("openMenu")}
+                  aria-label={t(menuAbierto ? "closeMenu" : "openMenu")}
                   aria-expanded={menuAbierto}
                   aria-controls="barra-lateral"
                   onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
                 >
-                  <IconoMenu />
+                  {/* La hamburguesa se convierte en una X mientras el menú está abierto. */}
+                  {menuAbierto ? <IconoCerrar /> : <IconoMenu />}
                 </Boton>
                 <h1>{titulo}</h1>
               </div>

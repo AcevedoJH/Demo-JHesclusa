@@ -75,6 +75,10 @@
 .menu-btn {
   display: none;
 }
+/* La X del cajón solo existe en el móvil (se muestra en su @media). */
+.cerrar-cajon-btn {
+  display: none;
+}
 
 /* Bandeja */
 .inbox {
@@ -217,6 +221,13 @@
   }
   .menu-btn {
     display: inline-block;
+  }
+  /* Velo oscuro tras el cajón abierto: pulsar fuera del panel lo cierra. */
+  .menu-velo {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-sidebar) - 1);
+    background: rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -363,6 +374,49 @@ html:not([data-listo]) body {
   font-weight: 600;
   color: inherit;
   cursor: pointer;
+  /* Texto a la izquierda y la punta de flecha a la derecha, centrada en vertical. */
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.help-toggle > :not(.help-chevron) {
+  grid-column: 1;
+}
+/* Punta de flecha «v»: en un recuadro suave para que se note que es un control; gira 180° al abrir. */
+.help-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+  transition:
+    transform 0.2s,
+    background 0.15s;
+}
+.help-toggle[aria-expanded="true"] .help-chevron {
+  transform: rotate(180deg);
+}
+/* Al pasar el ratón, el título y la flecha toman el color de acento. */
+.help-toggle:hover > span:first-child {
+  color: var(--accent);
+}
+.help-toggle:hover .help-chevron {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+/* En Ayuda toda la tarjeta reacciona: borde de acento y sombra suave. */
+.help-card {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.help-card:hover,
+.help-card:has(.help-toggle:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
 }
 
 /* Los enlaces dentro de un párrafo se subrayan: así se distinguen del texto sin depender solo del color (WCAG 1.4.1). */
@@ -480,6 +534,14 @@ p a {
   .colapsar-btn {
     display: none;
   }
+  .cerrar-cajon-btn {
+    display: inline-block;
+  }
+}
+.cerrar-cajon-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 /* Contacto: preguntas frecuentes a la izquierda y formulario a la derecha (una columna en pantallas estrechas). */

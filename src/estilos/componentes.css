@@ -486,13 +486,16 @@ tr:last-child td {
   flex-wrap: wrap;
   gap: 4px 18px;
 }
+/* Enlaces del pie: sin subrayar en reposo; al pasar el ratón (o enfocar con el teclado) cambian de color y se subrayan a la vez. */
 .site-footer .legal-links a {
   color: var(--muted);
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
 }
-.site-footer .legal-links a:hover {
-  color: var(--text);
+.site-footer .legal-links a:hover,
+.site-footer .legal-links a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
 }
 .site-footer p {
   margin: 0;

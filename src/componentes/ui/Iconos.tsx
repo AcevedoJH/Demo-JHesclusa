@@ -140,6 +140,13 @@ export const IconoCerrar = () => (
   </svg>
 );
 
+/** Punta de flecha hacia abajo («v»): indica que algo se despliega; se gira al abrirse (ver .help-chevron). */
+export const IconoDesplegar = () => (
+  <svg {...base} className="help-chevron">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
 /** Flecha hacia la izquierda para volver (sustituye al símbolo ←). */
 export const IconoVolver = () => (
   <svg {...base}>

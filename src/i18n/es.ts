@@ -16,6 +16,7 @@ export const es = {
   cfNote: "Protegido por Cloudflare Access (opcional)",
   navigation: "Navegación",
   openMenu: "Abrir menú",
+  closeMenu: "Cerrar menú",
   owner: "Titular",
   logout: "Cerrar sesión",
   nav_inbox: "Bandeja",

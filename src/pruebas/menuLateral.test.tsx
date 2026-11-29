@@ -92,3 +92,29 @@ describe("menú lateral colapsable", () => {
     for (const a of enlaces) expect(a.querySelector(".icono-menu svg")).not.toBeNull();
   });
 });
+
+describe("cajón del menú en móvil: cerrarlo", () => {
+  it("la hamburguesa pasa a X, y el velo, la X del cajón y Escape lo cierran", async () => {
+    const usuario = userEvent.setup();
+    const { container } = renderizar();
+    const abrir = await screen.findByRole("button", { name: "Abrir menú" });
+    await usuario.click(abrir);
+    // Abierto: el botón del topbar cambia a «Cerrar menú» y aparece el velo.
+    expect(abrir).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector(".sidebar")).toHaveClass("open");
+    expect(container.querySelector(".menu-velo")).not.toBeNull();
+    // Pulsar fuera (el velo) cierra.
+    await usuario.click(container.querySelector(".menu-velo")!);
+    expect(container.querySelector(".sidebar")).not.toHaveClass("open");
+    expect(container.querySelector(".menu-velo")).toBeNull();
+    // La X de la esquina del cajón también cierra.
+    await usuario.click(abrir);
+    const equis = container.querySelector(".cerrar-cajon-btn") as HTMLElement;
+    await usuario.click(equis);
+    expect(container.querySelector(".sidebar")).not.toHaveClass("open");
+    // Y Escape.
+    await usuario.click(abrir);
+    await usuario.keyboard("{Escape}");
+    expect(container.querySelector(".sidebar")).not.toHaveClass("open");
+  });
+});
