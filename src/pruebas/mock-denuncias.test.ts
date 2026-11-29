@@ -10,14 +10,15 @@ const base: SolicitudDenuncia = {
   contenido: "Una publicación con datos personales de un tercero",
   ubicacion: "https://jahesclusa.acevedojavier.dev/ejemplo/123",
   motivo: "Publica el DNI de una persona sin su consentimiento",
-  nombre: "",
-  correo: "",
+  nombre: "Ana Pérez",
+  correo: "ana@ejemplo.com",
   buenaFe: true,
+  abusoInfantil: false,
   web: "",
 };
 
 describe("denuncias de ejemplo", () => {
-  it("se puede denunciar sin dar nombre ni correo; devuelve un acuse con referencia y fecha", async () => {
+  it("devuelve un acuse con referencia y fecha", async () => {
     const acuse = await nueva().enviar(base);
     expect(acuse.referencia).toMatch(/^DEN-[A-HJ-NP-Z2-9]{6}$/);
     expect(acuse.recibidaEn).toBe(AHORA.toISOString());
@@ -42,7 +43,20 @@ describe("denuncias de ejemplo", () => {
     }
   });
 
-  it("el correo es opcional pero, si se da, debe ser válido; los textos tienen un máximo", async () => {
+  it("nombre y correo son obligatorios (DSA art. 16.2.c) salvo en abuso sexual infantil", async () => {
+    const f = nueva();
+    for (const cambio of [{ nombre: " " }, { correo: "" }]) {
+      await expect(f.enviar({ ...base, ...cambio }), JSON.stringify(cambio)).rejects.toMatchObject({
+        codigo: "validacion",
+      });
+    }
+    // Con la excepción de abuso sexual infantil se puede avisar sin identificarse.
+    await expect(
+      f.enviar({ ...base, nombre: "", correo: "", abusoInfantil: true }),
+    ).resolves.toBeDefined();
+  });
+
+  it("el correo debe ser válido; los textos tienen un máximo", async () => {
     const f = nueva();
     await expect(f.enviar({ ...base, correo: "no-es-correo" })).rejects.toMatchObject({
       codigo: "validacion",

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { ErrorFuente } from "../errores";
 import type {
   FuenteAcceso,
+  FuenteAjustes,
   FuenteBandeja,
   FuenteCatalogo,
   FuenteContacto,
@@ -26,6 +27,8 @@ import type { EventoBandeja, Publicacion, ResultadoRegistro } from "../tipos";
 import { ClienteApi, type OpcionesCliente } from "./cliente";
 import {
   DECISION_A_API,
+  aAjustes,
+  EsquemaAjustes,
   EsquemaAcuse,
   EsquemaCaso,
   EsquemaCatalogo,
@@ -568,6 +571,26 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   };
 
   /* ------------------------------ formularios públicos ------------------------------ */
+  /* ------------------------------ ajustes ------------------------------ */
+  // (propuesta, doc 30) GET/PUT /me/settings {trash_retention_days}
+  const ajustes: FuenteAjustes = {
+    async obtener() {
+      return aAjustes(
+        await c.pedir({ metodo: "GET", ruta: `${API}/me/settings`, esquema: EsquemaAjustes }),
+      );
+    },
+    async guardar(cambios) {
+      return aAjustes(
+        await c.pedir({
+          metodo: "PUT",
+          ruta: `${API}/me/settings`,
+          cuerpo: { trash_retention_days: cambios.diasPapelera },
+          esquema: EsquemaAjustes,
+        }),
+      );
+    },
+  };
+
   const contacto: FuenteContacto = {
     async enviar(s) {
       // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el servidor lo verifica.
@@ -605,6 +628,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             name: s.nombre,
             email: s.correo,
             good_faith: s.buenaFe,
+            child_abuse: s.abusoInfantil,
             website: s.web,
           },
           esquema: EsquemaAcuse,
@@ -625,6 +649,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     cuenta,
     contacto,
     denuncias,
+    ajustes,
   };
 }
 

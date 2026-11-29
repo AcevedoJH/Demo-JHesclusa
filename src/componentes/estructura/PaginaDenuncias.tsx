@@ -3,7 +3,7 @@
 /**
  * Canal público de denuncias de terceros (`/legal/denuncias`, sin iniciar sesión). Cualquiera puede
  * avisar de contenido que crea ilícito (DSA art. 16; doc 11 §8): qué contenido es, dónde está, por
- * qué es ilícito, datos de quien avisa (opcionales) y una declaración de buena fe. Se devuelve un
+ * qué es ilícito, nombre y correo de quien avisa (obligatorios salvo abuso sexual infantil, art. 16.2.c) y una declaración de buena fe. Se devuelve un
  * acuse de recibo con una referencia.
  *
  * Anti-spam: un campo trampa que las personas no ven (los robots sí lo rellenan) y el límite de
@@ -40,6 +40,8 @@ export function PaginaDenuncias() {
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [buenaFe, setBuenaFe] = useState(false);
+  // Único caso en el que nombre y correo son opcionales (DSA art. 16.2.c).
+  const [abusoInfantil, setAbusoInfantil] = useState(false);
   const [trampa, setTrampa] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -54,6 +56,8 @@ export function PaginaDenuncias() {
     if (!contenido.trim() || !ubicacion.trim() || !motivo.trim() || !buenaFe) {
       return setError("repMissing");
     }
+    // Nombre y correo son obligatorios salvo en los avisos de abuso sexual infantil.
+    if (!abusoInfantil && (!nombre.trim() || !correo.trim())) return setError("repMissing");
     if (correo.trim() !== "" && !correoValido(correo)) return setError("repEmailBad");
     setError(null);
     setEnviando(true);
@@ -66,6 +70,7 @@ export function PaginaDenuncias() {
           nombre,
           correo,
           buenaFe,
+          abusoInfantil,
           web: trampa,
         }),
       );
@@ -87,6 +92,7 @@ export function PaginaDenuncias() {
     setNombre("");
     setCorreo("");
     setBuenaFe(false);
+    setAbusoInfantil(false);
     setAcuse(null);
   }
 
@@ -140,14 +146,18 @@ export function PaginaDenuncias() {
                 onChange={(e) => setMotivo(e.target.value)}
                 style={{ minHeight: 90 }}
               />
+              {/* Excepción legal: solo en abuso sexual infantil se puede avisar sin identificarse. */}
+              <Casilla checked={abusoInfantil} onChange={(e) => setAbusoInfantil(e.target.checked)}>
+                {t("repChild")}
+              </Casilla>
               <Campo
-                etiqueta={t("repName")}
+                etiqueta={t(abusoInfantil ? "repNameOpt" : "repName")}
                 autoComplete="name"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
               />
               <Campo
-                etiqueta={t("repEmail")}
+                etiqueta={t(abusoInfantil ? "repEmailOpt" : "repEmail")}
                 type="email"
                 autoComplete="email"
                 ayuda={t("repEmailHint")}

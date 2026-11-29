@@ -526,11 +526,29 @@ describe("cuenta y formularios", () => {
       ubicacion: "u",
       motivo: "m",
       nombre: "n",
-      correo: "",
+      correo: "n@ejemplo.com",
       buenaFe: true,
+      abusoInfantil: false,
       web: "",
     });
     expect(r.referencia).toBe("D-1");
-    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ good_faith: true, location: "u" });
+    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({
+      good_faith: true,
+      child_abuse: false,
+      location: "u",
+    });
+  });
+
+  it("ajustes: lee y guarda el plazo de la papelera; un plazo desconocido se trata como 30", async () => {
+    const f = fuente({
+      "GET /api/v1/me/settings": { json: { trash_retention_days: 60 } },
+      "PUT /api/v1/me/settings": { json: { trash_retention_days: 90 } },
+      ...CSRF,
+    });
+    expect((await f.datos.ajustes.obtener()).diasPapelera).toBe(60);
+    expect((await f.datos.ajustes.guardar({ diasPapelera: 90 })).diasPapelera).toBe(90);
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ trash_retention_days: 90 });
+    const raro = fuente({ "GET /api/v1/me/settings": { json: { trash_retention_days: 5000 } } });
+    expect((await raro.datos.ajustes.obtener()).diasPapelera).toBe(30);
   });
 });

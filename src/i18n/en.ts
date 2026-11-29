@@ -380,10 +380,14 @@ export const en: Record<ClaveTexto, string> = {
   repContentHint: "Describe it briefly.",
   repWhere: "Where is it? (exact link or identifier)",
   repWhy: "Why do you think it is illegal?",
-  repName: "Your name (optional)",
-  repEmail: "Your email (optional)",
+  repName: "Your name",
+  repNameOpt: "Your name (optional)",
+  repEmail: "Your email",
+  repEmailOpt: "Your email (optional)",
   repEmailHint:
-    "If you give it, we will send you the acknowledgement of receipt and our decision. We will only use it to handle this report.",
+    "We will send you the acknowledgement of receipt and our decision. We will only use it to handle this report.",
+  repChild:
+    "The report concerns child sexual abuse (offences in Articles 3 to 7 of Directive 2011/93/EU): I prefer not to identify myself.",
   repGoodFaith:
     "I declare in good faith that the information in this report is accurate and complete.",
   repSend: "Send report",
@@ -395,7 +399,7 @@ export const en: Record<ClaveTexto, string> = {
     "You did not give an email, so we will not be able to write to you: keep this reference.",
   repAnother: "Send another report",
   repMissing:
-    "Say what the content is, where it is and why it is illegal, and tick the good-faith declaration.",
+    "Say what the content is, where it is and why it is illegal, give your name and email (except for child sexual abuse) and tick the good-faith declaration.",
   repEmailBad: "The email is not valid.",
   repLimit: "You have sent several reports in a row. Please wait a while before sending another.",
   repMisuse: "Repeated bad-faith reports may be ignored.",
@@ -486,6 +490,13 @@ export const en: Record<ClaveTexto, string> = {
   roleAdmin: "Administrator",
   roleUser: "User",
   loginError: "Incorrect email or password.",
+  trashSetTitle: "Trash",
+  trashSetDesc:
+    "Posts that stay in the trash longer are deleted forever automatically. You can choose how long to keep them; 30 days by default.",
+  trashSetLbl: "Delete from the trash after",
+  trashDays: "{n} days",
+  trashSetSaved: "Trash period saved",
+  inTrashDelete: "It will be deleted forever on {hasta} (you can change the period in Settings).",
   rec2fa:
     "For your security, turn on two-step verification: it protects your account even if someone learns your password.",
   rec2faLink: "Turn it on now",

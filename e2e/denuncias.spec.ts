@@ -14,6 +14,12 @@ test("sin sesión: se llega desde el pie de página y se envía una denuncia con
   await page.getByLabel(/¿Dónde está\?/).fill("https://ejemplo.org/p/1");
   await page.getByLabel("¿Por qué crees que es ilícito?").fill("Publica un DNI sin consentimiento");
   await page.getByRole("checkbox", { name: /Declaro de buena fe/ }).check();
+  // Sin nombre ni correo no se envía (DSA art. 16.2.c)…
+  await page.getByRole("button", { name: "Enviar notificación" }).click();
+  await expect(page.locator(".alert.err")).toContainText("tu nombre y tu correo");
+  // …con ellos, sí.
+  await page.getByLabel("Tu nombre", { exact: true }).fill("Ana Pérez");
+  await page.getByLabel("Tu correo", { exact: true }).fill("ana@ejemplo.com");
   await page.getByRole("button", { name: "Enviar notificación" }).click();
   await expect(page.getByTestId("referencia-denuncia")).toHaveText(/^DEN-[A-Z2-9]{6}$/);
   // El campo trampa anti-spam no es visible ni se puede enfocar con el teclado.

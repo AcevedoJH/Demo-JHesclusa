@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  AjustesUsuario,
   AcuseContacto,
   AcuseDenuncia,
   AvisosBandeja,
@@ -208,8 +209,16 @@ export interface FuenteInvitaciones {
   revocar(id: string): Promise<Invitacion>;
 }
 
+/** Preferencias de la persona (de momento, el plazo de borrado automático de la papelera). */
+export interface FuenteAjustes {
+  obtener(): Promise<AjustesUsuario>;
+  /** Guarda los cambios y devuelve los ajustes vigentes. Error: `validacion` (plazo no permitido). */
+  guardar(cambios: Partial<AjustesUsuario>): Promise<AjustesUsuario>;
+}
+
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
 export interface FuenteDatos {
+  ajustes: FuenteAjustes;
   acceso: FuenteAcceso;
   bandeja: FuenteBandeja;
   servidores: FuenteServidores;

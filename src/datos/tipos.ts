@@ -121,7 +121,7 @@ export interface AcuseContacto {
 /**
  * Aviso de contenido ilícito que envía CUALQUIER persona, sin iniciar sesión. Reúne lo que pide el
  * mecanismo de notificación del DSA (art. 16): qué contenido es, dónde está, por qué es ilícito,
- * datos de quien avisa (opcionales salvo exigencia legal) y una declaración de buena fe.
+ * nombre y correo de quien avisa (obligatorios salvo abuso sexual infantil, DSA art. 16.2.c) y una declaración de buena fe.
  */
 export interface SolicitudDenuncia {
   /** Qué contenido es (descripción breve). */
@@ -130,12 +130,17 @@ export interface SolicitudDenuncia {
   ubicacion: string;
   /** Por qué es ilícito. */
   motivo: string;
-  /** Nombre de quien avisa (opcional). */
+  /** Nombre de quien avisa (obligatorio salvo `abusoInfantil`, DSA art. 16.2.c). */
   nombre: string;
-  /** Correo de quien avisa (opcional): si lo da, recibe el acuse de recibo y la decisión. */
+  /** Correo de quien avisa (obligatorio salvo `abusoInfantil`): recibe el acuse de recibo y la decisión. */
   correo: string;
   /** Declaración de buena fe: la información es exacta y completa (DSA art. 16.2.d). */
   buenaFe: boolean;
+  /**
+   * El aviso se refiere a abuso sexual infantil (delitos de los arts. 3 a 7 de la Directiva
+   * 2011/93/UE): en ese único caso el nombre y el correo pueden omitirse (DSA art. 16.2.c).
+   */
+  abusoInfantil: boolean;
   /** Campo trampa anti-spam: las personas no lo ven ni lo rellenan; los robots sí. */
   web: string;
 }
@@ -451,4 +456,20 @@ export interface SeccionCatalogo {
   id: string;
   titulo: TextoLocalizado;
   servidores: ElementoCatalogo[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes de la persona                                               */
+/* ------------------------------------------------------------------ */
+
+/** Plazos que la persona puede elegir para el borrado automático de su papelera (aprobado 2026-11-29). */
+export const DIAS_PAPELERA = [7, 14, 30, 60, 90] as const;
+export type DiasPapelera = (typeof DIAS_PAPELERA)[number];
+/** Plazo por defecto. No hay opción «nunca»: no se conservan datos indefinidamente (RGPD art. 5.1.e). */
+export const DIAS_PAPELERA_DEFECTO: DiasPapelera = 30;
+
+/** Preferencias de la cuenta que se guardan en el servidor. */
+export interface AjustesUsuario {
+  /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
+  diasPapelera: DiasPapelera;
 }

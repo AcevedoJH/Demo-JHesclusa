@@ -14,7 +14,7 @@
  *    detecta el conflicto y se carga la última versión (la bandeja reinicia entonces el borrador).
  */
 import { claveDeError } from "@/i18n/errores";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { AreaTexto } from "@/componentes/ui/AreaTexto";
@@ -69,6 +69,21 @@ export function DetallePublicacion({
   const avisar = useAviso();
   const cuando = useCuando();
   const { reemplazar, recargar, quitar } = useBandeja();
+
+  // Plazo de borrado automático de la papelera (solo hace falta si esta publicación está en ella).
+  const [diasPapelera, setDiasPapelera] = useState<number | null>(null);
+  const enPapelera = p.enPapelera !== undefined;
+  useEffect(() => {
+    if (!enPapelera) return;
+    let activo = true;
+    datos.ajustes
+      .obtener()
+      .then((a) => activo && setDiasPapelera(a.diasPapelera))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos, enPapelera]);
 
   // Lo que está en la papelera no se edita.
   const editable = p.estado === "pending_approval" && !p.enPapelera;
@@ -358,6 +373,20 @@ export function DetallePublicacion({
               desde: formatearFechaHora(p.enPapelera.desde, idioma),
               estado: t(`st_${p.enPapelera.estadoAnterior}` as const),
             })}
+            {/* Cuándo se elimina sola, según el plazo que eligió la persona (por defecto 30 días). */}
+            {diasPapelera !== null && (
+              <>
+                {" "}
+                {t("inTrashDelete", {
+                  hasta: formatearFechaHora(
+                    new Date(
+                      new Date(p.enPapelera.desde).getTime() + diasPapelera * 86_400_000,
+                    ).toISOString(),
+                    idioma,
+                  ),
+                })}
+              </>
+            )}
           </Alerta>
           <div className="actions">
             <Boton variante="danger" onClick={() => setModalEliminar(true)} disabled={ocupado}>

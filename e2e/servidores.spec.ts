@@ -53,6 +53,17 @@ test("sin 2FA: aviso recomendándolo y no deja añadir un servidor externo", asy
   await expect(modal.getByLabel("Nombre")).toHaveCount(0);
 });
 
+test("ajustes: el plazo de la papelera es 30 días por defecto y se puede cambiar", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  const selector = page.getByLabel("Eliminar de la papelera a los");
+  await expect(selector).toHaveValue("30");
+  await selector.selectOption("60");
+  await expect(page.getByText("Plazo de la papelera guardado")).toBeVisible();
+  await expect(selector).toHaveValue("60");
+});
+
 test("catálogo: solo el servidor multiuso; se configura por módulos", async ({ page }) => {
   await page.goto("/catalog");
   await expect(page.getByText("Servidor multiuso")).toBeVisible();

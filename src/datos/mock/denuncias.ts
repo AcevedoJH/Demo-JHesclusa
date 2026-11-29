@@ -1,6 +1,6 @@
 /**
  * Denuncias de terceros de EJEMPLO (mock). Reproduce las reglas del doc 11 §8 (DSA art. 16):
- *  - cualquiera puede avisar, sin iniciar sesión; los datos de quien avisa son opcionales,
+ *  - cualquiera puede avisar, sin iniciar sesión; nombre y correo son obligatorios salvo abuso sexual infantil (DSA art. 16.2.c),
  *  - hay que indicar qué contenido es, dónde está y por qué es ilícito, y declarar buena fe,
  *  - se devuelve un acuse de recibo con una referencia,
  *  - anti-spam: un campo trampa (los robots lo rellenan) y un límite de envíos seguidos.
@@ -48,7 +48,11 @@ export function crearFuenteDenunciasMock(
       const ubicacion = s.ubicacion.trim();
       const motivo = s.motivo.trim();
       const correo = s.correo.trim();
+      const nombre = s.nombre.trim();
+      // Nombre y correo son obligatorios (DSA art. 16.2.c) salvo en los avisos de abuso sexual infantil.
+      const sinIdentificar = !s.abusoInfantil && (nombre === "" || correo === "");
       if (
+        sinIdentificar ||
         contenido === "" ||
         ubicacion === "" ||
         motivo === "" ||

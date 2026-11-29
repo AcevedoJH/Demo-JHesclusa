@@ -10,11 +10,14 @@
  * se ajustan AQUÍ y en ningún otro sitio.
  */
 import { z } from "zod";
+import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO } from "../tipos";
 import type {
   AcuseContacto,
   AcuseDenuncia,
+  AjustesUsuario,
   AvisosBandeja,
   CasoModeracion,
+  DiasPapelera,
   EstadoCuenta,
   EventoBandeja,
   HerramientaMcp,
@@ -428,4 +431,12 @@ export const aAcuseContacto = (d: z.infer<typeof EsquemaAcuse>): AcuseContacto =
 export const aAcuseDenuncia = (d: z.infer<typeof EsquemaAcuse>): AcuseDenuncia => ({
   referencia: d.reference,
   recibidaEn: d.received_at,
+});
+
+/** Ajustes de la persona: `GET/PUT /me/settings` (doc 30). Un plazo desconocido se trata como el de por defecto. */
+export const EsquemaAjustes = z.object({ trash_retention_days: z.number().int() });
+export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
+  diasPapelera: (DIAS_PAPELERA as readonly number[]).includes(d.trash_retention_days)
+    ? (d.trash_retention_days as DiasPapelera)
+    : DIAS_PAPELERA_DEFECTO,
 });

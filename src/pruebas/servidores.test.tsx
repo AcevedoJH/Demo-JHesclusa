@@ -335,3 +335,19 @@ describe("Ajustes: tokens de gateway", () => {
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
   });
 });
+
+describe("Ajustes: papelera", () => {
+  it("por defecto 30 días; se puede cambiar a 90 y solo ofrece los plazos aprobados (sin «nunca»)", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Ajustes />);
+    const selector = await screen.findByLabelText("Eliminar de la papelera a los");
+    await waitFor(() => expect(selector).toHaveValue("30"));
+    const opciones = within(selector)
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(opciones).toEqual(["7 días", "14 días", "30 días", "60 días", "90 días"]);
+    await usuario.selectOptions(selector, "90");
+    expect(await screen.findByText("Plazo de la papelera guardado")).toBeInTheDocument();
+    expect(selector).toHaveValue("90");
+  });
+});

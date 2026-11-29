@@ -381,10 +381,14 @@ export const es = {
   repContentHint: "Descríbelo brevemente.",
   repWhere: "¿Dónde está? (enlace o identificador exacto)",
   repWhy: "¿Por qué crees que es ilícito?",
-  repName: "Tu nombre (opcional)",
-  repEmail: "Tu correo (opcional)",
+  repName: "Tu nombre",
+  repNameOpt: "Tu nombre (opcional)",
+  repEmail: "Tu correo",
+  repEmailOpt: "Tu correo (opcional)",
   repEmailHint:
-    "Si lo indicas, te enviaremos el acuse de recibo y nuestra decisión. Solo lo usaremos para gestionar este aviso.",
+    "Te enviaremos el acuse de recibo y nuestra decisión. Solo lo usaremos para gestionar este aviso.",
+  repChild:
+    "El aviso se refiere a abuso sexual infantil (delitos de los artículos 3 a 7 de la Directiva 2011/93/UE): prefiero no identificarme.",
   repGoodFaith: "Declaro de buena fe que la información de este aviso es exacta y completa.",
   repSend: "Enviar notificación",
   repSentTitle: "Notificación recibida",
@@ -394,7 +398,7 @@ export const es = {
   repSentNoEmail: "No has indicado correo, así que no podremos escribirte: guarda esta referencia.",
   repAnother: "Enviar otra notificación",
   repMissing:
-    "Indica qué contenido es, dónde está y por qué es ilícito, y marca la declaración de buena fe.",
+    "Indica qué contenido es, dónde está y por qué es ilícito, tu nombre y tu correo (salvo en casos de abuso sexual infantil) y marca la declaración de buena fe.",
   repEmailBad: "El correo no es válido.",
   repLimit: "Has enviado varias notificaciones seguidas. Espera un rato antes de enviar otra.",
   repMisuse: "Los avisos de mala fe reiterados pueden ser ignorados.",
@@ -486,6 +490,13 @@ export const es = {
   roleAdmin: "Administrador",
   roleUser: "Usuario",
   loginError: "Correo o contraseña incorrectos.",
+  trashSetTitle: "Papelera",
+  trashSetDesc:
+    "Las publicaciones que lleven más tiempo en la papelera se eliminan para siempre de forma automática. Puedes elegir cuánto tiempo conservarlas; por defecto, 30 días.",
+  trashSetLbl: "Eliminar de la papelera a los",
+  trashDays: "{n} días",
+  trashSetSaved: "Plazo de la papelera guardado",
+  inTrashDelete: "Se eliminará para siempre el {hasta} (puedes cambiar el plazo en Ajustes).",
   rec2fa:
     "Por seguridad, activa la verificación en dos pasos: protege tu cuenta aunque alguien conozca tu contraseña.",
   rec2faLink: "Activar ahora",

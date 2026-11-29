@@ -30,16 +30,24 @@ async function rellenar(usuario: ReturnType<typeof userEvent.setup>) {
   );
 }
 
+/** Rellena también nombre y correo (obligatorios salvo en abuso sexual infantil). */
+async function rellenarConDatos(usuario: ReturnType<typeof userEvent.setup>) {
+  await rellenar(usuario);
+  await usuario.type(screen.getByLabelText("Tu nombre"), "Ana Pérez");
+  await usuario.type(screen.getByLabelText("Tu correo"), "yo@ejemplo.com");
+}
+
 beforeEach(() => localStorage.clear());
 
 describe("Denuncias (página pública)", () => {
-  it("el formulario pide lo que exige el DSA: contenido, dónde, por qué y buena fe; nombre y correo son opcionales", () => {
+  it("el formulario pide lo que exige el DSA: contenido, dónde, por qué, nombre, correo y buena fe", () => {
     renderizar();
     expect(
       screen.getByRole("heading", { level: 1, name: "Notificar contenido ilícito" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Tu nombre (opcional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tu correo (opcional)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tu nombre")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tu correo")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /abuso sexual infantil/ })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: /Declaro de buena fe/ })).not.toBeChecked(); // nunca premarcada
     expect(screen.getByText(/mala fe reiterados pueden ser ignorados/)).toBeInTheDocument();
   });
@@ -59,17 +67,25 @@ describe("Denuncias (página pública)", () => {
     const usuario = userEvent.setup();
     renderizar();
     await rellenar(usuario);
+    await usuario.type(screen.getByLabelText("Tu nombre"), "Ana Pérez");
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
-    await usuario.type(screen.getByLabelText("Tu correo (opcional)"), "no-es-correo");
+    await usuario.type(screen.getByLabelText("Tu correo"), "no-es-correo");
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("El correo no es válido");
   });
 
-  it("sin correo: acuse con referencia y aviso de que no podremos escribirle", async () => {
+  it("sin nombre y correo NO se envía, salvo que sea abuso sexual infantil (DSA art. 16.2.c)", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await rellenar(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("tu nombre y tu correo");
+    expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
+    // Con la excepción marcada, los campos pasan a ser opcionales y el aviso se envía sin ellos.
+    await usuario.click(screen.getByRole("checkbox", { name: /abuso sexual infantil/ }));
+    expect(screen.getByLabelText("Tu nombre (opcional)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tu correo (opcional)")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect((await screen.findByTestId("referencia-denuncia")).textContent).toMatch(/^DEN-/);
     expect(screen.getByText(/No has indicado correo/)).toBeInTheDocument();
@@ -78,8 +94,7 @@ describe("Denuncias (página pública)", () => {
   it("con correo: el acuse promete escribir a ese correo; se puede enviar otra notificación", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await rellenar(usuario);
-    await usuario.type(screen.getByLabelText("Tu correo (opcional)"), "yo@ejemplo.com");
+    await rellenarConDatos(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(
@@ -94,14 +109,14 @@ describe("Denuncias (página pública)", () => {
     const usuario = userEvent.setup();
     renderizar();
     for (let n = 0; n < 5; n++) {
-      await rellenar(usuario);
+      await rellenarConDatos(usuario);
       await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
       await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
       await usuario.click(await screen.findByRole("button", { name: "Enviar otra notificación" }));
     }
-    await rellenar(usuario);
+    await rellenarConDatos(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Espera un rato");
-  });
+  }, 20_000);
 });

@@ -10,6 +10,7 @@ import type { FuenteAcceso, FuenteDatos } from "../fuente";
 import type { ResultadoRegistro, SolicitudRegistro, Usuario } from "../tipos";
 import { crearFuenteBandejaMock } from "./bandeja";
 import { crearFuenteCatalogoMock } from "./catalogo";
+import { crearFuenteAjustesMock } from "./ajustes";
 import { crearFuenteContactoMock } from "./contacto";
 import { crearFuenteCuentaMock } from "./cuenta";
 import { crearFuenteDenunciasMock } from "./denuncias";
@@ -164,6 +165,7 @@ export function crearFuenteDatosMock(latenciaMs: number = LATENCIA_MS): FuenteDa
     cuenta: crearFuenteCuentaMock({ latenciaMs }),
     denuncias: crearFuenteDenunciasMock({ latenciaMs }),
     contacto: crearFuenteContactoMock({ latenciaMs }),
+    ajustes: crearFuenteAjustesMock({ latenciaMs }),
   };
 }
 
