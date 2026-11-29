@@ -13,7 +13,6 @@ export const es = {
   password: "Contraseña",
   enter: "Entrar",
   passkeyLogin: "Entrar con passkey",
-  cfNote: "Protegido por Cloudflare Access (opcional)",
   navigation: "Navegación",
   openMenu: "Abrir menú",
   closeMenu: "Cerrar menú",

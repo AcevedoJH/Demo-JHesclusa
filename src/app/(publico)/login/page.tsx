@@ -77,7 +77,6 @@ export default function PaginaLogin() {
             <Boton onClick={() => avisar(t("passkeyT"))}>{t("passkeyLogin")}</Boton>
           </div>
           <AccesoSocial />
-          <p className="muted small login-nota">{t("cfNote")}</p>
           <p className="small login-enlace">
             <Link href="/register">{t("goRegister")}</Link>
           </p>

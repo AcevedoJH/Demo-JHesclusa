@@ -16,7 +16,6 @@ export const en: Record<ClaveTexto, string> = {
   password: "Password",
   enter: "Sign in",
   passkeyLogin: "Sign in with a passkey",
-  cfNote: "Protected by Cloudflare Access (optional)",
   navigation: "Navigation",
   openMenu: "Open menu",
   closeMenu: "Close menu",
