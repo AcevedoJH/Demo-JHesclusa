@@ -468,8 +468,31 @@ export type DiasPapelera = (typeof DIAS_PAPELERA)[number];
 /** Plazo por defecto. No hay opción «nunca»: no se conservan datos indefinidamente (RGPD art. 5.1.e). */
 export const DIAS_PAPELERA_DEFECTO: DiasPapelera = 30;
 
+/**
+ * Acciones que piden una segunda confirmación y que la persona puede dejar de confirmar
+ * (casilla «No volver a mostrar esta ventana»). Las acciones que NO se pueden deshacer (eliminar
+ * para siempre, vaciar la papelera, borrar la cuenta, cambiar un rol de administrador) siempre
+ * piden confirmación y no están en esta lista.
+ */
+export const CLAVES_CONFIRMACION = [
+  "revocarToken",
+  "revocarInvitacion",
+  "enviarAPapelera",
+] as const;
+export type ClaveConfirmacion = (typeof CLAVES_CONFIRMACION)[number];
+/** `true` = pedir confirmación (valor por defecto de todas). */
+export type Confirmaciones = Record<ClaveConfirmacion, boolean>;
+
 /** Preferencias de la cuenta que se guardan en el servidor. */
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
+  /** Qué acciones piden confirmación (por defecto, todas). */
+  confirmaciones: Confirmaciones;
+}
+
+/** Cambios parciales de los ajustes (solo se envía lo que cambia). */
+export interface CambiosAjustes {
+  diasPapelera?: DiasPapelera;
+  confirmaciones?: Partial<Confirmaciones>;
 }

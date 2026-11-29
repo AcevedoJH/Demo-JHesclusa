@@ -306,6 +306,9 @@ describe("Ajustes: tokens de gateway", () => {
     const usuario = userEvent.setup();
     renderizar(<Ajustes />);
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
+    // Segunda confirmación: hay que confirmar en la ventana.
+    const ventana = await screen.findByRole("dialog", { name: "Revocar token" });
+    await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("Token revocado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Revocar: Claude Code/ })).not.toBeInTheDocument();
   });

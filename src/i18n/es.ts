@@ -490,6 +490,20 @@ export const es = {
   roleAdmin: "Administrador",
   roleUser: "Usuario",
   loginError: "Correo o contraseña incorrectos.",
+  confDontShow: "No volver a mostrar esta ventana",
+  confRevokeTokenTitle: "Revocar token",
+  confRevokeTokenText:
+    "Vas a revocar el token «{nombre}». Dejará de valer al instante: el agente que lo usa no podrá conectarse hasta que le des otro.",
+  confRevokeInvTitle: "Revocar invitación",
+  confRevokeInvText:
+    "Vas a revocar la invitación de {correo}. Su enlace y su código dejarán de valer. Podrás crear otra cuando quieras.",
+  confSetTitle: "Confirmaciones",
+  confSetDesc:
+    "Antes de ciertas acciones la app te pide confirmar. Elige en cuáles. Las que no se pueden deshacer (eliminar para siempre, vaciar la papelera, borrar la cuenta o cambiar un rol de administrador) siempre piden confirmación.",
+  confOptToken: "Al revocar un token de gateway",
+  confOptInvitation: "Al revocar una invitación",
+  confOptTrash: "Al enviar una publicación a la papelera",
+  confSaved: "Preferencia guardada",
   trashSetTitle: "Papelera",
   trashSetDesc:
     "Las publicaciones que lleven más tiempo en la papelera se eliminan para siempre de forma automática. Puedes elegir cuánto tiempo conservarlas; por defecto, 30 días.",

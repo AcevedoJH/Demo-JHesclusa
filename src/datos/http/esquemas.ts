@@ -434,9 +434,24 @@ export const aAcuseDenuncia = (d: z.infer<typeof EsquemaAcuse>): AcuseDenuncia =
 });
 
 /** Ajustes de la persona: `GET/PUT /me/settings` (doc 30). Un plazo desconocido se trata como el de por defecto. */
-export const EsquemaAjustes = z.object({ trash_retention_days: z.number().int() });
+export const EsquemaAjustes = z.object({
+  trash_retention_days: z.number().int(),
+  /** Qué acciones piden confirmación; lo que falte se trata como «pedir» (valor por defecto). */
+  confirmations: z
+    .object({
+      revoke_token: z.boolean().default(true),
+      revoke_invitation: z.boolean().default(true),
+      trash: z.boolean().default(true),
+    })
+    .default({ revoke_token: true, revoke_invitation: true, trash: true }),
+});
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
   diasPapelera: (DIAS_PAPELERA as readonly number[]).includes(d.trash_retention_days)
     ? (d.trash_retention_days as DiasPapelera)
     : DIAS_PAPELERA_DEFECTO,
+  confirmaciones: {
+    revocarToken: d.confirmations.revoke_token,
+    revocarInvitacion: d.confirmations.revoke_invitation,
+    enviarAPapelera: d.confirmations.trash,
+  },
 });

@@ -27,3 +27,30 @@ describe("ajustes de ejemplo", () => {
     expect((await f.obtener()).diasPapelera).toBe(30);
   });
 });
+
+describe("confirmaciones de ejemplo", () => {
+  it("por defecto todas piden confirmación; se pueden desactivar una a una y volver a activar", async () => {
+    const f = crearFuenteAjustesMock({ latenciaMs: 0 });
+    expect((await f.obtener()).confirmaciones).toEqual({
+      revocarToken: true,
+      revocarInvitacion: true,
+      enviarAPapelera: true,
+    });
+    const tras = await f.guardar({ confirmaciones: { revocarToken: false } });
+    expect(tras.confirmaciones).toEqual({
+      revocarToken: false,
+      revocarInvitacion: true,
+      enviarAPapelera: true,
+    });
+    expect(
+      (await f.guardar({ confirmaciones: { revocarToken: true } })).confirmaciones.revocarToken,
+    ).toBe(true);
+  });
+
+  it("rechaza una clave que no existe (p. ej. una acción irreversible no se puede desactivar)", async () => {
+    const f = crearFuenteAjustesMock({ latenciaMs: 0 });
+    await expect(
+      f.guardar({ confirmaciones: { eliminarParaSiempre: false } as never }),
+    ).rejects.toMatchObject({ codigo: "validacion" });
+  });
+});

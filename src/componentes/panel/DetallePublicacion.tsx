@@ -20,6 +20,8 @@ import { Campo } from "@/componentes/ui/Campo";
 import { AreaTexto } from "@/componentes/ui/AreaTexto";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Modal } from "@/componentes/ui/Modal";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
+import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -69,6 +71,9 @@ export function DetallePublicacion({
   const avisar = useAviso();
   const cuando = useCuando();
   const { reemplazar, recargar, quitar } = useBandeja();
+
+  // ¿Se pide segunda confirmación al enviar a la papelera? (preferencia de la persona)
+  const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
   // Plazo de borrado automático de la papelera (solo hace falta si esta publicación está en ella).
   const [diasPapelera, setDiasPapelera] = useState<number | null>(null);
@@ -401,7 +406,11 @@ export function DetallePublicacion({
         p.estado !== "processing" && (
           <div style={{ gridColumn: "1 / -1" }}>
             <div className="actions">
-              <Boton variante="danger" onClick={() => setModalPapelera(true)} disabled={ocupado}>
+              <Boton
+                variante="danger"
+                onClick={() => (pedir("enviarAPapelera") ? setModalPapelera(true) : aPapelera())}
+                disabled={ocupado}
+              >
                 {t("sendToTrash")}
               </Boton>
             </div>
@@ -409,21 +418,22 @@ export function DetallePublicacion({
         )
       )}
 
-      <Modal
+      {/* Segunda confirmación al enviar a la papelera; la casilla la desactiva (se recuerda en los ajustes). */}
+      <ModalConfirmar
         abierto={modalPapelera}
         titulo={t("trashTitle")}
+        textoAccion={t("sendToTrash")}
+        ocupado={ocupado}
         onCerrar={() => setModalPapelera(false)}
+        onConfirmar={(noVolver) => {
+          if (noVolver) void noVolverAPreguntar("enviarAPapelera");
+          aPapelera();
+        }}
       >
         <p className="small">{t("trashText")}</p>
         {p.estado === "pending" && <Alerta tipo="warn">{t("trashNotePending")}</Alerta>}
         {p.estado === "published" && <Alerta tipo="warn">{t("trashNotePublished")}</Alerta>}
-        <div className="actions" style={{ border: 0, marginTop: 12 }}>
-          <Boton onClick={() => setModalPapelera(false)}>{t("cancel")}</Boton>
-          <Boton variante="danger" alFinal onClick={aPapelera} disabled={ocupado}>
-            {t("sendToTrash")}
-          </Boton>
-        </div>
-      </Modal>
+      </ModalConfirmar>
 
       <Modal
         abierto={modalEliminar}

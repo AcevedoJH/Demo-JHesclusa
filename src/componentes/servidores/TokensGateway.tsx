@@ -15,6 +15,8 @@ import { Campo } from "@/componentes/ui/Campo";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Modal } from "@/componentes/ui/Modal";
 import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
+import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { URL_PUBLICA } from "@/configuracion/sitio";
 import { ErrorFuente } from "@/datos/errores";
@@ -94,6 +96,9 @@ export function TokensGateway() {
   const [modalAbierto, setModalAbierto] = useState(false);
   // El valor completo del último token creado: se muestra una sola vez.
   const [recienCreado, setRecienCreado] = useState<string | null>(null);
+  // Token que se va a revocar (a la espera de la segunda confirmación).
+  const [aRevocar, setARevocar] = useState<TokenGateway | null>(null);
+  const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
   useEffect(() => {
     let activo = true;
@@ -225,7 +230,7 @@ export function TokensGateway() {
                       <Boton
                         pequeno
                         variante="danger"
-                        onClick={() => revocar(tk.id)}
+                        onClick={() => (pedir("revocarToken") ? setARevocar(tk) : revocar(tk.id))}
                         aria-label={`${t("revoke")}: ${tk.nombre}`}
                       >
                         {t("revoke")}
@@ -243,6 +248,22 @@ export function TokensGateway() {
           {t("gwUrl")} {URL_PUBLICA}/mcp/{servidorGateway.slug}
         </p>
       )}
+
+      {/* Segunda confirmación al revocar; la casilla la desactiva (se recuerda en los ajustes). */}
+      <ModalConfirmar
+        abierto={aRevocar !== null}
+        titulo={t("confRevokeTokenTitle")}
+        textoAccion={t("revoke")}
+        onCerrar={() => setARevocar(null)}
+        onConfirmar={(noVolver) => {
+          const tk = aRevocar;
+          setARevocar(null);
+          if (noVolver) void noVolverAPreguntar("revocarToken");
+          if (tk) void revocar(tk.id);
+        }}
+      >
+        <p className="small">{t("confRevokeTokenText", { nombre: aRevocar?.nombre ?? "" })}</p>
+      </ModalConfirmar>
 
       <Modal
         abierto={modalAbierto}

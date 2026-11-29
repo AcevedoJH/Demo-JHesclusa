@@ -550,5 +550,22 @@ describe("cuenta y formularios", () => {
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ trash_retention_days: 90 });
     const raro = fuente({ "GET /api/v1/me/settings": { json: { trash_retention_days: 5000 } } });
     expect((await raro.datos.ajustes.obtener()).diasPapelera).toBe(30);
+    // Sin el bloque «confirmations», todas piden confirmación (valor por defecto).
+    expect((await raro.datos.ajustes.obtener()).confirmaciones).toEqual({
+      revocarToken: true,
+      revocarInvitacion: true,
+      enviarAPapelera: true,
+    });
+    // Solo se envía lo que cambia.
+    const g = fuente({
+      "PUT /api/v1/me/settings": {
+        json: { trash_retention_days: 30, confirmations: { revoke_token: false } },
+      },
+      ...CSRF,
+    });
+    const r = await g.datos.ajustes.guardar({ confirmaciones: { revocarToken: false } });
+    expect(g.llamadas.at(-1)!.cuerpo).toEqual({ confirmations: { revoke_token: false } });
+    expect(r.confirmaciones.revocarToken).toBe(false);
+    expect(r.confirmaciones.revocarInvitacion).toBe(true);
   });
 });

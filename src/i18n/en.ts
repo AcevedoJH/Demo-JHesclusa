@@ -490,6 +490,20 @@ export const en: Record<ClaveTexto, string> = {
   roleAdmin: "Administrator",
   roleUser: "User",
   loginError: "Incorrect email or password.",
+  confDontShow: "Don’t show this window again",
+  confRevokeTokenTitle: "Revoke token",
+  confRevokeTokenText:
+    "You are about to revoke the token “{nombre}”. It stops working immediately: the agent using it will not be able to connect until you give it another one.",
+  confRevokeInvTitle: "Revoke invitation",
+  confRevokeInvText:
+    "You are about to revoke the invitation for {correo}. Its link and code will stop working. You can create another whenever you like.",
+  confSetTitle: "Confirmations",
+  confSetDesc:
+    "Before certain actions the app asks you to confirm. Choose which ones. Actions that cannot be undone (deleting forever, emptying the trash, deleting your account or changing an administrator role) always ask for confirmation.",
+  confOptToken: "When revoking a gateway token",
+  confOptInvitation: "When revoking an invitation",
+  confOptTrash: "When sending a post to the trash",
+  confSaved: "Preference saved",
   trashSetTitle: "Trash",
   trashSetDesc:
     "Posts that stay in the trash longer are deleted forever automatically. You can choose how long to keep them; 30 days by default.",

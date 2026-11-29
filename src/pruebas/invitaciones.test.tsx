@@ -170,6 +170,9 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     expect(screen.getByText(/Código nuevo generado; el anterior ya no vale/)).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Hecho" }));
     await usuario.click(screen.getByRole("button", { name: "Revocar: ana@ejemplo.com" }));
+    // Segunda confirmación: hay que confirmar en la ventana.
+    const ventana = await screen.findByRole("dialog", { name: "Revocar invitación" });
+    await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("Invitación revocada")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("Revocada")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: /ana@ejemplo.com/ })).not.toBeInTheDocument();

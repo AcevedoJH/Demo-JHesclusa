@@ -584,7 +584,25 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         await c.pedir({
           metodo: "PUT",
           ruta: `${API}/me/settings`,
-          cuerpo: { trash_retention_days: cambios.diasPapelera },
+          // Solo se envía lo que cambia (el servidor deja igual el resto).
+          cuerpo: {
+            ...(cambios.diasPapelera !== undefined && {
+              trash_retention_days: cambios.diasPapelera,
+            }),
+            ...(cambios.confirmaciones && {
+              confirmations: {
+                ...(cambios.confirmaciones.revocarToken !== undefined && {
+                  revoke_token: cambios.confirmaciones.revocarToken,
+                }),
+                ...(cambios.confirmaciones.revocarInvitacion !== undefined && {
+                  revoke_invitation: cambios.confirmaciones.revocarInvitacion,
+                }),
+                ...(cambios.confirmaciones.enviarAPapelera !== undefined && {
+                  trash: cambios.confirmaciones.enviarAPapelera,
+                }),
+              },
+            }),
+          },
           esquema: EsquemaAjustes,
         }),
       );

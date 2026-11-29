@@ -8,6 +8,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type {
   AjustesUsuario,
+  CambiosAjustes,
   AcuseContacto,
   AcuseDenuncia,
   AvisosBandeja,
@@ -213,7 +214,7 @@ export interface FuenteInvitaciones {
 export interface FuenteAjustes {
   obtener(): Promise<AjustesUsuario>;
   /** Guarda los cambios y devuelve los ajustes vigentes. Error: `validacion` (plazo no permitido). */
-  guardar(cambios: Partial<AjustesUsuario>): Promise<AjustesUsuario>;
+  guardar(cambios: CambiosAjustes): Promise<AjustesUsuario>;
 }
 
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */

@@ -13,9 +13,11 @@ import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta, type EstadoEtiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
+import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
-import type { EstadoInvitacion, ListaInvitaciones } from "@/datos/tipos";
+import type { EstadoInvitacion, Invitacion, ListaInvitaciones } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { ModalCodigoInvitacion } from "./ModalCodigoInvitacion";
@@ -67,6 +69,17 @@ export function Invitaciones() {
   }, [datos, intento]);
 
   /** Vuelve a pedir la lista (para actualizar contadores y estados tras una acción). */
+  // Invitación que se va a revocar (a la espera de la segunda confirmación).
+  const [aRevocar, setARevocar] = useState<Invitacion | null>(null);
+  const { pedir, noVolverAPreguntar } = useConfirmaciones();
+
+  /** Revoca la invitación (después de confirmar, o directamente si la persona lo desactivó). */
+  const revocar = (i: Invitacion) =>
+    accion(async () => {
+      await datos.invitaciones.revocar(i.id);
+      avisar(t("invRevokedToast"));
+    });
+
   const recargar = () => datos.invitaciones.listar().then(setLista, () => setError(true));
 
   const pendientes = lista?.invitaciones.filter((i) => i.estado === "pending").length ?? 0;
@@ -196,12 +209,7 @@ export function Invitaciones() {
                           accion: t("invRevoke"),
                           correo: i.correo,
                         })}
-                        onClick={() =>
-                          accion(async () => {
-                            await datos.invitaciones.revocar(i.id);
-                            avisar(t("invRevokedToast"));
-                          })
-                        }
+                        onClick={() => (pedir("revocarInvitacion") ? setARevocar(i) : revocar(i))}
                       >
                         {t("invRevoke")}
                       </Boton>
@@ -226,6 +234,21 @@ export function Invitaciones() {
           void recargar();
         }}
       />
+      {/* Segunda confirmación al revocar; la casilla la desactiva (se recuerda en los ajustes). */}
+      <ModalConfirmar
+        abierto={aRevocar !== null}
+        titulo={t("confRevokeInvTitle")}
+        textoAccion={t("invRevoke")}
+        onCerrar={() => setARevocar(null)}
+        onConfirmar={(noVolver) => {
+          const inv = aRevocar;
+          setARevocar(null);
+          if (noVolver) void noVolverAPreguntar("revocarInvitacion");
+          if (inv) void revocar(inv);
+        }}
+      >
+        <p className="small">{t("confRevokeInvText", { correo: aRevocar?.correo ?? "" })}</p>
+      </ModalConfirmar>
       <ModalCodigoInvitacion
         codigo={codigo?.valor ?? null}
         mensaje={codigo?.mensaje ?? "invSentOk"}

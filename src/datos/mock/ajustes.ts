@@ -5,18 +5,31 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteAjustes } from "../fuente";
-import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO, type AjustesUsuario } from "../tipos";
+import {
+  CLAVES_CONFIRMACION,
+  DIAS_PAPELERA,
+  DIAS_PAPELERA_DEFECTO,
+  type AjustesUsuario,
+} from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
 
 export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): FuenteAjustes {
   const latencia = opciones.latenciaMs ?? LATENCIA_MS;
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
-  let ajustes: AjustesUsuario = { diasPapelera: DIAS_PAPELERA_DEFECTO };
+  let ajustes: AjustesUsuario = {
+    diasPapelera: DIAS_PAPELERA_DEFECTO,
+    // Por defecto se pide confirmación en todas las acciones.
+    confirmaciones: { revocarToken: true, revocarInvitacion: true, enviarAPapelera: true },
+  };
+  const copia = (): AjustesUsuario => ({
+    ...ajustes,
+    confirmaciones: { ...ajustes.confirmaciones },
+  });
 
   return {
     async obtener() {
       await esperar();
-      return { ...ajustes };
+      return copia();
     },
     async guardar(cambios) {
       await esperar();
@@ -26,7 +39,15 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, diasPapelera: dias };
       }
-      return { ...ajustes };
+      for (const [clave, pedir] of Object.entries(cambios.confirmaciones ?? {})) {
+        if (
+          !(CLAVES_CONFIRMACION as readonly string[]).includes(clave) ||
+          typeof pedir !== "boolean"
+        )
+          throw new ErrorFuente("validacion");
+        ajustes.confirmaciones[clave as keyof typeof ajustes.confirmaciones] = pedir;
+      }
+      return copia();
     },
   };
 }
