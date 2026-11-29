@@ -121,9 +121,9 @@ describe("pantalla Ayuda", () => {
     const boton = screen.getByRole("button", { name: /Conectar Claude Code/ });
     expect(boton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/nunca te pide ni guarda claves de Anthropic/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Ir a «Ajustes y tokens»" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ir a «Tokens y conexión»" })).toHaveAttribute(
       "href",
-      "/settings",
+      "/settings/tokens",
     );
   });
 

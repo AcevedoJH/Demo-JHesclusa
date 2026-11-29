@@ -50,7 +50,7 @@ export function ExigeDosFactores({ motivo, onCerrar, children }: Props) {
       <Alerta tipo="warn">
         {t(motivo)}{" "}
         {/* Al ir a «Mi cuenta» se cierra la ventana: si no, al volver seguiría abierta. */}
-        <Link href="/account" onClick={onCerrar}>
+        <Link href="/settings/account" onClick={onCerrar}>
           {t("need2faLink")}
         </Link>
       </Alerta>

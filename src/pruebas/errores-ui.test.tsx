@@ -124,7 +124,12 @@ describe.each([
     <Historial key="a" />,
     /No se han podido cargar las publicaciones/,
   ],
-  ["Cuenta", "cuenta.obtener", <Cuenta key="a" />, /No se han podido cargar las publicaciones/],
+  [
+    "Cuenta",
+    "cuenta.obtener",
+    <Cuenta key="a" seccion="cuenta" />,
+    /No se han podido cargar las publicaciones/,
+  ],
 ] as const)("%s: fallo de carga", (_nombre, ruta, pantalla, textoPropio) => {
   it("sin conexión: dice la causa y «Reintentar» recupera la pantalla", async () => {
     const usuario = userEvent.setup();

@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de «Mi cuenta y privacidad» (doc 20 §3).
+// Pruebas de extremo a extremo de «Ajustes → Mi cuenta» y «Privacidad y datos» (doc 20 §3).
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -7,16 +7,14 @@ test("cualquier persona con sesión entra en Mi cuenta (también un usuario norm
   page,
 }) => {
   await conSesion(page, "user");
-  await page.goto("/account");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Mi cuenta y privacidad" }),
-  ).toBeVisible();
+  await page.goto("/settings/account");
+  await expect(page.getByRole("heading", { level: 1, name: "Mi cuenta" })).toBeVisible();
   await expect(page.getByText("usuario@ejemplo.com", { exact: false }).first()).toBeVisible();
 });
 
 test("activar el 2FA y ver los códigos de recuperación una sola vez", async ({ page }) => {
   await conSesion(page, "user");
-  await page.goto("/account");
+  await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
@@ -30,7 +28,7 @@ test("activar el 2FA y ver los códigos de recuperación una sola vez", async ({
 
 test("programar y cancelar la baja de la cuenta", async ({ page }) => {
   await conSesion(page, "user");
-  await page.goto("/account");
+  await page.goto("/settings/privacy");
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   const modal = page.getByRole("dialog", { name: "Borrar mi cuenta" });
   await modal.getByRole("checkbox").check();
@@ -45,7 +43,7 @@ test("programar y cancelar la baja de la cuenta", async ({ page }) => {
 
 test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
   await conSesion(page, "user");
-  await page.goto("/account");
+  await page.goto("/settings/privacy");
   const [descarga] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Descargar mis datos (JSON)" }).click(),
@@ -58,7 +56,7 @@ test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
 
 test("el titular no puede desactivar el 2FA", async ({ page }) => {
   await conSesion(page);
-  await page.goto("/account");
+  await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
@@ -69,7 +67,7 @@ test("el titular no puede desactivar el 2FA", async ({ page }) => {
 });
 
 for (const tema of ["light", "dark"] as const) {
-  test(`accesibilidad (${tema}): Mi cuenta y sus ventanas`, async ({ page }) => {
+  test(`accesibilidad (${tema}): Mi cuenta, Privacidad y sus ventanas`, async ({ page }) => {
     await conSesion(page, "user");
     await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
     const revisar = async () => {
@@ -80,19 +78,57 @@ for (const tema of ["light", "dark"] as const) {
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}: ${v.help}`);
     };
-    await page.goto("/account");
-    await expect(page.getByRole("heading", { name: "Mis datos" })).toBeVisible();
-    expect(await revisar(), "pantalla").toEqual([]);
-    for (const [boton, ventana] of [
-      ["Cambiar correo", "Cambiar correo"],
-      ["Cambiar contraseña", "Cambiar contraseña"],
-      ["Activar", "Activar la verificación en dos pasos"],
-      ["Borrar mi cuenta", "Borrar mi cuenta"],
+    // Mi cuenta (correo, contraseña, 2FA) y Privacidad y datos (borrar la cuenta), cada una en su página.
+    for (const [ruta, titulo, ventanas] of [
+      [
+        "/settings/account",
+        "Seguridad",
+        [
+          ["Cambiar correo", "Cambiar correo"],
+          ["Cambiar contraseña", "Cambiar contraseña"],
+          ["Activar", "Activar la verificación en dos pasos"],
+        ],
+      ],
+      ["/settings/privacy", "Mis datos", [["Borrar mi cuenta", "Borrar mi cuenta"]]],
     ] as const) {
-      await page.getByRole("button", { name: boton, exact: true }).click();
-      await page.getByRole("dialog", { name: ventana }).waitFor();
-      expect(await revisar(), ventana).toEqual([]);
-      await page.keyboard.press("Escape");
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
+      expect(await revisar(), ruta).toEqual([]);
+      for (const [boton, ventana] of ventanas) {
+        await page.getByRole("button", { name: boton, exact: true }).click();
+        await page.getByRole("dialog", { name: ventana }).waitFor();
+        expect(await revisar(), ventana).toEqual([]);
+        await page.keyboard.press("Escape");
+      }
     }
   });
 }
+
+test("Ajustes es un menú desplegable con 4 páginas y las direcciones antiguas redirigen", async ({
+  page,
+}) => {
+  await conSesion(page, "user");
+  await page.goto("/inbox");
+  const grupo = page.getByRole("button", { name: "Ajustes", exact: true });
+  await expect(grupo).toHaveAttribute("aria-expanded", "false");
+  await grupo.click();
+  await expect(grupo).toHaveAttribute("aria-expanded", "true");
+  for (const [enlace, titulo] of [
+    ["Preferencias", "Preferencias"],
+    ["Tokens y conexión", "Tokens y conexión"],
+    ["Privacidad y datos", "Privacidad y datos"],
+    ["Mi cuenta", "Mi cuenta"],
+  ] as const) {
+    await page.getByRole("link", { name: enlace, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+    await expect(page.getByRole("link", { name: enlace, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  }
+  // Las direcciones antiguas siguen funcionando.
+  for (const antigua of ["/account", "/settings"]) {
+    await page.goto(antigua);
+    await expect(page).toHaveURL(/\/settings\/account$/);
+  }
+});

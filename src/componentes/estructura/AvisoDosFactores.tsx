@@ -3,7 +3,7 @@
 /**
  * Alerta del panel que RECOMIENDA activar la verificación en dos pasos (2FA) a quien aún no la
  * tiene (doc 20 §3.5). No bloquea nada: solo avisa «por seguridad». Se oculta en la propia pantalla
- * de «Mi cuenta y privacidad» (donde se activa) y cuando la persona ya la tiene.
+ * de «Ajustes → Mi cuenta» (donde se activa) y cuando la persona ya la tiene.
  * La única exigencia real es añadir un servidor externo (ver ModalAnadirServidor).
  */
 import Link from "next/link";
@@ -32,10 +32,10 @@ export function AvisoDosFactores() {
     };
   }, [datos, ruta]);
 
-  if (tiene !== false || ruta.startsWith("/account")) return null;
+  if (tiene !== false || ruta.startsWith("/settings/account")) return null;
   return (
     <Alerta tipo="warn" className="aviso-2fa">
-      {t("rec2fa")} <Link href="/account">{t("rec2faLink")}</Link>
+      {t("rec2fa")} <Link href="/settings/account">{t("rec2faLink")}</Link>
     </Alerta>
   );
 }

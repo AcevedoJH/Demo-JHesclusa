@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { Ajustes } from "@/componentes/servidores/Ajustes";
+import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
+import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
@@ -22,7 +23,7 @@ describe("segunda confirmación al revocar un token", () => {
   it("al cancelar no se revoca; la casilla «No volver a mostrar» desactiva la ventana y se guarda", async () => {
     const usuario = userEvent.setup();
     const fuente = crearFuenteDatosMock(0);
-    renderizar(<Ajustes />, fuente);
+    renderizar(<PaginaTokens />, fuente);
     // Cancelar: el token sigue activo.
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
     const v1 = await screen.findByRole("dialog", { name: "Revocar token" });
@@ -47,16 +48,18 @@ describe("segunda confirmación al revocar un token", () => {
     expect((await fuente.ajustes.obtener()).confirmaciones.revocarInvitacion).toBe(true);
   });
 
-  it("con la confirmación desactivada, revocar es directo; en Ajustes se puede volver a activar", async () => {
+  it("con la confirmación desactivada, revocar es directo; en Preferencias se puede volver a activar", async () => {
     const usuario = userEvent.setup();
     const fuente = crearFuenteDatosMock(0);
     await fuente.ajustes.guardar({ confirmaciones: { revocarToken: false } });
-    // La creación de tokens no interviene aquí; se revoca el de ejemplo.
-    renderizar(<Ajustes />, fuente);
+    // Los tokens y las preferencias son páginas distintas que comparten los mismos ajustes guardados.
+    const tokens = renderizar(<PaginaTokens />, fuente);
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
     expect(await screen.findByText("Token revocado")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Revocar token" })).toBeNull();
-    // Reactivar la confirmación en la tarjeta «Confirmaciones».
+    tokens.unmount();
+    // Reactivar la confirmación en Preferencias → «Confirmaciones».
+    renderizar(<PaginaPreferencias />, fuente);
     const casilla = await screen.findByRole("checkbox", { name: "Al revocar un token de gateway" });
     await waitFor(() => expect(casilla).not.toBeChecked());
     await usuario.click(casilla);
@@ -65,8 +68,8 @@ describe("segunda confirmación al revocar un token", () => {
     expect((await fuente.ajustes.obtener()).confirmaciones.revocarToken).toBe(true);
   });
 
-  it("la tarjeta de Ajustes ofrece solo las acciones que se pueden deshacer y avisa de las que siempre confirman", async () => {
-    renderizar(<Ajustes />, crearFuenteDatosMock(0));
+  it("la tarjeta de Preferencias ofrece solo las acciones que se pueden deshacer y avisa de las que siempre confirman", async () => {
+    renderizar(<PaginaPreferencias />, crearFuenteDatosMock(0));
     const tarjeta = (await screen.findByRole("heading", { name: "Confirmaciones" })).closest(
       "div",
     )!;

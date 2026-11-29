@@ -12,7 +12,7 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
 }) => {
   // Para añadir un servidor EXTERNO hace falta tener el 2FA (doc 20 §3.5): se activa en «Mi cuenta» y
   // se navega por el menú (sin recargar, porque los datos de ejemplo viven en memoria).
-  await page.goto("/account");
+  await page.goto("/settings/account");
   await page.getByRole("button", { name: "Activar" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
@@ -53,10 +53,10 @@ test("sin 2FA: aviso recomendándolo y no deja añadir un servidor externo", asy
   await expect(modal.getByLabel("Nombre")).toHaveCount(0);
 });
 
-test("ajustes: el plazo de la papelera es 30 días por defecto y se puede cambiar", async ({
+test("preferencias: el plazo de la papelera es 30 días por defecto y se puede cambiar", async ({
   page,
 }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/preferences");
   const selector = page.getByLabel("Eliminar de la papelera a los");
   await expect(selector).toHaveValue("30");
   await selector.selectOption("60");
@@ -76,11 +76,9 @@ test("catálogo: solo el servidor multiuso; se configura por módulos", async ({
   await expect(page.getByText("Servidor multiuso configurado")).toBeVisible();
 });
 
-test("ajustes: crear un token lo muestra una sola vez y revocar uno existente", async ({
-  page,
-}) => {
+test("tokens: crear un token lo muestra una sola vez y revocar uno existente", async ({ page }) => {
   // Sin 2FA no se puede crear un token (doc 20 §3.5): primero se muestra el motivo.
-  await page.goto("/settings");
+  await page.goto("/settings/tokens");
   await page.getByRole("button", { name: "+ Nuevo token" }).click();
   await expect(
     page.getByRole("dialog").getByText(/debes activar antes la verificación en dos pasos/),
@@ -89,14 +87,14 @@ test("ajustes: crear un token lo muestra una sola vez y revocar uno existente", 
   // Se activa el 2FA en «Mi cuenta» y se vuelve por el menú (sin recargar: los datos viven en memoria).
   await page
     .getByRole("dialog")
-    .getByRole("link", { name: /Mi cuenta y privacidad/ })
+    .getByRole("link", { name: /Mi cuenta/ })
     .click();
   await page.getByRole("button", { name: "Activar" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
   await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
   await dosPasos.getByRole("button", { name: "Hecho" }).click();
-  await page.getByRole("link", { name: /Ajustes/ }).click();
+  await page.getByRole("link", { name: "Tokens y conexión", exact: true }).click();
   await page.getByRole("button", { name: "+ Nuevo token" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
   await expect(page.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
@@ -121,7 +119,7 @@ for (const tema of ["light", "dark"] as const) {
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}: ${v.help}`);
     };
-    for (const ruta of ["/settings", "/catalog"]) {
+    for (const ruta of ["/settings/tokens", "/settings/preferences", "/catalog"]) {
       await page.goto(ruta);
       await page.locator("#contenido").waitFor();
       expect(await revisar(), ruta).toEqual([]);

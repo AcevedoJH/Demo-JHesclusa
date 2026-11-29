@@ -5,7 +5,7 @@
  *  - Una sola fuente de verdad: lo que una pantalla ya explica de sobra (p. ej. el botón «Volver a
  *    pendiente») no se repite en un aviso de esa pantalla; la ayuda explica el «por qué» y el
  *    «cómo se hace paso a paso». Si una pantalla necesita una pista, enlaza aquí.
- *  - El comando de «Conectar Claude Code» vive SOLO en «Ajustes y tokens» (es lo que se copia); aquí
+ *  - El comando de «Conectar Claude Code» vive SOLO en «Tokens y conexión» (es lo que se copia); aquí
  *    se explica cómo funciona el token y cómo se gestiona.
  *  - Los artículos de administración llevan `requiere`: quien no tiene el permiso NO los ve (ni
  *    sabe que existen), igual que el menú (doc 20 §3.10).
@@ -45,22 +45,22 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     cuerpo: {
       es: [
         "Claude Code se conecta a JAHesclusa con SU PROPIA cuenta y SU PROPIA clave de Anthropic: JAHesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das a Claude Code es un token de gateway, que le permite hablar con tus servidores a través del panel.",
-        "1) En «Ajustes y tokens» crea un token de gateway y cópialo: se muestra UNA sola vez. 2) En esa misma pantalla copia el comando de «Conectar Claude Code», cámbiale «<TOKEN>» por tu token y ejecútalo en tu terminal. 3) En Claude Code escribe /mcp para comprobar que aparece conectado.",
+        "1) En «Ajustes → Tokens y conexión» crea un token de gateway y cópialo: se muestra UNA sola vez. 2) En esa misma pantalla copia el comando de «Conectar Claude Code», cámbiale «<TOKEN>» por tu token y ejecútalo en tu terminal. 3) En Claude Code escribe /mcp para comprobar que aparece conectado.",
         "Claude Code guarda el token en su propia configuración, así que no tienes que volver a pegarlo. JAHesclusa solo guarda una huella del token (nunca el token entero): si lo pierdes, no se puede recuperar; revócalo y crea otro.",
-        "Si sospechas que alguien tiene tu token, revócalo en «Ajustes y tokens»: deja de valer al instante. Usa un token distinto por cada ordenador o agente para poder revocar solo el que haga falta.",
+        "Si sospechas que alguien tiene tu token, revócalo en «Ajustes → Tokens y conexión»: deja de valer al instante. Usa un token distinto por cada ordenador o agente para poder revocar solo el que haga falta.",
       ],
       en: [
         "Claude Code connects to JAHesclusa with ITS OWN account and ITS OWN Anthropic key: JAHesclusa never asks for or stores Anthropic keys. The only thing you give Claude Code is a gateway token, which lets it talk to your servers through the panel.",
-        "1) In “Settings & tokens” create a gateway token and copy it: it is shown only ONCE. 2) On that same screen copy the “Connect Claude Code” command, replace “<TOKEN>” with your token and run it in your terminal. 3) In Claude Code type /mcp to check it shows as connected.",
+        "1) In “Settings → Tokens & connection” create a gateway token and copy it: it is shown only ONCE. 2) On that same screen copy the “Connect Claude Code” command, replace “<TOKEN>” with your token and run it in your terminal. 3) In Claude Code type /mcp to check it shows as connected.",
         "Claude Code keeps the token in its own configuration, so you do not have to paste it again. JAHesclusa only stores a fingerprint of the token (never the whole token): if you lose it, it cannot be recovered; revoke it and create another one.",
-        "If you suspect someone has your token, revoke it in “Settings & tokens”: it stops working immediately. Use a different token for each computer or agent so you can revoke only the one you need.",
+        "If you suspect someone has your token, revoke it in “Settings → Tokens & connection”: it stops working immediately. Use a different token for each computer or agent so you can revoke only the one you need.",
       ],
     },
     palabras:
       "claude code terminal comando mcp agente conectar conexión anthropic clave command connect agent",
     enlace: {
-      ruta: "/settings",
-      texto: { es: "Ir a «Ajustes y tokens»", en: "Go to “Settings & tokens”" },
+      ruta: "/settings/tokens",
+      texto: { es: "Ir a «Tokens y conexión»", en: "Go to “Tokens & connection”" },
     },
   },
   {
@@ -84,8 +84,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     palabras: "token clave llave secreto revocar crear gateway acceso secret key revoke create",
     enlace: {
-      ruta: "/settings",
-      texto: { es: "Ir a «Ajustes y tokens»", en: "Go to “Settings & tokens”" },
+      ruta: "/settings/tokens",
+      texto: { es: "Ir a «Tokens y conexión»", en: "Go to “Tokens & connection”" },
     },
   },
   {
@@ -128,13 +128,13 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "En «Servidores MCP» ves tus servidores y su estado. «Explorar» muestra las herramientas que ofrece cada uno (puedes abrir varios a la vez y cerrarlos cuando quieras) y «Ver esquema» enseña qué datos acepta cada herramienta.",
         "Los servidores de la plataforma los opera JAHesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
         "Solo se admiten direcciones públicas con HTTPS: las direcciones internas o sin HTTPS se rechazan por seguridad.",
-        "Puedes descargar todas tus declaraciones en «Mi cuenta y privacidad».",
+        "Puedes descargar todas tus declaraciones en «Ajustes → Privacidad y datos».",
       ],
       en: [
         "In “MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
         "Platform servers are operated by JAHesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
         "Only public HTTPS addresses are accepted: internal addresses or ones without HTTPS are rejected for safety.",
-        "You can download all your declarations in “My account & privacy”.",
+        "You can download all your declarations in “Settings → Privacy & data”.",
       ],
     },
     palabras:
@@ -173,13 +173,13 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "En «Mi cuenta y privacidad» puedes cambiar tu contraseña (al hacerlo se cierran las demás sesiones), activar la verificación en dos pasos y añadir passkeys.",
+        "En «Ajustes → Mi cuenta» puedes cambiar tu contraseña (al hacerlo se cierran las demás sesiones), activar la verificación en dos pasos y añadir passkeys.",
         "Al activar la verificación en dos pasos se te muestran 10 códigos de recuperación, una sola vez: guárdalos en un lugar seguro. Cada uno sirve una vez, por si pierdes el acceso a tu aplicación de autenticación.",
         "Si cambias de correo, el nuevo queda pendiente hasta que abras el enlace que te enviamos; tu correo anterior recibe un aviso con un enlace para revertir el cambio durante 7 días.",
         "Puedes ver tus sesiones abiertas y cerrar las demás en cualquier momento.",
       ],
       en: [
-        "In “My account & privacy” you can change your password (the other sessions are closed when you do), turn on two-step verification and add passkeys.",
+        "In “Settings → My account” you can change your password (the other sessions are closed when you do), turn on two-step verification and add passkeys.",
         "When you turn on two-step verification you are shown 10 recovery codes, only once: keep them somewhere safe. Each works once, in case you lose access to your authenticator app.",
         "If you change your email, the new one stays pending until you open the link we send you; your old email gets a notice with a link to undo the change for 7 days.",
         "You can see your open sessions and close the others at any time.",
@@ -188,8 +188,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     palabras:
       "contraseña 2fa dos pasos verificación passkey sesión sesiones correo seguridad código recuperación password two-step session email security recovery",
     enlace: {
-      ruta: "/account",
-      texto: { es: "Ir a «Mi cuenta y privacidad»", en: "Go to “My account & privacy”" },
+      ruta: "/settings/account",
+      texto: { es: "Ir a «Mi cuenta»", en: "Go to “My account”" },
     },
   },
   {
@@ -217,8 +217,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     palabras:
       "datos exportar descargar borrar baja cuenta privacidad rgpd data export delete account privacy gdpr",
     enlace: {
-      ruta: "/account",
-      texto: { es: "Ir a «Mi cuenta y privacidad»", en: "Go to “My account & privacy”" },
+      ruta: "/settings/privacy",
+      texto: { es: "Ir a «Privacidad y datos»", en: "Go to “Privacy & data”" },
     },
   },
   {

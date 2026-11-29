@@ -1,4 +1,4 @@
-// Pruebas de la pantalla «Mi cuenta y privacidad» (con la fuente de datos de ejemplo, sin pausas).
+// Pruebas de «Ajustes → Mi cuenta» y «Ajustes → Privacidad y datos» (con la fuente de datos de ejemplo, sin pausas).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -23,13 +23,16 @@ const personas = {
   },
 };
 
-function renderizar(persona: keyof typeof personas = "normal") {
+function renderizar(
+  persona: keyof typeof personas = "normal",
+  seccion: "cuenta" | "privacidad" = "cuenta",
+) {
   sessionStorage.setItem("jah-sesion-demo", JSON.stringify(personas[persona]));
   return render(
     <Proveedores>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <ProveedorSesion>
-          <Cuenta />
+          <Cuenta seccion={seccion} />
         </ProveedorSesion>
       </ProveedorDatos>
     </Proveedores>,
@@ -155,10 +158,10 @@ describe("Mi cuenta: perfil y seguridad", () => {
   });
 });
 
-describe("Mi cuenta: declaraciones, datos y baja", () => {
+describe("Privacidad y datos: declaraciones, datos y baja", () => {
   it("lista mis declaraciones de confianza y las exporta en JSON", async () => {
     const usuario = userEvent.setup();
-    renderizar();
+    renderizar("normal", "privacidad");
     expect(await screen.findByText("mcp.ejemplo.org")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Exportar: mcp.ejemplo.org" }));
     expect(descargas[0]?.nombre).toBe("declaracion-ejemplo.json");
@@ -167,7 +170,7 @@ describe("Mi cuenta: declaraciones, datos y baja", () => {
 
   it("descargar mis datos: incluye lo mío y NUNCA secretos (ni valores de tokens ni credenciales)", async () => {
     const usuario = userEvent.setup();
-    renderizar();
+    renderizar("normal", "privacidad");
     await usuario.click(await screen.findByRole("button", { name: "Descargar mis datos (JSON)" }));
     await waitFor(() => expect(descargas).toHaveLength(1));
     const texto = JSON.stringify(descargas[0]?.contenido);
@@ -179,7 +182,7 @@ describe("Mi cuenta: declaraciones, datos y baja", () => {
 
   it("borrar la cuenta: casilla y contraseña obligatorias; programa la baja a 14 días y se puede cancelar", async () => {
     const usuario = userEvent.setup();
-    renderizar();
+    renderizar("normal", "privacidad");
     await usuario.click(await screen.findByRole("button", { name: "Borrar mi cuenta" }));
     const modal = await screen.findByRole("dialog", { name: "Borrar mi cuenta" });
     const confirmar = within(modal).getByRole("button", { name: "Programar la baja" });

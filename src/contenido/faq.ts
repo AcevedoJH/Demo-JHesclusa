@@ -89,8 +89,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
       en: "How do I delete my account or download my data?",
     },
     respuesta: {
-      es: "Desde «Mi cuenta y privacidad», dentro de la aplicación: puedes descargar tus datos en un archivo y darte de baja con 14 días de gracia para arrepentirte.",
-      en: "From “My account & privacy”, inside the application: you can download your data as a file and delete your account with a 14-day grace period in case you change your mind.",
+      es: "Desde «Ajustes → Privacidad y datos», dentro de la aplicación: puedes descargar tus datos en un archivo y darte de baja con 14 días de gracia para arrepentirte.",
+      en: "From “Settings → Privacy & data”, inside the application: you can download your data as a file and delete your account with a 14-day grace period in case you change your mind.",
     },
     enlace: {
       ruta: "/legal/privacidad",

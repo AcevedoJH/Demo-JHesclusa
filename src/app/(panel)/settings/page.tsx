@@ -1,6 +1,6 @@
-/** Ajustes: tokens de gateway, conectar Claude Code y seguridad. */
-import { Ajustes } from "@/componentes/servidores/Ajustes";
+/** «Ajustes» es un grupo del menú, no una pantalla: lleva a la primera página («Mi cuenta»). */
+import { redirect } from "next/navigation";
 
 export default function PaginaAjustes() {
-  return <Ajustes />;
+  redirect("/settings/account");
 }

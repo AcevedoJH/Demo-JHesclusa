@@ -1,6 +1,6 @@
-/** Mi cuenta y privacidad: cualquier persona con sesión (no es una pantalla de administración). */
-import { Cuenta } from "@/componentes/cuenta/Cuenta";
+/** Dirección antigua («Mi cuenta y privacidad»): ahora vive en Ajustes → Mi cuenta. */
+import { redirect } from "next/navigation";
 
-export default function PaginaCuenta() {
-  return <Cuenta />;
+export default function PaginaCuentaAntigua() {
+  redirect("/settings/account");
 }

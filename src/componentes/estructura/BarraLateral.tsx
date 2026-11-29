@@ -6,19 +6,24 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
-import { IconoCerrar, IconoFlecha } from "@/componentes/ui/Iconos";
+import { IconoCerrar, IconoChevron, IconoFlecha } from "@/componentes/ui/Iconos";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import {
+  esGrupo,
   MENU_GENERAL,
   menuAdminPara,
+  rutaEnGrupo,
   type ElementoMenu,
+  type GrupoMenu,
 } from "@/componentes/estructura/navegacion";
 import { useModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { useBandeja } from "@/componentes/panel/ProveedorBandeja";
 import type { RolUsuario, Usuario } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
+import { CLAVE_GRUPO_AJUSTES, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
 
 /** Texto con el que se muestra cada rol bajo el nombre. */
@@ -60,6 +65,22 @@ export function BarraLateral({
   // Solo se muestran las pantallas de administración que esta persona puede usar.
   const menuAdmin = menuAdminPara(usuario);
 
+  // Grupo plegable «Ajustes»: `manual` es lo que la persona dejó a mano (true = abierto, false =
+  // plegado); sin valor (null) sigue a la pantalla: se abre solo al estar dentro de una de sus páginas.
+  const [manual, setManual] = useState<boolean | null>(() => {
+    const v = leerAlmacen(CLAVE_GRUPO_AJUSTES);
+    return v === "open" ? true : v === "closed" ? false : null;
+  });
+  // Al navegar a una página del grupo estando plegado, vuelve a abrirse (se ajusta durante el pintado,
+  // sin efectos: es el patrón que recomienda React para reaccionar a un cambio de valor).
+  const [rutaVista, setRutaVista] = useState(ruta);
+  if (ruta !== rutaVista) {
+    setRutaVista(ruta);
+    if (manual === false && MENU_GENERAL.some((e) => esGrupo(e) && rutaEnGrupo(e, ruta))) {
+      setManual(null);
+    }
+  }
+
   /** Un enlace del menú; marca como activo el de la pantalla actual. */
   // OJO: es una función que devuelve el enlace (no un componente): si fuera un componente definido
   // aquí dentro, cada vez que el menú se vuelve a pintar React recrearía los enlaces y el foco del
@@ -84,6 +105,54 @@ export function BarraLateral({
           <span className="badge">{e.contador === "bandeja" ? pendientes : casosAbiertos}</span>
         )}
       </Link>
+    );
+  }
+
+  /** Un grupo plegable (como «Ajustes»). Con el menú colapsado (solo iconos) es un único enlace a su primera pantalla. */
+  function grupo(g: GrupoMenu) {
+    const dentro = rutaEnGrupo(g, ruta);
+    const abierto = manual ?? dentro;
+    if (colapsado) {
+      const primero = g.hijos[0];
+      return (
+        <Link
+          key={g.id}
+          href={primero.ruta}
+          title={t(g.texto)}
+          className={dentro ? "active" : ""}
+          aria-current={dentro ? "true" : undefined}
+        >
+          <span className="icono-menu">
+            <g.icono />
+          </span>
+          <span className="texto">{t(g.texto)}</span>
+        </Link>
+      );
+    }
+    const alternar = () => {
+      setManual(!abierto);
+      guardarAlmacen(CLAVE_GRUPO_AJUSTES, abierto ? "closed" : "open");
+    };
+    return (
+      <div key={g.id} className="nav-grupo-menu">
+        <button
+          type="button"
+          className={`nav-grupo-btn ${dentro ? "dentro" : ""}`.trim()}
+          aria-expanded={abierto}
+          aria-controls={`nav-${g.id}`}
+          onClick={alternar}
+        >
+          <span className="texto">{t(g.texto)}</span>
+          <span className="nav-chevron" aria-hidden="true">
+            <IconoChevron />
+          </span>
+        </button>
+        {abierto && (
+          <div id={`nav-${g.id}`} className="nav-sub">
+            {g.hijos.map(elemento)}
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -118,7 +187,7 @@ export function BarraLateral({
         </button>
       </div>
       <nav className="nav" aria-label={t("navigation")}>
-        {MENU_GENERAL.map(elemento)}
+        {MENU_GENERAL.map((e) => (esGrupo(e) ? grupo(e) : elemento(e)))}
         {menuAdmin.length > 0 && (
           <>
             <div className="muted small nav-grupo">

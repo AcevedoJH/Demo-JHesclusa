@@ -153,3 +153,25 @@ export const IconoVolver = () => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
+
+/** Llave (tokens y conexión). */
+export const IconoLlave = () => (
+  <svg {...base}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="m11 12 9-9M16 7l3 3M14 9l2 2" />
+  </svg>
+);
+
+/** Escudo (privacidad y datos). */
+export const IconoEscudo = () => (
+  <svg {...base}>
+    <path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" />
+  </svg>
+);
+
+/** Punta de flecha sencilla (grupos plegables del menú); se gira al abrir con CSS. */
+export const IconoChevron = () => (
+  <svg {...base}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);

@@ -17,6 +17,9 @@ export const CLAVE_IDIOMA = "jah-lang";
 /** Menú lateral: «collapsed» (colapsado) o «fixed» (fijo, el valor por defecto). */
 export const CLAVE_MENU = "jah-menu";
 
+/** Grupo «Ajustes» del menú: «open» o «closed» si la persona lo plegó o desplegó a mano; sin valor, sigue a la pantalla. */
+export const CLAVE_GRUPO_AJUSTES = "jah-grupo-ajustes";
+
 /** Lee un valor del almacenamiento; devuelve null si no existe o no se puede leer. */
 export function leerAlmacen(clave: string): string | null {
   try {

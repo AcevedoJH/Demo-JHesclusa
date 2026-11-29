@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { Ajustes } from "@/componentes/servidores/Ajustes";
+import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
+import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 import { Catalogo } from "@/componentes/servidores/Catalogo";
 import { Servidores } from "@/componentes/servidores/Servidores";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
@@ -125,9 +126,9 @@ describe("Servidores", () => {
       expect(
         await within(modal).findByText(/debes activar antes la verificación en dos pasos/),
       ).toBeVisible();
-      expect(within(modal).getByRole("link", { name: /Mi cuenta y privacidad/ })).toHaveAttribute(
+      expect(within(modal).getByRole("link", { name: /Mi cuenta/ })).toHaveAttribute(
         "href",
-        "/account",
+        "/settings/account",
       );
       expect(within(modal).queryByLabelText("Nombre")).toBeNull();
       expect(within(modal).queryByRole("button", { name: "Aceptar y añadir" })).toBeNull();
@@ -270,18 +271,18 @@ describe("Campos secretos del servidor multiuso y del alta de servidor", () => {
   });
 });
 
-describe("Ajustes: tokens de gateway", () => {
+describe("Tokens y conexión: tokens de gateway", () => {
   it("sin verificación en dos pasos NO deja crear un token y enlaza a Mi cuenta", async () => {
     const usuario = userEvent.setup();
-    renderizar(<Ajustes />);
+    renderizar(<PaginaTokens />);
     await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
     const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
     expect(
       await within(modal).findByText(/debes activar antes la verificación en dos pasos/),
     ).toBeVisible();
-    expect(within(modal).getByRole("link", { name: /Mi cuenta y privacidad/ })).toHaveAttribute(
+    expect(within(modal).getByRole("link", { name: /Mi cuenta/ })).toHaveAttribute(
       "href",
-      "/account",
+      "/settings/account",
     );
     expect(within(modal).queryByLabelText("Nombre del token")).toBeNull();
     expect(within(modal).queryByRole("button", { name: "Crear token" })).toBeNull();
@@ -289,7 +290,7 @@ describe("Ajustes: tokens de gateway", () => {
 
   it("crea un token, lo muestra UNA vez y luego solo queda el registro", async () => {
     const usuario = userEvent.setup();
-    renderizar(<Ajustes />, await fuenteCon2FA());
+    renderizar(<PaginaTokens />, await fuenteCon2FA());
     await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
     const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
     const nombre = await within(modal).findByLabelText("Nombre del token");
@@ -304,7 +305,7 @@ describe("Ajustes: tokens de gateway", () => {
 
   it("revocar un token activo lo marca como revocado", async () => {
     const usuario = userEvent.setup();
-    renderizar(<Ajustes />);
+    renderizar(<PaginaTokens />);
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
     // Segunda confirmación: hay que confirmar en la ventana.
     const ventana = await screen.findByRole("dialog", { name: "Revocar token" });
@@ -320,7 +321,7 @@ describe("Ajustes: tokens de gateway", () => {
       value: { writeText: escribir },
       configurable: true,
     });
-    renderizar(<Ajustes />);
+    renderizar(<PaginaTokens />);
     expect(
       await screen.findByText(/jahesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "p" }),
     ).toBeInTheDocument();
@@ -332,17 +333,17 @@ describe("Ajustes: tokens de gateway", () => {
   });
 
   it("el comando nunca pide claves de Anthropic: solo el token de gateway", async () => {
-    renderizar(<Ajustes />);
+    renderizar(<PaginaTokens />);
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Bearer <TOKEN>");
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
   });
 });
 
-describe("Ajustes: papelera", () => {
+describe("Preferencias: papelera", () => {
   it("por defecto 30 días; se puede cambiar a 90 y solo ofrece los plazos aprobados (sin «nunca»)", async () => {
     const usuario = userEvent.setup();
-    renderizar(<Ajustes />);
+    renderizar(<PaginaPreferencias />);
     const selector = await screen.findByLabelText("Eliminar de la papelera a los");
     await waitFor(() => expect(selector).toHaveValue("30"));
     const opciones = within(selector)

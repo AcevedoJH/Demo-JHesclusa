@@ -160,7 +160,7 @@ export interface FuenteDenuncias {
   enviar(solicitud: SolicitudDenuncia): Promise<AcuseDenuncia>;
 }
 
-/** Mi cuenta y privacidad (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
+/** Mi cuenta y Privacidad y datos (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
 export interface FuenteCuenta {
   obtener(): Promise<EstadoCuenta>;
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */

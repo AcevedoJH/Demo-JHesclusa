@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Ventanas de «Mi cuenta y privacidad» (doc 20 §3). Cada una pide lo que la acción necesita:
+ * Ventanas de «Ajustes → Mi cuenta» y «Privacidad y datos» (doc 20 §3). Cada una pide lo que la acción necesita:
  *  - cambiar el correo y la contraseña, y desactivar el 2FA o borrar la cuenta, exigen la CONTRASEÑA
  *    (reautenticación: nadie con una sesión abierta en un ordenador ajeno puede hacerlo sin ella),
  *  - activar el 2FA se confirma con un código de 6 dígitos y muestra los 10 códigos de recuperación

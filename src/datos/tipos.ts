@@ -154,7 +154,7 @@ export interface AcuseDenuncia {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mi cuenta y privacidad (doc 20 §3)                                  */
+/* Mi cuenta y Privacidad y datos (doc 20 §3)                                  */
 /* ------------------------------------------------------------------ */
 
 /** Sesión abierta de la persona en un dispositivo. */
