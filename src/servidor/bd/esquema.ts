@@ -167,3 +167,38 @@ export const ajustesUsuario = pgTable("ajustes_usuario", {
     .defaultNow()
     .$onUpdate(() => new Date()),
 });
+
+/* ------------------------------------------------------------------------------------------ */
+/* Servidores MCP (doc 04 §B)                                                                 */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Un servidor MCP de la persona. Hito 1: solo servidores de la plataforma con cola de aprobación
+ * (`approval-queue`, contrato del doc 05). Los externos y la declaración de confianza llegan en el hito 2.
+ * Siempre se consulta por `propietario`: nadie ve ni toca los servidores de otra persona.
+ */
+export const servidoresMcp = pgTable(
+  "servidores_mcp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propietario: text("propietario")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    nombre: text("nombre").notNull(),
+    slug: text("slug").notNull(),
+    /** `platform` (lo opera el titular) o `external` (de un tercero; hito 2). */
+    origen: text("origen").notNull().default("platform"),
+    /** `approval-queue` (tiene cola de aprobación) o `generic`. */
+    tipo: text("tipo").notNull().default("approval-queue"),
+    transporte: text("transporte").notNull().default("sse"),
+    /** Dirección INTERNA de la API de administración, p. ej. `http://mcp-instagram:3001`. Nunca sale al navegador. */
+    urlAdmin: text("url_admin").notNull(),
+    /** `ADMIN_TOKEN` del servidor, CIFRADO con la bóveda (el contexto ata el valor a esta fila). */
+    tokenAdminCifrado: text("token_admin_cifrado").notNull(),
+    versionContrato: text("version_contrato").notNull().default("1"),
+    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
+    tokenExternoEmitidoEn: text("token_externo_emitido_en"),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug)],
+);

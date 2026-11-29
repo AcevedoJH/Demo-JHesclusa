@@ -396,7 +396,13 @@ describe("rutas de Next", () => {
   it("cada ruta de la tabla tiene su archivo `route.ts` con el método correcto", () => {
     for (const clave of Object.keys(RUTAS)) {
       const [metodo, ruta] = clave.split(" ");
-      const archivo = join(process.cwd(), "src/app/api/v1", ruta, "route.ts");
+      // `/servers/:sid/posts` → carpeta `servers/[sid]/posts`
+      const archivo = join(
+        process.cwd(),
+        "src/app/api/v1",
+        ruta.replace(/:(\w+)/g, "[$1]"),
+        "route.ts",
+      );
       expect(existsSync(archivo), archivo).toBe(true);
       expect(readFileSync(archivo, "utf8")).toContain(
         `export const ${metodo} = servir("${clave}")`,

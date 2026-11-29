@@ -4,20 +4,21 @@
  */
 import { randomUUID } from "node:crypto";
 import { ErrorHttp, respuestaError } from "./errores";
-import { exigirMutacion, type Servidor } from "./contexto";
+import { exigirMutacion, type Parametros, type Servidor } from "./contexto";
 
-export type Manejador = (req: Request, srv: Servidor) => Promise<Response>;
+export type Manejador = (req: Request, srv: Servidor, params: Parametros) => Promise<Response>;
 
 export async function manejar(
   req: Request,
   srv: Servidor,
   manejador: Manejador,
+  params: Parametros = {},
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id")?.slice(0, 64) || randomUUID();
   try {
     // CSRF y origen para todo lo que modifica, ANTES de mirar nada más.
     exigirMutacion(req, srv);
-    const r = await manejador(req, srv);
+    const r = await manejador(req, srv, params);
     r.headers.set("x-request-id", requestId);
     r.headers.set("x-content-type-options", "nosniff");
     return r;

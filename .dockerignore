@@ -1,0 +1,18 @@
+# Lo que NO debe entrar en la imagen (ni en el contexto de construcción): secretos, resultados de
+# compilaciones anteriores, pruebas de navegador y el historial de Git.
+.git
+.gitignore
+node_modules
+.next
+dist-scripts
+coverage
+test-results
+playwright-report
+e2e
+secretos
+.env
+.env.*
+despliegue.env.ejemplo
+docker-compose.yml
+Dockerfile
+*.log

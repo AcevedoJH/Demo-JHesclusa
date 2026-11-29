@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Lo generado al empaquetar los scripts de administración no se revisa (se revisa su fuente).
+    "dist-scripts/**",
   ]),
 ]);
 

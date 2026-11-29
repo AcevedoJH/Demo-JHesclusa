@@ -13,6 +13,8 @@ export function claveDeError(err: unknown, porDefecto: ClaveTexto = "errGeneric"
       return "errGenSession";
     case "prohibido":
       return "errGenForbidden";
+    case "sin_2fa":
+      return "errGen2fa";
     case "no_existe":
       return "errGenNotFound";
     case "version":

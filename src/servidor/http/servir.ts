@@ -9,7 +9,10 @@ import { ErrorHttp, respuestaError } from "./errores";
 import { RUTAS, type ClaveRuta } from "./rutas";
 
 export function servir(clave: ClaveRuta) {
-  return async (req: Request): Promise<Response> => {
+  return async (
+    req: Request,
+    contexto?: { params?: Promise<Record<string, string>> },
+  ): Promise<Response> => {
     // Con «Cache Components», Next intenta PRERRENDERIZAR en la compilación los GET que no tocan datos de
     // la petición. Esta API es siempre dinámica (cookies, base de datos): leer una cabecera de la
     // petición lo deja claro desde el principio, y así no se arranca nada durante `next build`.
@@ -28,6 +31,8 @@ export function servir(clave: ClaveRuta) {
       );
       return respuestaError(new ErrorHttp(500, "internal_error"), randomUUID());
     }
-    return manejar(req, srv, RUTAS[clave]);
+    // Los parámetros de la ruta (`/servers/[sid]/posts/[id]`) los entrega Next como una promesa.
+    const params = (await contexto?.params) ?? {};
+    return manejar(req, srv, RUTAS[clave], params);
   };
 }

@@ -3,6 +3,7 @@
  * y las pruebas usan esta misma tabla, así no puede haber una ruta sin probar ni al revés.
  */
 import * as m from "./manejadores";
+import * as cola from "./manejadoresCola";
 import type { Manejador } from "./enrutador";
 
 export const RUTAS = {
@@ -18,6 +19,19 @@ export const RUTAS = {
   "POST /auth/logout-others": m.cerrarOtrasSesiones,
   "GET /me/settings": m.ajustesObtener,
   "PUT /me/settings": m.ajustesGuardar,
+  "GET /servers": cola.servidoresListar,
+  "GET /stats": cola.estadisticas,
+  "GET /events": cola.eventos,
+  "GET /servers/:sid/posts": cola.postsListar,
+  "GET /servers/:sid/posts/:id": cola.postObtener,
+  "PATCH /servers/:sid/posts/:id": cola.postEditar,
+  "DELETE /servers/:sid/posts/:id": cola.postEliminar,
+  "POST /servers/:sid/posts/:id/approve": cola.postAprobar,
+  "POST /servers/:sid/posts/:id/reject": cola.postRechazar,
+  "POST /servers/:sid/posts/:id/unapprove": cola.postDeshacerAprobacion,
+  "POST /servers/:sid/posts/:id/trash": cola.postEnviarAPapelera,
+  "POST /servers/:sid/posts/:id/restore": cola.postRestaurar,
+  "POST /servers/:sid/trash/empty": cola.papeleraVaciar,
 } as const satisfies Record<string, Manejador>;
 
 export type ClaveRuta = keyof typeof RUTAS;
