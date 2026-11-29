@@ -13,6 +13,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useAviso } from "@/componentes/ui/Avisos";
+import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
@@ -75,6 +76,7 @@ export default function PaginaLogin() {
             </Boton>
             <Boton onClick={() => avisar(t("passkeyT"))}>{t("passkeyLogin")}</Boton>
           </div>
+          <AccesoSocial />
           <p className="muted small login-nota">{t("cfNote")}</p>
           <p className="small login-enlace">
             <Link href="/register">{t("goRegister")}</Link>

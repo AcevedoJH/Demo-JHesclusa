@@ -257,6 +257,31 @@ html:not([data-listo]) body {
   margin: 12px 0 0;
 }
 
+/* Entrar con Google / Microsoft / GitHub: separador, tres botones a todo el ancho y el aviso legal. */
+.acceso-social {
+  margin-top: 16px;
+}
+.acceso-social-o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.acceso-social-o::before,
+.acceso-social-o::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.acceso-social-botones {
+  display: grid;
+  gap: 8px;
+}
+.acceso-social-legal {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
 /* Galería de componentes (solo desarrollo). */
 .galeria {
   max-width: 980px;
@@ -307,6 +332,14 @@ html:not([data-listo]) body {
   margin: 18px 0 6px;
 }
 .legal .normas a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Enlace dentro de una alerta: toma el color de la alerta (el de acento no contrasta sobre su fondo), en negrita y subrayado. */
+.alert a {
+  color: inherit;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

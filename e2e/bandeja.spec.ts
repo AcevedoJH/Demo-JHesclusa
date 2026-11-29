@@ -223,19 +223,27 @@ test.describe("panel en el móvil", () => {
   }) => {
     await conSesion(page);
     await page.goto("/inbox");
-    const boton = page.getByRole("button", { name: "Abrir menú" });
+    // El botón del topbar cambia de nombre al abrirse («Cerrar menú»): se localiza por lo que controla.
+    const boton = page.locator('button[aria-controls="barra-lateral"].menu-btn');
+    await expect(boton).toHaveAccessibleName("Abrir menú");
     await expect(boton).toHaveAttribute("aria-expanded", "false");
     await boton.click();
     await expect(boton).toHaveAttribute("aria-expanded", "true");
+    await expect(boton).toHaveAccessibleName("Cerrar menú");
     await expect(page.locator("#barra-lateral")).toHaveClass(/open/);
+    // Pulsar fuera del cajón (el velo) lo cierra.
+    await page.locator(".menu-velo").click({ position: { x: 380, y: 400 } });
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await boton.click();
     await page.keyboard.press("Escape");
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await boton.click();
+    // La X de la esquina del cajón también lo cierra.
+    await page.locator(".cerrar-cajon-btn").click();
     await expect(boton).toHaveAttribute("aria-expanded", "false");
     await boton.click();
     await page.getByRole("link", { name: "Historial" }).click();
     await expect(page).toHaveURL(/\/history$/);
-    await expect(page.getByRole("button", { name: "Abrir menú" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
   });
 });

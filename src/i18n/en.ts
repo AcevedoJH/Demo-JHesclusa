@@ -487,6 +487,21 @@ export const en: Record<ClaveTexto, string> = {
   roleAdmin: "Administrator",
   roleUser: "User",
   loginError: "Incorrect email or password.",
+  rec2fa:
+    "For your security, turn on two-step verification: it protects your account even if someone learns your password.",
+  rec2faLink: "Turn it on now",
+  need2fa:
+    "To add an external server you must first turn on two-step verification: tokens are stored and data is sent to a third party.",
+  need2faLink: "Go to “My account & privacy”",
+  socialOr: "or continue with",
+  socialGoogle: "Continue with Google",
+  socialMicrosoft: "Continue with Microsoft",
+  socialGithub: "Continue with GitHub",
+  socialSoon: "Available once the server is connected: the provider’s sign-in will open here.",
+  socialLegalA: "By continuing with a provider you accept the ",
+  socialLegalB: " and the ",
+  socialLegalC:
+    ". We only receive your name and your verified email; the provider handles the rest of your data under its own terms. Registration is still by invitation only.",
   nav_users: "Users",
   title_users: "Users",
   usrIntro:

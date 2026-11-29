@@ -7,16 +7,25 @@ import { Ajustes } from "@/componentes/servidores/Ajustes";
 import { Catalogo } from "@/componentes/servidores/Catalogo";
 import { Servidores } from "@/componentes/servidores/Servidores";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
-import { ProveedorDatos } from "@/datos/fuente";
+import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
 
 /** Envuelve la pantalla con los proveedores y fuentes de ejemplo sin pausas. */
-function renderizar(pantalla: ReactNode) {
+function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosMock(0)) {
   return render(
     <Proveedores>
-      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>{pantalla}</ProveedorDatos>
+      <ProveedorDatos fuente={fuente}>{pantalla}</ProveedorDatos>
     </Proveedores>,
   );
+}
+
+/** Fuente de ejemplo cuya cuenta YA tiene la verificación en dos pasos (necesaria para añadir un servidor externo). */
+async function fuenteCon2FA(): Promise<FuenteDatos> {
+  const fuente = crearFuenteDatosMock(0);
+  await fuente.cuenta.iniciarDosFactores();
+  await fuente.cuenta.confirmarDosFactores(CODIGO_2FA_DEMO);
+  return fuente;
 }
 
 beforeEach(() => localStorage.clear());
@@ -90,9 +99,11 @@ describe("Servidores", () => {
   describe("añadir un servidor externo (declaración de confianza)", () => {
     /** Abre la ventana y devuelve sus elementos principales. */
     async function abrir(usuario: ReturnType<typeof userEvent.setup>) {
-      renderizar(<Servidores />);
+      renderizar(<Servidores />, await fuenteCon2FA());
       await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
       const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
+      // El formulario aparece cuando se confirma que la cuenta tiene 2FA.
+      await within(modal).findByLabelText("Nombre");
       return {
         modal,
         aceptar: within(modal).getByRole("button", { name: "Aceptar y añadir" }),
@@ -105,6 +116,22 @@ describe("Servidores", () => {
         ),
       };
     }
+
+    it("sin verificación en dos pasos NO deja añadir un servidor externo y enlaza a Mi cuenta", async () => {
+      const usuario = userEvent.setup();
+      renderizar(<Servidores />);
+      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
+      const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
+      expect(
+        await within(modal).findByText(/debes activar antes la verificación en dos pasos/),
+      ).toBeVisible();
+      expect(within(modal).getByRole("link", { name: /Mi cuenta y privacidad/ })).toHaveAttribute(
+        "href",
+        "/account",
+      );
+      expect(within(modal).queryByLabelText("Nombre")).toBeNull();
+      expect(within(modal).queryByRole("button", { name: "Aceptar y añadir" })).toBeNull();
+    });
 
     it("muestra el aviso completo y el botón de aceptar desactivado hasta cumplirlo todo", async () => {
       const usuario = userEvent.setup();

@@ -65,3 +65,19 @@ describe("reCAPTCHA en las páginas legales (el formulario ya no enlaza a Google
     }
   });
 });
+
+describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => {
+  it("privacidad, cookies y términos lo explican, en español y en inglés, sin prometer Apple", () => {
+    for (const idioma of ["es", "en"] as const) {
+      const legal = contenidoLegal(idioma);
+      const texto = (clave: "privacidad" | "cookies" | "terminos") =>
+        legal[clave].secciones.map((x) => `${x.titulo} ${x.texto}`).join(" ");
+      for (const clave of ["privacidad", "cookies", "terminos"] as const) {
+        expect(texto(clave), `${clave} ${idioma}`).toMatch(/Google, Microsoft/);
+        expect(texto(clave), `${clave} ${idioma}`).not.toMatch(/Apple/);
+      }
+      // La base jurídica de la política de privacidad debe estar a la vista.
+      expect(texto("privacidad")).toMatch(/6\.1\.b/);
+    }
+  });
+});

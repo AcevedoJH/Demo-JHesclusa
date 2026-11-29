@@ -487,6 +487,21 @@ export const es = {
   roleAdmin: "Administrador",
   roleUser: "Usuario",
   loginError: "Correo o contraseña incorrectos.",
+  rec2fa:
+    "Por seguridad, activa la verificación en dos pasos: protege tu cuenta aunque alguien conozca tu contraseña.",
+  rec2faLink: "Activar ahora",
+  need2fa:
+    "Para añadir un servidor externo debes activar antes la verificación en dos pasos: ahí se guardan tokens y se envían datos a un tercero.",
+  need2faLink: "Ir a «Mi cuenta y privacidad»",
+  socialOr: "o continúa con",
+  socialGoogle: "Continuar con Google",
+  socialMicrosoft: "Continuar con Microsoft",
+  socialGithub: "Continuar con GitHub",
+  socialSoon: "Disponible cuando se conecte el servidor: aquí se abrirá el acceso del proveedor.",
+  socialLegalA: "Al continuar con un proveedor aceptas los ",
+  socialLegalB: " y la ",
+  socialLegalC:
+    ". Recibimos solo tu nombre y tu correo verificado; el proveedor trata el resto de tus datos bajo sus propias condiciones. El registro sigue siendo solo por invitación.",
   nav_users: "Usuarios",
   title_users: "Usuarios",
   usrIntro:

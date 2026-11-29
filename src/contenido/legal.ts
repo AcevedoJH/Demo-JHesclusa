@@ -71,6 +71,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
+        titulo: "Entrar con Google, Microsoft o GitHub",
+        texto:
+          "Puedes iniciar sesión con tu cuenta de Google, Microsoft o GitHub, siempre que tengas una invitación (el registro sigue siendo solo por invitación y el correo de esa cuenta debe ser el de la invitación). Al elegir un proveedor, este te identifica y nos comunica únicamente tu identificador de usuario en ese proveedor, tu nombre y tu correo verificado: no recibimos tu contraseña, no accedemos a tus contactos, archivos ni repositorios y no conservamos los permisos que el proveedor nos entrega tras el acceso. Usamos esos datos solo para crear y gestionar tu cuenta y para la seguridad del servicio. Base jurídica: ejecución del servicio que solicitas (RGPD, art. 6.1.b) e interés legítimo en la seguridad (art. 6.1.f). El proveedor es un responsable independiente del tratamiento de tu cuenta con él y puede tratar datos fuera de la UE conforme a sus propias condiciones y política de privacidad, que no controlamos. Si prefieres no usar un proveedor, puedes entrar con correo, contraseña y verificación en dos pasos.",
+        normas: ["rgpd"],
+      },
+      {
         titulo: "Formulario de contacto y protección frente al abuso (reCAPTCHA)",
         texto:
           "Si nos escribes, tratamos tu correo, el asunto y el mensaje solo para responderte. Para protegernos del spam y del abuso, el formulario usa reCAPTCHA, un servicio de Google que analiza señales del dispositivo y de la navegación para distinguir personas de robots. Nosotros somos los responsables de ese tratamiento y Google actúa como encargado, con la finalidad de seguridad y prevención del fraude y del abuso. Base: interés legítimo en la seguridad del servicio (RGPD, art. 6.1.f).",
@@ -106,6 +112,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["lssi", "eprivacy"],
       },
       {
+        titulo: "Entrar con un proveedor (Google, Microsoft o GitHub)",
+        texto:
+          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En JAHesclusa solo guardamos nuestra cookie técnica de sesión.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
         titulo: "Cómo gestionarlas",
         texto:
           "Desde la configuración de tu navegador. Al ser técnicas, no requieren consentimiento, pero te informamos de ellas.",
@@ -127,6 +139,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         texto:
           "Se analiza automáticamente el contenido en tránsito. Si se detecta contenido no permitido, la cuenta se suspende temporalmente hasta una revisión humana; tras el tercer aviso se bloquea.",
         normas: ["lssi", "dsa"],
+      },
+      {
+        titulo: "Acceso con la cuenta de un proveedor",
+        texto:
+          "Si entras con Google, Microsoft o GitHub, sigues sujeto a estos términos y también a las condiciones de ese proveedor, de las que no somos responsables. Eres responsable de proteger tu cuenta del proveedor (por ejemplo, con su verificación en dos pasos): quien acceda a ella podría entrar en tu cuenta aquí. Con este método se siguen exigiendo la invitación y la edad mínima de 18 años.",
+        normas: [],
       },
       {
         titulo: "Formularios públicos",
@@ -188,6 +206,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
+        titulo: "Signing in with Google, Microsoft or GitHub",
+        texto:
+          "You can sign in with your Google, Microsoft or GitHub account, as long as you have an invitation (registration is still by invitation only and the account’s email must be the one on the invitation). When you choose a provider, it identifies you and sends us only your user identifier at that provider, your name and your verified email: we do not receive your password, we do not access your contacts, files or repositories, and we do not keep the permissions the provider hands us after sign-in. We use that data only to create and manage your account and for the security of the service. Legal basis: performance of the service you request (GDPR, art. 6.1.b) and legitimate interest in security (art. 6.1.f). The provider is an independent controller of the processing of your account with it and may process data outside the EU under its own terms and privacy policy, which we do not control. If you prefer not to use a provider, you can sign in with email, password and two-step verification.",
+        normas: ["rgpd"],
+      },
+      {
         titulo: "Contact form and abuse protection (reCAPTCHA)",
         texto:
           "If you write to us, we process your email, the subject and the message only to reply to you. To protect ourselves from spam and abuse, the form uses reCAPTCHA, a Google service that analyses device and browsing signals to tell people from bots. We are the controller of that processing and Google acts as processor, for the purpose of security and fraud and abuse prevention. Basis: legitimate interest in the security of the service (GDPR, art. 6(1)(f)).",
@@ -223,6 +247,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["lssi", "eprivacy"],
       },
       {
+        titulo: "Signing in with a provider (Google, Microsoft or GitHub)",
+        texto:
+          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On JAHesclusa we only keep our own technical session cookie.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
         titulo: "How to manage them",
         texto:
           "From your browser settings. Being technical, they need no consent, but we inform you about them.",
@@ -244,6 +274,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         texto:
           "Content in transit is analysed automatically. If prohibited content is detected, the account is temporarily suspended pending human review; after the third notice it is blocked.",
         normas: ["lssi", "dsa"],
+      },
+      {
+        titulo: "Signing in with a provider’s account",
+        texto:
+          "If you sign in with Google, Microsoft or GitHub, you remain subject to these terms and also to that provider’s conditions, for which we are not responsible. You are responsible for protecting your provider account (for example, with its two-step verification): whoever gets into it could get into your account here. With this method the invitation and the minimum age of 18 are still required.",
+        normas: [],
       },
       {
         titulo: "Public forms",

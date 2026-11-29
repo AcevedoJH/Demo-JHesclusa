@@ -13,6 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoCerrar, IconoMenu } from "@/componentes/ui/Iconos";
+import { AvisoDosFactores } from "@/componentes/estructura/AvisoDosFactores";
 import { BarraLateral } from "@/componentes/estructura/BarraLateral";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegacion";
@@ -124,6 +125,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                 {t("tz")} <b>{ZONA}</b>
               </div>
             </div>
+            <AvisoDosFactores />
             {children}
             <PieLegal />
           </main>

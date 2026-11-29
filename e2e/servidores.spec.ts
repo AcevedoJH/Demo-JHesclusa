@@ -10,7 +10,15 @@ test.beforeEach(async ({ page }) => {
 test("servidores: lista, explora herramientas y añade uno externo con declaración", async ({
   page,
 }) => {
-  await page.goto("/servers");
+  // Para añadir un servidor EXTERNO hace falta tener el 2FA (doc 20 §3.5): se activa en «Mi cuenta» y
+  // se navega por el menú (sin recargar, porque los datos de ejemplo viven en memoria).
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Activar" }).click();
+  const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
+  await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
+  await dosPasos.getByRole("button", { name: "Hecho" }).click();
+  await page.getByRole("link", { name: /Servidores/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
   await expect(page.getByText("Plataforma").first()).toBeVisible();
 
@@ -34,6 +42,15 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await modal.getByRole("button", { name: "Aceptar y añadir" }).click({ timeout: 5000 });
   await expect(page.getByText("Declaración registrada y servidor añadido")).toBeVisible();
   await expect(page.getByText("Servidor de prueba")).toBeVisible();
+});
+
+test("sin 2FA: aviso recomendándolo y no deja añadir un servidor externo", async ({ page }) => {
+  await page.goto("/servers");
+  await expect(page.getByText(/activa la verificación en dos pasos/)).toBeVisible();
+  await page.getByRole("button", { name: "+ Añadir servidor" }).click();
+  const modal = page.getByRole("dialog", { name: "Añadir servidor MCP" });
+  await expect(modal.getByText(/debes activar antes la verificación en dos pasos/)).toBeVisible();
+  await expect(modal.getByLabel("Nombre")).toHaveCount(0);
 });
 
 test("catálogo: solo el servidor multiuso; se configura por módulos", async ({ page }) => {
