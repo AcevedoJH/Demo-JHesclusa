@@ -5,7 +5,17 @@
  * Regla del doc 04 §C: todas las tablas con datos de usuario llevan `propietario` (owner_id), y la
  * auditoría es de SOLO AÑADIR (una migración la protege con un disparador: no se puede editar ni borrar).
  */
-import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 /**
  * La clave de datos del cifrado de sobre, YA ENVUELTA con la clave maestra (ver `secretos/boveda.ts`).
@@ -37,4 +47,123 @@ export const auditoria = pgTable("auditoria", {
   /** Detalles NO sensibles (campo editado, versión…). Nunca secretos ni contenido. */
   detalles: jsonb("detalles").$type<Record<string, unknown>>(),
   ip: text("ip"),
+});
+
+/* ------------------------------------------------------------------------------------------ */
+/* Cuentas y sesiones — tablas que usa Better Auth (ADR-006)                                  */
+/* ------------------------------------------------------------------------------------------ */
+/* OJO: los NOMBRES DE LAS PROPIEDADES (name, email, emailVerified…) los exige la librería y no se  */
+/* pueden cambiar; los nombres de las columnas SQL (entre comillas) sí son nuestros.               */
+
+/** Una persona con cuenta. En el hito 1 solo existe el titular (creado por script). */
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+    /** ¿Tiene activada la verificación en dos pasos? (lo gestiona el plugin de 2FA). */
+    twoFactorEnabled: boolean("two_factor_enabled").default(false),
+    /** Rol: `owner` (titular, único), `admin` (delegado, se concede en `admin_grants`) o `user`. Doc 20 §3.10. */
+    rol: text("rol").notNull().default("user"),
+  },
+  (t) => [
+    // El titular es ÚNICO (doc 20 §3.10): la propia base de datos impide que haya dos.
+    uniqueIndex("un_solo_titular")
+      .on(t.rol)
+      .where(sql`${t.rol} = 'owner'`),
+  ],
+);
+
+/** Sesiones abiertas (una por dispositivo). La cookie lleva el `token`. */
+export const session = pgTable("session", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .$onUpdate(() => new Date()),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+});
+
+/** Formas de entrar de una persona: contraseña (hash argon2id) y, más adelante, proveedores (Google…). */
+export const account = pgTable("account", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+  scope: text("scope"),
+  /** Hash de la contraseña (argon2id). Nunca la contraseña en claro. */
+  password: text("password"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+/** Códigos de un solo uso de la propia librería (verificaciones temporales). */
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+/** Segundo factor (TOTP) y códigos de recuperación. `secret` y `backupCodes` van CIFRADOS por la librería. */
+export const twoFactor = pgTable("two_factor", {
+  id: text("id").primaryKey(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  verified: boolean("verified").default(true),
+  failedVerificationCount: integer("failed_verification_count").default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+});
+
+/* ------------------------------------------------------------------------------------------ */
+/* Ajustes de la persona (doc 30: GET/PUT /me/settings)                                       */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Preferencias de cada persona: plazo de la papelera y qué acciones piden segunda confirmación. */
+export const ajustesUsuario = pgTable("ajustes_usuario", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Días en la papelera antes del borrado automático (7, 14, 30, 60 o 90). */
+  diasPapelera: integer("dias_papelera").notNull().default(30),
+  /** `true` = pedir confirmación. Claves: revocarToken, revocarInvitacion, enviarAPapelera. */
+  confirmaciones: jsonb("confirmaciones")
+    .$type<Record<string, boolean>>()
+    .notNull()
+    .default({ revocarToken: true, revocarInvitacion: true, enviarAPapelera: true }),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });

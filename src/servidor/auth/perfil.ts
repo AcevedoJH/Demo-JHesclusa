@@ -1,0 +1,93 @@
+/**
+ * Perfil de la persona con sesión (`GET /api/v1/me` y respuesta del login). Doc 30 §3 «Perfil».
+ * Forma de la respuesta = lo que valida el frontend (`EsquemaYo`): campos en `snake_case`.
+ */
+import { and, desc, eq, gt } from "drizzle-orm";
+import { session, user } from "../bd/esquema";
+import type { Bd } from "../bd/tipos";
+
+export type Rol = "owner" | "admin" | "user";
+export type Permiso = "moderation" | "invitations";
+
+export interface Perfil {
+  email: string;
+  name: string;
+  role: Rol;
+  permissions: Permiso[];
+  pending_email: string | null;
+  /** Fecha (AAAA-MM-DD) de la declaración de mayoría de edad; vacío si no hay (el titular no la hace). */
+  age_declared_on: string;
+  two_factor_enabled: boolean;
+  passkeys: { id: string; name: string; created_on: string }[];
+  sessions: { id: string; device: string; last_activity_at: string; current: boolean }[];
+  deletion_scheduled_for: string | null;
+}
+
+/** Nombre legible del dispositivo a partir del `User-Agent` (sin librerías: lo justo para reconocerlo). */
+export function nombreDeDispositivo(userAgent: string | null): string {
+  if (!userAgent) return "Dispositivo desconocido";
+  const navegador = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /OPR\//.test(userAgent)
+      ? "Opera"
+      : /Chrome\//.test(userAgent)
+        ? "Chrome"
+        : /Firefox\//.test(userAgent)
+          ? "Firefox"
+          : /Safari\//.test(userAgent)
+            ? "Safari"
+            : "Navegador";
+  const sistema = /Windows/.test(userAgent)
+    ? "Windows"
+    : /Android/.test(userAgent)
+      ? "Android"
+      : /iPhone|iPad/.test(userAgent)
+        ? "iOS"
+        : /Mac OS X/.test(userAgent)
+          ? "macOS"
+          : /Linux/.test(userAgent)
+            ? "Linux"
+            : "otro sistema";
+  return `${navegador} en ${sistema}`;
+}
+
+/**
+ * Permisos de administración vigentes. Hoy: el titular tiene todos; los delegados (`admin`) los tendrán
+ * en el hito 3 desde `admin_grants`; un usuario normal, ninguno.
+ */
+export function permisosDe(rol: Rol): Permiso[] {
+  return rol === "owner" ? ["invitations", "moderation"] : [];
+}
+
+/** `tokenSesionActual`: el token de la sesión de esta petición, para marcar cuál es «este dispositivo». */
+export async function obtenerPerfil(
+  bd: Bd,
+  idUsuario: string,
+  tokenSesionActual: string,
+): Promise<Perfil | null> {
+  const [persona] = await bd.select().from(user).where(eq(user.id, idUsuario));
+  if (!persona) return null;
+  const sesiones = await bd
+    .select()
+    .from(session)
+    .where(and(eq(session.userId, idUsuario), gt(session.expiresAt, new Date())))
+    .orderBy(desc(session.updatedAt));
+  const rol = persona.rol as Rol;
+  return {
+    email: persona.email,
+    name: persona.name,
+    role: rol,
+    permissions: permisosDe(rol),
+    pending_email: null,
+    age_declared_on: "",
+    two_factor_enabled: persona.twoFactorEnabled ?? false,
+    passkeys: [],
+    sessions: sesiones.map((s) => ({
+      id: s.id,
+      device: nombreDeDispositivo(s.userAgent),
+      last_activity_at: s.updatedAt.toISOString(),
+      current: s.token === tokenSesionActual,
+    })),
+    deletion_scheduled_for: null,
+  };
+}

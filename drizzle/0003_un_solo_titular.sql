@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "un_solo_titular" ON "user" USING btree ("rol") WHERE "user"."rol" = 'owner';
