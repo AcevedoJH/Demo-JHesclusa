@@ -105,6 +105,20 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
   await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
   const valorNuevo = page.getByRole("dialog", { name: "Token creado" });
   await expect(valorNuevo.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
+  // La «X» de cierre se VE (tiene tamaño) y cabe dentro de la ventana, también en un móvil estrecho.
+  for (const ancho of [1280, 360]) {
+    await page.setViewportSize({ width: ancho, height: 700 });
+    const caja = await valorNuevo.getByRole("button", { name: "Cerrar" }).boundingBox();
+    const ventana = await valorNuevo.boundingBox();
+    expect(caja && caja.width >= 24 && caja.height >= 24).toBe(true);
+    expect(caja && ventana && caja.x + caja.width <= ventana.x + ventana.width).toBe(true);
+    expect(caja && caja.x + caja.width <= ancho).toBe(true);
+  }
+  // Lo que destaca es «Copiar token»; «Ya lo he copiado» es el cierre, sin protagonismo.
+  await expect(valorNuevo.getByRole("button", { name: "Copiar token" })).toHaveClass(/primary/);
+  await expect(valorNuevo.getByRole("button", { name: "Ya lo he copiado" })).not.toHaveClass(
+    /primary/,
+  );
   await valorNuevo.getByRole("button", { name: "Ya lo he copiado" }).click();
   await expect(page.getByTestId("token-nuevo")).toHaveCount(0);
   await page.getByRole("button", { name: /Revocar: Claude Code/ }).click();

@@ -458,6 +458,23 @@ tr:last-child td {
 .modal h2 {
   margin-bottom: 10px;
 }
+/* «X» de cierre de las ventanas de cierre deliberado: arriba a la derecha, dentro de la ventana, con zona táctil
+   de 40 px y el icono con tamaño propio (un SVG sin tamaño no se ve). */
+.modal-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-cerrar svg {
+  width: 18px;
+  height: 18px;
+}
 .toast {
   position: fixed;
   right: 16px;

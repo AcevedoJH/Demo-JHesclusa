@@ -99,12 +99,7 @@ export function Modal({
         tabIndex={-1}
       >
         {soloConBoton && (
-          <Boton
-            pequeno
-            onClick={onCerrar}
-            aria-label={etiquetaCerrar}
-            style={{ position: "absolute", top: 12, right: 12 }}
-          >
+          <Boton className="modal-cerrar" onClick={onCerrar} aria-label={etiquetaCerrar}>
             <IconoCerrar />
           </Boton>
         )}
