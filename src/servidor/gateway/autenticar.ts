@@ -1,0 +1,83 @@
+/**
+ * Autenticación del GATEWAY MCP (`/mcp/<slug>`, doc 02 y ADR-011): comprueba que quien llama trae un token de
+ * gateway válido y que ese token da acceso al servidor pedido.
+ *
+ * Reglas:
+ *  - Solo vale `Authorization: Bearer jhes_…`. NUNCA la cookie de sesión del panel (y, al revés, un token de
+ *    gateway no sirve en la API del panel): son dos credenciales distintas para dos usos distintos.
+ *  - Un token desconocido, mal formado o REVOCADO recibe EXACTAMENTE la misma respuesta (`401`): quien lo
+ *    prueba no averigua si alguna vez existió.
+ *  - El servidor se busca entre los de LA PERSONA dueña del token: un `slug` de otra persona da `404`.
+ *  - Si el token no incluye ese servidor en su alcance: `403 token_scope`.
+ *  - «Último uso» se actualiza como mucho una vez por minuto (evita una escritura por cada llamada).
+ */
+import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { servidoresMcp, tokensGateway } from "../bd/esquema";
+import type { Servidor } from "../http/contexto";
+import { ErrorHttp, noAutenticado, noEncontrado } from "../http/errores";
+import { huellaDe, PREFIJO_TOKEN } from "./tokens";
+
+type FilaToken = typeof tokensGateway.$inferSelect;
+type FilaServidor = typeof servidoresMcp.$inferSelect;
+
+export interface ContextoGateway {
+  token: FilaToken;
+  servidor: FilaServidor;
+}
+
+/** Cada cuánto como máximo se escribe el «último uso» de un token. */
+export const REFRESCO_ULTIMO_USO_MS = 60_000;
+
+/** Largo exacto de un token válido: prefijo + 43 caracteres (32 bytes en base64url). */
+const LARGO_TOKEN = PREFIJO_TOKEN.length + 43;
+
+/** El token de `Authorization: Bearer …`, o `null` si falta o no tiene la forma de un token nuestro. */
+function tokenDe(req: Request): string | null {
+  const m = /^Bearer ([A-Za-z0-9_-]+)$/i.exec(req.headers.get("authorization")?.trim() ?? "");
+  const valor = m?.[1];
+  if (!valor || valor.length !== LARGO_TOKEN || !valor.startsWith(PREFIJO_TOKEN)) return null;
+  return valor;
+}
+
+export async function autenticarGateway(
+  req: Request,
+  srv: Servidor,
+  slug: string,
+  ahora: () => number = Date.now,
+): Promise<ContextoGateway> {
+  const valor = tokenDe(req);
+  if (!valor) throw noAutenticado();
+
+  const [token] = await srv.bd
+    .select()
+    .from(tokensGateway)
+    .where(eq(tokensGateway.huella, huellaDe(valor)));
+  if (!token || token.revocadoEn) throw noAutenticado();
+
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) throw noEncontrado();
+  const [servidor] = await srv.bd
+    .select()
+    .from(servidoresMcp)
+    .where(and(eq(servidoresMcp.propietario, token.propietario), eq(servidoresMcp.slug, slug)));
+  if (!servidor) throw noEncontrado();
+
+  if (!token.todos && !token.servidores.includes(servidor.id)) {
+    throw new ErrorHttp(403, "token_scope");
+  }
+
+  // Último uso: solo si nunca se usó o hace más de un minuto (un UPDATE condicional, sin leer antes).
+  const t = ahora();
+  await srv.bd
+    .update(tokensGateway)
+    .set({ ultimoUso: new Date(t) })
+    .where(
+      and(
+        eq(tokensGateway.id, token.id),
+        or(
+          isNull(tokensGateway.ultimoUso),
+          lt(tokensGateway.ultimoUso, new Date(t - REFRESCO_ULTIMO_USO_MS)),
+        ),
+      ),
+    );
+  return { token, servidor };
+}

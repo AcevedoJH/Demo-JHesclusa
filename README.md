@@ -85,7 +85,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [ ] **BE-7 — MCP gateway** (Claude Code goes through the panel) — *in progress*
   - [x] 7.1 Model and registration: the MCP's address and token (encrypted), checked when registering
   - [x] 7.2 Gateway tokens (create with 2FA, value shown once, per-server scope, revoke, max 20 active)
-  - [ ] 7.3 `/mcp/<slug>` with validation · [ ] 7.4 Streamable HTTP ⇄ SSE translator · [ ] 7.5 Per-tool permissions and Activity · [ ] 7.6 Access service token for `/mcp/*` · [ ] 7.7 “Connect Claude Code” and end-to-end test
+  - [x] 7.3 The `/mcp/<slug>` door (checks the token, scope and records last use; still answers 501)
+  - [ ] 7.4 Streamable HTTP ⇄ SSE translator · [ ] 7.5 Per-tool permissions and Activity · [ ] 7.6 Access service token for `/mcp/*` · [ ] 7.7 “Connect Claude Code” and end-to-end test
 - [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health *(today a server is added with the `sembrar` script)*
 - [ ] **BE-6 — External servers and trust declaration** (anti-SSRF, mandatory HTTPS, isolated egress; doc 12)
 - [ ] **BE-8 — Categories and sections** · [ ] **BE-9 — Notice inbox** · [ ] **BE-10 — Platform server catalog**
