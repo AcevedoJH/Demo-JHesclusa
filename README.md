@@ -74,7 +74,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [ ] **BE-2 — Sign-in and account** (partial)
   - [x] argon2id passwords, closed registration, 2FA with recovery codes, CSRF, attempt limits, RFC 9457 errors
   - [ ] Email change (needs mail → BE-11) · account deletion · real passkeys · list/close **one** session · export my data · recent re-authentication
-- [x] **BE-3 — Real inbox against the MCP** (13 routes; one SSE connection per server; 2FA required; content-free audit)
+- [x] **BE-3 — Real inbox against the MCP** (14 routes; one SSE connection per server; 2FA required; content-free audit)
+  - [x] “Rejected” tab and “Move back to pending” button (reopen a rejection; MCP v1.4.0, MCP-08) — *not deployed yet*
 - [ ] **BE-4 — Milestone 1 deployment**
   - [x] Guide executed: image published by GitHub Actions to GHCR, panel and database up, owner created, 2FA on, MCP registered with the script, MCP joined to `mcp_internal` (MCP-02, part 1), Cloudflare Access (Google) and tunnel
   - [ ] **`REQUIRE_APPROVAL=true` on the MCP** (currently `false`; mandatory before connecting any agent)

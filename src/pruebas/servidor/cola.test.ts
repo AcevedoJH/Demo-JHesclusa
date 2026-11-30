@@ -370,6 +370,45 @@ describe("acciones sobre una publicación", () => {
     expect(deshecha.cuerpo.status).toBe("pending_approval");
   });
 
+  it("reabrir un rechazo lo devuelve a «pendiente de aprobar» sin el motivo; solo vale desde rechazada y queda en la auditoría", async () => {
+    const a = mcp.anadir();
+    const sinRechazar = mcp.anadir();
+    const c = await entrar();
+    const rechazada = await c.pedir(
+      "POST /servers/:sid/posts/:id/reject",
+      { reason: "Me equivoqué" },
+      { ...ruta({ id: a.id }), version: 1 },
+    );
+    expect(rechazada.cuerpo.status).toBe("rejected");
+
+    const reabierta = await c.pedir("POST /servers/:sid/posts/:id/reopen", undefined, {
+      ...ruta({ id: a.id }),
+      version: rechazada.cuerpo.version,
+    });
+    expect(reabierta.status).toBe(200);
+    expect(reabierta.cuerpo.status).toBe("pending_approval");
+    expect(reabierta.cuerpo.rejection_reason).toBeUndefined();
+    expect(EsquemaPost.parse(reabierta.cuerpo).status).toBe("pending_approval");
+
+    // Una que nunca se rechazó, o una versión vieja, no se pueden reabrir.
+    const noRechazada = await c.pedir("POST /servers/:sid/posts/:id/reopen", undefined, {
+      ...ruta({ id: sinRechazar.id }),
+      version: 1,
+    });
+    expect([noRechazada.status, noRechazada.cuerpo.code]).toEqual([409, "conflict"]);
+    // Sin sesión o sin CSRF no se puede.
+    expect(
+      (
+        await new ClientePrueba(srv).pedir("POST /servers/:sid/posts/:id/reopen", undefined, {
+          ...ruta({ id: a.id }),
+          version: 1,
+        })
+      ).status,
+    ).toBe(401);
+    const acciones = (await bd.select().from(auditoria)).map((f) => f.accion);
+    expect(acciones).toContain("publicacion.reabrir");
+  });
+
   it("papelera: enviar, restaurar, eliminar para siempre (solo desde la papelera) y vaciar", async () => {
     const a = mcp.anadir();
     const b = mcp.anadir();

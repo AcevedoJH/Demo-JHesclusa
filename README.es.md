@@ -75,7 +75,8 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - [ ] **BE-2 — Acceso y cuenta** (parcial)
   - [x] Contraseña argon2id, registro cerrado, 2FA con códigos de recuperación, CSRF, límite de intentos, errores RFC 9457
   - [ ] Cambio de correo (necesita correo → BE-11) · baja de la cuenta · passkeys reales · lista y cierre de **una** sesión · exportar mis datos · reautenticación reciente
-- [x] **BE-3 — Bandeja real contra el MCP** (13 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
+- [x] **BE-3 — Bandeja real contra el MCP** (14 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
+  - [x] Pestaña «Rechazadas» y botón «Volver a pendiente» (reabrir un rechazo; MCP v1.4.0, MCP-08) — *pendiente de desplegar*
 - [ ] **BE-4 — Despliegue del hito 1**
   - [x] Guía ejecutada: imagen publicada por GitHub Actions en GHCR, panel y base de datos levantados, titular creado, 2FA activado, MCP registrado con el script, MCP unido a `mcp_internal` (MCP-02, parte 1), Cloudflare Access (Google) y túnel
   - [ ] **`REQUIRE_APPROVAL=true` en el MCP** (hoy `false`; imprescindible antes de conectar a ningún agente)

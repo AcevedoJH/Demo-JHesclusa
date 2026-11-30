@@ -85,6 +85,8 @@ export const es = {
   undoApproval: "Volver a pendiente de aprobación",
   undoTooLate: "Ya se está publicando: no se puede deshacer.",
   undoToast: "Vuelve a estar pendiente de aprobación",
+  reopen: "Volver a pendiente",
+  reopenedToast: "Vuelve a estar pendiente de aprobación (se ha quitado el rechazo)",
   reasonReq: "El motivo es obligatorio",
   rejectedToast: "Rechazada. El agente verá el motivo.",
   rjTitle: "Rechazar publicación",
@@ -692,6 +694,8 @@ export const es = {
   st_trash: "En la papelera",
   emptyTrash: "La papelera está vacía.",
   emptyPublished: "Aún no hay publicaciones publicadas.",
+  tabRejected: "Rechazadas",
+  emptyRejected: "No hay publicaciones rechazadas.",
   sendToTrash: "Enviar a la papelera",
   trashTitle: "Enviar a la papelera",
   trashText:

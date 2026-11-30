@@ -53,7 +53,7 @@ interface Props {
   onAlerta: (alerta: AlertaBandeja | null) => void;
   /** Pide a la bandeja crear de nuevo este detalle con los datos más recientes (borrador limpio). */
   onReiniciar: () => void;
-  /** Se llama tras deshacer la aprobación: la bandeja muestra la publicación en «Pendientes». */
+  /** Se llama tras deshacer la aprobación o reabrir un rechazo: la bandeja la muestra en «Pendientes». */
   onDevuelta: (id: string) => void;
   /** Se llama tras sacarla de la papelera: la bandeja la muestra en la pestaña que le corresponda. */
   onRestaurada: (publicacion: Publicacion) => void;
@@ -215,6 +215,16 @@ export function DetallePublicacion({
       avisar(t("undoToast"));
     });
 
+  /** Vuelta atrás del rechazo: la publicación vuelve a «pendiente de aprobación», sin el motivo anterior. */
+  const reabrir = () =>
+    ejecutar(async () => {
+      const devuelta = await datos.bandeja.reabrir(p.id, versionBase);
+      reemplazar(devuelta);
+      onReiniciar();
+      onDevuelta(devuelta.id); // se muestra en «Pendientes» para poder corregirla y aprobarla
+      avisar(t("reopenedToast"));
+    });
+
   /** Envía la publicación a la papelera (se puede restaurar). */
   const aPapelera = () =>
     ejecutar(async () => {
@@ -369,6 +379,17 @@ export function DetallePublicacion({
         </div>
       )}
       {p.estado === "processing" && <Alerta tipo="warn">{t("undoTooLate")}</Alerta>}
+
+      {/* Rechazada (y fuera de la papelera): por si se rechazó sin querer, vuelve a «pendiente de aprobación». */}
+      {p.estado === "rejected" && !p.enPapelera && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <div className="actions">
+            <Boton variante="primary" onClick={reabrir} disabled={ocupado}>
+              {t("reopen")}
+            </Boton>
+          </div>
+        </div>
+      )}
 
       {/* Papelera: enviar a ella (cualquier estado menos «publicando») o, si ya está, restaurar / eliminar para siempre. */}
       {p.enPapelera ? (
