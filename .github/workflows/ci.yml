@@ -1,0 +1,118 @@
+# =============================================================================
+# CI y publicación de la imagen del panel de Hesclusa (GitHub Actions)
+#
+# Qué hace, en cada push a `main`:
+#   1) calidad  → comprueba tipos, lint y las pruebas unitarias.
+#   2) imagen   → construye la imagen Docker EN LOS SERVIDORES DE GITHUB y la publica, en privado, en
+#                 el registro de GitHub (GHCR). Solo si «calidad» pasó.
+#
+# Qué NO hace: no entra en tu servidor ni lo despliega. El servidor descarga la imagen cuando TÚ ejecutas
+# `docker compose pull && docker compose up -d` (doc 08 y doc 24 §10). Aquí no hay credenciales de
+# producción de ningún tipo (ni base de datos, ni Cloudflare, ni claves del panel).
+#
+# Seguridad (doc 24 §10): permisos mínimos del GITHUB_TOKEN y acciones de terceros fijadas por HASH de
+# commit (el comentario de cada línea indica la versión). Para actualizarlas: revisar la versión nueva y
+# cambiar el hash a mano (o con Dependabot).
+# =============================================================================
+name: CI y publicación de la imagen
+
+on:
+  push:
+    branches: [main]
+  # Permite lanzarlo a mano desde la pestaña Actions de GitHub.
+  workflow_dispatch:
+
+# Permisos por defecto: solo leer el repositorio. Cada trabajo pide lo que necesita.
+permissions:
+  contents: read
+
+# Si empujas dos veces seguidas, cancela la ejecución anterior (ahorra minutos).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Nombre de la imagen en GHCR. Debe ir en minúsculas (GitHub exige minúsculas en el registro).
+  IMAGEN: ghcr.io/acevedojh/jahesclusa-panel
+
+jobs:
+  calidad:
+    name: Calidad (tipos, lint y pruebas)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No dejar el token de GitHub guardado en el disco de la ejecución.
+          persist-credentials: false
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # `--ignore-scripts`: ninguna dependencia ejecuta código de instalación (igual que el Dockerfile).
+      - name: Instalar dependencias (reproducible, desde el package-lock)
+        run: npm ci --ignore-scripts
+
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # Los tiempos largos evitan fallos falsos cuando la máquina va justa (las pruebas arrancan una base
+      # de datos PGlite por fichero).
+      - name: Pruebas unitarias
+        run: npx vitest run --hookTimeout=60000 --testTimeout=30000
+
+  imagen:
+    name: Construir y publicar la imagen (GHCR)
+    needs: calidad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # solo este trabajo puede publicar en el registro
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Iniciar sesión en GHCR (con el token temporal de esta ejecución)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Etiquetas: `sha-xxxxxxx` (inmutable: sirve para volver atrás) y `main` (la última de la rama).
+      # También añade la etiqueta que enlaza la imagen con este repositorio (hereda que sea privada).
+      - name: Calcular etiquetas
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGEN }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=main
+
+      # Construye con el Dockerfile del repositorio (incluye la guardia «sin fuente de ejemplo»).
+      - name: Construir y publicar
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Sin atestaciones extra: mantienen la lista de versiones del registro limpia (solo nuestras etiquetas).
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
