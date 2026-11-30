@@ -297,10 +297,37 @@ describe("Tokens y conexión: tokens de gateway", () => {
     await usuario.clear(nombre);
     await usuario.type(nombre, "Mi portátil nuevo");
     await usuario.click(within(modal).getByRole("button", { name: "Crear token" }));
-    const valor = (await screen.findByTestId("token-nuevo")).textContent ?? "";
+    // El valor sale en una ventana propia y solo ahí.
+    const ventana = await screen.findByRole("dialog", { name: "Token creado" });
+    const valor = within(ventana).getByTestId("token-nuevo").textContent ?? "";
     expect(valor).toMatch(/^jah_ejemplo_[0-9a-f]{32}$/);
-    expect(screen.getByText(/no se volverá a mostrar/)).toBeInTheDocument();
+    expect(within(ventana).getByText(/no se volverá a mostrar/)).toBeInTheDocument();
+    // Al cerrarla, el valor desaparece de la página y solo queda el registro (nombre, alcance, estado).
+    await usuario.click(within(ventana).getByRole("button", { name: "Ya lo he copiado" }));
+    expect(screen.queryByTestId("token-nuevo")).toBeNull();
+    expect(screen.queryByText(valor)).toBeNull();
     expect(screen.getByText("Mi portátil nuevo")).toBeInTheDocument();
+  });
+
+  it("la ventana del token solo se cierra con la X o con el botón: ni Escape ni un clic fuera lo cierran", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<PaginaTokens />, await fuenteCon2FA());
+    await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
+    const nuevo = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
+    await usuario.click(within(nuevo).getByRole("button", { name: "Crear token" }));
+    const ventana = await screen.findByRole("dialog", { name: "Token creado" });
+
+    await usuario.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Token creado" })).toBeInTheDocument();
+    // «Fuera» = el fondo oscuro que rodea a la ventana.
+    await usuario.pointer({ keys: "[MouseLeft]", target: ventana.parentElement as HTMLElement });
+    expect(screen.getByRole("dialog", { name: "Token creado" })).toBeInTheDocument();
+    expect(screen.getByTestId("token-nuevo")).toBeInTheDocument();
+
+    // La «X» de arriba a la derecha sí la cierra, y el valor desaparece.
+    await usuario.click(within(ventana).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog", { name: "Token creado" })).toBeNull();
+    expect(screen.queryByTestId("token-nuevo")).toBeNull();
   });
 
   it("revocar un token activo lo marca como revocado", async () => {
@@ -322,9 +349,11 @@ describe("Tokens y conexión: tokens de gateway", () => {
       configurable: true,
     });
     renderizar(<PaginaTokens />);
+    // La dirección del gateway vive SOLO dentro del comando de «Conectar Claude Code», no suelta en la tarjeta de tokens.
     expect(
-      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "p" }),
+      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "pre" }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
     expect(escribir).toHaveBeenCalledWith(
       expect.stringContaining("claude mcp add --transport http"),

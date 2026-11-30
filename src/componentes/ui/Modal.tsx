@@ -8,11 +8,21 @@
  * (Era una mejora pendiente de la maqueta, ver doc 07 Fase 2.)
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Boton } from "@/componentes/ui/Boton";
+import { IconoCerrar } from "@/componentes/ui/Iconos";
 
 interface Props {
   abierto: boolean;
   titulo: string;
   onCerrar: () => void;
+  /**
+   * Ventana de cierre DELIBERADO (para acciones importantes, p. ej. un valor que solo se enseña una vez):
+   * NO se cierra con Escape ni al pulsar fuera, solo con la «X» de arriba a la derecha o con un botón de
+   * dentro. Así un clic o una tecla por error no hace perder lo que se está enseñando.
+   */
+  soloConBoton?: boolean;
+  /** Texto accesible de la «X» (solo con `soloConBoton`); lo pone quien usa la ventana, ya traducido. */
+  etiquetaCerrar?: string;
   children: ReactNode;
 }
 
@@ -20,7 +30,14 @@ interface Props {
 const FOCALIZABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ abierto, titulo, onCerrar, children }: Props) {
+export function Modal({
+  abierto,
+  titulo,
+  onCerrar,
+  soloConBoton = false,
+  etiquetaCerrar = "Cerrar",
+  children,
+}: Props) {
   const idTitulo = useId();
   const ventana = useRef<HTMLDivElement>(null);
 
@@ -34,7 +51,7 @@ export function Modal({ abierto, titulo, onCerrar, children }: Props) {
 
     function alPulsarTecla(evento: KeyboardEvent) {
       if (evento.key === "Escape") {
-        onCerrar();
+        if (!soloConBoton) onCerrar();
         return;
       }
       if (evento.key !== "Tab" || !ventana.current) return;
@@ -60,7 +77,7 @@ export function Modal({ abierto, titulo, onCerrar, children }: Props) {
       document.removeEventListener("keydown", alPulsarTecla);
       anterior?.focus();
     };
-  }, [abierto, onCerrar]);
+  }, [abierto, onCerrar, soloConBoton]);
 
   if (!abierto) return null;
 
@@ -69,18 +86,31 @@ export function Modal({ abierto, titulo, onCerrar, children }: Props) {
       className="modal-bg"
       // Cerrar solo si se pulsa el fondo, no el contenido de la ventana.
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onCerrar();
+        if (!soloConBoton && e.target === e.currentTarget) onCerrar();
       }}
     >
       <div
         ref={ventana}
         className="card modal"
+        style={soloConBoton ? { position: "relative" } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
       >
-        <h2 id={idTitulo}>{titulo}</h2>
+        {soloConBoton && (
+          <Boton
+            pequeno
+            onClick={onCerrar}
+            aria-label={etiquetaCerrar}
+            style={{ position: "absolute", top: 12, right: 12 }}
+          >
+            <IconoCerrar />
+          </Boton>
+        )}
+        <h2 id={idTitulo} style={soloConBoton ? { paddingRight: 40 } : undefined}>
+          {titulo}
+        </h2>
         {children}
       </div>
     </div>

@@ -18,7 +18,6 @@ import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
-import { URL_PUBLICA } from "@/configuracion/sitio";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp, TokenGateway } from "@/datos/tipos";
@@ -100,6 +99,17 @@ export function TokensGateway() {
   const [aRevocar, setARevocar] = useState<TokenGateway | null>(null);
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
+  // Mientras el valor del token está a la vista, recargar o cerrar la pestaña pide confirmación: se perdería.
+  useEffect(() => {
+    if (recienCreado === null) return;
+    const avisarSalida = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avisarSalida);
+    return () => window.removeEventListener("beforeunload", avisarSalida);
+  }, [recienCreado]);
+
   useEffect(() => {
     let activo = true;
     Promise.all([datos.tokens.listar(), datos.servidores.listar()])
@@ -156,7 +166,6 @@ export function TokensGateway() {
       />
     );
   // Dirección del gateway del primer servidor de la plataforma (o del primero que haya).
-  const servidorGateway = servidores.find((s) => s.origen === "platform") ?? servidores[0];
 
   return (
     <Tarjeta relleno style={{ marginBottom: 16 }}>
@@ -180,19 +189,6 @@ export function TokensGateway() {
           {t("newToken")}
         </Boton>
       </div>
-
-      {recienCreado && (
-        <Alerta tipo="ok">
-          <b>{t("tokenCreated")}</b>
-          <br />
-          <span className="mono" data-testid="token-nuevo">
-            {recienCreado}
-          </span>{" "}
-          <Boton pequeno onClick={() => copiar(recienCreado)}>
-            {t("copyToken")}
-          </Boton>
-        </Alerta>
-      )}
 
       {tokens === null ? (
         <p className="muted" role="status">
@@ -243,11 +239,6 @@ export function TokensGateway() {
           </table>
         </div>
       )}
-      {servidorGateway && (
-        <p className="small muted mono" style={{ marginBottom: 0 }}>
-          {t("gwUrl")} {URL_PUBLICA}/mcp/{servidorGateway.slug}
-        </p>
-      )}
 
       {/* Segunda confirmación al revocar; la casilla la desactiva (se recuerda en los ajustes). */}
       <ModalConfirmar
@@ -264,6 +255,34 @@ export function TokensGateway() {
       >
         <p className="small">{t("confRevokeTokenText", { nombre: aRevocar?.nombre ?? "" })}</p>
       </ModalConfirmar>
+
+      {/*
+        El valor del token nuevo se enseña SOLO en esta ventana (decisión del titular, 2026-11-30): al cerrarla
+        se borra de la memoria de la página y no hay forma de volver a verlo. Así no se queda a la vista mientras
+        se navega ni se muestra a quien mire la pantalla después.
+      */}
+      <Modal
+        abierto={recienCreado !== null}
+        titulo={t("tokenDoneTitle")}
+        onCerrar={() => setRecienCreado(null)}
+        soloConBoton
+        etiquetaCerrar={t("close")}
+      >
+        <Alerta tipo="ok">{t("tokenCreated")}</Alerta>
+        <pre
+          className="code"
+          data-testid="token-nuevo"
+          style={{ margin: "12px 0", userSelect: "all" }}
+        >
+          {recienCreado}
+        </pre>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => recienCreado && void copiar(recienCreado)}>{t("copyToken")}</Boton>
+          <Boton variante="primary" onClick={() => setRecienCreado(null)}>
+            {t("tokenDoneClose")}
+          </Boton>
+        </div>
+      </Modal>
 
       <Modal
         abierto={modalAbierto}

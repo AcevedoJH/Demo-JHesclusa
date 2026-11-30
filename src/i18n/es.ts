@@ -133,7 +133,10 @@ export const es = {
   gwDesc:
     "Los usa Claude Code para conectarse a tus servidores a través del panel. Se muestran una sola vez al crearlos.",
   newToken: "+ Nuevo token",
-  tokenCreated: "Token creado (cópialo ahora, no se volverá a mostrar):",
+  tokenCreated:
+    "Cópialo ahora: no se volverá a mostrar. Al cerrar esta ventana ya no podrás verlo; si lo pierdes, revócalo y crea otro.",
+  tokenDoneTitle: "Token creado",
+  tokenDoneClose: "Ya lo he copiado",
   tokLaptop: "Claude Code — portátil",
   tokTests: "Pruebas",
   scopeAll: "Todos",
@@ -141,7 +144,6 @@ export const es = {
   revoked: "Revocado",
   revoke: "Revocar",
   revokedToast: "Token revocado (maqueta)",
-  gwUrl: "URL del gateway:",
   chgPw: "Cambiar contraseña",
   addPasskey: "Añadir passkey",
   closeSessions: "Cerrar otras sesiones",
