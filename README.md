@@ -84,7 +84,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 **Milestone 2 — Servers and gateway** *(next)*
 - [ ] **BE-7 — MCP gateway** (Claude Code goes through the panel) — *in progress*
   - [x] 7.1 Model and registration: the MCP's address and token (encrypted), checked when registering
-  - [ ] 7.2 Gateway tokens · [ ] 7.3 `/mcp/<slug>` with validation · [ ] 7.4 Streamable HTTP ⇄ SSE translator · [ ] 7.5 Per-tool permissions and Activity · [ ] 7.6 Access service token for `/mcp/*` · [ ] 7.7 “Connect Claude Code” and end-to-end test
+  - [x] 7.2 Gateway tokens (create with 2FA, value shown once, per-server scope, revoke, max 20 active)
+  - [ ] 7.3 `/mcp/<slug>` with validation · [ ] 7.4 Streamable HTTP ⇄ SSE translator · [ ] 7.5 Per-tool permissions and Activity · [ ] 7.6 Access service token for `/mcp/*` · [ ] 7.7 “Connect Claude Code” and end-to-end test
 - [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health *(today a server is added with the `sembrar` script)*
 - [ ] **BE-6 — External servers and trust declaration** (anti-SSRF, mandatory HTTPS, isolated egress; doc 12)
 - [ ] **BE-8 — Categories and sections** · [ ] **BE-9 — Notice inbox** · [ ] **BE-10 — Platform server catalog**
@@ -95,7 +96,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 **Milestone 4 — Operations and hardening**
 - [ ] BE-21 secrets guardian (Worker) · BE-22 R2 backups · BE-23 observability · BE-25 final security · BE-26 performance
 - [ ] **BE-24 — CI/CD** (partial)
-  - [x] GitHub Actions workflow: types, lint and tests; image build and publish to GHCR; keep only the last 5 versions
+  - [x] GitHub Actions workflow: types, lint and tests; image build and publish to GHCR; keep only the last 3 versions
   - [ ] `npm audit`, secret scanning, Dependabot, tests against real PostgreSQL, e2e in CI
 
 ### Project (all phases, doc 07)
@@ -114,6 +115,24 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - Code is **commented for a junior programmer** (brief, per block: what it does and why).
 - **Zero cost**: minimal, free dependencies.
 - The owner makes all commits and pushes; Cloudflare is managed only by the owner.
+
+## Updating the panel on the server (manual, every time)
+
+**Rule:** every time the GitHub Actions workflow finishes green with a new version, **the server does NOT update itself**. Updating is your decision (ADR-037). On the server, in the panel folder (`~/jhesclusa`):
+
+```bash
+cd ~/jhesclusa
+docker compose pull          # 1) download the new image from GHCR (nothing changes yet)
+docker compose up -d         # 2) recreate the panel with the new image (runs database migrations on start)
+docker compose ps            # 3) check both services are "healthy"
+curl -s http://127.0.0.1:3100/api/healthz     # 4) must answer {"ok":true}
+```
+
+- **When:** after GitHub → *Actions* shows the "Build and publish the image" job green. If the workflow failed there is **no new image** and the server keeps the previous one.
+- **Which version is running:** `docker inspect jhesclusa-panel --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'` prints the commit; compare it with GitHub. (If empty: `docker compose images`.)
+- **Roll back:** set `PANEL_VERSION=sha-xxxxxxx` (an older tag, visible in GitHub → *Packages*) in `~/jhesclusa/.env` and run `docker compose up -d`. **Careful:** database migrations only move forward; if the new version changed the database, restore the backup first.
+- **The Instagram MCP is different:** it deploys **by itself** with GitLab CI/CD on every push to `main` (ADR-035). The panel does not.
+- **Why it is not automatic:** an automatic update would deploy to production any image that reaches GHCR, and migrations cannot be undone. Keeping this step manual is a safety gate. Details and alternatives: doc 08 in the planning folder.
 
 ## Demo mode
 

@@ -92,6 +92,8 @@ export interface OpcionesPeticion {
   señal?: AbortSignal;
   /** Cabecera `If-Match` con la versión. */
   version?: number | string;
+  /** Cabecera `Idempotency-Key`. */
+  idempotencia?: string;
   /** Parámetros de la URL (`?status=…`). */
   consulta?: Record<string, string>;
   /** No enviar el token CSRF (para probar que se rechaza). */
@@ -128,6 +130,7 @@ export class ClientePrueba {
     if (!o.sinCsrf && this.tokenCsrf && metodo !== "GET")
       cabeceras.set("x-csrf-token", this.tokenCsrf);
     if (o.version !== undefined) cabeceras.set("if-match", `"${o.version}"`);
+    if (o.idempotencia !== undefined) cabeceras.set("idempotency-key", o.idempotencia);
     if (o.ip) cabeceras.set("cf-connecting-ip", o.ip);
     if (o.userAgent) cabeceras.set("user-agent", o.userAgent);
     const req = new Request(`${ORIGEN}/api/v1${ruta}${consulta}`, {

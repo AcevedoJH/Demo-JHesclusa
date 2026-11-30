@@ -209,3 +209,36 @@ export const servidoresMcp = pgTable(
   },
   (t) => [uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug)],
 );
+
+/**
+ * Tokens de gateway (doc 04, ADR-011): la credencial de Claude Code para llegar a los servidores a través del
+ * panel. Se guarda SOLO la huella (SHA-256); el valor completo se enseña una vez al crearlo.
+ */
+export const tokensGateway = pgTable(
+  "tokens_gateway",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propietario: text("propietario")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    nombre: text("nombre").notNull(),
+    /** SHA-256 (hexadecimal) del token. Única: así se busca el token que llega en una petición. */
+    huella: text("huella").notNull(),
+    /** `true` = da acceso a TODOS los servidores de la persona (también a los que cree después). */
+    todos: boolean("todos").notNull().default(false),
+    /** Si `todos` es falso: los servidores concretos (ids) a los que da acceso. */
+    servidores: uuid("servidores")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    /** `Idempotency-Key` de la petición que lo creó (si vino): un reintento no crea un segundo token. */
+    claveIdempotencia: text("clave_idempotencia"),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    ultimoUso: timestamp("ultimo_uso", { withTimezone: true }),
+    revocadoEn: timestamp("revocado_en", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("tokens_gateway_huella").on(t.huella),
+    uniqueIndex("tokens_gateway_idempotencia").on(t.propietario, t.claveIdempotencia),
+  ],
+);

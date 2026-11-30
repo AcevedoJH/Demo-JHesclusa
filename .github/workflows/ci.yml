@@ -117,12 +117,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Limpieza: conserva solo las 5 últimas versiones de la imagen en GHCR y borra las más antiguas, para no
+  # Limpieza: conserva solo las 3 últimas versiones de la imagen en GHCR y borra las más antiguas, para no
   # acumular almacenamiento (cada publicación añade una versión y nunca borra las anteriores por sí sola).
   # `continue-on-error`: si la limpieza fallase (p. ej. por permisos), NO marca en rojo la publicación, que ya
   # salió bien; se verá el aviso en el registro y se puede podar a mano (Package settings → Manage versions).
   limpieza:
-    name: Podar versiones antiguas de la imagen (conservar las 5 últimas)
+    name: Podar versiones antiguas de la imagen (conservar las 3 últimas)
     needs: imagen
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -135,4 +135,4 @@ jobs:
         with:
           package-name: jhesclusa-panel
           package-type: container
-          min-versions-to-keep: 5
+          min-versions-to-keep: 3

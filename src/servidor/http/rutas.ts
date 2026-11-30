@@ -4,6 +4,7 @@
  */
 import * as m from "./manejadores";
 import * as cola from "./manejadoresCola";
+import * as tokens from "./manejadoresTokens";
 import type { Manejador } from "./enrutador";
 
 export const RUTAS = {
@@ -32,6 +33,9 @@ export const RUTAS = {
   "POST /servers/:sid/posts/:id/trash": cola.postEnviarAPapelera,
   "POST /servers/:sid/posts/:id/restore": cola.postRestaurar,
   "POST /servers/:sid/trash/empty": cola.papeleraVaciar,
+  "GET /gateway-tokens": tokens.tokensListar,
+  "POST /gateway-tokens": tokens.tokenCrear,
+  "DELETE /gateway-tokens/:id": tokens.tokenRevocar,
 } as const satisfies Record<string, Manejador>;
 
 export type ClaveRuta = keyof typeof RUTAS;
