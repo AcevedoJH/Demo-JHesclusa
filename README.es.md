@@ -85,7 +85,8 @@ el doc 25; las fases del proyecto siguen el doc 07.
 **Hito 2 — Servidores y gateway** *(siguiente)*
 - [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — *en curso*
   - [x] 7.1 Modelo y alta: dirección y token del MCP (cifrado), comprobados al registrar
-  - [ ] 7.2 Tokens de gateway · [ ] 7.3 `/mcp/<slug>` con validación · [ ] 7.4 Traductor Streamable HTTP ⇄ SSE · [ ] 7.5 Permisos por herramienta y Actividad · [ ] 7.6 Token de servicio de Access para `/mcp/*` · [ ] 7.7 «Conectar Claude Code» y prueba de punta a punta
+  - [x] 7.2 Tokens de gateway (crear con 2FA, valor una sola vez, alcance por servidor, revocar, máximo 20 activos)
+  - [ ] 7.3 `/mcp/<slug>` con validación · [ ] 7.4 Traductor Streamable HTTP ⇄ SSE · [ ] 7.5 Permisos por herramienta y Actividad · [ ] 7.6 Token de servicio de Access para `/mcp/*` · [ ] 7.7 «Conectar Claude Code» y prueba de punta a punta
 - [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
 - [ ] **BE-6 — Servidores externos y declaración de confianza** (anti-SSRF, HTTPS obligatorio, salida aislada; doc 12)
 - [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**
@@ -96,7 +97,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 **Hito 4 — Operación y endurecimiento**
 - [ ] BE-21 guardián de secretos (Worker) · BE-22 copias en R2 · BE-23 observabilidad · BE-25 seguridad final · BE-26 rendimiento
 - [ ] **BE-24 — CI/CD** (parcial)
-  - [x] Workflow de GitHub Actions: tipos, lint y pruebas; construcción y publicación de la imagen en GHCR; conservar solo las 5 últimas versiones
+  - [x] Workflow de GitHub Actions: tipos, lint y pruebas; construcción y publicación de la imagen en GHCR; conservar solo las 3 últimas versiones
   - [ ] `npm audit`, escaneo de secretos, Dependabot, pruebas contra PostgreSQL real, e2e en CI
 
 ### Proyecto (todas las fases, doc 07)
@@ -115,6 +116,24 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - Código **comentado para un programador junior** (breve, por bloque: qué hace y por qué).
 - **Coste cero**: dependencias mínimas y gratuitas.
 - Los commits y envíos los hace el titular; Cloudflare lo gestiona solo el titular.
+
+## Actualizar el panel en el servidor (hay que hacerlo a mano, cada vez)
+
+**Regla:** cada vez que el workflow de GitHub Actions termine en verde con una versión nueva, **el servidor NO se actualiza solo**. Actualizarlo es una decisión tuya (ADR-037). Pasos, en el servidor, en la carpeta del panel (`~/jhesclusa`):
+
+```bash
+cd ~/jhesclusa
+docker compose pull          # 1) descarga la imagen nueva de GHCR (no cambia nada todavía)
+docker compose up -d         # 2) recrea el panel con la imagen nueva (aplica las migraciones de la base de datos al arrancar)
+docker compose ps            # 3) comprueba que los dos servicios están «healthy»
+curl -s http://127.0.0.1:3100/api/healthz     # 4) debe responder {"ok":true}
+```
+
+- **Cuándo:** tras ver en GitHub → *Actions* que el trabajo «Construir y publicar la imagen» salió en verde. Si el workflow falló, **no hay imagen nueva** y el servidor sigue con la anterior.
+- **Qué versión corre:** `docker inspect jhesclusa-panel --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'` muestra el commit; compáralo con el de GitHub. (Si sale vacío: `docker compose images`.)
+- **Volver atrás:** en `~/jhesclusa/.env` pon `PANEL_VERSION=sha-xxxxxxx` (una etiqueta anterior, visible en GitHub → *Packages*) y ejecuta `docker compose up -d`. **Ojo:** las migraciones de la base de datos solo avanzan; si la versión nueva cambió la base de datos, restaura antes la copia de seguridad.
+- **El MCP de Instagram es distinto:** se despliega **solo** con GitLab CI/CD en cada `push` a `main` (ADR-035). El panel, no.
+- **Por qué no es automático:** una actualización automática desplegaría en producción cualquier imagen que llegue a GHCR, y las migraciones no se pueden deshacer. Mantener este paso manual es una barrera de seguridad (si alguien tomara tu cuenta de GitHub, no llegaría solo a tu servidor). Detalle y alternativas: doc 08 de la carpeta de planificación.
 
 ## Modo demo
 
