@@ -86,7 +86,8 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — *en curso*
   - [x] 7.1 Modelo y alta: dirección y token del MCP (cifrado), comprobados al registrar
   - [x] 7.2 Tokens de gateway (crear con 2FA, valor una sola vez, alcance por servidor, revocar, máximo 20 activos)
-  - [ ] 7.3 `/mcp/<slug>` con validación · [ ] 7.4 Traductor Streamable HTTP ⇄ SSE · [ ] 7.5 Permisos por herramienta y Actividad · [ ] 7.6 Token de servicio de Access para `/mcp/*` · [ ] 7.7 «Conectar Claude Code» y prueba de punta a punta
+  - [x] 7.3 La puerta `/mcp/<slug>` (valida el token, el alcance y anota el último uso; aún responde 501)
+  - [ ] 7.4 Traductor Streamable HTTP ⇄ SSE · [ ] 7.5 Permisos por herramienta y Actividad · [ ] 7.6 Token de servicio de Access para `/mcp/*` · [ ] 7.7 «Conectar Claude Code» y prueba de punta a punta
 - [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
 - [ ] **BE-6 — Servidores externos y declaración de confianza** (anti-SSRF, HTTPS obligatorio, salida aislada; doc 12)
 - [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**

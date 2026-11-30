@@ -45,6 +45,7 @@ const TITULOS: Record<number, string> = {
   422: "Datos no válidos",
   429: "Demasiadas peticiones",
   500: "Error interno",
+  501: "No implementado",
   502: "Error del servidor de origen",
 };
 
