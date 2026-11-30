@@ -13,7 +13,7 @@ import { generarClave } from "@/servidor/secretos/cifrado";
 import { ProveedorSecretosEntorno } from "@/servidor/secretos/proveedorEntorno";
 import { CLAVE_PRUEBA, SECRETO_PRUEBA } from "./ayudasAuth";
 import { crearBdPrueba } from "./bdPrueba";
-import { McpFalso, TOKEN_ADMIN_PRUEBA } from "./mcpFalso";
+import { McpFalso, TOKEN_ADMIN_PRUEBA, TOKEN_MCP_PRUEBA } from "./mcpFalso";
 
 let bd: Bd;
 let cerrar: () => Promise<void>;
@@ -54,7 +54,11 @@ beforeEach(async () => {
   mcp = new McpFalso();
   await mcp.iniciar();
   dicho = [];
-  secretos = { Contraseña: CLAVE_PRUEBA, ADMIN_TOKEN: TOKEN_ADMIN_PRUEBA };
+  secretos = {
+    Contraseña: CLAVE_PRUEBA,
+    ADMIN_TOKEN: TOKEN_ADMIN_PRUEBA,
+    MCP_AUTH_TOKEN: TOKEN_MCP_PRUEBA,
+  };
 });
 afterEach(async () => {
   await mcp.cerrar();
@@ -204,5 +208,82 @@ describe("comando servidor", () => {
     expect(await bd.select().from(servidoresMcp)).toHaveLength(0);
     const [t] = await bd.select().from(user).where(eq(user.rol, "owner"));
     expect(t).toBeTruthy();
+  });
+
+  describe("endpoint MCP para el gateway (--url-mcp)", () => {
+    it("lo comprueba (vivo y acepta el token) y guarda la dirección y el token CIFRADO con su propio contexto", async () => {
+      await titular();
+      await servidor("--url-mcp", mcp.url);
+      expect(dicho.join("\n")).toMatch(/endpoint MCP está vivo y acepta el token/);
+      const [fila] = await bd.select().from(servidoresMcp);
+      expect(fila.urlMcp).toBe(mcp.url);
+      expect(fila.tokenMcpCifrado).toBeTruthy();
+      expect(fila.tokenMcpCifrado).not.toContain(TOKEN_MCP_PRUEBA);
+      expect(boveda.descifrar(fila.tokenMcpCifrado!, `servidor:${fila.id}:token_mcp`)).toBe(
+        TOKEN_MCP_PRUEBA,
+      );
+      // El contexto ata cada valor a su uso: el token del MCP NO se puede leer como si fuera el de administración.
+      expect(() =>
+        boveda.descifrar(fila.tokenMcpCifrado!, `servidor:${fila.id}:token_admin`),
+      ).toThrow();
+      expect(dicho.join("\n")).not.toContain(TOKEN_MCP_PRUEBA);
+    });
+
+    it("con un MCP_AUTH_TOKEN equivocado no registra nada", async () => {
+      await titular();
+      secretos.MCP_AUTH_TOKEN = "z".repeat(40);
+      await expect(servidor("--url-mcp", mcp.url)).rejects.toThrow(
+        /No se pudo comprobar el endpoint MCP \(rechaza el token\)/,
+      );
+      expect(await bd.select().from(servidoresMcp)).toHaveLength(0);
+    });
+
+    it("si el MCP no responde, no registra y lo explica; --sin-comprobar lo permite", async () => {
+      await titular();
+      const caido = new McpFalso();
+      await caido.iniciar();
+      const direccionCaida = caido.url;
+      await caido.cerrar();
+      await expect(
+        comandoServidor(
+          entorno(),
+          orden(
+            "servidor",
+            "--nombre",
+            "I",
+            "--slug",
+            "instagram",
+            "--url-admin",
+            mcp.url,
+            "--url-mcp",
+            direccionCaida,
+          ),
+        ),
+      ).rejects.toThrow(/No se pudo comprobar el endpoint MCP \(no responde\)/);
+      expect(await bd.select().from(servidoresMcp)).toHaveLength(0);
+      await servidor("--url-mcp", direccionCaida, "--sin-comprobar");
+      expect(await bd.select().from(servidoresMcp)).toHaveLength(1);
+    });
+
+    it("el token del MCP debe ser largo y distinto del de administración", async () => {
+      await titular();
+      secretos.MCP_AUTH_TOKEN = "corto";
+      await expect(servidor("--url-mcp", mcp.url, "--sin-comprobar")).rejects.toThrow(
+        /32 caracteres/,
+      );
+      secretos.MCP_AUTH_TOKEN = TOKEN_ADMIN_PRUEBA;
+      await expect(servidor("--url-mcp", mcp.url, "--sin-comprobar")).rejects.toThrow(/distinto/);
+      expect(await bd.select().from(servidoresMcp)).toHaveLength(0);
+    });
+
+    it("repetir el alta SIN --url-mcp conserva los datos del MCP ya guardados (rotar solo el ADMIN_TOKEN)", async () => {
+      await titular();
+      await servidor("--url-mcp", mcp.url);
+      const [antes] = await bd.select().from(servidoresMcp);
+      await servidor();
+      const [despues] = await bd.select().from(servidoresMcp);
+      expect(despues.urlMcp).toBe(antes.urlMcp);
+      expect(despues.tokenMcpCifrado).toBe(antes.tokenMcpCifrado);
+    });
   });
 });

@@ -35,6 +35,9 @@ type FilaServidor = typeof servidoresMcp.$inferSelect;
 /** Contexto que ata el `ADMIN_TOKEN` cifrado a SU fila (copiarlo a otra fila no serviría). */
 export const contextoTokenAdmin = (idServidor: string) => `servidor:${idServidor}:token_admin`;
 
+/** Igual para el `MCP_AUTH_TOKEN` (contexto DISTINTO: un token no puede hacerse pasar por el otro). */
+export const contextoTokenMcp = (idServidor: string) => `servidor:${idServidor}:token_mcp`;
+
 /** Un correo siempre puede identificar a la persona en el MCP; se usa como `actor`. */
 interface Autorizado {
   idUsuario: string;
