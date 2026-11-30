@@ -137,7 +137,10 @@ export const en: Record<ClaveTexto, string> = {
   gwDesc:
     "Claude Code uses them to connect to your servers through the panel. They are shown only once, when created.",
   newToken: "+ New token",
-  tokenCreated: "Token created (copy it now, it will not be shown again):",
+  tokenCreated:
+    "Copy it now: it will not be shown again. Once you close this window you cannot see it any more; if you lose it, revoke it and create another one.",
+  tokenDoneTitle: "Token created",
+  tokenDoneClose: "I have copied it",
   tokLaptop: "Claude Code — laptop",
   tokTests: "Tests",
   scopeAll: "All",
@@ -145,7 +148,6 @@ export const en: Record<ClaveTexto, string> = {
   revoked: "Revoked",
   revoke: "Revoke",
   revokedToast: "Token revoked (mockup)",
-  gwUrl: "Gateway URL:",
   chgPw: "Change password",
   addPasskey: "Add passkey",
   closeSessions: "Sign out other sessions",

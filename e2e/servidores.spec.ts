@@ -103,7 +103,10 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
   await page.getByRole("link", { name: "Tokens y conexión", exact: true }).click();
   await page.getByRole("button", { name: "+ Nuevo token" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
-  await expect(page.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
+  const valorNuevo = page.getByRole("dialog", { name: "Token creado" });
+  await expect(valorNuevo.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
+  await valorNuevo.getByRole("button", { name: "Ya lo he copiado" }).click();
+  await expect(page.getByTestId("token-nuevo")).toHaveCount(0);
   await page.getByRole("button", { name: /Revocar: Claude Code/ }).click();
   // Segunda confirmación antes de revocar.
   const confirmar = page.getByRole("dialog", { name: "Revocar token" });
