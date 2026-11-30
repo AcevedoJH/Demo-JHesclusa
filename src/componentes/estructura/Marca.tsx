@@ -6,7 +6,10 @@ export function Marca() {
     <div className="brand">
       {/* alt vacío: es decorativo, el nombre ya está escrito al lado */}
       <Image className="brand-mark" src="/favicon.svg" alt="" width={30} height={30} unoptimized />
-      <span>JAHesclusa</span>
+      {/* La «H» va en negrita (es muda en español: suena «esclusa»); el resto en peso normal */}
+      <span>
+        <strong>H</strong>esclusa
+      </span>
     </div>
   );
 }

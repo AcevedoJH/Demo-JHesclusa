@@ -56,7 +56,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
 
   // El título de la pestaña del navegador sigue a la pantalla actual.
   useEffect(() => {
-    document.title = titulo ? `${titulo} · JAHesclusa` : "JAHesclusa";
+    document.title = titulo ? `${titulo} · Hesclusa` : "Hesclusa";
   }, [titulo]);
 
   // Escape cierra el menú móvil.

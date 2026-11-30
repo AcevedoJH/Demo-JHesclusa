@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Botón «Volver a JAHesclusa» para las páginas públicas (contacto, preguntas frecuentes, denuncias,
+ * Botón «Volver a Hesclusa» para las páginas públicas (contacto, preguntas frecuentes, denuncias,
  * legales): lleva a la bandeja si hay una sesión abierta y al acceso si no.
  */
 import Link from "next/link";

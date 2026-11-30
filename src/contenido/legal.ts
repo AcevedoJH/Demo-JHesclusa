@@ -114,7 +114,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Entrar con un proveedor (Google, Microsoft o GitHub)",
         texto:
-          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En JAHesclusa solo guardamos nuestra cookie técnica de sesión.",
+          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En Hesclusa solo guardamos nuestra cookie técnica de sesión.",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -249,7 +249,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Signing in with a provider (Google, Microsoft or GitHub)",
         texto:
-          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On JAHesclusa we only keep our own technical session cookie.",
+          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On Hesclusa we only keep our own technical session cookie.",
         normas: ["lssi", "eprivacy"],
       },
       {

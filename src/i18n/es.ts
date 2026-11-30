@@ -6,7 +6,7 @@
  * Los valores con «{x}» son huecos que rellena la función t() (p. ej. {n}).
  */
 export const es = {
-  docTitle: "JAHesclusa — Maqueta",
+  docTitle: "Hesclusa — Maqueta",
   loginTitle: "Iniciar sesión",
   loginSub: "Acceso privado. El registro es solo por invitación.",
   email: "Correo electrónico",
@@ -153,13 +153,13 @@ export const es = {
   footPriv: "Política de privacidad",
   footCookies: "Política de cookies",
   footTerms: "Términos de uso",
-  footCopy: "© 2026 JAHesclusa. Todos los derechos reservados.",
+  footCopy: "© 2026 Hesclusa. Todos los derechos reservados.",
   footMarks:
-    "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. JAHesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
-  legalToast: "Enlazará a la página legal propia de JAHesclusa (maqueta)",
+    "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. Hesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
+  legalToast: "Enlazará a la página legal propia de Hesclusa (maqueta)",
   ccTitle: "Conectar Claude Code",
   ccDesc:
-    "Claude Code usa tu propia suscripción de Claude. JAHesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
+    "Claude Code usa tu propia suscripción de Claude. Hesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
   ccStep1: "Crea un token de gateway (arriba) y cópialo.",
   ccStep2: "Ejecuta este comando en tu terminal, sustituyendo <TOKEN>:",
   ccStep3: "En Claude Code escribe /mcp para comprobar que aparece conectado.",
@@ -212,12 +212,12 @@ export const es = {
     "Hemos recibido tu declaración. Una persona la revisará y te responderá por correo (maqueta).",
   susBack: "Volver al inicio de sesión",
   extUrl: "URL del servidor (externo, HTTPS)",
-  trustTitle: "Este servidor no procede de JAHesclusa y no lo hemos revisado ni avalado.",
+  trustTitle: "Este servidor no procede de Hesclusa y no lo hemos revisado ni avalado.",
   trust1:
     "Recibirá lo que tú o tu agente le enviéis y puede devolver respuestas que tu agente interprete como instrucciones.",
   trust2: "Puede estar mal hecho, ser malicioso o cambiar su comportamiento con el tiempo.",
   trust3:
-    "JAHesclusa guarda su dirección y credenciales cifradas, pero no puede garantizar lo que haga con tus datos.",
+    "Hesclusa guarda su dirección y credenciales cifradas, pero no puede garantizar lo que haga con tus datos.",
   trust4:
     "Tú eres responsable de haberlo elegido y de los datos personales de terceros que le envíes.",
   trustWhere: "Se conectará a:",
@@ -380,7 +380,7 @@ export const es = {
   footReports: "Denuncias",
   repTitle: "Notificar contenido ilícito",
   repIntro:
-    "Si has visto en JAHesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida.",
+    "Si has visto en Hesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida.",
   repContent: "¿Qué contenido es?",
   repContentHint: "Descríbelo brevemente.",
   repWhere: "¿Dónde está? (enlace o identificador exacto)",
@@ -429,7 +429,7 @@ export const es = {
   conLimit: "Has enviado varios mensajes seguidos. Espera un rato antes de enviar otro.",
   conTrap: "Web (déjalo vacío)",
   conNoSecrets: "Por tu seguridad, no escribas aquí contraseñas ni tokens.",
-  backToApp: "Volver a JAHesclusa",
+  backToApp: "Volver a Hesclusa",
   footFaq: "Preguntas frecuentes",
   faqTitle: "Preguntas frecuentes",
   faqIntro: "Quizá tu duda ya tiene respuesta aquí. Si no, escríbenos.",

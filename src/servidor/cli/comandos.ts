@@ -97,7 +97,7 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   );
 }
 
-export const AYUDA = `Administración de JAHesclusa
+export const AYUDA = `Administración de Hesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
