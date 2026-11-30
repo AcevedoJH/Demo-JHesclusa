@@ -323,7 +323,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     });
     renderizar(<PaginaTokens />);
     expect(
-      await screen.findByText(/jahesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "p" }),
+      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "p" }),
     ).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
     expect(escribir).toHaveBeenCalledWith(

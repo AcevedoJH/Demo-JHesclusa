@@ -13,7 +13,7 @@ import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 
 /** Dirección del gateway del servidor de ejemplo (la parte final es el «slug» del servidor). */
-const COMANDO = `claude mcp add --transport http jahesclusa-instagram ${URL_PUBLICA}/mcp/instagram --header "Authorization: Bearer <TOKEN>"`;
+const COMANDO = `claude mcp add --transport http jhesclusa-instagram ${URL_PUBLICA}/mcp/instagram --header "Authorization: Bearer <TOKEN>"`;
 
 export function ConectarClaudeCode() {
   const t = useTexto();

@@ -8,7 +8,7 @@ const nueva = () => crearFuenteDenunciasMock({ latenciaMs: 0, ahora: () => AHORA
 
 const base: SolicitudDenuncia = {
   contenido: "Una publicación con datos personales de un tercero",
-  ubicacion: "https://jahesclusa.acevedojavier.dev/ejemplo/123",
+  ubicacion: "https://jhesclusa.acevedojavier.dev/ejemplo/123",
   motivo: "Publica el DNI de una persona sin su consentimiento",
   nombre: "Ana Pérez",
   correo: "ana@ejemplo.com",

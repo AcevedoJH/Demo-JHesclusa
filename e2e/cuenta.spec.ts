@@ -51,7 +51,7 @@ test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Descargar mis datos (JSON)" }).click(),
   ]);
-  expect(descarga.suggestedFilename()).toBe("mis-datos-jahesclusa.json");
+  expect(descarga.suggestedFilename()).toBe("mis-datos-jhesclusa.json");
   const texto = await (await import("node:fs/promises")).readFile(await descarga.path(), "utf8");
   expect(texto).toContain("usuario@ejemplo.com");
   expect(texto).not.toMatch(/jah_ejemplo_|password|secreto|Bearer/i);
