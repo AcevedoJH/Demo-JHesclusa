@@ -81,6 +81,11 @@ export interface FuenteBandeja {
   aprobar(id: string, version: number, opciones: { ahora: boolean }): Promise<Publicacion>;
   rechazar(id: string, version: number, motivo: string): Promise<Publicacion>;
   /**
+   * REABRE un rechazo: una publicación rechazada vuelve a «pending_approval» (sin el motivo) por si se
+   * rechazó sin querer (MCP-08). Solo vale desde «rejected» y fuera de la papelera → si no, error «estado».
+   */
+  reabrir(id: string, version: number): Promise<Publicacion>;
+  /**
    * DESHACE una aprobación: una publicación aprobada y aún en cola ("pending") vuelve a
    * "pending_approval" para poder corregirla (MCP-06). Si ya se está publicando → error «estado».
    */

@@ -121,6 +121,30 @@ describe("bandeja de ejemplo", () => {
     });
   });
 
+  it("reabrir un rechazo: «rejected» vuelve a «pending_approval» sin motivo, sube la versión y se puede aprobar", async () => {
+    const f = nueva();
+    const rechazada = await f.rechazar("j-8f2a", 1, "Me equivoqué");
+    expect(rechazada.rechazoMotivo).toBe("Me equivoqué");
+    const reabierta = await f.reabrir("j-8f2a", rechazada.version);
+    expect(reabierta.estado).toBe("pending_approval");
+    expect(reabierta.version).toBe(rechazada.version + 1);
+    expect(reabierta.rechazadaPor).toBeUndefined();
+    expect(reabierta.rechazoMotivo).toBeUndefined();
+    expect((await f.aprobar("j-8f2a", reabierta.version, { ahora: false })).estado).toBe("pending");
+  });
+
+  it("reabrir solo vale desde «rejected»: pendiente, en cola y publicada dan error de estado; versión vieja, de versión", async () => {
+    const f = nueva();
+    await expect(f.reabrir("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pendiente
+    await expect(f.reabrir("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
+    await expect(f.reabrir("j-3a77", 1)).rejects.toMatchObject({ codigo: "estado" }); // en cola
+    const rechazada = await f.rechazar("j-8f2a", 1, "No");
+    await expect(f.reabrir("j-8f2a", rechazada.version - 1)).rejects.toMatchObject({
+      codigo: "version",
+    });
+    await expect(f.reabrir("no-existe", 1)).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
   it("si se deshace antes de que el planificador la publique («publicar ya»), NO se publica", async () => {
     const f = nueva();
     const aprobada = await f.aprobar("j-8f2a", 1, { ahora: true });

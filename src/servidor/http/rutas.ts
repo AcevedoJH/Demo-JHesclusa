@@ -31,6 +31,7 @@ export const RUTAS = {
   "POST /servers/:sid/posts/:id/approve": cola.postAprobar,
   "POST /servers/:sid/posts/:id/reject": cola.postRechazar,
   "POST /servers/:sid/posts/:id/unapprove": cola.postDeshacerAprobacion,
+  "POST /servers/:sid/posts/:id/reopen": cola.postReabrir,
   "POST /servers/:sid/posts/:id/trash": cola.postEnviarAPapelera,
   "POST /servers/:sid/posts/:id/restore": cola.postRestaurar,
   "POST /servers/:sid/trash/empty": cola.papeleraVaciar,

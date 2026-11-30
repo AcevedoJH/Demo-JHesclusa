@@ -262,11 +262,12 @@ export async function postRechazar(req: Request, srv: Servidor, p: Parametros): 
 const SinDatos = z.object({}).strict();
 const ACCION_AUDITORIA = {
   unapprove: "publicacion.deshacer_aprobacion",
+  reopen: "publicacion.reabrir",
   trash: "publicacion.enviar_a_papelera",
   restore: "publicacion.restaurar",
 } as const;
 
-/** Fábrica de `unapprove` / `trash` / `restore`: solo llevan la versión. */
+/** Fábrica de `unapprove` / `reopen` / `trash` / `restore`: solo llevan la versión. */
 function transicion(accion: keyof typeof ACCION_AUDITORIA) {
   return async (req: Request, srv: Servidor, p: Parametros): Promise<Response> => {
     const { a, fila, cliente } = await contexto(req, srv, p);
@@ -286,6 +287,8 @@ function transicion(accion: keyof typeof ACCION_AUDITORIA) {
   };
 }
 export const postDeshacerAprobacion = transicion("unapprove");
+/** `POST /servers/:sid/posts/:id/reopen` + `If-Match`: un rechazo vuelve a «pendiente de aprobación». */
+export const postReabrir = transicion("reopen");
 export const postEnviarAPapelera = transicion("trash");
 export const postRestaurar = transicion("restore");
 

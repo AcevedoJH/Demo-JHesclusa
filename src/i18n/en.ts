@@ -89,6 +89,8 @@ export const en: Record<ClaveTexto, string> = {
   undoApproval: "Move back to pending approval",
   undoTooLate: "It is already being published: it can no longer be undone.",
   undoToast: "Back to pending approval",
+  reopen: "Move back to pending",
+  reopenedToast: "Back to pending approval (the rejection was removed)",
   reasonReq: "A reason is required",
   rejectedToast: "Rejected. The agent will see the reason.",
   rjTitle: "Reject post",
@@ -689,6 +691,8 @@ export const en: Record<ClaveTexto, string> = {
   st_trash: "In the trash",
   emptyTrash: "The trash is empty.",
   emptyPublished: "There are no published posts yet.",
+  tabRejected: "Rejected",
+  emptyRejected: "There are no rejected posts.",
   sendToTrash: "Send to the trash",
   trashTitle: "Send to the trash",
   trashText:

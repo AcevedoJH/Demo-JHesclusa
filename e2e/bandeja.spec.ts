@@ -125,6 +125,32 @@ test.describe("bandeja", () => {
     await expect(page.getByText(/Falta el logotipo/)).toBeVisible();
   });
 
+  test("rechazadas: pestaña propia, etiqueta en «Todas» y «Volver a pendiente» la devuelve a revisión", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Rechazar", exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
+    await modal.getByLabel(/Motivo/).fill("Me equivoqué");
+    await modal.getByRole("button", { name: "Rechazar" }).click();
+    await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
+
+    await page.getByRole("tab", { name: "Rechazadas" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await expect(page.getByText("Me equivoqué")).toBeVisible();
+    await page.getByRole("tab", { name: "Todas" }).click();
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toContainText("Rechazada");
+
+    await page.getByRole("tab", { name: "Rechazadas" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await page.getByRole("button", { name: "Volver a pendiente", exact: true }).click();
+    await expect(page.getByText(/se ha quitado el rechazo/)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByLabel("Texto (caption)")).toBeEnabled();
+  });
+
   test("el modal de rechazo atrapa el foco y se cierra con Escape devolviendo el foco", async ({
     page,
   }) => {

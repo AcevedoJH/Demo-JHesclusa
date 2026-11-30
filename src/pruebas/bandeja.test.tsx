@@ -153,6 +153,51 @@ describe("Bandeja", () => {
     expect(document.querySelector(".stat .n")).toHaveTextContent("3");
   });
 
+  it("rechazadas: tienen su pestaña, «Todas» las mezcla con su etiqueta, y «Volver a pendiente» devuelve la publicación a revisión", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    // Rechazarla.
+    await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
+    const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
+    await usuario.type(within(modal).getByLabelText(/Motivo/), "Me equivoqué");
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // Sale en su pestaña, con su etiqueta, y también en «Todas» (con la misma etiqueta).
+    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    await usuario.click(await item("3 ejercicios"));
+    expect(screen.getAllByText("Rechazada").length).toBeGreaterThan(0);
+    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    expect(await item("3 ejercicios")).toHaveTextContent("Rechazada");
+    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    await usuario.click(await item("3 ejercicios"));
+
+    // «Volver a pendiente»: se quita el rechazo y se muestra en «Pendientes», editable, con el contador recuperado.
+    await usuario.click(screen.getByRole("button", { name: "Volver a pendiente" }));
+    expect(await screen.findByText(/Vuelve a estar pendiente de aprobación/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await waitFor(() => expect(screen.getByLabelText("Texto (caption)")).toBeEnabled());
+    expect(screen.queryByText("Me equivoqué")).not.toBeInTheDocument();
+    expect(document.querySelector(".stat .n")).toHaveTextContent("3");
+    // Y ya no está en «Rechazadas».
+    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
+  });
+
+  it("solo lo rechazado ofrece «Volver a pendiente» (ni lo publicado ni lo pendiente)", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await usuario.click(await item("Mitos sobre el dolor lumbar"));
+    expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
+  });
+
   it("una publicación ya publicada no ofrece deshacer", async () => {
     const usuario = userEvent.setup();
     renderizar();
@@ -164,12 +209,19 @@ describe("Bandeja", () => {
     expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
   });
 
-  it("hay pestañas Pendientes, En cola, Publicadas, Todas y Papelera; «Publicadas» solo trae las publicadas", async () => {
+  it("hay pestañas Pendientes, En cola, Publicadas, Rechazadas, Todas y Papelera; «Publicadas» solo trae las publicadas", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
     const pestanas = screen.getAllByRole("tab").map((x) => x.textContent);
-    expect(pestanas).toEqual(["Pendientes", "En cola", "Publicadas", "Todas", "Papelera"]);
+    expect(pestanas).toEqual([
+      "Pendientes",
+      "En cola",
+      "Publicadas",
+      "Rechazadas",
+      "Todas",
+      "Papelera",
+    ]);
     await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
     expect(await item("Mitos sobre el dolor lumbar")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();

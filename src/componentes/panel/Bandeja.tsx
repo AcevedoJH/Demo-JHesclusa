@@ -23,8 +23,8 @@ import { DetallePublicacion, type AlertaBandeja } from "./DetallePublicacion";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
 
-/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, todas (sin la papelera) y la papelera. */
-type Filtro = "pending_approval" | "pending" | "published" | "all" | "trash";
+/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, rechazadas, todas (sin la papelera) y la papelera. */
+type Filtro = "pending_approval" | "pending" | "published" | "rejected" | "all" | "trash";
 
 /** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
 const AVISO_TOKEN_DIAS = 14;
@@ -119,6 +119,7 @@ export function Bandeja() {
           { valor: "pending_approval", texto: t("tabPending") },
           { valor: "pending", texto: t("tabQueue") },
           { valor: "published", texto: t("tabPublished") },
+          { valor: "rejected", texto: t("tabRejected") },
           { valor: "all", texto: t("tabAll") },
           {
             valor: "trash",
@@ -148,7 +149,9 @@ export function Bandeja() {
                 ? t("emptyTrash")
                 : filtro === "published"
                   ? t("emptyPublished")
-                  : undefined
+                  : filtro === "rejected"
+                    ? t("emptyRejected")
+                    : undefined
             }
           />
         </Tarjeta>
@@ -167,9 +170,11 @@ export function Bandeja() {
                 onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
                 onReiniciar={() => setReinicio((n) => n + 1)}
                 onRestaurada={(restaurada) => {
-                  // Se va a la pestaña que le corresponde: pendientes, publicadas o todas (rechazadas/fallidas).
+                  // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas o todas (fallidas).
                   setFiltro(
-                    restaurada.estado === "pending_approval" || restaurada.estado === "published"
+                    restaurada.estado === "pending_approval" ||
+                      restaurada.estado === "published" ||
+                      restaurada.estado === "rejected"
                       ? restaurada.estado
                       : "all",
                   );
