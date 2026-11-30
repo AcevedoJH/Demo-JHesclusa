@@ -277,10 +277,11 @@ export function TokensGateway() {
           {recienCreado}
         </pre>
         <div className="actions" style={{ border: 0, marginTop: 12 }}>
-          <Boton onClick={() => recienCreado && void copiar(recienCreado)}>{t("copyToken")}</Boton>
-          <Boton variante="primary" onClick={() => setRecienCreado(null)}>
-            {t("tokenDoneClose")}
+          {/* Lo importante es copiarlo: ese botón destaca; «Ya lo he copiado» es el cierre, sin protagonismo. */}
+          <Boton variante="primary" onClick={() => recienCreado && void copiar(recienCreado)}>
+            {t("copyToken")}
           </Boton>
+          <Boton onClick={() => setRecienCreado(null)}>{t("tokenDoneClose")}</Boton>
         </div>
       </Modal>
 
