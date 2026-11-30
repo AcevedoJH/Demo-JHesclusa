@@ -185,7 +185,7 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     await usuario.click(await screen.findByRole("button", { name: "Descargar mis datos (JSON)" }));
     await waitFor(() => expect(descargas).toHaveLength(1));
     const texto = JSON.stringify(descargas[0]?.contenido);
-    expect(descargas[0]?.nombre).toBe("mis-datos-jahesclusa.json");
+    expect(descargas[0]?.nombre).toBe("mis-datos-jhesclusa.json");
     expect(texto).toContain("yo@ejemplo.com");
     expect(texto).toContain("Claude Code — portátil"); // nombre del token
     expect(texto).not.toMatch(/jah_ejemplo_|password|clave|secreto|Bearer/i);
