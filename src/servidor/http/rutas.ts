@@ -4,6 +4,7 @@
  */
 import * as m from "./manejadores";
 import * as cola from "./manejadoresCola";
+import * as gateway from "./manejadoresGateway";
 import * as tokens from "./manejadoresTokens";
 import type { Manejador } from "./enrutador";
 
@@ -33,6 +34,9 @@ export const RUTAS = {
   "POST /servers/:sid/posts/:id/trash": cola.postEnviarAPapelera,
   "POST /servers/:sid/posts/:id/restore": cola.postRestaurar,
   "POST /servers/:sid/trash/empty": cola.papeleraVaciar,
+  "GET /servers/:sid/tool-policy": gateway.politicaObtener,
+  "PUT /servers/:sid/tool-policy": gateway.politicaGuardar,
+  "GET /servers/:sid/activity": gateway.actividadListar,
   "GET /gateway-tokens": tokens.tokensListar,
   "POST /gateway-tokens": tokens.tokenCrear,
   "DELETE /gateway-tokens/:id": tokens.tokenRevocar,

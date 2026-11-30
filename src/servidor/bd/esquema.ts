@@ -8,6 +8,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -202,6 +203,12 @@ export const servidoresMcp = pgTable(
     urlMcp: text("url_mcp"),
     /** `MCP_AUTH_TOKEN` del servidor (el que acepta su endpoint MCP), CIFRADO. Va siempre junto a `urlMcp`. */
     tokenMcpCifrado: text("token_mcp_cifrado"),
+    /**
+     * Permisos por herramienta del GATEWAY: `null` = todas las herramientas del servidor; una lista = SOLO esas
+     * (las demás ni se ven ni se pueden llamar; una herramienta nueva del servidor queda bloqueada hasta que
+     * se añada); lista vacía = ninguna.
+     */
+    herramientasPermitidas: text("herramientas_permitidas").array(),
     versionContrato: text("version_contrato").notNull().default("1"),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
     tokenExternoEmitidoEn: text("token_externo_emitido_en"),
@@ -241,4 +248,33 @@ export const tokensGateway = pgTable(
     uniqueIndex("tokens_gateway_huella").on(t.huella),
     uniqueIndex("tokens_gateway_idempotencia").on(t.propietario, t.claveIdempotencia),
   ],
+);
+
+/**
+ * Actividad del GATEWAY: qué hizo el agente (Claude Code) y con qué resultado. SOLO metadatos: qué petición, qué
+ * herramienta, cuándo, cuánto tardó y cómo acabó; NUNCA los argumentos ni lo que devolvió la herramienta (pueden
+ * llevar datos personales). Se conserva 90 días (doc 10 §4). `servidor` y `token` no son claves foráneas a
+ * propósito: si se borra el servidor o se revoca el token, el historial se queda.
+ */
+export const actividadGateway = pgTable(
+  "actividad_gateway",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cuando: timestamp("cuando", { withTimezone: true }).notNull().defaultNow(),
+    propietario: text("propietario")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    servidor: uuid("servidor").notNull(),
+    token: uuid("token").notNull(),
+    /** `tools/list`, `tools/call` o `limitado` (se rechazó por exceso de peticiones). */
+    accion: text("accion").notNull(),
+    /** Nombre de la herramienta (solo en `tools/call`). */
+    herramienta: text("herramienta"),
+    /** `ok`, `error` (falló el servidor o la herramienta), `denegado` (no permitida) o `limitado`. */
+    resultado: text("resultado").notNull(),
+    duracionMs: integer("duracion_ms"),
+    /** Código estable del error, si lo hubo (p. ej. `tool_error`, `-32603`). Nunca texto libre. */
+    codigo: text("codigo"),
+  },
+  (t) => [index("actividad_gateway_servidor_cuando").on(t.propietario, t.servidor, t.cuando, t.id)],
 );

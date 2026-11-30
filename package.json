@@ -21,6 +21,7 @@
     "build:scripts": "esbuild scripts/sembrar.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist-scripts/sembrar.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@node-rs/argon2": "^2.2.2",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",

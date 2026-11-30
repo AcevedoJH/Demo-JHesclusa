@@ -102,7 +102,7 @@ describe("sin credencial válida: 401 con «WWW-Authenticate: Bearer» (sin OAut
 
   it("un token REVOCADO recibe la misma respuesta que uno desconocido", async () => {
     const { c, token, id } = await crearToken();
-    expect((await llamar("instagram", con(token))).status).toBe(501);
+    expect((await llamar("instagram", con(token))).status).toBe(503);
     await c.pedir("DELETE /gateway-tokens/:id", undefined, { params: { id } });
     const revocado = await llamar("instagram", con(token));
     const desconocido = await llamar("instagram", con(generarToken()));
@@ -114,11 +114,13 @@ describe("sin credencial válida: 401 con «WWW-Authenticate: Bearer» (sin OAut
 });
 
 describe("con un token válido", () => {
-  it("el token abre la puerta (todavía 501: el traductor llega en el 7.4); GET, POST y DELETE igual", async () => {
+  it("el token abre la puerta: la petición llega hasta el traductor (aquí el servidor no tiene dirección MCP: 503; GET y DELETE: 405)", async () => {
     const { token } = await crearToken();
     for (const metodo of ["POST", "GET", "DELETE"]) {
       const r = await llamar("instagram", con(token), metodo);
-      expect([r.status, (await r.json()).code], metodo).toEqual([501, "gateway_not_ready"]);
+      expect([r.status, (await r.json()).code], metodo).toEqual(
+        metodo === "POST" ? [503, "server_not_configured"] : [405, "method_not_allowed"],
+      );
     }
   });
 
@@ -135,7 +137,7 @@ describe("con un token válido", () => {
   it("alcance: solo los servidores del token; los demás dan 403 token_scope", async () => {
     await registrar(idTitular, "Otro servidor", "otro");
     const { token } = await crearToken(["Instagram RecuperaFit"]);
-    expect((await llamar("instagram", con(token))).status).toBe(501);
+    expect((await llamar("instagram", con(token))).status).toBe(503);
     const fuera = await llamar("otro", con(token));
     expect([fuera.status, (await fuera.json()).code]).toEqual([403, "token_scope"]);
   });
@@ -143,7 +145,7 @@ describe("con un token válido", () => {
   it("un token «todos» alcanza también a los servidores creados después", async () => {
     const { token } = await crearToken("all");
     await registrar(idTitular, "Nuevo", "nuevo");
-    expect((await llamar("nuevo", con(token))).status).toBe(501);
+    expect((await llamar("nuevo", con(token))).status).toBe(503);
   });
 
   it("el slug se busca entre los servidores de LA PERSONA del token: otro slug, ajeno o raro → 404", async () => {

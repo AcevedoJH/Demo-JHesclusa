@@ -41,12 +41,15 @@ const TITULOS: Record<number, string> = {
   403: "Prohibido",
   404: "No encontrado",
   409: "Conflicto",
+  405: "Método no permitido",
   412: "Versión desactualizada",
+  413: "Petición demasiado grande",
   422: "Datos no válidos",
   429: "Demasiadas peticiones",
   500: "Error interno",
   501: "No implementado",
   502: "Error del servidor de origen",
+  503: "Servicio no disponible",
 };
 
 /** Construye la respuesta de error (`application/problem+json`). */
