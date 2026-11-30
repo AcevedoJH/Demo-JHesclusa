@@ -356,7 +356,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
     expect(escribir).toHaveBeenCalledWith(
-      expect.stringContaining("claude mcp add --transport http"),
+      expect.stringMatching(/^claude mcp add --scope user --transport http /),
     );
     expect(await screen.findByText("Comando copiado")).toBeInTheDocument();
   });
@@ -365,6 +365,12 @@ describe("Tokens y conexión: tokens de gateway", () => {
     renderizar(<PaginaTokens />);
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Bearer <TOKEN>");
+    // Credenciales en la configuración privada de la persona (no en un .mcp.json del proyecto) y las dos
+    // cabeceras de Cloudflare Access mientras el gateway esté detrás de Access.
+    expect(comando).toHaveTextContent("--scope user");
+    expect(comando).toHaveTextContent('"CF-Access-Client-Id: <CF_CLIENT_ID>"');
+    expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
+    expect(comando.textContent ?? "").not.toMatch(/jhes_|[0-9a-f]{32}/);
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
   });
 });

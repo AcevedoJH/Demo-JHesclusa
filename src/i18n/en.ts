@@ -168,6 +168,8 @@ export const en: Record<ClaveTexto, string> = {
     "Claude Code uses your own Claude subscription. Hesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
   ccStep1: "Create a gateway token (above) and copy it.",
   ccStep2: "Run this command in your terminal, replacing <TOKEN>:",
+  ccStepAccess:
+    "While the panel is behind Cloudflare Access, the command also carries the service token (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>) that you created in Cloudflare Zero Trust. Do not paste it into project files or repositories.",
   ccStep3: "In Claude Code type /mcp to check that it shows as connected.",
   ccCopy: "Copy command",
   ccCopied: "Command copied",

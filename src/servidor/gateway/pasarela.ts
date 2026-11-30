@@ -2,8 +2,8 @@
  * La puerta del gateway MCP (`/mcp/<slug>`): pone el envoltorio común (identificador de petición, errores en
  * formato estándar, cabeceras de seguridad) y llama a la autenticación.
  *
- * Estado (BE-7, paso 7.3): AUTENTICA y autoriza, pero todavía NO reenvía nada al servidor MCP (eso es el
- * traductor del paso 7.4): con un token válido contesta `501 gateway_not_ready`.
+ * Primero AUTENTICA y autoriza (`autenticar.ts`), aplica el límite de peticiones por token (`limite.ts`); después, el traductor (`traductor.ts`, paso 7.4) convierte lo
+ * que dice Claude Code (Streamable HTTP) en lo que entiende el servidor MCP (SSE) y devuelve su respuesta.
  *
  * A diferencia de la API del panel (`/api/v1`), aquí NO hay cookies, ni CSRF, ni comprobación de `Origin`:
  * quien llama es un programa (Claude Code) con un token en la cabecera `Authorization`.
@@ -11,15 +11,45 @@
 import { randomUUID } from "node:crypto";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp, respuestaError } from "../http/errores";
+import { registrarActividad } from "./actividad";
 import { autenticarGateway } from "./autenticar";
+import { LimitadorGateway } from "./limite";
+import { atenderMcp } from "./traductor";
+
+/** Un limitador por servidor de la aplicación (en memoria). Las pruebas lo sustituyen con `fijarLimitador`. */
+const limitadores = new WeakMap<Servidor, LimitadorGateway>();
+function limitadorDe(srv: Servidor): LimitadorGateway {
+  let l = limitadores.get(srv);
+  if (!l) {
+    l = new LimitadorGateway();
+    limitadores.set(srv, l);
+  }
+  return l;
+}
+export function fijarLimitador(srv: Servidor, l: LimitadorGateway): void {
+  limitadores.set(srv, l);
+}
 
 export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Promise<Response> {
   const requestId = req.headers.get("x-request-id")?.slice(0, 64) || randomUUID();
   let r: Response;
   try {
-    await autenticarGateway(req, srv, slug);
-    // 7.4: aquí irá el traductor Streamable HTTP ⇄ SSE hacia el servidor MCP.
-    throw new ErrorHttp(501, "gateway_not_ready");
+    const ctx = await autenticarGateway(req, srv, slug);
+    // Límite de peticiones por token (T8): pasada la cuota, `429` con `Retry-After`, sin tocar el servidor MCP.
+    const cupo = limitadorDe(srv).intentar(ctx.token.id);
+    if (!cupo.permitido) {
+      if (cupo.primeraVez) {
+        await registrarActividad(srv.bd, {
+          propietario: ctx.token.propietario,
+          servidor: ctx.servidor.id,
+          token: ctx.token.id,
+          accion: "limitado",
+          resultado: "limitado",
+        });
+      }
+      throw new ErrorHttp(429, "rate_limited", { retryAfter: cupo.reintentarEnS });
+    }
+    r = await atenderMcp(req, srv, ctx);
   } catch (e) {
     if (!(e instanceof ErrorHttp)) {
       console.error(
@@ -34,6 +64,7 @@ export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Pr
       r = respuestaError(e, requestId);
       // Sin OAuth: el cliente solo debe saber que hace falta un token «Bearer».
       if (e.status === 401) r.headers.set("www-authenticate", 'Bearer realm="hesclusa"');
+      if (e.status === 405) r.headers.set("allow", "POST");
     }
   }
   r.headers.set("x-request-id", requestId);

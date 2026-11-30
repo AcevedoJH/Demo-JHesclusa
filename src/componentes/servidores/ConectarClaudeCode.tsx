@@ -8,12 +8,19 @@
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
-import { URL_PUBLICA } from "@/configuracion/sitio";
+import { GATEWAY_DETRAS_DE_ACCESS, URL_PUBLICA } from "@/configuracion/sitio";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 
-/** Dirección del gateway del servidor de ejemplo (la parte final es el «slug» del servidor). */
-const COMANDO = `claude mcp add --transport http jhesclusa-instagram ${URL_PUBLICA}/mcp/instagram --header "Authorization: Bearer <TOKEN>"`;
+/**
+ * El comando que se copia. Va en el ámbito «user» (`--scope user`): así las credenciales se guardan en la
+ * configuración privada de Claude Code de la persona y NO en un fichero del proyecto (`.mcp.json`), que podría
+ * acabar en un repositorio. Las dos cabeceras de Cloudflare solo aparecen mientras el gateway esté detrás de Access.
+ */
+const CABECERAS_ACCESS = GATEWAY_DETRAS_DE_ACCESS
+  ? ` --header "CF-Access-Client-Id: <CF_CLIENT_ID>" --header "CF-Access-Client-Secret: <CF_CLIENT_SECRET>"`
+  : "";
+const COMANDO = `claude mcp add --scope user --transport http jhesclusa-instagram ${URL_PUBLICA}/mcp/instagram${CABECERAS_ACCESS} --header "Authorization: Bearer <TOKEN>"`;
 
 export function ConectarClaudeCode() {
   const t = useTexto();
@@ -41,6 +48,7 @@ export function ConectarClaudeCode() {
             {t("ccCopy")}
           </Boton>
         </li>
+        {GATEWAY_DETRAS_DE_ACCESS && <li>{t("ccStepAccess")}</li>}
         <li>{t("ccStep3")}</li>
       </ol>
     </Tarjeta>
