@@ -9,6 +9,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 
 export const TOKEN_ADMIN_PRUEBA = "t".repeat(40);
+/** `MCP_AUTH_TOKEN` del servidor falso (el de su endpoint MCP, DISTINTO del de administración). */
+export const TOKEN_MCP_PRUEBA = "m".repeat(40);
 
 type Estado = "pending_approval" | "rejected" | "pending" | "processing" | "published" | "failed";
 
@@ -58,7 +60,10 @@ export class McpFalso {
   private sse = new Set<ServerResponse>();
   puerto = 0;
 
-  constructor(public token = TOKEN_ADMIN_PRUEBA) {}
+  constructor(
+    public token = TOKEN_ADMIN_PRUEBA,
+    public tokenMcp = TOKEN_MCP_PRUEBA,
+  ) {}
 
   get url(): string {
     return `http://127.0.0.1:${this.puerto}`;
@@ -144,6 +149,22 @@ export class McpFalso {
       ifMatch: req.headers["if-match"] as string | undefined,
       cuerpo,
     });
+
+    // Endpoint MCP de los agentes (lo mínimo para las comprobaciones del alta): `/healthz` es público y
+    // `/sse` exige el MCP_AUTH_TOKEN y abre un canal de eventos que se queda abierto, como el MCP real.
+    if (metodo === "GET" && ruta === "/healthz") return this.responder(res, 200, { ok: true });
+    if (metodo === "GET" && ruta === "/sse") {
+      if (autorizacion !== `Bearer ${this.tokenMcp}`) {
+        return this.responder(res, autorizacion === undefined ? 401 : 403, {
+          error: "unauthorized",
+        });
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write("event: endpoint\ndata: /messages?sessionId=falso\n\n");
+      this.sse.add(res);
+      res.on("close", () => this.sse.delete(res));
+      return;
+    }
 
     if (autorizacion === undefined) return this.responder(res, 401, { error: "unauthorized" });
     if (autorizacion !== `Bearer ${this.token}`)

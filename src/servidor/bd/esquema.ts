@@ -195,6 +195,13 @@ export const servidoresMcp = pgTable(
     urlAdmin: text("url_admin").notNull(),
     /** `ADMIN_TOKEN` del servidor, CIFRADO con la bóveda (el contexto ata el valor a esta fila). */
     tokenAdminCifrado: text("token_admin_cifrado").notNull(),
+    /**
+     * Dirección INTERNA del propio servidor MCP (la que usan los agentes), p. ej. `http://mcp-instagram:3000`.
+     * La usa el GATEWAY para reenviar las llamadas de Claude Code. Vacía en servidores anteriores al gateway.
+     */
+    urlMcp: text("url_mcp"),
+    /** `MCP_AUTH_TOKEN` del servidor (el que acepta su endpoint MCP), CIFRADO. Va siempre junto a `urlMcp`. */
+    tokenMcpCifrado: text("token_mcp_cifrado"),
     versionContrato: text("version_contrato").notNull().default("1"),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
     tokenExternoEmitidoEn: text("token_externo_emitido_en"),

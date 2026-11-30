@@ -7,8 +7,7 @@ agente de IA (Claude Code) propone publicar. Nada se publica hasta que una perso
 privado; el diseño, las reglas y la maqueta viven fuera de él, en `../planificacion-proyecto/` (empezar por
 su `README.md`; plan del frontend en el documento 25).
 
-> **Estado actual:** primero se construye el **frontend, con datos de ejemplo** (aún sin backend). El
-> backend real (login, base de datos, gateway) sigue sus propias fases cuando la interfaz esté aprobada.
+> **Estado actual:** el **frontend está completo** y el **hito 1 del backend está desplegado** (acceso con 2FA y bandeja real contra el MCP). El hito 2 (servidores y gateway) es lo siguiente: ver la lista «Backend» más abajo y el doc 32.
 
 ## Lista de progreso
 
@@ -67,11 +66,44 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Selección de la fuente al compilar (`NEXT_PUBLIC_FUENTE_DATOS`) y `npm run check:sin-mock`: la fuente de ejemplo no puede llegar a un paquete de producción
   - [x] Documento de entrega para el backend (doc 30): rutas por pantalla, tabla de errores, qué falta
 
+### Backend (BE-n, doc 32; hitos del ADR-027)
+
+> Última actualización: 2026-11-30. **Hito 1 desplegado en el servidor del titular** (panel en `jhesclusa.acevedojavier.dev`, detrás de Cloudflare Access; 2FA activado; MCP de Instagram registrado). Lo que falta, en orden, está marcado abajo; el detalle de cada bloque está en el doc 32.
+
+**Hito 1 — Panel real del titular**
+- [x] **BE-1 — Base y cifrado** (PostgreSQL + Drizzle, cifrado de sobre AES-256-GCM, auditoría de solo añadir)
+- [ ] **BE-2 — Acceso y cuenta** (parcial)
+  - [x] Contraseña argon2id, registro cerrado, 2FA con códigos de recuperación, CSRF, límite de intentos, errores RFC 9457
+  - [ ] Cambio de correo (necesita correo → BE-11) · baja de la cuenta · passkeys reales · lista y cierre de **una** sesión · exportar mis datos · reautenticación reciente
+- [x] **BE-3 — Bandeja real contra el MCP** (13 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
+- [ ] **BE-4 — Despliegue del hito 1**
+  - [x] Guía ejecutada: imagen publicada por GitHub Actions en GHCR, panel y base de datos levantados, titular creado, 2FA activado, MCP registrado con el script, MCP unido a `mcp_internal` (MCP-02, parte 1), Cloudflare Access (Google) y túnel
+  - [ ] **`REQUIRE_APPROVAL=true` en el MCP** (hoy `false`; imprescindible antes de conectar a ningún agente)
+  - [ ] Prueba de punta a punta: proponer → aprobar → publicar (necesita el gateway, BE-7)
+  - [ ] Comprobar la fecha de emisión del token de Instagram (aviso a ~60 días) y cerrar H1 en los docs
+
+**Hito 2 — Servidores y gateway** *(siguiente)*
+- [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — *en curso*
+  - [x] 7.1 Modelo y alta: dirección y token del MCP (cifrado), comprobados al registrar
+  - [ ] 7.2 Tokens de gateway · [ ] 7.3 `/mcp/<slug>` con validación · [ ] 7.4 Traductor Streamable HTTP ⇄ SSE · [ ] 7.5 Permisos por herramienta y Actividad · [ ] 7.6 Token de servicio de Access para `/mcp/*` · [ ] 7.7 «Conectar Claude Code» y prueba de punta a punta
+- [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
+- [ ] **BE-6 — Servidores externos y declaración de confianza** (anti-SSRF, HTTPS obligatorio, salida aislada; doc 12)
+- [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**
+
+**Hito 3 — Beta cerrada por invitación**
+- [ ] BE-11 correo transaccional · BE-12 invitaciones y registro · BE-13 usuarios, roles y delegados · BE-14 ciclo de vida de cuentas · BE-15 acceso con proveedores · BE-16 moderación · BE-17 contacto y denuncias · BE-18 cuotas y aislamiento · BE-19 papelera automática · BE-20 cumplimiento técnico
+
+**Hito 4 — Operación y endurecimiento**
+- [ ] BE-21 guardián de secretos (Worker) · BE-22 copias en R2 · BE-23 observabilidad · BE-25 seguridad final · BE-26 rendimiento
+- [ ] **BE-24 — CI/CD** (parcial)
+  - [x] Workflow de GitHub Actions: tipos, lint y pruebas; construcción y publicación de la imagen en GHCR; conservar solo las 5 últimas versiones
+  - [ ] `npm audit`, escaneo de secretos, Dependabot, pruebas contra PostgreSQL real, e2e en CI
+
 ### Proyecto (todas las fases, doc 07)
 
 - [x] **Fase 0 — Planificación y maqueta** (falta la revisión final del titular)
-- [ ] **Fase 1 — Aprobación en el MCP y API de administración** (código y pruebas hechos en el repositorio del MCP; falta el despliegue)
-- [ ] **Fase 2 — Base del panel** (login real, base de datos, CI, imagen endurecida)
+- [x] **Fase 1 — Aprobación en el MCP y API de administración** (desplegada el 2026-11-30 con GitLab CI/CD; falta activar `REQUIRE_APPROVAL=true`)
+- [ ] **Fase 2 — Base del panel** (login real, base de datos, CI, imagen endurecida) — *en curso: ver «Backend»*
 - [ ] **Fase 3 — Bandeja de aprobación con el servidor MCP real**
 - [ ] **Fase 4 — Gestión de servidores MCP**
 - [ ] **Fase 5 — Gateway MCP** (Claude Code pasa por el panel)

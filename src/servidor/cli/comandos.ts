@@ -10,7 +10,7 @@ import { sembrarTitular } from "../auth/siembra";
 import { user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { ClienteCola } from "../mcp/clienteCola";
-import { registrarServidorCola } from "../mcp/registro";
+import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
 import type { Boveda } from "../secretos/boveda";
 import { exigir, texto, type Argumentos } from "./argumentos";
 
@@ -44,9 +44,12 @@ export async function comandoTitular(e: EntornoCli, a: Argumentos): Promise<void
 }
 
 /**
- * `servidor --nombre … --slug … --url-admin … [--token-file …] [--token-emitido AAAA-MM-DD] [--sin-comprobar]`:
+ * `servidor --nombre … --slug … --url-admin … [--token-file …] [--url-mcp … [--mcp-token-file …]]
+ *           [--token-emitido AAAA-MM-DD] [--sin-comprobar]`:
  * da de alta (o actualiza) un servidor MCP con cola de aprobación del titular. Antes de guardar, comprueba que
  * el servidor responde con ese token y que dice ser de tipo `approval-queue` (salvo `--sin-comprobar`).
+ * `--url-mcp` (la dirección interna del propio MCP, la de los agentes) y su `MCP_AUTH_TOKEN` son los que usa
+ * el GATEWAY; se comprueba que el MCP está vivo y que acepta ese token.
  */
 export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<void> {
   const nombre = exigir(a, "nombre");
@@ -54,7 +57,25 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   const urlAdmin = exigir(a, "url-admin");
   const [titular] = await e.bd.select().from(user).where(eq(user.rol, "owner"));
   if (!titular) throw new Error("Todavía no hay titular: ejecuta primero el comando «titular»");
+  const urlMcp = texto(a, "url-mcp");
   const tokenAdmin = await e.secreto("ADMIN_TOKEN del servidor MCP", texto(a, "token-file"));
+  // El token del MCP solo se pide si se da su dirección (sin gateway no hace falta).
+  const tokenMcp =
+    urlMcp !== undefined
+      ? await e.secreto("MCP_AUTH_TOKEN del servidor MCP", texto(a, "mcp-token-file"))
+      : undefined;
+
+  // Mismas reglas que al guardar, ANTES de llamar a nadie: así un dato mal escrito falla con un mensaje claro.
+  const datos = {
+    propietario: titular.id,
+    nombre,
+    slug,
+    urlAdmin,
+    tokenAdmin,
+    ...(texto(a, "token-emitido") ? { tokenExternoEmitidoEn: texto(a, "token-emitido") } : {}),
+    ...(urlMcp !== undefined && tokenMcp !== undefined ? { urlMcp, tokenMcp } : {}),
+  };
+  validarDatosServidorCola(datos);
 
   if (a.opciones["sin-comprobar"] !== true) {
     try {
@@ -76,14 +97,11 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
     }
   }
 
-  const r = await registrarServidorCola(e.bd, e.boveda, {
-    propietario: titular.id,
-    nombre,
-    slug,
-    urlAdmin,
-    tokenAdmin,
-    ...(texto(a, "token-emitido") ? { tokenExternoEmitidoEn: texto(a, "token-emitido") } : {}),
-  });
+  if (urlMcp !== undefined && tokenMcp !== undefined && a.opciones["sin-comprobar"] !== true) {
+    await comprobarEndpointMcp(e, urlMcp, tokenMcp);
+  }
+
+  const r = await registrarServidorCola(e.bd, e.boveda, datos);
   await anotar(e.bd, {
     actor: "sistema",
     accion: r.creado ? "servidor.registrar" : "servidor.actualizar",
@@ -97,12 +115,60 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   );
 }
 
+/**
+ * Comprueba el endpoint MCP del servidor (el de los agentes) ANTES de guardarlo:
+ *  1) `GET /healthz` (sin autenticación) debe responder bien: el MCP está vivo y alcanzable.
+ *  2) `GET /sse` con el `MCP_AUTH_TOKEN` debe abrir el canal de eventos: el token es el correcto.
+ * Se cierra la conexión en cuanto llegan las cabeceras (no se queda ninguna sesión abierta).
+ */
+async function comprobarEndpointMcp(
+  e: EntornoCli,
+  urlMcp: string,
+  tokenMcp: string,
+): Promise<void> {
+  const f = e.fetchMcp ?? fetch;
+  const base = urlMcp.replace(/\/+$/, "");
+  const fallo = (motivo: string) =>
+    new Error(
+      `No se pudo comprobar el endpoint MCP (${motivo}). Revisa --url-mcp (dirección interna del MCP, p. ej. ` +
+        `http://nombre-del-contenedor:3000) y el MCP_AUTH_TOKEN, o usa --sin-comprobar.`,
+    );
+  const control = new AbortController();
+  const plazo = setTimeout(() => control.abort(), 5000);
+  try {
+    const vivo = await f(`${base}/healthz`, { signal: control.signal });
+    await vivo.body?.cancel();
+    if (!vivo.ok) throw fallo(`/healthz respondió ${vivo.status}`);
+    const canal = await f(`${base}/sse`, {
+      headers: { authorization: `Bearer ${tokenMcp}`, accept: "text/event-stream" },
+      signal: control.signal,
+    });
+    const tipo = canal.headers.get("content-type") ?? "";
+    await canal.body?.cancel();
+    if (!canal.ok || !tipo.includes("text/event-stream")) {
+      throw fallo(
+        canal.status === 401 || canal.status === 403
+          ? "rechaza el token"
+          : `/sse respondió ${canal.status}`,
+      );
+    }
+    e.decir("✓ El endpoint MCP está vivo y acepta el token.");
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("No se pudo comprobar")) throw err;
+    throw fallo("no responde");
+  } finally {
+    clearTimeout(plazo);
+    control.abort();
+  }
+}
+
 export const AYUDA = `Administración de Hesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
   node dist-scripts/sembrar.mjs servidor --nombre <nombre> --slug <slug> --url-admin <url interna>
-                                         [--token-file <ruta>] [--token-emitido AAAA-MM-DD] [--sin-comprobar]
+                                         [--token-file <ruta>] [--url-mcp <url interna del MCP>]
+                                         [--mcp-token-file <ruta>] [--token-emitido AAAA-MM-DD] [--sin-comprobar]
 
-Si no das --clave-file / --token-file, el secreto se pide por teclado SIN mostrarlo.
+Si no das --clave-file / --token-file / --mcp-token-file, el secreto se pide por teclado SIN mostrarlo.
 Los dos comandos son seguros de repetir.`;
