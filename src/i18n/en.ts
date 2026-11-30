@@ -9,7 +9,7 @@ import type { ClaveTexto } from "./es";
 
 /** El inglés debe tener exactamente las mismas claves que el español. */
 export const en: Record<ClaveTexto, string> = {
-  docTitle: "JAHesclusa — Mockup",
+  docTitle: "Hesclusa — Mockup",
   loginTitle: "Sign in",
   loginSub: "Private access. Registration is by invitation only.",
   email: "Email",
@@ -157,13 +157,13 @@ export const en: Record<ClaveTexto, string> = {
   footPriv: "Privacy policy",
   footCookies: "Cookie policy",
   footTerms: "Terms of use",
-  footCopy: "© 2026 JAHesclusa. All rights reserved.",
+  footCopy: "© 2026 Hesclusa. All rights reserved.",
   footMarks:
-    "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. JAHesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
-  legalToast: "It will link to JAHesclusa’s own legal page (mockup)",
+    "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. Hesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
+  legalToast: "It will link to Hesclusa’s own legal page (mockup)",
   ccTitle: "Connect Claude Code",
   ccDesc:
-    "Claude Code uses your own Claude subscription. JAHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
+    "Claude Code uses your own Claude subscription. Hesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
   ccStep1: "Create a gateway token (above) and copy it.",
   ccStep2: "Run this command in your terminal, replacing <TOKEN>:",
   ccStep3: "In Claude Code type /mcp to check that it shows as connected.",
@@ -214,12 +214,12 @@ export const en: Record<ClaveTexto, string> = {
   susSent: "We have received your statement. A person will review it and reply by email (mockup).",
   susBack: "Back to sign in",
   extUrl: "Server URL (external, HTTPS)",
-  trustTitle: "This server does not come from JAHesclusa and we have not reviewed or endorsed it.",
+  trustTitle: "This server does not come from Hesclusa and we have not reviewed or endorsed it.",
   trust1:
     "It will receive whatever you or your agent send it and may return responses that your agent treats as instructions.",
   trust2: "It may be poorly built, malicious, or change its behaviour over time.",
   trust3:
-    "JAHesclusa stores its address and credentials encrypted, but cannot guarantee what it does with your data.",
+    "Hesclusa stores its address and credentials encrypted, but cannot guarantee what it does with your data.",
   trust4:
     "You are responsible for having chosen it and for any third-party personal data you send to it.",
   trustWhere: "It will connect to:",
@@ -379,7 +379,7 @@ export const en: Record<ClaveTexto, string> = {
   footReports: "Reports",
   repTitle: "Report illegal content",
   repIntro:
-    "If you have seen content on JAHesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
+    "If you have seen content on Hesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
   repContent: "What content is it?",
   repContentHint: "Describe it briefly.",
   repWhere: "Where is it? (exact link or identifier)",
@@ -430,7 +430,7 @@ export const en: Record<ClaveTexto, string> = {
   conLimit: "You have sent several messages in a row. Please wait a while before sending another.",
   conTrap: "Website (leave empty)",
   conNoSecrets: "For your safety, do not write passwords or tokens here.",
-  backToApp: "Back to JAHesclusa",
+  backToApp: "Back to Hesclusa",
   footFaq: "FAQ",
   faqTitle: "Frequently asked questions",
   faqIntro: "Your question may already be answered here. If not, write to us.",

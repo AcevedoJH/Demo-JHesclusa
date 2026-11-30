@@ -662,7 +662,7 @@ p a {
   font-size: var(--fs-base);
 }
 
-/* Un enlace con aspecto de botón (p. ej. «Volver a JAHesclusa») no se subraya aunque esté dentro de un párrafo. */
+/* Un enlace con aspecto de botón (p. ej. «Volver a Hesclusa») no se subraya aunque esté dentro de un párrafo. */
 a.btn,
 p a.btn {
   text-decoration: none;

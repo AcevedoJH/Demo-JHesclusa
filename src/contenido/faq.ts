@@ -19,7 +19,7 @@ export interface PreguntaFrecuente {
 export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
   {
     id: "que-es",
-    pregunta: { es: "¿Qué es JAHesclusa?", en: "What is JAHesclusa?" },
+    pregunta: { es: "¿Qué es Hesclusa?", en: "What is Hesclusa?" },
     respuesta: {
       es: "Un panel para conectar y supervisar tus servidores MCP y para revisar, editar y aprobar lo que tu agente de IA propone publicar en Instagram, antes de que se publique.",
       en: "A panel to connect and supervise your MCP servers and to review, edit and approve what your AI agent proposes to publish on Instagram, before it is published.",
@@ -29,8 +29,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
     id: "que-es-mcp",
     pregunta: { es: "¿Qué es un servidor MCP?", en: "What is an MCP server?" },
     respuesta: {
-      es: "Un programa que ofrece herramientas a un agente de IA (por ejemplo, Claude Code). JAHesclusa te ayuda a conectarlos y a controlar lo que hacen.",
-      en: "A program that offers tools to an AI agent (for example, Claude Code). JAHesclusa helps you connect them and keep control of what they do.",
+      es: "Un programa que ofrece herramientas a un agente de IA (por ejemplo, Claude Code). Hesclusa te ayuda a conectarlos y a controlar lo que hacen.",
+      en: "A program that offers tools to an AI agent (for example, Claude Code). Hesclusa helps you connect them and keep control of what they do.",
     },
   },
   {
@@ -56,8 +56,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
     id: "claves",
     pregunta: { es: "¿Guardáis mis claves?", en: "Do you store my keys?" },
     respuesta: {
-      es: "JAHesclusa nunca pide ni guarda claves de Anthropic: Claude Code usa su propia cuenta. Los tokens y secretos de tus servidores se guardan cifrados y no vuelven a mostrarse; los tokens de gateway se ven una sola vez y solo guardamos una huella.",
-      en: "JAHesclusa never asks for or stores Anthropic keys: Claude Code uses its own account. The tokens and secrets of your servers are stored encrypted and are never shown again; gateway tokens are shown only once and we only keep a fingerprint.",
+      es: "Hesclusa nunca pide ni guarda claves de Anthropic: Claude Code usa su propia cuenta. Los tokens y secretos de tus servidores se guardan cifrados y no vuelven a mostrarse; los tokens de gateway se ven una sola vez y solo guardamos una huella.",
+      en: "Hesclusa never asks for or stores Anthropic keys: Claude Code uses its own account. The tokens and secrets of your servers are stored encrypted and are never shown again; gateway tokens are shown only once and we only keep a fingerprint.",
     },
   },
   {
@@ -78,8 +78,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
       en: "Is it affiliated with Instagram, Meta or Anthropic?",
     },
     respuesta: {
-      es: "No. JAHesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
-      en: "No. JAHesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
+      es: "No. Hesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
+      en: "No. Hesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
     },
   },
   {

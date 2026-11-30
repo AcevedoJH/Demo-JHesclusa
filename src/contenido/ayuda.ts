@@ -39,20 +39,20 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     id: "conectar-claude-code",
     titulo: { es: "Conectar Claude Code", en: "Connect Claude Code" },
     resumen: {
-      es: "Cómo hace tu agente para usar tus servidores a través de JAHesclusa.",
-      en: "How your agent uses your servers through JAHesclusa.",
+      es: "Cómo hace tu agente para usar tus servidores a través de Hesclusa.",
+      en: "How your agent uses your servers through Hesclusa.",
     },
     cuerpo: {
       es: [
-        "Claude Code se conecta a JAHesclusa con SU PROPIA cuenta y SU PROPIA clave de Anthropic: JAHesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das a Claude Code es un token de gateway, que le permite hablar con tus servidores a través del panel.",
+        "Claude Code se conecta a Hesclusa con SU PROPIA cuenta y SU PROPIA clave de Anthropic: Hesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das a Claude Code es un token de gateway, que le permite hablar con tus servidores a través del panel.",
         "1) En «Ajustes → Tokens y conexión» crea un token de gateway y cópialo: se muestra UNA sola vez. 2) En esa misma pantalla copia el comando de «Conectar Claude Code», cámbiale «<TOKEN>» por tu token y ejecútalo en tu terminal. 3) En Claude Code escribe /mcp para comprobar que aparece conectado.",
-        "Claude Code guarda el token en su propia configuración, así que no tienes que volver a pegarlo. JAHesclusa solo guarda una huella del token (nunca el token entero): si lo pierdes, no se puede recuperar; revócalo y crea otro.",
+        "Claude Code guarda el token en su propia configuración, así que no tienes que volver a pegarlo. Hesclusa solo guarda una huella del token (nunca el token entero): si lo pierdes, no se puede recuperar; revócalo y crea otro.",
         "Si sospechas que alguien tiene tu token, revócalo en «Ajustes → Tokens y conexión»: deja de valer al instante. Usa un token distinto por cada ordenador o agente para poder revocar solo el que haga falta.",
       ],
       en: [
-        "Claude Code connects to JAHesclusa with ITS OWN account and ITS OWN Anthropic key: JAHesclusa never asks for or stores Anthropic keys. The only thing you give Claude Code is a gateway token, which lets it talk to your servers through the panel.",
+        "Claude Code connects to Hesclusa with ITS OWN account and ITS OWN Anthropic key: Hesclusa never asks for or stores Anthropic keys. The only thing you give Claude Code is a gateway token, which lets it talk to your servers through the panel.",
         "1) In “Settings → Tokens & connection” create a gateway token and copy it: it is shown only ONCE. 2) On that same screen copy the “Connect Claude Code” command, replace “<TOKEN>” with your token and run it in your terminal. 3) In Claude Code type /mcp to check it shows as connected.",
-        "Claude Code keeps the token in its own configuration, so you do not have to paste it again. JAHesclusa only stores a fingerprint of the token (never the whole token): if you lose it, it cannot be recovered; revoke it and create another one.",
+        "Claude Code keeps the token in its own configuration, so you do not have to paste it again. Hesclusa only stores a fingerprint of the token (never the whole token): if you lose it, it cannot be recovered; revoke it and create another one.",
         "If you suspect someone has your token, revoke it in “Settings → Tokens & connection”: it stops working immediately. Use a different token for each computer or agent so you can revoke only the one you need.",
       ],
     },
@@ -72,12 +72,12 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "Un token de gateway es la «llave» que usa tu agente para entrar en tus servidores a través de JAHesclusa. Trátalo como una contraseña: no lo compartas ni lo pegues en sitios públicos.",
+        "Un token de gateway es la «llave» que usa tu agente para entrar en tus servidores a través de Hesclusa. Trátalo como una contraseña: no lo compartas ni lo pegues en sitios públicos.",
         "Al crearlo se muestra completo una sola vez. Después solo verás su nombre, su alcance, cuándo se usó por última vez y su estado. Si lo pierdes, revócalo y crea otro.",
         "Revocar un token lo desactiva al instante; el agente que lo usaba dejará de poder conectarse hasta que le des uno nuevo.",
       ],
       en: [
-        "A gateway token is the “key” your agent uses to get into your servers through JAHesclusa. Treat it like a password: do not share it or paste it in public places.",
+        "A gateway token is the “key” your agent uses to get into your servers through Hesclusa. Treat it like a password: do not share it or paste it in public places.",
         "When you create it, it is shown in full only once. Afterwards you only see its name, scope, last use and status. If you lose it, revoke it and create another one.",
         "Revoking a token disables it immediately; the agent using it will not be able to connect until you give it a new one.",
       ],
@@ -126,13 +126,13 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     cuerpo: {
       es: [
         "En «Servidores MCP» ves tus servidores y su estado. «Explorar» muestra las herramientas que ofrece cada uno (puedes abrir varios a la vez y cerrarlos cuando quieras) y «Ver esquema» enseña qué datos acepta cada herramienta.",
-        "Los servidores de la plataforma los opera JAHesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
+        "Los servidores de la plataforma los opera Hesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
         "Solo se admiten direcciones públicas con HTTPS: las direcciones internas o sin HTTPS se rechazan por seguridad.",
         "Puedes descargar todas tus declaraciones en «Ajustes → Privacidad y datos».",
       ],
       en: [
         "In “MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
-        "Platform servers are operated by JAHesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
+        "Platform servers are operated by Hesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
         "Only public HTTPS addresses are accepted: internal addresses or ones without HTTPS are rejected for safety.",
         "You can download all your declarations in “Settings → Privacy & data”.",
       ],
@@ -204,12 +204,12 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "«Descargar mis datos (JSON)» te da un archivo con lo que tienes en JAHesclusa: tu cuenta, tus servidores y declaraciones y los nombres de tus tokens. Nunca incluye contraseñas ni los valores de tus tokens ni las credenciales de tus servidores.",
+        "«Descargar mis datos (JSON)» te da un archivo con lo que tienes en Hesclusa: tu cuenta, tus servidores y declaraciones y los nombres de tus tokens. Nunca incluye contraseñas ni los valores de tus tokens ni las credenciales de tus servidores.",
         "«Borrar mi cuenta» pide tu contraseña y programa la baja con 14 días de gracia: durante ese tiempo puedes cancelarla desde el aviso de la pantalla. Pasado el plazo se eliminan tus datos; solo se conserva lo mínimo que exige la ley o que hace falta para defender reclamaciones.",
         "Si pasas 12 meses sin conectarte, la cuenta se da de baja automáticamente (te avisamos a los 11 meses).",
       ],
       en: [
-        "“Download my data (JSON)” gives you a file with what you have in JAHesclusa: your account, your servers and declarations and the names of your tokens. It never includes passwords, token values or your servers’ credentials.",
+        "“Download my data (JSON)” gives you a file with what you have in Hesclusa: your account, your servers and declarations and the names of your tokens. It never includes passwords, token values or your servers’ credentials.",
         "“Delete my account” asks for your password and schedules the deletion with a 14-day grace period: during that time you can cancel it from the notice on the screen. After that your data is erased; only the bare minimum required by law or needed to defend claims is kept.",
         "If you do not connect for 12 months, the account is deleted automatically (we warn you at 11 months).",
       ],

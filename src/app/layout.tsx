@@ -13,7 +13,7 @@ import "@/estilos/componentes.css";
 import "@/estilos/app.css";
 
 export const metadata: Metadata = {
-  title: "JAHesclusa",
+  title: "Hesclusa",
   description: "Panel de control de servidores MCP con aprobación humana",
   icons: { icon: "/favicon.svg" },
 };
