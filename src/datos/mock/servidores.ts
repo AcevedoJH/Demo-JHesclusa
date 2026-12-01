@@ -143,6 +143,45 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       return structuredClone(s);
     },
 
+    async registrar(s) {
+      await esperar();
+      // Reautenticación (simulada, como en el alta de externos).
+      if (s.clave.length === 0 || s.clave === "incorrecta") throw new ErrorFuente("clave");
+      const nombre = s.nombre.trim();
+      const slug = s.slug?.trim() || slugDe(nombre);
+      if (
+        nombre === "" ||
+        nombre.length > 60 ||
+        !/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug) ||
+        s.tokenAdmin.length < 32 ||
+        (s.urlMcp === undefined) !== (s.tokenMcp === undefined) ||
+        (s.tokenMcp !== undefined && (s.tokenMcp.length < 32 || s.tokenMcp === s.tokenAdmin))
+      ) {
+        throw new ErrorFuente("validacion");
+      }
+      if (servidores.some((x) => x.slug === slug)) throw new ErrorFuente("estado");
+      // Como el servidor real: antes de guardar, comprueba que responde (aquí: una dirección «caida» no responde).
+      if (/caido|down/i.test(s.urlAdmin)) {
+        throw new ErrorFuente("servidor_no_valido", { campo: "url", motivo: "unreachable" });
+      }
+      const nuevo: ServidorMcp = {
+        id: `s-${slug}`,
+        nombre,
+        slug,
+        origen: "platform",
+        tipo: "approval-queue",
+        transporte: "sse",
+        estado: "online",
+        categoria: s.categoria,
+        conectado: true,
+        version: 1,
+        herramientas: null,
+        ultimaComprobacion: reloj().toISOString(),
+      };
+      servidores = [...servidores, nuevo];
+      return structuredClone(nuevo);
+    },
+
     async impactoEliminar(id) {
       await esperar();
       const s = requerir(id);

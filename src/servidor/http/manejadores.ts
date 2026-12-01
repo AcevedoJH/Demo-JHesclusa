@@ -8,8 +8,10 @@ import { guardarAjustes, obtenerAjustes, ErrorAjustesNoValidos } from "../ajuste
 import { anotar } from "../auditoria";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { obtenerPerfil, type Rol } from "../auth/perfil";
-import { user } from "../bd/esquema";
-import { eq } from "drizzle-orm";
+import { verificarContrasena } from "../auth/contrasenas";
+import { marcarReautenticada } from "../auth/reautenticacion";
+import { account, user } from "../bd/esquema";
+import { and, eq } from "drizzle-orm";
 import {
   cookiesDe,
   exigirSesion,
@@ -255,6 +257,44 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
     ip: ipDe(req),
   });
   return sinContenido(cookiesDe(r));
+}
+
+/**
+ * `POST /auth/reauth {password}`: la persona vuelve a escribir su contraseña y, durante 5 minutos, esta sesión
+ * cuenta como «recién confirmada» para las acciones delicadas (alta de servidores). Los fallos cuentan contra la
+ * cuenta y la IP (mismo límite progresivo que el acceso). Responde `204`; contraseña incorrecta, `403 reauth_failed`.
+ */
+export async function reautenticar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { password } = await leerJson(req, SoloClave);
+  const ip = ipDe(req);
+  const clave = `reauth:${s.idUsuario}`;
+  const espera = srv.limitador.bloqueo(ip, clave);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+  const [cuenta] = await srv.bd
+    .select()
+    .from(account)
+    .where(and(eq(account.userId, s.idUsuario), eq(account.providerId, "credential")));
+  const correcta = cuenta?.password ? await verificarContrasena(cuenta.password, password) : false;
+  if (!correcta) {
+    srv.limitador.registrarFallo(ip, clave);
+    await anotar(srv.bd, {
+      actor: s.idUsuario,
+      propietario: s.idUsuario,
+      accion: "auth.reautenticar_fallida",
+      ip,
+    });
+    throw new ErrorHttp(403, "reauth_failed");
+  }
+  srv.limitador.registrarExito(clave);
+  marcarReautenticada(s.token);
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "auth.reautenticar",
+    ip,
+  });
+  return sinContenido();
 }
 
 /** `POST /auth/logout-others`: cierra todas las sesiones menos esta. */

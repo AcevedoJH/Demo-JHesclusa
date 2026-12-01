@@ -39,6 +39,7 @@ import type {
   SolicitudInvitacion,
   SolicitudRegistro,
   SolicitudServidor,
+  SolicitudServidorPropio,
   TokenCreado,
   TokenGateway,
   Usuario,
@@ -134,6 +135,13 @@ export interface FuenteServidores {
     version: number,
     cambios: { nombre?: string; categoria?: CategoriaServidor },
   ): Promise<ServidorMcp>;
+  /**
+   * Da de alta un servidor PROPIO de la plataforma (solo el titular, con 2FA): primero reconfirma la contraseña y
+   * después el servidor se comprueba antes de guardarse. Fallos: ErrorFuente("clave") si la contraseña no vale,
+   * ("servidor_no_valido") si no responde / rechaza su token / no es de cola (con `detalle.campo` y `detalle.motivo`),
+   * ("validacion") si un dato está mal, ("estado") si el nombre ya existe, ("limite") si hay demasiados.
+   */
+  registrar(solicitud: SolicitudServidorPropio): Promise<ServidorMcp>;
   /** Qué pasaría al eliminar el servidor (para la primera ventana de confirmación). */
   impactoEliminar(id: string): Promise<ImpactoEliminarServidor>;
   /**

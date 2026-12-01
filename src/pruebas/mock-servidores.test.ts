@@ -90,6 +90,58 @@ describe("servidores de ejemplo", () => {
     await expect(f.desconectar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
   });
 
+  describe("registrar un servidor propio", () => {
+    const propio = (extra: object = {}) => ({
+      nombre: "Mi Instagram",
+      urlAdmin: "http://mcp:3001",
+      tokenAdmin: "a".repeat(40),
+      categoria: "social" as const,
+      clave: "mi-clave",
+      ...extra,
+    });
+
+    it("lo añade (con slug sacado del nombre) y sale en la lista con su categoría", async () => {
+      const f = servidores();
+      const s = await f.registrar(propio({ categoria: "notas" }));
+      expect(s).toMatchObject({
+        slug: "mi-instagram",
+        origen: "platform",
+        tipo: "approval-queue",
+        categoria: "notas",
+        conectado: true,
+        version: 1,
+        estado: "online",
+      });
+      expect((await f.listar()).map((x) => x.slug)).toContain("mi-instagram");
+    });
+
+    it("pide la contraseña, valida los datos y no deja repetir ni dar de alta un servidor caído", async () => {
+      const f = servidores();
+      await expect(f.registrar(propio({ clave: "" }))).rejects.toMatchObject({ codigo: "clave" });
+      await expect(f.registrar(propio({ clave: "incorrecta" }))).rejects.toMatchObject({
+        codigo: "clave",
+      });
+      for (const mal of [
+        { nombre: " " },
+        { tokenAdmin: "corto" },
+        { slug: "Mal Slug" },
+        { urlMcp: "http://mcp:3000" }, // sin su token
+        { urlMcp: "http://mcp:3000", tokenMcp: "a".repeat(40) }, // igual que el de administración
+      ])
+        await expect(f.registrar(propio(mal)), JSON.stringify(mal)).rejects.toMatchObject({
+          codigo: "validacion",
+        });
+      await expect(
+        f.registrar(propio({ urlAdmin: "http://mcp-caido:3001" })),
+      ).rejects.toMatchObject({
+        codigo: "servidor_no_valido",
+        detalle: { campo: "url", motivo: "unreachable" },
+      });
+      await f.registrar(propio());
+      await expect(f.registrar(propio())).rejects.toMatchObject({ codigo: "estado" });
+    });
+  });
+
   it("el impacto de eliminar dice las cifras de uno que responde y «no se sabe» (null) en uno caído", async () => {
     const f = servidores();
     expect(await f.impactoEliminar("s-instagram")).toMatchObject({ pendientes: 3, enCola: 1 });

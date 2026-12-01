@@ -66,6 +66,8 @@ export class McpFalso {
   forzarEstado: number | null = null;
   /** Si se pone, «aprobar» responde 422 como el MCP real cuando el archivo ya no cumple (MCP-10). */
   rechazarMedioAlAprobar = false;
+  /** Capacidades que dice tener el servidor en su manifiesto (para probar un servidor que no es de cola). */
+  capacidades: string[] = ["approval-queue"];
   private servidor!: Server;
   private sse = new Set<ServerResponse>();
   puerto = 0;
@@ -191,7 +193,7 @@ export class McpFalso {
         name: "mcp-falso",
         version: "1.3.0",
         contract_version: "1",
-        capabilities: ["approval-queue"],
+        capabilities: this.capacidades,
       });
     }
     if (metodo === "GET" && ruta === "/admin/stats") {

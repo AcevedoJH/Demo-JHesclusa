@@ -43,6 +43,10 @@ export const contextoTokenMcp = (idServidor: string) => `servidor:${idServidor}:
 export interface Autorizado {
   idUsuario: string;
   actor: string;
+  /** Rol de la persona (`owner`, `admin`, `user`). */
+  rol: string;
+  /** Token de la sesión actual (para saber si acaba de confirmar su contraseña). */
+  sesion: string;
 }
 
 /** Sesión + 2FA para quien administra. */
@@ -53,7 +57,12 @@ export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado
   // Titular y delegados deben tener el 2FA activado para usar la bandeja (doc 20 §3.5, doc 06).
   if (persona.rol !== "user" && !persona.twoFactorEnabled)
     throw new ErrorHttp(403, "two_factor_missing");
-  return { idUsuario: persona.id, actor: persona.email.slice(0, 100) };
+  return {
+    idUsuario: persona.id,
+    actor: persona.email.slice(0, 100),
+    rol: persona.rol,
+    sesion: s.token,
+  };
 }
 
 /** El cliente de la API de administración de un servidor (con su token ya descifrado). Sirve también a la comprobación periódica, que no tiene petición. */
