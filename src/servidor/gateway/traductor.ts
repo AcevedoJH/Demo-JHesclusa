@@ -41,7 +41,14 @@ export function poolDe(srv: Servidor): PoolUpstream {
 
 /** Dirección y token del MCP de este servidor, o `503` si el servidor no los tiene (alta anterior al gateway). */
 function destinoDe(srv: Servidor, ctx: ContextoGateway): DestinoUpstream {
-  const { servidor } = ctx;
+  return destinoDeServidor(srv, ctx.servidor);
+}
+
+/** Lo mismo a partir de la fila del servidor (lo usa también el explorador de herramientas del panel). */
+export function destinoDeServidor(
+  srv: Pick<Servidor, "boveda">,
+  servidor: ContextoGateway["servidor"],
+): DestinoUpstream {
   if (!servidor.urlMcp || !servidor.tokenMcpCifrado)
     throw new ErrorHttp(503, "server_not_configured");
   return {

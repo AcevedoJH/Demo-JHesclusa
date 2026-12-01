@@ -784,7 +784,9 @@ export const es = {
   tokNameLbl: "Nombre del token",
   tokLoadErr: "No se han podido cargar los tokens.",
   srvLoadErr: "No se han podido cargar los servidores.",
-  toolsNone: "Este servidor no anuncia herramientas o no responde.",
+  toolsError: "No se han podido cargar las herramientas del servidor.",
+  toolBlocked: "Bloqueada para los agentes",
+  toolsNone: "Este servidor no anuncia ninguna herramienta.",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */

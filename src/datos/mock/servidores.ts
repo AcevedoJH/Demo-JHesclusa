@@ -18,6 +18,7 @@ const VERSION_DECLARACION = "1";
 const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
   {
     nombre: "schedule_instagram_post",
+    permitida: true,
     descripcion:
       "Propone una imagen, Reel o Story. Con la aprobación humana activada, queda en pending_approval hasta que una persona la apruebe.",
     esquema: {
@@ -35,6 +36,7 @@ const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
   },
   {
     nombre: "get_scheduled_post_status",
+    permitida: true,
     descripcion:
       "Devuelve el estado de una publicación; si fue rechazada, incluye el motivo para que el agente pueda corregirla.",
     esquema: {
@@ -49,6 +51,7 @@ const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
 const HERRAMIENTAS_EJEMPLO: HerramientaMcp[] = [
   {
     nombre: "echo",
+    permitida: true,
     descripcion: "Devuelve el mismo texto que recibe (herramienta de ejemplo).",
     esquema: { type: "object", required: ["texto"], properties: { texto: { type: "string" } } },
   },

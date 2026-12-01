@@ -779,5 +779,7 @@ export const en: Record<ClaveTexto, string> = {
   tokNameLbl: "Token name",
   tokLoadErr: "The tokens could not be loaded.",
   srvLoadErr: "The servers could not be loaded.",
-  toolsNone: "This server announces no tools or does not respond.",
+  toolsError: "The server’s tools could not be loaded.",
+  toolBlocked: "Blocked for agents",
+  toolsNone: "This server announces no tools.",
 };

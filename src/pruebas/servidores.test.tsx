@@ -55,6 +55,52 @@ describe("Servidores", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("una herramienta bloqueada por los permisos del servidor se marca como tal", async () => {
+    const usuario = userEvent.setup();
+    const base = crearFuenteDatosMock(0);
+    const fuente: FuenteDatos = {
+      ...base,
+      servidores: {
+        ...base.servidores,
+        herramientas: async () => [
+          { nombre: "libre", descripcion: "d", permitida: true, esquema: {} },
+          { nombre: "bloqueada", descripcion: "d", permitida: false, esquema: {} },
+        ],
+      },
+    };
+    renderizar(<Servidores />, fuente);
+    await usuario.click((await screen.findAllByRole("button", { name: "Explorar" }))[0]!);
+    const filas = await screen.findAllByRole("row");
+    const fila = (nombre: string) => filas.find((f) => within(f).queryByText(nombre))!;
+    expect(within(fila("bloqueada")).getByText("Bloqueada para los agentes")).toBeInTheDocument();
+    expect(within(fila("libre")).queryByText("Bloqueada para los agentes")).toBeNull();
+  });
+
+  it("si el servidor no responde se dice (no «sin herramientas») y «Reintentar» vuelve a pedirlas", async () => {
+    const usuario = userEvent.setup();
+    const base = crearFuenteDatosMock(0);
+    let llamadas = 0;
+    const fuente: FuenteDatos = {
+      ...base,
+      servidores: {
+        ...base.servidores,
+        herramientas: async (id) => {
+          llamadas += 1;
+          if (llamadas === 1) throw new Error("sin respuesta");
+          return base.servidores.herramientas(id);
+        },
+      },
+    };
+    renderizar(<Servidores />, fuente);
+    await usuario.click((await screen.findAllByRole("button", { name: "Explorar" }))[0]!);
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(/No se han podido cargar las herramientas/);
+    expect(screen.queryByText("Este servidor no anuncia ninguna herramienta.")).toBeNull();
+    await usuario.click(within(aviso).getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("schedule_instagram_post")).toBeInTheDocument();
+    expect(llamadas).toBe(2);
+  });
+
   it("se pueden abrir las herramientas de varios servidores (cada uno debajo) y cerrar cada una con su botón", async () => {
     const usuario = userEvent.setup();
     renderizar(<Servidores />);

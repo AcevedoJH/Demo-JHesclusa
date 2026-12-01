@@ -434,6 +434,8 @@ export interface ServidorMcp {
 export interface HerramientaMcp {
   nombre: string;
   descripcion: string;
+  /** ¿Pueden usarla los agentes? (permisos por herramienta del servidor). `false` = bloqueada. */
+  permitida: boolean;
   /** Esquema JSON de los argumentos. */
   esquema: Record<string, unknown>;
 }
