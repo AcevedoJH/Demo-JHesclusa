@@ -1,6 +1,6 @@
 // Pruebas de la bandeja de aprobación (pantalla completa, con la fuente de datos de ejemplo).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bandeja } from "@/componentes/panel/Bandeja";
 import { Historial } from "@/componentes/panel/Historial";
@@ -58,6 +58,18 @@ describe("Bandeja", () => {
     renderizar();
     await item("3 ejercicios");
     expect(screen.getByText(/caduca en/)).toHaveTextContent("9 días");
+  });
+
+  it("la vista previa muestra la foto real desde su URL y vuelve al degradado si no carga", async () => {
+    renderizar();
+    await item("3 ejercicios");
+    const vista = screen.getByRole("group", { name: "Vista previa" });
+    const foto = vista.querySelector("img.ig-media-img") as HTMLImageElement;
+    expect(foto).toBeTruthy();
+    expect(foto.src).toBe("https://cdn.ejemplo.com/media/j-8f2a.jpg");
+    fireEvent.error(foto);
+    expect(vista.querySelector("img.ig-media-img")).toBeNull();
+    expect(within(vista).getByText("Imagen")).toBeInTheDocument();
   });
 
   it("la primera publicación aparece seleccionada con su vista previa y sus contadores", async () => {

@@ -56,7 +56,8 @@ export const es = {
   mediaReel: "▶ Reel",
   mediaStory: "Story",
   preview: "Vista previa",
-  previewNote: "Vista previa aproximada. El medio se referencia por URL; el panel no lo descarga.",
+  previewNote:
+    "Vista previa aproximada. La imagen se carga desde su URL en tu navegador; el panel no la guarda.",
   proposedBy: "Propuesta por <b>agente</b> · {when}",
   when_today: "hoy {t}",
   when_yesterday: "ayer {t}",

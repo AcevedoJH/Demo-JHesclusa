@@ -60,7 +60,7 @@ export const en: Record<ClaveTexto, string> = {
   mediaStory: "Story",
   preview: "Preview",
   previewNote:
-    "Approximate preview. The media is referenced by URL; the panel does not download it.",
+    "Approximate preview. The image is loaded from its URL in your browser; the panel does not store it.",
   proposedBy: "Proposed by <b>agent</b> · {when}",
   when_today: "today {t}",
   when_yesterday: "yesterday {t}",

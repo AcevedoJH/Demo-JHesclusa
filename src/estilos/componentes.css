@@ -427,6 +427,19 @@ tr:last-child td {
   font-weight: var(--fw-bold);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
+.ig-media {
+  position: relative;
+  overflow: hidden;
+}
+/* La foto completa, sin recortar (4:5, 1:1 o 16:9), sobre el degradado. */
+.ig-media-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
 .ig-cap {
   padding: 10px;
   font-size: var(--fs-sm);
