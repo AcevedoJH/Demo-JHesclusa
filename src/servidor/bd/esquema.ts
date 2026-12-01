@@ -212,6 +212,20 @@ export const servidoresMcp = pgTable(
     versionContrato: text("version_contrato").notNull().default("1"),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
     tokenExternoEmitidoEn: text("token_externo_emitido_en"),
+    /** Categoría (ADR-029): `social`, `correo`, `calendario`, `notas`, `mensajeria` u `otros`. */
+    categoria: text("categoria").notNull().default("social"),
+    /** ADR-031: `false` = DESCONECTADO por la persona (temporal): el gateway lo rechaza y no se comprueba. No es lo mismo que «sin conexión». */
+    conectado: boolean("conectado").notNull().default(true),
+    desconectadoEn: timestamp("desconectado_en", { withTimezone: true }),
+    /** Resultado de la última comprobación de salud (`online` / `offline`) y cuándo se hizo; `null` si nunca se ha comprobado. */
+    ultimoEstado: text("ultimo_estado"),
+    ultimaComprobacion: timestamp("ultima_comprobacion", { withTimezone: true }),
+    /** Herramientas que anunciaba en la última comprobación (`null` si no se conoce). */
+    herramientasN: integer("herramientas_n"),
+    /** Versión que dijo tener el servidor en su manifiesto (informativa). */
+    versionServidor: text("version_servidor"),
+    /** Sube con cada edición: concurrencia optimista (`If-Match`). */
+    version: integer("version").notNull().default(1),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug)],

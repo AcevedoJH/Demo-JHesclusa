@@ -9,6 +9,7 @@
  * Las formas de cada ruta son la PROPUESTA del frontend (doc 30); cuando se construya el backend
  * se ajustan AQUÍ y en ningún otro sitio.
  */
+import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
 import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO } from "../tipos";
 import type {
@@ -243,6 +244,11 @@ export const EsquemaServidor = z.object({
   type: z.enum(["generic", "approval-queue"]),
   transport: z.enum(["sse", "streamable-http"]),
   status: z.enum(["online", "offline"]),
+  category: z.enum(CATEGORIAS_SERVIDOR).default("social"),
+  connected: z.boolean().default(true),
+  version: z.number().int().default(1),
+  server_version: Texto.nullable().optional(),
+  contract_version: Texto.optional(),
   tools_count: z.number().int().nullable().default(null),
   last_checked_at: FechaHora,
   trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
@@ -255,6 +261,9 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   tipo: d.type,
   transporte: d.transport,
   estado: d.status,
+  categoria: d.category,
+  conectado: d.connected,
+  version: d.version,
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
   ...(d.trust_declaration

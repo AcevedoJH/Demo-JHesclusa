@@ -15,6 +15,7 @@ import type {
   AcuseDenuncia,
   AvisosBandeja,
   CambioRol,
+  CategoriaServidor,
   CambiosPublicacion,
   CasoModeracion,
   DecisionCaso,
@@ -120,6 +121,17 @@ export interface FuenteBandeja {
 /** Servidores MCP registrados: lista, herramientas, comprobación de salud y alta de servidores externos. */
 export interface FuenteServidores {
   listar(): Promise<ServidorMcp[]>;
+  /** Un servidor por id (con su versión, para editarlo). */
+  obtener(id: string): Promise<ServidorMcp>;
+  /**
+   * Cambia el nombre y/o la categoría. `version` es la que vio la persona: si el servidor ya cambió,
+   * falla con ErrorFuente("version") (concurrencia optimista).
+   */
+  editar(
+    id: string,
+    version: number,
+    cambios: { nombre?: string; categoria?: CategoriaServidor },
+  ): Promise<ServidorMcp>;
   /** Herramientas que anuncia un servidor. */
   herramientas(id: string): Promise<HerramientaMcp[]>;
   /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */

@@ -259,6 +259,25 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     async listar() {
       return (await todos(`${API}/servers`, EsquemaServidor)).map(aServidor);
     },
+    async obtener(id) {
+      return aServidor(
+        await c.pedir({ metodo: "GET", ruta: `${API}/servers/${id}`, esquema: EsquemaServidor }),
+      );
+    },
+    async editar(id, version, cambios) {
+      return aServidor(
+        await c.pedir({
+          metodo: "PATCH",
+          ruta: `${API}/servers/${id}`,
+          version,
+          cuerpo: {
+            ...(cambios.nombre !== undefined ? { name: cambios.nombre } : {}),
+            ...(cambios.categoria !== undefined ? { category: cambios.categoria } : {}),
+          },
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
     async herramientas(id) {
       const r = await c.pedir({
         metodo: "GET",
