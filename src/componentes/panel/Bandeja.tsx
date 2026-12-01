@@ -17,6 +17,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { IconoAviso } from "@/componentes/ui/Iconos";
 import { Pestanas } from "@/componentes/ui/Pestanas";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { IconoAmpliar, IconoReducir } from "@/componentes/ui/Iconos";
 import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { MODO_DEMO } from "@/configuracion/demo";
 import { useDatos } from "@/datos/fuente";
@@ -61,8 +62,6 @@ const ESTADOS = [
   { valor: "all", clave: "tabAll" },
   { valor: "trash", clave: "tabTrash" },
 ] as const satisfies readonly { valor: Filtro; clave: ClaveTexto }[];
-/** Una semana en milisegundos (contador «publicadas, 7 días»). */
-const SEMANA = 7 * 24 * 3_600_000;
 
 export function Bandeja() {
   const t = useTexto();
@@ -83,6 +82,8 @@ export function Bandeja() {
   // Orden de la lista (se recuerda en este navegador) y hoja de selección del móvil.
   const [orden, setOrden] = useState<OrdenBandeja>(leerOrden);
   const [hojaAbierta, setHojaAbierta] = useState(false);
+  // Vista ampliada (solo escritorio): la publicación a pantalla completa para revisar la foto en grande.
+  const [ampliada, setAmpliada] = useState(false);
   const hoja = useRef<HTMLDivElement>(null);
   const botonSelector = useRef<HTMLButtonElement>(null);
   // Orden de la lista en el pintado anterior: si la elegida sale de la vista (aprobada, rechazada…),
@@ -148,6 +149,23 @@ export function Bandeja() {
   );
   const ir = (id: string) => setSeleccionId(id);
 
+  // Vista ampliada: Escape la cierra (salvo que haya una ventana encima, que se queda con su Escape) y el
+  // fondo no se desplaza. El detalle NO se vuelve a montar: así no se pierde lo que se esté escribiendo.
+  useEffect(() => {
+    if (!ampliada) return;
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".modal-bg"))
+        setAmpliada(false);
+    };
+    document.addEventListener("keydown", alPulsar);
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", alPulsar);
+      document.body.style.overflow = antes;
+    };
+  }, [ampliada]);
+
   // Con la hoja abierta: el foco pasa a la publicación elegida y Escape la cierra.
   useEffect(() => {
     if (!hojaAbierta) return;
@@ -172,10 +190,6 @@ export function Bandeja() {
   const cuentaDe = (f: Filtro) =>
     f === "trash" ? enPapelera.length : f === "all" ? activas.length : contar(f);
   const pendientes = contar("pending_approval");
-  const publicadasSemana = activas.filter(
-    (p) => p.estado === "published" && ahora - Date.parse(p.publicarEn) <= SEMANA,
-  ).length;
-  const conProblema = contar("failed") + contar("rejected");
 
   if (cargando && publicaciones.length === 0) {
     return (
@@ -204,25 +218,6 @@ export function Bandeja() {
           <TextoNegrita texto={t("tokenAlertN", { n: dias })} />
         </Alerta>
       )}
-
-      <div className="grid-stats">
-        <Tarjeta className="stat">
-          <div className="n">{pendientes}</div>
-          <div className="l">{t("statPending")}</div>
-        </Tarjeta>
-        <Tarjeta className="stat">
-          <div className="n">{contar("pending")}</div>
-          <div className="l">{t("statQueue")}</div>
-        </Tarjeta>
-        <Tarjeta className="stat">
-          <div className="n">{publicadasSemana}</div>
-          <div className="l">{t("statPub")}</div>
-        </Tarjeta>
-        <Tarjeta className="stat">
-          <div className="n">{conProblema}</div>
-          <div className="l">{t("statFail")}</div>
-        </Tarjeta>
-      </div>
 
       <Pestanas<Filtro>
         etiqueta={t("title_inbox")}
@@ -345,9 +340,28 @@ export function Bandeja() {
             />
           </Tarjeta>
         </div>
-        <Tarjeta>
+        <Tarjeta
+          className={`detalle-card ${ampliada ? "ampliada" : ""}`.trim()}
+          {...(ampliada
+            ? { role: "dialog", "aria-modal": true, "aria-label": t("fullLabel") }
+            : {})}
+        >
           {seleccionada ? (
             <>
+              {/* Solo escritorio (CSS): ampliar la publicación a pantalla completa. */}
+              <div className="detalle-barra">
+                <button
+                  type="button"
+                  className="btn sm detalle-ampliar"
+                  aria-expanded={ampliada}
+                  aria-label={t(ampliada ? "fullExit" : "fullEnter")}
+                  title={t(ampliada ? "fullExit" : "fullEnter")}
+                  onClick={() => setAmpliada(!ampliada)}
+                >
+                  {ampliada ? <IconoReducir /> : <IconoAmpliar />}
+                  {ampliada && <span>{t("fullExit")}</span>}
+                </button>
+              </div>
               {alertaVisible && (
                 <Alerta tipo={alertaVisible.tipo} style={{ margin: "18px 18px 0" }}>
                   {t(alertaVisible.clave)}

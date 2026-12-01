@@ -35,10 +35,6 @@ export const es = {
   tz: "Zona horaria:",
   tokenAlert:
     "⚠ El token de Instagram caduca en <b>9 días</b>. Renuévalo desde Meta y actualiza el servidor.",
-  statPending: "Pendientes de aprobación",
-  statQueue: "Aprobadas, en cola",
-  statPub: "Publicadas (7 días)",
-  statFail: "Con error / rechazadas",
   tabPending: "Pendientes",
   tabQueue: "En cola",
   tabAll: "Todas",
@@ -75,6 +71,12 @@ export const es = {
   mediaUnverified: "No se puede comprobar aquí: {lista}.",
   errMediaNotAccepted:
     "El archivo ya no cumple lo que Instagram acepta (puede haber cambiado o desaparecido). Revisa el medio y vuelve a proponerla.",
+  altHint:
+    "Describe la imagen para quien no puede verla (lectores de pantalla) o si no carga. No se muestra sobre la foto. Es opcional, pero muy recomendable.",
+  editText: "Editar el texto de la publicación",
+  fullEnter: "Ampliar la publicación a pantalla completa",
+  fullExit: "Salir de la pantalla completa",
+  fullLabel: "Publicación en pantalla completa",
   pkPrev: "Publicación anterior",
   pkNext: "Publicación siguiente",
   pkClose: "Cerrar",
@@ -105,7 +107,7 @@ export const es = {
   when_now: "ahora",
   rejReason: "Motivo del rechazo",
   errorLbl: "Error",
-  caption: "Texto (caption)",
+  caption: "Texto de la publicación",
   chars: "{n} / 2200 caracteres",
   tags: "{n} / 30 hashtags",
   altText: "Texto alternativo",

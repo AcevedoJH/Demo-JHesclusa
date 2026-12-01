@@ -38,7 +38,8 @@ function renderizar(pantalla = <Bandeja />, f: FuenteDatos = fuente().f) {
 }
 
 /** Valor actual del área de texto del detalle. */
-const valorTexto = () => (screen.getByLabelText("Texto (caption)") as HTMLTextAreaElement).value;
+const valorTexto = () =>
+  (screen.getByLabelText("Texto de la publicación") as HTMLTextAreaElement).value;
 
 /** Espera a que cargue la lista y devuelve el botón de una publicación por su título. */
 const item = (parte: string) => screen.findByRole("button", { name: new RegExp(parte) });
@@ -165,7 +166,7 @@ describe("Bandeja: medios que Instagram no aceptaría (doc 34)", () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
-    const texto = screen.getByLabelText("Texto (caption)");
+    const texto = screen.getByLabelText("Texto de la publicación");
     fireEvent.change(texto, {
       target: { value: Array.from({ length: 21 }, (_, i) => `@u${i}`).join(" ") },
     });
@@ -181,8 +182,8 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     const lista = document.querySelector(".list") as HTMLElement;
     expect(within(lista).getAllByRole("button")).toHaveLength(3);
-    // El primer contador es el de pendientes de aprobación.
-    expect(document.querySelector(".stat .n")).toHaveTextContent("3");
+    // La pestaña de pendientes dice cuántas hay.
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
   });
 
   it("muestra el aviso de que el token de Instagram caduca pronto", async () => {
@@ -237,7 +238,7 @@ describe("Bandeja", () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
-    const texto = screen.getByLabelText("Texto (caption)");
+    const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.clear(texto);
     await usuario.click(texto);
     await usuario.paste(Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" "));
@@ -252,7 +253,7 @@ describe("Bandeja", () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
-    const texto = screen.getByLabelText("Texto (caption)");
+    const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.clear(texto);
     await usuario.type(texto, "Texto corregido");
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
@@ -268,7 +269,9 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
     expect(await screen.findByText(/Aprobada: pasa a la cola/)).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector(".stat .n")).toHaveTextContent("2"));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (2)"),
+    );
     await usuario.click(screen.getByRole("tab", { name: /^En cola/ }));
     expect(await item("3 ejercicios")).toBeInTheDocument();
   });
@@ -283,7 +286,7 @@ describe("Bandeja", () => {
     // En cola: se explica y ofrece la vuelta atrás; ya no se puede editar.
     // Sin texto redundante: el botón ya lo dice todo.
     expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Texto (caption)")).toBeDisabled();
+    expect(screen.getByLabelText("Texto de la publicación")).toBeDisabled();
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente de aprobación" }));
     expect(await screen.findByText("Vuelve a estar pendiente de aprobación")).toBeInTheDocument();
     // Se muestra en «Pendientes», seleccionada y editable otra vez.
@@ -291,9 +294,9 @@ describe("Bandeja", () => {
       "aria-selected",
       "true",
     );
-    await waitFor(() => expect(screen.getByLabelText("Texto (caption)")).toBeEnabled());
+    await waitFor(() => expect(screen.getByLabelText("Texto de la publicación")).toBeEnabled());
     expect(screen.getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
-    expect(document.querySelector(".stat .n")).toHaveTextContent("3");
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
   });
 
   it("rechazadas: tienen su pestaña, «Todas» las mezcla con su etiqueta, y «Volver a pendiente» devuelve la publicación a revisión", async () => {
@@ -323,9 +326,9 @@ describe("Bandeja", () => {
       "aria-selected",
       "true",
     );
-    await waitFor(() => expect(screen.getByLabelText("Texto (caption)")).toBeEnabled());
+    await waitFor(() => expect(screen.getByLabelText("Texto de la publicación")).toBeEnabled());
     expect(screen.queryByText("Me equivoqué")).not.toBeInTheDocument();
-    expect(document.querySelector(".stat .n")).toHaveTextContent("3");
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
     // Y ya no está en «Rechazadas».
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
@@ -381,7 +384,7 @@ describe("Bandeja", () => {
     expect(modal).toHaveTextContent("Podrás restaurarla desde la Papelera");
     await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.querySelector(".stat .n")).toHaveTextContent("3"); // no se ha movido nada
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)"); // no se ha movido nada
     await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
     await usuario.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -389,7 +392,9 @@ describe("Bandeja", () => {
       }),
     );
     expect(await screen.findByText("Enviada a la papelera")).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector(".stat .n")).toHaveTextContent("2"));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (2)"),
+    );
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
     await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
@@ -398,7 +403,7 @@ describe("Bandeja", () => {
     expect(screen.getAllByText("En la papelera").length).toBeGreaterThan(0);
     // En la papelera no se edita ni se aprueba.
     expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Texto (caption)")).toBeDisabled();
+    expect(screen.getByLabelText("Texto de la publicación")).toBeDisabled();
   });
 
   it("una publicación en cola avisa de que dejará de estarlo; una publicada, de que NO se borra de Instagram", async () => {
@@ -537,7 +542,7 @@ describe("Bandeja", () => {
     const { f, bandeja } = fuente();
     renderizar(<Bandeja />, f);
     await item("3 ejercicios");
-    const texto = screen.getByLabelText("Texto (caption)");
+    const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.type(texto, " (mi cambio)");
     bandeja.demo?.simularCambioAjeno("j-8f2a"); // llega por tiempo real
     expect(await screen.findByText(/mientras la editabas/)).toBeInTheDocument();
@@ -549,7 +554,7 @@ describe("Bandeja", () => {
     const { f, bandeja } = fuente({ sinTiempoReal: true });
     renderizar(<Bandeja />, f);
     await item("3 ejercicios");
-    const texto = screen.getByLabelText("Texto (caption)");
+    const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.type(texto, " (mi cambio)");
     bandeja.demo?.simularCambioAjeno("j-8f2a"); // cambia en el servidor; esta pantalla no se entera
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
@@ -570,7 +575,7 @@ describe("Bandeja", () => {
     expect(
       await screen.findByRole("button", { name: /Propuesta nueva del agente/ }),
     ).toBeInTheDocument();
-    expect(document.querySelector(".stat .n")).toHaveTextContent("4");
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (4)");
   });
 });
 

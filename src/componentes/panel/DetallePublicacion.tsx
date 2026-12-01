@@ -14,7 +14,7 @@
  *    detecta el conflicto y se carga la última versión (la bandeja reinicia entonces el borrador).
  */
 import { claveDeError } from "@/i18n/errores";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { AreaTexto } from "@/componentes/ui/AreaTexto";
@@ -120,6 +120,16 @@ export function DetallePublicacion({
 
   const hashtags = contarHashtags(texto);
   const menciones = contarMenciones(texto);
+  // Lleva la vista al área del texto y le da el foco (el lápiz de la vista previa, cuando el formulario queda debajo).
+  const areaTexto = useRef<HTMLTextAreaElement>(null);
+  const llevarAlTexto = () => {
+    const sinMovimiento = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    areaTexto.current?.scrollIntoView?.({
+      block: "center",
+      behavior: sinMovimiento ? "auto" : "smooth",
+    });
+    areaTexto.current?.focus({ preventScroll: true });
+  };
   // Lo que Instagram aceptará: se comprueba el tipo y la dirección del medio (el archivo lo inspecciona el MCP).
   const problemasMedio = validarMedio(p.medio);
   // Lo que midió el servidor al inspeccionar el archivo (MCP-10): si dice que no, tampoco se puede aprobar.
@@ -289,7 +299,11 @@ export function DetallePublicacion({
 
   return (
     <div className="detail">
-      <VistaPreviaIG publicacion={p} texto={texto} />
+      <VistaPreviaIG
+        publicacion={p}
+        texto={texto}
+        {...(editable ? { onEditar: llevarAlTexto } : {})}
+      />
 
       <div className="form">
         <div
@@ -343,6 +357,8 @@ export function DetallePublicacion({
         )}
 
         <AreaTexto
+          ref={areaTexto}
+          editable={editable}
           etiqueta={t("caption")}
           value={texto}
           disabled={!editable}
@@ -361,13 +377,16 @@ export function DetallePublicacion({
         />
         {p.medio.tipo === "IMAGE" && (
           <Campo
+            editable={editable}
             etiqueta={t("altText")}
+            ayuda={t("altHint")}
             value={textoAlt}
             disabled={!editable}
             onChange={(e) => setTextoAlt(e.target.value)}
           />
         )}
         <Campo
+          editable={editable}
           etiqueta={t("pubDate")}
           type="datetime-local"
           value={fecha}

@@ -180,9 +180,9 @@ describe("selector de publicaciones (móvil)", () => {
     expect(anterior).toBeDisabled();
     await usuario.click(siguiente);
     expect(textoBarra()).toBe("Pendientes · 2 de 3");
-    expect((screen.getByLabelText("Texto (caption)") as HTMLTextAreaElement).value).toContain(
-      "Rutina de 5 minutos",
-    );
+    expect(
+      (screen.getByLabelText("Texto de la publicación") as HTMLTextAreaElement).value,
+    ).toContain("Rutina de 5 minutos");
     await usuario.click(siguiente);
     expect(siguiente).toBeDisabled();
     await usuario.click(anterior);
@@ -228,8 +228,8 @@ describe("selector de publicaciones (móvil)", () => {
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
     await screen.findByText(/Aprobada: pasa a la cola/);
     await waitFor(() => expect(textoBarra()).toBe("Pendientes · 2 de 2"));
-    expect((screen.getByLabelText("Texto (caption)") as HTMLTextAreaElement).value).toContain(
-      "Descanso activo",
-    );
+    expect(
+      (screen.getByLabelText("Texto de la publicación") as HTMLTextAreaElement).value,
+    ).toContain("Descanso activo");
   });
 });

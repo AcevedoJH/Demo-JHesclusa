@@ -47,24 +47,6 @@
 .card-pad {
   padding: 16px;
 }
-.grid-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.stat {
-  padding: 14px 16px;
-}
-.stat .n {
-  font-size: var(--fs-2xl);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
-}
-.stat .l {
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
 
 /* Botones */
 .btn {
@@ -254,6 +236,18 @@
   font-size: var(--fs-sm);
   margin-bottom: 4px;
 }
+.field.editable label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Lápiz junto a la etiqueta: lo que se puede editar (sin colores llamativos). */
+.icono-lapiz {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--accent);
+}
 .field input,
 .field textarea,
 .field select {
@@ -262,15 +256,34 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
+  box-shadow: inset 0 1px 2px rgba(20, 28, 45, 0.08);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+/* Lo editable reacciona al pasar el ratón; lo bloqueado no. */
+.field input:enabled:hover,
+.field textarea:enabled:hover,
+.field select:enabled:hover {
+  border-color: var(--accent);
+}
+.field input:enabled:focus,
+.field textarea:enabled:focus,
+.field select:enabled:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--info-bg);
 }
 .field textarea {
-  min-height: 150px;
+  min-height: 220px;
+  line-height: 1.5;
   resize: vertical;
 }
 .field input:disabled,
 .field textarea:disabled,
 .field select:disabled {
   background: var(--surface-2);
+  border-style: dashed;
+  box-shadow: none;
   opacity: 0.75;
   cursor: not-allowed;
 }
@@ -440,13 +453,56 @@ tr:last-child td {
   object-fit: contain;
   background: #000;
 }
+.ig-cap-caja {
+  position: relative;
+}
 .ig-cap {
-  padding: 10px;
+  padding: 10px 40px 10px 10px;
   font-size: var(--fs-sm);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 160px;
   overflow: auto;
+  /* Se nota que es una zona con su propio desplazamiento: fondo distinto, sombra interior y barra fina. */
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  box-shadow: inset 0 -12px 10px -10px rgba(20, 28, 45, 0.28);
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-cap {
+    scroll-behavior: auto;
+  }
+}
+/* Lápiz de editar el texto: solo cuando el formulario queda debajo de la foto (móvil y pantallas estrechas). */
+.ig-edit {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+}
+.ig-edit:hover {
+  border-color: var(--accent);
+}
+.ig-edit .icono-lapiz {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1400px) {
+  .ig-edit {
+    display: inline-flex;
+  }
 }
 .ig-cap b {
   font-weight: var(--fw-bold);
@@ -666,10 +722,6 @@ tr:last-child td {
   flex: 1 1 42%;
 }
 @media (max-width: 980px) {
-  /* Las tarjetas de recuento solo informan y se confunden con botones: en móvil, el recuento va en cada pestaña */
-  .grid-stats {
-    display: none;
-  }
   .inbox {
     gap: 12px;
   }
@@ -808,5 +860,43 @@ tr:last-child td {
 @media (prefers-reduced-motion: reduce) {
   .pk-chev {
     transition: none;
+  }
+}
+
+/* Detalle en escritorio: barra con el botón de ampliar y vista ampliada a pantalla completa */
+.detalle-barra {
+  display: none;
+}
+@media (min-width: 981px) {
+  .detalle-barra {
+    display: flex;
+    padding: 10px 18px 0;
+  }
+  .detalle-ampliar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .detalle-ampliar svg {
+    width: 16px;
+    height: 16px;
+  }
+  .card.ampliada {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal) - 5);
+    overflow: auto;
+    border-radius: 0;
+    border: 0;
+    background: var(--surface);
+  }
+  .card.ampliada .detail {
+    grid-template-columns: minmax(300px, 680px) 1fr;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  /* La foto, lo más grande que quepa sin salirse de la pantalla. */
+  .card.ampliada .ig {
+    max-width: min(680px, calc((100vh - 230px) * 0.8));
   }
 }
