@@ -3,8 +3,10 @@
 /** Lista de publicaciones de la bandeja (columna izquierda). Cada elemento es un botón seleccionable. */
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import type { Publicacion } from "@/datos/tipos";
-import { useTexto } from "@/i18n/proveedor";
-import { gradienteDe } from "./muestras";
+import { usePreferencias, useTexto } from "@/i18n/proveedor";
+import { fechaCorta } from "@/lib/zonaHoraria";
+import { urgencia, type OrdenConcreto } from "@/lib/ordenBandeja";
+import { MiniaturaPublicacion } from "./MiniaturaPublicacion";
 import { useCuando } from "./useCuando";
 
 interface Props {
@@ -13,6 +15,10 @@ interface Props {
   onSeleccionar: (id: string) => void;
   /** Texto cuando no hay ninguna (por defecto, «no hay publicaciones»). */
   textoVacio?: string;
+  /** Orden aplicado: si es por fecha de entrada se muestra esa fecha; si no, la de publicación. */
+  orden: OrdenConcreto;
+  /** «Ahora» (ms) para marcar lo urgente. */
+  ahora: number;
 }
 
 export function ListaPublicaciones({
@@ -20,8 +26,11 @@ export function ListaPublicaciones({
   seleccionadaId,
   onSeleccionar,
   textoVacio,
+  orden,
+  ahora,
 }: Props) {
   const t = useTexto();
+  const { idioma } = usePreferencias();
   const cuando = useCuando();
 
   if (publicaciones.length === 0)
@@ -41,11 +50,7 @@ export function ListaPublicaciones({
             aria-current={activa}
             onClick={() => onSeleccionar(p.id)}
           >
-            <div
-              className="thumb"
-              style={{ background: gradienteDe(p.muestraColor) }}
-              aria-hidden="true"
-            />
+            <MiniaturaPublicacion publicacion={p} />
             <div>
               <div className="t">{titulo}</div>
               <div className="meta">
@@ -56,8 +61,16 @@ export function ListaPublicaciones({
                   <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
                 )}
                 <span className="muted small">
-                  {p.medio.tipo} · {cuando(p.creadaEn)}
+                  {p.medio.tipo} ·{" "}
+                  {orden.startsWith("created")
+                    ? cuando(p.creadaEn)
+                    : fechaCorta(p.publicarEn, idioma)}
                 </span>
+                {urgencia(p, ahora) && (
+                  <span className={`due ${urgencia(p, ahora) === "vencida" ? "over" : ""}`.trim()}>
+                    {urgencia(p, ahora) === "vencida" ? t("dueOver") : t("dueSoon")}
+                  </span>
+                )}
               </div>
             </div>
           </button>

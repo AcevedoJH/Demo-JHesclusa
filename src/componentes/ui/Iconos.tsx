@@ -175,3 +175,10 @@ export const IconoChevron = () => (
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
+
+/** Como IconoChevron, para los desplegables y el selector de publicaciones; se gira al abrirse (ver .pk-chev). */
+export const IconoChevronSelector = () => (
+  <svg {...base} className="pk-chev">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);

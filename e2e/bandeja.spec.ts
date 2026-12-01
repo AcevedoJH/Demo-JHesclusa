@@ -273,3 +273,115 @@ test.describe("panel en el móvil", () => {
     await expect(boton).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+test.describe("bandeja en escritorio: orden y selector", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("el selector móvil no se ve; el orden se cambia y se recuerda; las pestañas llevan su recuento", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
+    await expect(page.locator(".picker")).toBeHidden();
+    await expect(page.locator(".grid-stats")).toBeVisible(); // en escritorio se conservan por ahora
+    await expect(page.getByRole("tab", { name: "Pendientes (3)" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Todas (7)" })).toBeVisible();
+    // Se ve el orden, pero no el estado (las pestañas ya lo hacen).
+    await expect(page.locator(".sheet-state")).toBeHidden();
+    const titulos = () =>
+      page.locator(".list .item .t").evaluateAll((l) => l.map((e) => e.textContent?.slice(0, 12)));
+    expect(await titulos()).toEqual(["3 ejercicios", "Rutina de 5 ", "Descanso act"]);
+    await page.getByRole("button", { name: /Ordenar por/ }).click();
+    await page.getByRole("option", { name: "Fecha de publicación: más lejana primero" }).click();
+    expect(await titulos()).toEqual(["Descanso act", "Rutina de 5 ", "3 ejercicios"]);
+    await page.reload();
+    await expect(page.locator(".list .item").first()).toContainText("Descanso activo");
+  });
+});
+
+test.describe("bandeja en el móvil", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test.beforeEach(async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.locator(".picker-main")).toBeVisible();
+  });
+
+  test("las tarjetas de recuento no estorban y la lista queda en una hoja cerrada", async ({
+    page,
+  }) => {
+    await expect(page.locator(".grid-stats")).toBeHidden();
+    await expect(page.locator("#hoja-publicaciones")).toBeHidden();
+    await expect(page.locator(".pk-state")).toHaveText("Pendientes · 1 de 3");
+  });
+
+  test("las flechas cambian de publicación sin mover la página; la cabecera y la barra se quedan fijas al bajar", async ({
+    page,
+  }) => {
+    await page.evaluate(() => window.scrollTo(0, 300));
+    const y0 = await page.evaluate(() => window.scrollY);
+    await page.getByRole("button", { name: "Publicación siguiente" }).click();
+    await expect(page.locator(".pk-state")).toHaveText("Pendientes · 2 de 3");
+    expect(await page.evaluate(() => window.scrollY)).toBe(y0);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    // La cabecera (menú + título) nunca se esconde y el selector queda pegado justo debajo.
+    const cab = (await page.locator(".topbar").boundingBox())!;
+    const sel = (await page.locator(".picker").boundingBox())!;
+    expect(Math.abs(cab.y)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".topbar .menu-btn")).toBeInViewport();
+    await expect(page.locator(".topbar h1")).toBeInViewport();
+    expect(Math.abs(sel.y - (cab.y + cab.height))).toBeLessThanOrEqual(1);
+  });
+
+  test("la hoja se abre, elegir una publicación la cierra y no mueve la página", async ({
+    page,
+  }) => {
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.locator(".picker-main").click();
+    const hoja = page.locator("#hoja-publicaciones");
+    await expect(hoja).toBeVisible();
+    await hoja.getByRole("button", { name: /Descanso activo/ }).click();
+    await expect(hoja).toBeHidden();
+    await expect(page.locator(".pk-state")).toHaveText("Pendientes · 3 de 3");
+    expect(await page.evaluate(() => window.scrollY)).toBe(300);
+    await page.locator(".picker-main").click();
+    await page.keyboard.press("Escape");
+    await expect(hoja).toBeHidden();
+  });
+
+  test("con pocas publicaciones, la hoja crece para que el desplegable se vea entero y a su altura", async ({
+    page,
+  }) => {
+    await page.getByRole("tab", { name: /^Rechazadas/ }).click(); // una sola publicación
+    await page.locator(".picker-main").click();
+    const hoja = page.locator("#hoja-publicaciones");
+    for (const nombre of [/Estado/, /Ordenar por/]) {
+      const boton = hoja.getByRole("button", { name: nombre });
+      await boton.click();
+      const lista = hoja.getByRole("listbox");
+      await expect(lista).toBeVisible();
+      const b = (await boton.boundingBox())!;
+      const l = (await lista.boundingBox())!;
+      const h = (await hoja.boundingBox())!;
+      // Justo debajo del botón, del mismo ancho y dentro de la hoja y de la pantalla.
+      expect(Math.abs(l.x - b.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(l.width - b.width)).toBeLessThanOrEqual(1);
+      expect(l.y).toBeGreaterThanOrEqual(b.y + b.height);
+      expect(l.y + l.height).toBeLessThanOrEqual(h.y + h.height + 1);
+      expect(l.y + l.height).toBeLessThanOrEqual(800);
+      expect(l.x).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press("Escape");
+    }
+    await expect(hoja).toBeVisible(); // Escape cerró solo el desplegable
+  });
+
+  test("al aprobar se pasa a la siguiente publicación", async ({ page }) => {
+    await page.getByRole("button", { name: "Publicación siguiente" }).click();
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+    await expect(page.locator(".pk-state")).toHaveText("Pendientes · 2 de 2");
+    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/Descanso activo/);
+  });
+});

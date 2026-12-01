@@ -109,3 +109,17 @@ export function formatearFechaHora(iso: string, idioma: "es" | "en", zona: strin
     timeZone: zona,
   }).format(new Date(instante));
 }
+
+/** Fecha corta con día de la semana («mié, 2 dic, 09:30») para las filas de la lista. */
+export function fechaCorta(iso: string, idioma: "es" | "en", zona: string = ZONA): string {
+  const instante = Date.parse(iso);
+  if (Number.isNaN(instante)) return iso;
+  return new Intl.DateTimeFormat(idioma === "es" ? "es-ES" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: zona,
+  }).format(new Date(instante));
+}

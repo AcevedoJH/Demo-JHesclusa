@@ -10,7 +10,7 @@
  *    o al cambiar de pantalla; también al pulsar el velo de fondo o la X del propio cajón.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoCerrar, IconoMenu } from "@/componentes/ui/Iconos";
 import { AvisoDosFactores } from "@/componentes/estructura/AvisoDosFactores";
@@ -59,6 +59,21 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     document.title = titulo ? `${titulo} · Hesclusa` : "Hesclusa";
   }, [titulo]);
 
+  // La cabecera (menú + título) queda fija arriba en móvil y tableta; su altura la usan las barras que se
+  // pegan justo debajo (p. ej. el selector de publicaciones de la bandeja) mediante --topbar-h.
+  const cabecera = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = cabecera.current;
+    if (!el) return;
+    const medir = () =>
+      document.documentElement.style.setProperty("--topbar-h", `${el.offsetHeight}px`);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const o = new ResizeObserver(medir);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [permitida]);
+
   // Escape cierra el menú móvil.
   useEffect(() => {
     if (!menuAbierto) return;
@@ -106,7 +121,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
             <div className="menu-velo" aria-hidden="true" onClick={() => setMenuAbiertoEn(null)} />
           )}
           <main className="main" id="contenido" tabIndex={-1}>
-            <div className="topbar">
+            <div className="topbar" ref={cabecera}>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <Boton
                   pequeno
