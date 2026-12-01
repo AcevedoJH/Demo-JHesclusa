@@ -1,5 +1,5 @@
 /**
- * Script de administración: crea al titular y registra servidores MCP. Se ejecuta DENTRO del contenedor
+ * Script de administración: crea al titular, restablece su contraseña (emergencia) y registra servidores MCP. Se ejecuta DENTRO del contenedor
  * del panel (ver la guía del doc 08):
  *
  *   docker compose run --rm -it panel node dist-scripts/sembrar.mjs titular --correo … --nombre …
@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { leerArgumentos } from "../src/servidor/cli/argumentos";
 import {
   AYUDA,
+  comandoRestablecerClave,
   comandoServidor,
   comandoTitular,
   type EntornoCli,
@@ -57,7 +58,7 @@ function leerOculto(pregunta: string): Promise<string> {
 
 async function principal(): Promise<number> {
   const a = leerArgumentos(process.argv.slice(2));
-  if (a.comando !== "titular" && a.comando !== "servidor") {
+  if (a.comando !== "titular" && a.comando !== "servidor" && a.comando !== "restablecer-clave") {
     console.log(AYUDA);
     return a.comando === undefined ? 0 : 1;
   }
@@ -79,7 +80,9 @@ async function principal(): Promise<number> {
         }),
       decir: (l) => console.log(l),
     };
-    await (a.comando === "titular" ? comandoTitular(entorno, a) : comandoServidor(entorno, a));
+    if (a.comando === "titular") await comandoTitular(entorno, a);
+    else if (a.comando === "restablecer-clave") await comandoRestablecerClave(entorno, a);
+    else await comandoServidor(entorno, a);
     return 0;
   } catch (e) {
     console.error(`✗ ${e instanceof Error ? e.message : "Error desconocido"}`);
