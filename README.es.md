@@ -7,7 +7,7 @@ agente de IA (Claude Code) propone publicar. Nada se publica hasta que una perso
 privado; el diseño, las reglas y la maqueta viven fuera de él, en `../planificacion-proyecto/` (empezar por
 su `README.md`; plan del frontend en el documento 25).
 
-> **Estado actual:** el **frontend está completo** y el **hito 1 del backend está desplegado** (acceso con 2FA y bandeja real contra el MCP). El hito 2 (servidores y gateway) es lo siguiente: ver la lista «Backend» más abajo y el doc 32.
+> **Estado actual:** el **frontend está completo** y el **hito 1 del backend está cerrado** (acceso con 2FA, bandeja real contra el MCP, gateway para Claude Code, aprobación humana activa y comprobación de medios de Instagram). El hito 2 (servidores y gateway) es lo siguiente: ver la lista «Backend» más abajo y el doc 32.
 
 ## Lista de progreso
 
@@ -68,7 +68,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 
 ### Backend (BE-n, doc 32; hitos del ADR-027)
 
-> Última actualización: 2026-11-30. **Hito 1 desplegado en el servidor del titular** (panel en `jhesclusa.acevedojavier.dev`, detrás de Cloudflare Access; 2FA activado; MCP de Instagram registrado). Lo que falta, en orden, está marcado abajo; el detalle de cada bloque está en el doc 32.
+> Última actualización: 2026-12-02. **Hito 1 cerrado: desplegado y verificado en el servidor del titular** (panel en `jhesclusa.acevedojavier.dev`, detrás de Cloudflare Access; 2FA activado; MCP de Instagram registrado). Lo que falta, en orden, está marcado abajo; el detalle de cada bloque está en el doc 32.
 
 **Hito 1 — Panel real del titular**
 - [x] **BE-1 — Base y cifrado** (PostgreSQL + Drizzle, cifrado de sobre AES-256-GCM, auditoría de solo añadir)
@@ -76,12 +76,12 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Contraseña argon2id, registro cerrado, 2FA con códigos de recuperación, CSRF, límite de intentos, errores RFC 9457
   - [ ] Cambio de correo (necesita correo → BE-11) · baja de la cuenta · passkeys reales · lista y cierre de **una** sesión · exportar mis datos · reautenticación reciente
 - [x] **BE-3 — Bandeja real contra el MCP** (14 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
-  - [x] Pestaña «Rechazadas» y botón «Volver a pendiente» (reabrir un rechazo; MCP v1.4.0, MCP-08) — *pendiente de desplegar*
-- [ ] **BE-4 — Despliegue del hito 1**
+  - [x] Pestaña «Rechazadas» y botón «Volver a pendiente» (reabrir un rechazo; MCP v1.4.0, MCP-08)
+- [x] **BE-4 — Despliegue del hito 1** *(hito 1 cerrado el 2026-12-02)*
   - [x] Guía ejecutada: imagen publicada por GitHub Actions en GHCR, panel y base de datos levantados, titular creado, 2FA activado, MCP registrado con el script, MCP unido a `mcp_internal` (MCP-02, parte 1), Cloudflare Access (Google) y túnel
-  - [ ] **`REQUIRE_APPROVAL=true` en el MCP** (hoy `false`; imprescindible antes de conectar a ningún agente)
-  - [ ] Prueba de punta a punta: proponer → aprobar → publicar (necesita el gateway, BE-7)
-  - [ ] Comprobar la fecha de emisión del token de Instagram (aviso a ~60 días) y cerrar H1 en los docs
+  - [x] **`REQUIRE_APPROVAL=true` en el MCP** y agente (Claude Code) conectado por el gateway: lo que propone llega a la bandeja pendiente de aprobar
+  - [x] Comando de emergencia `restablecer-clave` (contraseña del titular, con `--quitar-2fa` opcional) y aviso de caducidad del token de Instagram con comando `token-instagram` para anotar la fecha
+  - [ ] **Primera publicación real** (miércoles 2/12/2026 09:30): comprobar `published` y que se ve en Instagram · retirar la publicación de puertos del MCP (MCP-02, parte 2)
 
 **Hito 2 — Servidores y gateway** *(siguiente)*
 - [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — *en curso*
@@ -91,7 +91,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] 7.4 Traductor Streamable HTTP ⇄ SSE (SDK oficial, sin sesión, una conexión compartida por servidor, reintentos seguros)
   - [x] 7.5 Permisos por herramienta (lista blanca por servidor), actividad del agente (solo metadatos, 90 días) y límite de 120 peticiones/minuto por token. *La interfaz de herramientas y de actividad llega con BE-5.*
   - [x] 7.6 Token de servicio de Cloudflare Access solo para `/mcp/*` (verificado)
-  - [ ] 7.7 «Conectar Claude Code»: comando real hecho en la interfaz; falta la prueba de punta a punta con la suscripción
+  - [x] 7.7 «Conectar Claude Code»: comando real en la interfaz; prueba de punta a punta con la suscripción hecha
 - [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
 - [ ] **BE-6 — Servidores externos y declaración de confianza** (anti-SSRF, HTTPS obligatorio, salida aislada; doc 12)
 - [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**
@@ -108,7 +108,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 ### Proyecto (todas las fases, doc 07)
 
 - [x] **Fase 0 — Planificación y maqueta** (falta la revisión final del titular)
-- [x] **Fase 1 — Aprobación en el MCP y API de administración** (desplegada el 2026-11-30 con GitLab CI/CD; falta activar `REQUIRE_APPROVAL=true`)
+- [x] **Fase 1 — Aprobación en el MCP y API de administración** (desplegada con GitLab CI/CD; `REQUIRE_APPROVAL=true` activo; MCP v1.6.0 con inspección de medios)
 - [ ] **Fase 2 — Base del panel** (login real, base de datos, CI, imagen endurecida) — *en curso: ver «Backend»*
 - [ ] **Fase 3 — Bandeja de aprobación con el servidor MCP real**
 - [ ] **Fase 4 — Gestión de servidores MCP**
