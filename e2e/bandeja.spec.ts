@@ -43,7 +43,7 @@ test.describe("bandeja", () => {
 
   test("muestra contadores, 3 pendientes y el detalle de la primera", async ({ page }) => {
     await expect(page.locator(".list .item")).toHaveCount(3);
-    await expect(page.locator(".stat .n").first()).toHaveText("3");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (3)");
     await expect(page.getByRole("group", { name: "Vista previa" })).toBeVisible();
     await expect(page.getByText(/caduca en/)).toContainText("9 días");
   });
@@ -54,13 +54,13 @@ test.describe("bandeja", () => {
   });
 
   test("editar y guardar sube la versión; aprobar la manda a «En cola»", async ({ page }) => {
-    const texto = page.getByLabel("Texto (caption)");
+    const texto = page.getByLabel("Texto de la publicación", { exact: true });
     await texto.fill("Texto corregido por la persona");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados (v2)")).toBeVisible();
     await page.getByRole("button", { name: "Aprobar", exact: true }).click();
     await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
-    await expect(page.locator(".stat .n").first()).toHaveText("2");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (2)");
     await page.getByRole("tab", { name: "En cola" }).click();
     await expect(
       page.getByRole("button", { name: /Texto corregido por la persona/ }),
@@ -76,8 +76,10 @@ test.describe("bandeja", () => {
     await page.getByRole("button", { name: /3 ejercicios/ }).click();
     await page.getByRole("button", { name: "Volver a pendiente de aprobación" }).click();
     await expect(page.getByText("Vuelve a estar pendiente de aprobación")).toBeVisible();
-    await expect(page.locator(".stat .n").first()).toHaveText("3");
-    await page.getByLabel("Texto (caption)").fill("Texto corregido tras deshacer");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (3)");
+    await page
+      .getByLabel("Texto de la publicación", { exact: true })
+      .fill("Texto corregido tras deshacer");
     await page.getByRole("button", { name: "Aprobar", exact: true }).click();
     await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
   });
@@ -92,7 +94,7 @@ test.describe("bandeja", () => {
     await page.getByRole("button", { name: "Enviar a la papelera" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
     await expect(page.getByText("Enviada a la papelera")).toBeVisible();
-    await expect(page.locator(".stat .n").first()).toHaveText("2");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (2)");
     // Aparece en la Papelera; restaurar la devuelve a Pendientes.
     await page.getByRole("tab", { name: "Papelera (1)" }).click();
     await page.getByRole("button", { name: /3 ejercicios/ }).click();
@@ -102,7 +104,7 @@ test.describe("bandeja", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.locator(".stat .n").first()).toHaveText("3");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (3)");
     // Enviar otra vez y eliminarla para siempre (confirmación aparte).
     await page.getByRole("button", { name: "Enviar a la papelera" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
@@ -153,7 +155,7 @@ test.describe("bandeja", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.getByLabel("Texto (caption)")).toBeEnabled();
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toBeEnabled();
   });
 
   test("el modal de rechazo atrapa el foco y se cierra con Escape devolviendo el foco", async ({
@@ -173,20 +175,26 @@ test.describe("bandeja", () => {
   test("conflicto: si otra persona cambia la publicación se avisa sin borrar lo escrito (tiempo real)", async ({
     page,
   }) => {
-    await page.getByLabel("Texto (caption)").pressSequentially(" (mi cambio)");
+    await page
+      .getByLabel("Texto de la publicación", { exact: true })
+      .pressSequentially(" (mi cambio)");
     await page.getByRole("button", { name: "Simular un cambio de otra persona" }).click();
     await expect(page.getByText(/mientras la editabas/)).toBeVisible();
-    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/\(mi cambio\)/);
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
+      /\(mi cambio\)/,
+    );
     // Al guardar, el servidor detecta el conflicto y se recarga la última versión.
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText(/Se ha cargado la última versión/)).toBeVisible();
-    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/otra persona/);
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
+      /otra persona/,
+    );
   });
 
   test("una propuesta nueva del agente aparece sola", async ({ page }) => {
     await page.getByRole("button", { name: "Simular una propuesta nueva del agente" }).click();
     await expect(page.getByRole("button", { name: /Propuesta nueva del agente/ })).toBeVisible();
-    await expect(page.locator(".stat .n").first()).toHaveText("4");
+    await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (4)");
   });
 });
 
@@ -289,7 +297,7 @@ test.describe("bandeja en escritorio: orden y selector", () => {
     await page.goto("/inbox");
     await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
     await expect(page.locator(".picker")).toBeHidden();
-    await expect(page.locator(".grid-stats")).toBeVisible(); // en escritorio se conservan por ahora
+    await expect(page.locator(".grid-stats")).toHaveCount(0); // ya no hay tarjetas de recuento (ni en escritorio)
     await expect(page.getByRole("tab", { name: "Pendientes (3)" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Todas (7)" })).toBeVisible();
     // Se ve el orden, pero no el estado (las pestañas ya lo hacen).
@@ -391,6 +399,121 @@ test.describe("bandeja en el móvil", () => {
     await page.getByRole("button", { name: "Aprobar", exact: true }).click();
     await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
     await expect(page.locator(".pk-state")).toHaveText("Pendientes · 2 de 2");
-    await expect(page.getByLabel("Texto (caption)")).toHaveValue(/Descanso activo/);
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
+      /Descanso activo/,
+    );
+  });
+});
+
+test.describe("bandeja: se nota lo editable y la vista ampliada", () => {
+  test.use({ viewport: { width: 1600, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
+  });
+
+  test("sin tarjetas de recuento y con lápiz en los campos editables", async ({ page }) => {
+    await expect(page.locator(".grid-stats")).toHaveCount(0);
+    await expect(page.locator(".field.editable")).toHaveCount(3); // texto, texto alternativo y fecha
+    await expect(page.locator(".field.editable .icono-lapiz").first()).toBeVisible();
+    await expect(page.getByText(/Describe la imagen para quien no puede verla/)).toBeVisible();
+    // En una pantalla ancha el formulario está al lado: el lápiz de la vista previa no hace falta.
+    await expect(
+      page.getByRole("button", { name: "Editar el texto de la publicación" }),
+    ).toBeHidden();
+  });
+
+  test("el borde de un campo editable se ilumina al pasar el ratón; el bloqueado no", async ({
+    page,
+  }) => {
+    const area = page.getByLabel("Texto de la publicación", { exact: true });
+    const color = (l: typeof area) => l.evaluate((e) => getComputedStyle(e).borderColor);
+    const antes = await color(area);
+    await area.hover();
+    // El borde cambia con una pequeña transición: se espera a que termine.
+    await expect.poll(() => color(area)).not.toBe(antes);
+    const medio = page.getByLabel("Medio (no editable)");
+    const m1 = await color(medio);
+    await medio.hover({ force: true });
+    await page.waitForTimeout(400);
+    expect(await color(medio)).toBe(m1);
+  });
+
+  test("ampliar muestra la publicación a pantalla completa; se cierra con el botón o con Escape", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Ampliar la publicación a pantalla completa" }).click();
+    const dialogo = page.getByRole("dialog", { name: "Publicación en pantalla completa" });
+    await expect(dialogo).toBeVisible();
+    const caja = (await dialogo.boundingBox())!;
+    expect([caja.x, caja.y]).toEqual([0, 0]);
+    expect(Math.round(caja.width)).toBe(1600);
+    expect(Math.round(caja.height)).toBe(900);
+    // La foto sale más grande que en la vista normal (320 px) y cabe entera en la pantalla.
+    const ig = (await page.locator(".detalle-card.ampliada .ig").boundingBox())!;
+    expect(ig.width).toBeGreaterThan(400);
+    expect(ig.height).toBeLessThan(900 + 400); // la tarjeta puede desplazarse, pero la foto no la sobrepasa
+    // Se puede escribir y aprobar desde aquí; al salir, lo escrito sigue.
+    await page
+      .getByLabel("Texto de la publicación", { exact: true })
+      .fill("Texto escrito en pantalla completa");
+    await page.getByRole("button", { name: "Salir de la pantalla completa" }).click();
+    await expect(dialogo).toBeHidden();
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
+      "Texto escrito en pantalla completa",
+    );
+    await page.getByRole("button", { name: "Ampliar la publicación a pantalla completa" }).click();
+    await page.keyboard.press("Escape");
+    await expect(dialogo).toBeHidden();
+  });
+
+  test("en pantalla completa se puede aprobar y pasa a la siguiente sin salir", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Ampliar la publicación a pantalla completa" }).click();
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: "Publicación en pantalla completa" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
+      /Rutina de 5 minutos/,
+    );
+  });
+});
+
+test.describe("bandeja en pantalla estrecha: lápiz en la vista previa", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test("no hay botón de ampliar y el lápiz lleva el foco al texto", async ({ page }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    await expect(page.locator(".picker-main")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Ampliar la publicación a pantalla completa" }),
+    ).toBeHidden();
+    const lapiz = page.getByRole("button", { name: "Editar el texto de la publicación" });
+    await expect(lapiz).toBeVisible();
+    await lapiz.click();
+    const area = page.getByLabel("Texto de la publicación", { exact: true });
+    await expect(area).toBeFocused();
+    await expect(area).toBeInViewport();
+  });
+
+  test("el texto de la vista previa se distingue como zona con su propio desplazamiento", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    const cap = page.locator(".ig-cap").first();
+    const estilo = await cap.evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { fondo: c.backgroundColor, sombra: c.boxShadow, desplaza: c.scrollBehavior };
+    });
+    expect(estilo.sombra).not.toBe("none");
+    expect(estilo.desplaza).toBe("smooth");
+    expect(estilo.fondo).not.toBe("rgba(0, 0, 0, 0)");
   });
 });

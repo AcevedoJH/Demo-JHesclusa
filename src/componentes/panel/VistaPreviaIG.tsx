@@ -3,6 +3,7 @@
 /** Vista previa aproximada de la publicación, con el aspecto de Instagram (maqueta «.ig»). */
 import { useState } from "react";
 import type { Publicacion } from "@/datos/tipos";
+import { IconoLapiz } from "@/componentes/ui/Iconos";
 import { useTexto } from "@/i18n/proveedor";
 import { gradienteDe } from "./muestras";
 
@@ -13,7 +14,16 @@ const CUENTA = "recuperafit";
  * Muestra el texto EDITADO (el borrador), no el guardado, para que la persona vea
  * cómo quedará mientras escribe.
  */
-export function VistaPreviaIG({ publicacion, texto }: { publicacion: Publicacion; texto: string }) {
+export function VistaPreviaIG({
+  publicacion,
+  texto,
+  onEditar,
+}: {
+  publicacion: Publicacion;
+  texto: string;
+  /** Si se da, aparece un lápiz que lleva a editar el texto (solo se ve cuando el formulario queda debajo). */
+  onEditar?: () => void;
+}) {
   const t = useTexto();
   // Si la imagen no carga (URL caída, bloqueada o de ejemplo), se queda el degradado con el nombre del tipo.
   const [fallida, setFallida] = useState<string | null>(null);
@@ -50,8 +60,21 @@ export function VistaPreviaIG({ publicacion, texto }: { publicacion: Publicacion
           )}
         </div>
         {/* El texto puede ser largo y tener scroll: se hace enfocable para poder leerlo con el teclado. */}
-        <div className="ig-cap" tabIndex={0} role="region" aria-label={t("previewText")}>
-          <b>{CUENTA}</b> {texto || <span className="muted">{t("noTextShort")}</span>}
+        <div className="ig-cap-caja">
+          <div className="ig-cap" tabIndex={0} role="region" aria-label={t("previewText")}>
+            <b>{CUENTA}</b> {texto || <span className="muted">{t("noTextShort")}</span>}
+          </div>
+          {onEditar && (
+            <button
+              type="button"
+              className="ig-edit"
+              onClick={onEditar}
+              aria-label={t("editText")}
+              title={t("editText")}
+            >
+              <IconoLapiz />
+            </button>
+          )}
         </div>
       </div>
       <p className="muted small">{t("previewNote")}</p>

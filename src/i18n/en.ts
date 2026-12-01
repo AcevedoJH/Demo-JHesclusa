@@ -38,10 +38,6 @@ export const en: Record<ClaveTexto, string> = {
   tz: "Time zone:",
   tokenAlert:
     "⚠ The Instagram token expires in <b>9 days</b>. Renew it in Meta and update the server.",
-  statPending: "Pending approval",
-  statQueue: "Approved, queued",
-  statPub: "Published (7 days)",
-  statFail: "Failed / rejected",
   tabPending: "Pending",
   tabQueue: "Queued",
   tabAll: "All",
@@ -77,6 +73,12 @@ export const en: Record<ClaveTexto, string> = {
   mediaUnverified: "Cannot be checked here: {lista}.",
   errMediaNotAccepted:
     "The file no longer meets what Instagram accepts (it may have changed or disappeared). Check the media and propose it again.",
+  altHint:
+    "Describes the image for people who cannot see it (screen readers) or if it fails to load. It is not shown over the photo. Optional, but highly recommended.",
+  editText: "Edit the post text",
+  fullEnter: "Expand the post to full screen",
+  fullExit: "Exit full screen",
+  fullLabel: "Post in full screen",
   pkPrev: "Previous post",
   pkNext: "Next post",
   pkClose: "Close",
@@ -107,7 +109,7 @@ export const en: Record<ClaveTexto, string> = {
   when_now: "now",
   rejReason: "Rejection reason",
   errorLbl: "Error",
-  caption: "Text (caption)",
+  caption: "Post text",
   chars: "{n} / 2200 characters",
   tags: "{n} / 30 hashtags",
   altText: "Alt text",
