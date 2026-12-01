@@ -26,6 +26,7 @@ import type {
   HerramientaMcp,
   PaginaActividad,
   ResumenCola,
+  SolicitudRotarCredenciales,
   ImpactoEliminarServidor,
   InicioDosFactores,
   Invitacion,
@@ -135,7 +136,12 @@ export interface FuenteServidores {
   editar(
     id: string,
     version: number,
-    cambios: { nombre?: string; categoria?: CategoriaServidor },
+    cambios: {
+      nombre?: string;
+      categoria?: CategoriaServidor;
+      /** Fecha (AAAA-MM-DD) de emisión del token de Instagram; `null` la borra. */
+      tokenEmitidoEn?: string | null;
+    },
   ): Promise<ServidorMcp>;
   /**
    * Da de alta un servidor PROPIO de la plataforma (solo el titular, con 2FA): primero reconfirma la contraseña y
@@ -170,6 +176,12 @@ export interface FuenteServidores {
   politicaHerramientas(id: string): Promise<string[] | null>;
   /** Fija los permisos por herramienta (exige el 2FA: decide qué puede hacer un agente). Devuelve lo guardado. */
   fijarPoliticaHerramientas(id: string, permitidas: string[] | null): Promise<string[] | null>;
+  /**
+   * Cambia los tokens cifrados de un servidor propio (solo el titular, con 2FA): reconfirma la contraseña, el
+   * servidor comprueba los nuevos ANTES de guardarlos (si no valen, ErrorFuente("servidor_no_valido") con el campo
+   * `admin_token` o `mcp_token`) y nunca se devuelven. Devuelve el servidor con su versión nueva.
+   */
+  rotarCredenciales(id: string, solicitud: SolicitudRotarCredenciales): Promise<ServidorMcp>;
   /** Actividad del gateway en ese servidor, la más reciente primero (50 por página; `cursor` = la siguiente). */
   actividad(id: string, cursor?: string | null): Promise<PaginaActividad>;
   /** Contadores de la cola de aprobación de ese servidor (solo los servidores con cola). */

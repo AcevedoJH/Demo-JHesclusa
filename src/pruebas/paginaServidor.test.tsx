@@ -9,6 +9,7 @@ import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { ErrorFuente } from "@/datos/errores";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { ProveedorSesion } from "@/datos/sesion";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -33,6 +34,7 @@ function conServidores(cambios: Partial<FuenteDatos["servidores"]>): FuenteDatos
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   push.mockClear();
 });
 
@@ -148,14 +150,17 @@ describe("pestañas (patrón accesible)", () => {
     expect(within(lista).getByRole("tab", { name: "Actividad" })).toHaveFocus();
     await usuario.keyboard("{ArrowRight}");
     expect(bandeja).toHaveFocus();
+    await usuario.keyboard("{ArrowRight}");
+    const ajustes = within(lista).getByRole("tab", { name: "Ajustes" });
+    expect(ajustes).toHaveFocus();
     await usuario.keyboard("{ArrowRight}"); // da la vuelta
     expect(resumen).toHaveFocus();
     await usuario.keyboard("{End}");
-    expect(bandeja).toHaveFocus();
+    expect(ajustes).toHaveFocus();
     await usuario.keyboard("{Home}");
     expect(resumen).toHaveFocus();
     await usuario.keyboard("{ArrowLeft}");
-    expect(bandeja).toHaveFocus();
+    expect(ajustes).toHaveFocus();
   });
 });
 
@@ -323,6 +328,87 @@ describe("actividad y bandeja", () => {
     );
     await screen.findByRole("tab", { name: "Actividad" });
     expect(screen.queryByRole("tab", { name: "Bandeja" })).toBeNull();
+  });
+});
+
+describe("ajustes del servidor", () => {
+  const TITULAR = { correo: "t@e.com", nombre: "Titular", rol: "owner", permisos: [] };
+  const largo = "a".repeat(40);
+  async function abrirAjustes(rol = "owner") {
+    sessionStorage.setItem("jah-sesion-demo", JSON.stringify({ ...TITULAR, rol }));
+    const fuente = crearFuenteDatosMock(0); // después de fijar la sesión: la lee al crearse
+    const usuario = userEvent.setup();
+    render(
+      <Proveedores>
+        <ProveedorDatos fuente={fuente}>
+          <ProveedorSesion>
+            <PaginaServidor id="s-instagram" />
+          </ProveedorSesion>
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+    await usuario.click(await screen.findByRole("tab", { name: "Ajustes" }));
+    await screen.findByRole("heading", { name: "Datos del servidor" });
+    return usuario;
+  }
+
+  it("cambia el nombre y la categoría, y la cabecera lo refleja", async () => {
+    const usuario = await abrirAjustes();
+    const guardar = screen.getAllByRole("button", { name: "Guardar" })[0]!;
+    expect(guardar).toBeDisabled();
+    const nombre = screen.getByLabelText("Nombre");
+    await usuario.clear(nombre);
+    await usuario.type(nombre, "Mi Instagram");
+    await usuario.selectOptions(screen.getByLabelText("Categoría"), "otros");
+    await usuario.click(guardar);
+    expect(await screen.findByText("Cambios guardados")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Mi Instagram" })).toBeInTheDocument();
+  });
+
+  it("anota la fecha del token (se ve cuántos días le quedan), la rechaza si es futura y se puede borrar", async () => {
+    const usuario = await abrirAjustes();
+    expect(screen.getByRole("status")).toHaveTextContent("Al token le quedan 20 días.");
+    const campo = screen.getByLabelText("Fecha de emisión");
+    await usuario.clear(campo);
+    await usuario.type(campo, "2099-01-01");
+    const botones = screen.getAllByRole("button", { name: "Guardar" });
+    await usuario.click(botones[1]!);
+    expect(await screen.findByText(/Esa fecha no vale/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Borrar la fecha" }));
+    expect(await screen.findByText(/Sin fecha anotada/)).toBeInTheDocument();
+  });
+
+  it("rota las credenciales: exige contraseña, vacía los campos y no muestra nada guardado", async () => {
+    const usuario = await abrirAjustes();
+    const cambiar = screen.getByRole("button", { name: "Cambiar credenciales" });
+    expect(cambiar).toBeDisabled();
+    await usuario.type(screen.getByLabelText("Nuevo token de administración"), largo);
+    await usuario.type(
+      screen.getByLabelText("Confirma con tu contraseña para firmar la declaración"),
+      "mi-clave",
+    );
+    await usuario.click(cambiar);
+    expect(await screen.findByText("Credenciales cambiadas")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nuevo token de administración")).toHaveValue("");
+  });
+
+  it("si el servidor no acepta el token nuevo, dice cuál y no cambia nada", async () => {
+    const usuario = await abrirAjustes();
+    await usuario.type(screen.getByLabelText("Nuevo token del MCP"), `rechazado${largo}`);
+    await usuario.type(
+      screen.getByLabelText("Confirma con tu contraseña para firmar la declaración"),
+      "mi-clave",
+    );
+    await usuario.click(screen.getByRole("button", { name: "Cambiar credenciales" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/campo: mcp_token/);
+  });
+
+  it("quien no es titular puede ver los ajustes pero no cambiar credenciales", async () => {
+    await abrirAjustes("user");
+    expect(
+      screen.getByText("Solo la persona titular puede cambiar las credenciales."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cambiar credenciales" })).toBeNull();
   });
 });
 

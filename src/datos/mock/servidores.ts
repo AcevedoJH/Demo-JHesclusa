@@ -94,6 +94,8 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       categoria: "social",
       conectado: true,
       version: 1,
+      tokenEmitidoEn: iso(t0 - 40 * 86_400_000).slice(0, 10),
+      tokenDiasRestantes: 20,
       herramientas: 2,
       ultimaComprobacion: iso(t0 - 12_000),
     },
@@ -147,12 +149,35 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (
         (cambios.nombre !== undefined && (!nombre || nombre.length > 60)) ||
         (cambios.categoria !== undefined && !CATEGORIAS_SERVIDOR.includes(cambios.categoria)) ||
-        (cambios.nombre === undefined && cambios.categoria === undefined)
+        (cambios.nombre === undefined &&
+          cambios.categoria === undefined &&
+          cambios.tokenEmitidoEn === undefined)
       ) {
         throw new ErrorFuente("validacion");
       }
       if (nombre) s.nombre = nombre;
       if (cambios.categoria) s.categoria = cambios.categoria;
+      if (cambios.tokenEmitidoEn !== undefined) {
+        const f = cambios.tokenEmitidoEn;
+        if (s.tipo !== "approval-queue") throw new ErrorFuente("validacion");
+        if (f === null) {
+          s.tokenEmitidoEn = null;
+          s.tokenDiasRestantes = null;
+        } else {
+          const ms = Date.parse(`${f}T00:00:00Z`);
+          if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(f) ||
+            Number.isNaN(ms) ||
+            ms > reloj().getTime() + 86_400_000
+          )
+            throw new ErrorFuente("validacion");
+          s.tokenEmitidoEn = f;
+          s.tokenDiasRestantes = Math.max(
+            0,
+            60 - Math.floor((reloj().getTime() - ms) / 86_400_000),
+          );
+        }
+      }
       s.version += 1;
       return structuredClone(s);
     },
@@ -189,6 +214,16 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         categoria: s.categoria,
         conectado: true,
         version: 1,
+        tokenEmitidoEn: s.tokenEmitidoEn ?? null,
+        tokenDiasRestantes: s.tokenEmitidoEn
+          ? Math.max(
+              0,
+              60 -
+                Math.floor(
+                  (reloj().getTime() - Date.parse(`${s.tokenEmitidoEn}T00:00:00Z`)) / 86_400_000,
+                ),
+            )
+          : null,
         herramientas: null,
         ultimaComprobacion: reloj().toISOString(),
       };
@@ -266,6 +301,34 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (permitidas !== null && permitidas.length > 100) throw new ErrorFuente("validacion");
       politicas.set(id, permitidas === null ? null : [...new Set(permitidas)]);
       return permitidas === null ? null : [...new Set(permitidas)];
+    },
+
+    async rotarCredenciales(id, s) {
+      await esperar();
+      const srv = requerir(id);
+      if (s.clave.length === 0 || s.clave === "incorrecta") throw new ErrorFuente("clave");
+      if (srv.origen !== "platform" || srv.tipo !== "approval-queue")
+        throw new ErrorFuente("no_existe");
+      if (s.tokenAdmin === undefined && s.tokenMcp === undefined)
+        throw new ErrorFuente("validacion");
+      if (
+        (s.tokenAdmin ?? "x".repeat(32)).length < 32 ||
+        (s.tokenMcp ?? "x".repeat(32)).length < 32
+      )
+        throw new ErrorFuente("validacion");
+      // Como el servidor real: antes de guardar, comprueba los nuevos (aquí: uno con «rechazado» no vale).
+      if (s.tokenAdmin && /rechazado/i.test(s.tokenAdmin))
+        throw new ErrorFuente("servidor_no_valido", {
+          campo: "admin_token",
+          motivo: "token_rejected",
+        });
+      if (s.tokenMcp && /rechazado/i.test(s.tokenMcp))
+        throw new ErrorFuente("servidor_no_valido", {
+          campo: "mcp_token",
+          motivo: "endpoint_token_rejected",
+        });
+      srv.version += 1;
+      return structuredClone(srv);
     },
 
     async actividad(id, cursor) {

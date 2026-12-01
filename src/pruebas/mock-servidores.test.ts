@@ -16,6 +16,38 @@ const base: SolicitudServidor = {
 };
 
 describe("servidores de ejemplo", () => {
+  it("ajustes: anota y borra la fecha del token, y rota credenciales con sus comprobaciones", async () => {
+    const f = servidores();
+    const ok = await f.editar("s-instagram", 1, { tokenEmitidoEn: "2026-11-20" });
+    expect(ok).toMatchObject({ tokenEmitidoEn: "2026-11-20", version: 2 });
+    await expect(
+      f.editar("s-instagram", 2, { tokenEmitidoEn: "2099-01-01" }),
+    ).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+    await expect(f.editar("s-ejemplo", 1, { tokenEmitidoEn: "2026-11-20" })).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+    expect(await f.editar("s-instagram", 2, { tokenEmitidoEn: null })).toMatchObject({
+      tokenEmitidoEn: null,
+      tokenDiasRestantes: null,
+    });
+    const largo = "a".repeat(40);
+    await expect(
+      f.rotarCredenciales("s-instagram", { tokenAdmin: largo, clave: "incorrecta" }),
+    ).rejects.toMatchObject({ codigo: "clave" });
+    await expect(
+      f.rotarCredenciales("s-instagram", { tokenAdmin: "corto", clave: "x" }),
+    ).rejects.toMatchObject({ codigo: "validacion" });
+    await expect(
+      f.rotarCredenciales("s-instagram", { tokenMcp: `rechazado${largo}`, clave: "x" }),
+    ).rejects.toMatchObject({ codigo: "servidor_no_valido", detalle: { campo: "mcp_token" } });
+    const v = (await f.obtener("s-instagram")).version;
+    expect(
+      (await f.rotarCredenciales("s-instagram", { tokenAdmin: largo, clave: "x" })).version,
+    ).toBe(v + 1);
+  });
+
   it("la actividad se pagina con cursor y la cola solo existe en servidores con cola", async () => {
     const f = servidores();
     const p1 = await f.actividad("s-instagram");

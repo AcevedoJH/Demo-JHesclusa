@@ -253,6 +253,8 @@ export const EsquemaServidor = z.object({
   contract_version: Texto.optional(),
   tools_count: z.number().int().nullable().default(null),
   last_checked_at: FechaHora,
+  token_issued_on: Texto.nullable().optional(),
+  token_days_left: z.number().int().nullable().optional(),
   trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
 });
 export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
@@ -268,6 +270,8 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   version: d.version,
   ...(d.server_version ? { versionServidor: d.server_version } : {}),
   ...(d.contract_version ? { versionContrato: d.contract_version } : {}),
+  ...(d.token_issued_on !== undefined ? { tokenEmitidoEn: d.token_issued_on } : {}),
+  ...(d.token_days_left !== undefined ? { tokenDiasRestantes: d.token_days_left } : {}),
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
   ...(d.trust_declaration

@@ -32,6 +32,7 @@ export const RUTAS = {
   "POST /servers/:sid/health-check": servidores.servidorComprobar,
   "GET /servers/:sid/tools": servidores.servidorHerramientas,
   "GET /servers/:sid/queue-summary": servidores.servidorResumenCola,
+  "PUT /servers/:sid/credentials": servidores.servidorRotarCredenciales,
   "POST /servers/:sid/disconnect": servidores.servidorDesconectar,
   "POST /servers/:sid/connect": servidores.servidorConectar,
   "GET /stats": cola.estadisticas,

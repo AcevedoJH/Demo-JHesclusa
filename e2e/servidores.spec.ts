@@ -231,6 +231,20 @@ test.describe("página de un servidor", () => {
     );
   });
 
+  test("ajustes: anota la fecha del token sin terminal y cambia el nombre", async ({ page }) => {
+    await page.goto("/servers/s-instagram");
+    await page.getByRole("tab", { name: "Ajustes" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "le quedan" })).toBeVisible();
+    await page.getByLabel("Fecha de emisión").fill("2099-01-01");
+    await page.getByRole("button", { name: "Guardar" }).nth(1).click();
+    await expect(page.getByText(/Esa fecha no vale/)).toBeVisible();
+    await page.getByRole("button", { name: "Borrar la fecha" }).click();
+    await expect(page.getByText(/Sin fecha anotada/)).toBeVisible();
+    await page.getByLabel("Nombre").fill("Mi Instagram");
+    await page.getByRole("button", { name: "Guardar" }).first().click();
+    await expect(page.getByRole("heading", { level: 2, name: "Mi Instagram" })).toBeVisible();
+  });
+
   test("desconectar pide confirmación y se vuelve a conectar", async ({ page }) => {
     await page.goto("/servers/s-instagram");
     await page.getByRole("button", { name: "Desconectar" }).click();
@@ -268,7 +282,7 @@ test.describe("página de un servidor", () => {
       await page.emulateMedia({ colorScheme: tema });
       await page.goto("/servers/s-instagram");
       await page.waitForSelector("html[data-listo]");
-      for (const pestana of ["Resumen", "Herramientas", "Actividad", "Bandeja"]) {
+      for (const pestana of ["Resumen", "Herramientas", "Actividad", "Bandeja", "Ajustes"]) {
         await page.getByRole("tab", { name: pestana }).click();
         await page.getByRole("tabpanel").waitFor();
         const r = await new AxeBuilder({ page })
