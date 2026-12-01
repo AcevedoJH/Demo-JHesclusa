@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { IconoCerrar } from "@/componentes/ui/Iconos";
 import { Modal } from "@/componentes/ui/Modal";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
@@ -27,6 +28,9 @@ export function ExploradorHerramientas({
   // null = cargando; [] = sin herramientas.
   const [herramientas, setHerramientas] = useState<HerramientaMcp[] | null>(null);
   const [verEsquema, setVerEsquema] = useState<HerramientaMcp | null>(null);
+  // Si el servidor no responde, se dice (no se confunde con «no tiene herramientas»). `intento` fuerza otra petición.
+  const [fallo, setFallo] = useState<unknown>(null);
+  const [intento, setIntento] = useState(0);
 
   // Se vuelven a pedir las herramientas cada vez que se elige otro servidor.
   useEffect(() => {
@@ -34,15 +38,19 @@ export function ExploradorHerramientas({
     datos.servidores
       .herramientas(servidor.id)
       .then((lista) => {
-        if (activo) setHerramientas(lista);
+        if (!activo) return;
+        setFallo(null);
+        setHerramientas(lista);
       })
-      .catch(() => {
-        if (activo) setHerramientas([]);
+      .catch((err: unknown) => {
+        if (!activo) return;
+        setFallo(err);
+        setHerramientas([]);
       });
     return () => {
       activo = false;
     };
-  }, [datos, servidor.id]);
+  }, [datos, servidor.id, intento]);
 
   return (
     <Tarjeta relleno style={{ marginTop: 16 }} id={`herramientas-${servidor.id}`}>
@@ -65,6 +73,16 @@ export function ExploradorHerramientas({
         <p className="muted" role="status">
           {t("cargando")}
         </p>
+      ) : fallo !== null ? (
+        <ErrorCarga
+          mensaje="toolsError"
+          error={fallo}
+          onReintentar={() => {
+            setHerramientas(null);
+            setFallo(null);
+            setIntento((n) => n + 1);
+          }}
+        />
       ) : herramientas.length === 0 ? (
         <p className="muted">{t("toolsNone")}</p>
       ) : (
@@ -87,7 +105,15 @@ export function ExploradorHerramientas({
             <tbody>
               {herramientas.map((h) => (
                 <tr key={h.nombre}>
-                  <td className="mono">{h.nombre}</td>
+                  <td className="mono">
+                    {h.nombre}
+                    {!h.permitida && (
+                      <>
+                        {" "}
+                        <span className="pill offline">{t("toolBlocked")}</span>
+                      </>
+                    )}
+                  </td>
                   <td>{h.descripcion}</td>
                   <td>
                     <Boton pequeno onClick={() => setVerEsquema(h)}>

@@ -16,9 +16,11 @@ import { anotar } from "../auditoria";
 import { servidoresMcp } from "../bd/esquema";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
+import { anunciarHerramientas } from "../gateway/herramientas";
+import { herramientaPermitida } from "../gateway/permisos";
 import { autorizar } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
-import { ErrorHttp, noEncontrado, validacion } from "./errores";
+import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
@@ -156,6 +158,52 @@ export async function servidorComprobar(
   const muyReciente =
     fila.ultimaComprobacion !== null &&
     ahora - fila.ultimaComprobacion.getTime() < ESPERA_ENTRE_COMPROBACIONES_MS;
-  const actual = muyReciente ? fila : await comprobarServidor(srv, fila, ahora);
+  let actual = muyReciente ? fila : await comprobarServidor(srv, fila, ahora);
+  // Si responde y tiene dirección MCP, aprovecha para refrescar cuántas herramientas anuncia (si falla, no pasa
+  // nada: el estado ya consta y el recuento se refresca al abrir el explorador).
+  if (!muyReciente && actual.ultimoEstado === "online" && actual.urlMcp) {
+    try {
+      const n = (await anunciarHerramientas(srv, actual)).length;
+      await srv.bd
+        .update(servidoresMcp)
+        .set({ herramientasN: n })
+        .where(eq(servidoresMcp.id, fila.id));
+      actual = { ...actual, herramientasN: n };
+    } catch {
+      /* se deja el recuento anterior */
+    }
+  }
   return json(servidorAApi(actual), 200, new Headers({ etag: `"${actual.version}"` }));
+}
+
+/**
+ * `GET /servers/:sid/tools`: las herramientas que anuncia el servidor (se piden al servidor de verdad). Cada una dice
+ * si los agentes pueden usarla (`allowed`, según los permisos por herramienta del servidor). Guarda cuántas son
+ * (`tools_count`). Un servidor desconectado no se consulta (`409 server_disconnected`); si no responde, `502`
+ * genérico sin detalles; sin dirección del MCP (alta anterior al gateway), `503 server_not_configured`.
+ */
+export async function servidorHerramientas(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  let lista;
+  try {
+    lista = await anunciarHerramientas(srv, fila);
+  } catch (e) {
+    if (e instanceof ErrorHttp) throw e; // p. ej. 503 server_not_configured
+    console.error(JSON.stringify({ nivel: "error", mensaje: "herramientas_no_obtenidas" }));
+    throw errorDelServidorDeOrigen();
+  }
+  await srv.bd
+    .update(servidoresMcp)
+    .set({ herramientasN: lista.length })
+    .where(eq(servidoresMcp.id, fila.id));
+  const politica = fila.herramientasPermitidas ?? null;
+  return json({
+    items: lista.map((h) => ({ ...h, allowed: herramientaPermitida(politica, h.name) })),
+  });
 }

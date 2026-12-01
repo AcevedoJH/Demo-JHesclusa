@@ -265,6 +265,25 @@ describe("servidores", () => {
     await expect(f.datos.servidores.comprobar("1")).rejects.toMatchObject({ codigo: "estado" });
   });
 
+  it("herramientas: las que el servidor tiene fuera de sus permisos llegan como no permitidas", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/tools": {
+        json: {
+          items: [
+            { name: "a", description: "d", input_schema: {}, allowed: true },
+            { name: "b", description: "d", input_schema: {}, allowed: false },
+          ],
+        },
+      },
+    });
+    expect(
+      (await f.datos.servidores.herramientas("1")).map((h) => [h.nombre, h.permitida]),
+    ).toEqual([
+      ["a", true],
+      ["b", false],
+    ]);
+  });
+
   it("herramientas y comprobar", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/tools": {
@@ -275,6 +294,7 @@ describe("servidores", () => {
     expect((await f.datos.servidores.herramientas("1"))[0]).toEqual({
       nombre: "t",
       descripcion: "d",
+      permitida: true,
       esquema: {},
     });
     expect((await f.datos.servidores.comprobar("1")).estado).toBe("online");

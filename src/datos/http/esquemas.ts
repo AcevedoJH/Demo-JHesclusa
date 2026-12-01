@@ -279,7 +279,12 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
 
 export const EsquemaHerramientas = z.object({
   items: z.array(
-    z.object({ name: Texto, description: Texto, input_schema: z.record(z.string(), z.unknown()) }),
+    z.object({
+      name: Texto,
+      description: Texto,
+      input_schema: z.record(z.string(), z.unknown()),
+      allowed: z.boolean().default(true),
+    }),
   ),
 });
 export const aHerramienta = (
@@ -287,6 +292,7 @@ export const aHerramienta = (
 ): HerramientaMcp => ({
   nombre: d.name,
   descripcion: d.description,
+  permitida: d.allowed,
   esquema: d.input_schema,
 });
 
