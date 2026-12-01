@@ -26,6 +26,45 @@ describe("servidores de ejemplo", () => {
     expect(lista[0]?.declaracion).toBeUndefined();
   });
 
+  it("cada servidor tiene categoría, está conectado y lleva versión", async () => {
+    const lista = await servidores().listar();
+    expect(lista.map((s) => [s.categoria, s.conectado, s.version])).toEqual([
+      ["social", true, 1],
+      ["otros", true, 1],
+    ]);
+  });
+
+  it("editar cambia el nombre y la categoría, sube la versión y detecta una versión vieja", async () => {
+    const f = servidores();
+    const a = await f.editar("s-instagram", 1, { nombre: "  Mi Instagram ", categoria: "otros" });
+    expect(a).toMatchObject({ nombre: "Mi Instagram", categoria: "otros", version: 2 });
+    expect((await f.obtener("s-instagram")).version).toBe(2);
+    await expect(f.editar("s-instagram", 1, { nombre: "X" })).rejects.toMatchObject({
+      codigo: "version",
+      detalle: { versionActual: 2 },
+    });
+  });
+
+  it("editar valida: sin cambios, nombre vacío o demasiado largo, categoría inventada o servidor que no existe", async () => {
+    const f = servidores();
+    for (const cambios of [
+      {},
+      { nombre: "  " },
+      { nombre: "x".repeat(61) },
+      { categoria: "inventada" as never },
+    ])
+      await expect(
+        f.editar("s-instagram", 1, cambios),
+        JSON.stringify(cambios),
+      ).rejects.toMatchObject({
+        codigo: "validacion",
+      });
+    await expect(f.editar("no-existe", 1, { nombre: "X" })).rejects.toMatchObject({
+      codigo: "no_existe",
+    });
+    expect((await f.obtener("s-instagram")).version).toBe(1);
+  });
+
   it("anuncia las herramientas de un servidor activo y ninguna de uno caído", async () => {
     const f = servidores();
     expect((await f.herramientas("s-instagram")).map((h) => h.nombre)).toEqual([

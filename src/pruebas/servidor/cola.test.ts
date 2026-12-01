@@ -144,6 +144,10 @@ describe("servidores y avisos", () => {
       status: "online",
     });
     await mcp.cerrar();
+    // El estado se guarda: sin pasar el tiempo de validez, no se vuelve a preguntar al MCP (sigue «online»).
+    expect((await c.pedir("GET /servers")).cuerpo.items[0].status).toBe("online");
+    // Con la comprobación vieja (más de 5 min), se pregunta de nuevo y ahora no responde.
+    await bd.update(servidoresMcp).set({ ultimaComprobacion: new Date(Date.now() - 10 * 60_000) });
     const offline = await c.pedir("GET /servers");
     expect(offline.cuerpo.items[0].status).toBe("offline");
     mcp = new McpFalso(); // para el cierre de afterEach

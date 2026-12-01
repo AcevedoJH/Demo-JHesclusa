@@ -394,6 +394,9 @@ export type TipoServidor = "generic" | "approval-queue";
 /** Transporte MCP del servidor: el antiguo SSE o Streamable HTTP (doc 02 y doc 26). */
 export type TransporteServidor = "sse" | "streamable-http";
 
+import type { CategoriaServidor } from "@/lib/categoriasServidor";
+export type { CategoriaServidor };
+
 /** Constancia de que el usuario declaró confiar en un servidor externo (doc 12 §3–4). */
 export interface DeclaracionConfianza {
   aceptadaEn: string;
@@ -412,7 +415,14 @@ export interface ServidorMcp {
   origen: OrigenServidor;
   tipo: TipoServidor;
   transporte: TransporteServidor;
+  /** Resultado de la última comprobación. No es lo mismo que estar DESCONECTADO (`conectado: false`, ADR-031). */
   estado: "online" | "offline";
+  /** Categoría (ADR-029): decide en qué sección aparece. */
+  categoria: CategoriaServidor;
+  /** `false` = desconectado por la persona (temporal): el gateway lo rechaza y no se comprueba. */
+  conectado: boolean;
+  /** Sube con cada edición (concurrencia optimista, `If-Match`). */
+  version: number;
   /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
   herramientas: number | null;
   ultimaComprobacion: string;

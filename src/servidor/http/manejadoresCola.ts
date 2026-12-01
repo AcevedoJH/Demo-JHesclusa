@@ -40,13 +40,13 @@ export const contextoTokenAdmin = (idServidor: string) => `servidor:${idServidor
 export const contextoTokenMcp = (idServidor: string) => `servidor:${idServidor}:token_mcp`;
 
 /** Un correo siempre puede identificar a la persona en el MCP; se usa como `actor`. */
-interface Autorizado {
+export interface Autorizado {
   idUsuario: string;
   actor: string;
 }
 
 /** Sesión + 2FA para quien administra. */
-async function autorizar(req: Request, srv: Servidor): Promise<Autorizado> {
+export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado> {
   const s = await exigirSesion(req, srv);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
@@ -56,7 +56,7 @@ async function autorizar(req: Request, srv: Servidor): Promise<Autorizado> {
   return { idUsuario: persona.id, actor: persona.email.slice(0, 100) };
 }
 
-function clienteDe(srv: Servidor, fila: FilaServidor): ClienteCola {
+export function clienteDe(srv: Servidor, fila: FilaServidor): ClienteCola {
   const token = srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
   return new ClienteCola({ urlBase: fila.urlAdmin.replace(/\/+$/, ""), token }, srv.fetchMcp);
 }
@@ -103,39 +103,6 @@ async function contexto(req: Request, srv: Servidor, p: Parametros) {
 /* ------------------------------------------------------------------------------------------ */
 /* Servidores                                                                                 */
 /* ------------------------------------------------------------------------------------------ */
-
-/** `GET /servers`: los servidores de la persona y si responden ahora mismo. */
-export async function servidoresListar(req: Request, srv: Servidor): Promise<Response> {
-  const s = await exigirSesion(req, srv);
-  const filas = await srv.bd
-    .select()
-    .from(servidoresMcp)
-    .where(eq(servidoresMcp.propietario, s.idUsuario));
-  const ahora = new Date().toISOString();
-  const items = await Promise.all(
-    filas.map(async (f) => {
-      let estado: "online" | "offline" = "offline";
-      try {
-        await clienteDe(srv, f).manifiesto();
-        estado = "online";
-      } catch {
-        /* no responde: se muestra como «sin conexión» */
-      }
-      return {
-        id: f.id,
-        name: f.nombre,
-        slug: f.slug,
-        origin: f.origen,
-        type: f.tipo,
-        transport: f.transporte,
-        status: estado,
-        tools_count: null,
-        last_checked_at: ahora,
-      };
-    }),
-  );
-  return json({ items, next_cursor: null });
-}
 
 /**
  * `GET /stats`: avisos de la bandeja. Los días que le quedan al token de Instagram (~60 días de vida) y, si algún

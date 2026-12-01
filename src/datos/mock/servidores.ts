@@ -7,6 +7,7 @@
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
 import type { HerramientaMcp, ServidorMcp } from "../tipos";
+import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 import { LATENCIA_MS } from "./datosDemo";
 
@@ -75,6 +76,9 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       tipo: "approval-queue",
       transporte: "sse",
       estado: "online",
+      categoria: "social",
+      conectado: true,
+      version: 1,
       herramientas: 2,
       ultimaComprobacion: iso(t0 - 12_000),
     },
@@ -86,6 +90,9 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       tipo: "generic",
       transporte: "streamable-http",
       estado: "offline",
+      categoria: "otros",
+      conectado: true,
+      version: 1,
       herramientas: null,
       ultimaComprobacion: iso(t0 - 3 * 60_000),
       declaracion: {
@@ -108,6 +115,29 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async listar() {
       await esperar();
       return structuredClone(servidores);
+    },
+
+    async obtener(id) {
+      await esperar();
+      return structuredClone(requerir(id));
+    },
+
+    async editar(id, version, cambios) {
+      await esperar();
+      const s = requerir(id);
+      if (version !== s.version) throw new ErrorFuente("version", { versionActual: s.version });
+      const nombre = cambios.nombre?.trim();
+      if (
+        (cambios.nombre !== undefined && (!nombre || nombre.length > 60)) ||
+        (cambios.categoria !== undefined && !CATEGORIAS_SERVIDOR.includes(cambios.categoria)) ||
+        (cambios.nombre === undefined && cambios.categoria === undefined)
+      ) {
+        throw new ErrorFuente("validacion");
+      }
+      if (nombre) s.nombre = nombre;
+      if (cambios.categoria) s.categoria = cambios.categoria;
+      s.version += 1;
+      return structuredClone(s);
     },
 
     async herramientas(id) {
@@ -168,6 +198,9 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         tipo: "generic",
         transporte: "streamable-http",
         estado: "online",
+        categoria: "otros",
+        conectado: true,
+        version: 1,
         herramientas: HERRAMIENTAS_EJEMPLO.length,
         ultimaComprobacion: ahora,
         declaracion: {

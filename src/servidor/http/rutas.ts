@@ -5,6 +5,7 @@
 import * as m from "./manejadores";
 import * as cola from "./manejadoresCola";
 import * as gateway from "./manejadoresGateway";
+import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
 import type { Manejador } from "./enrutador";
 
@@ -21,7 +22,9 @@ export const RUTAS = {
   "POST /auth/logout-others": m.cerrarOtrasSesiones,
   "GET /me/settings": m.ajustesObtener,
   "PUT /me/settings": m.ajustesGuardar,
-  "GET /servers": cola.servidoresListar,
+  "GET /servers": servidores.servidoresListar,
+  "GET /servers/:sid": servidores.servidorObtener,
+  "PATCH /servers/:sid": servidores.servidorEditar,
   "GET /stats": cola.estadisticas,
   "GET /events": cola.eventos,
   "GET /servers/:sid/posts": cola.postsListar,

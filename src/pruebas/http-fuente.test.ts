@@ -27,6 +27,9 @@ const servidor = (id: string, type = "generic") => ({
   type,
   transport: "streamable-http",
   status: "online",
+  category: "social",
+  connected: true,
+  version: 1,
   tools_count: 3,
   last_checked_at: AHORA,
 });
@@ -202,6 +205,53 @@ describe("servidores", () => {
     });
     await expect(b.datos.servidores.anadir(solicitud)).rejects.toMatchObject({
       codigo: "url_no_permitida",
+    });
+  });
+
+  it("obtener y editar: PATCH con If-Match y solo los campos que cambian; traduce el servidor con categoría y versión", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1": { json: servidor("1") },
+      "PATCH /api/v1/servers/1": {
+        json: { ...servidor("1"), name: "Nuevo", category: "otros", version: 2 },
+      },
+    });
+    expect(await f.datos.servidores.obtener("1")).toMatchObject({
+      categoria: "social",
+      conectado: true,
+      version: 1,
+    });
+    const nuevo = await f.datos.servidores.editar("1", 1, { nombre: "Nuevo", categoria: "otros" });
+    expect(nuevo).toMatchObject({ nombre: "Nuevo", categoria: "otros", version: 2 });
+    const peticion = f.llamadas.at(-1)!;
+    expect(peticion.cuerpo).toEqual({ name: "Nuevo", category: "otros" });
+    expect(JSON.stringify(peticion)).toContain("1"); // If-Match con la versión que vio la persona
+    await f.datos.servidores.editar("1", 2, { categoria: "social" });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ category: "social" });
+  });
+
+  it("editar con una versión vieja da el error de versión (412)", async () => {
+    const f = fuente({
+      "PATCH /api/v1/servers/1": {
+        estado: 412,
+        json: { code: "version_conflict", current_version: 3 },
+      },
+    });
+    await expect(f.datos.servidores.editar("1", 1, { nombre: "X" })).rejects.toMatchObject({
+      codigo: "version",
+      detalle: { versionActual: 3 },
+    });
+  });
+
+  it("un servidor sin categoría ni versión (de una versión anterior del servidor) se acepta con valores por defecto", async () => {
+    const viejo: Record<string, unknown> = { ...servidor("1") };
+    delete viejo.category;
+    delete viejo.connected;
+    delete viejo.version;
+    const f = fuente({ "GET /api/v1/servers/1": { json: viejo } });
+    expect(await f.datos.servidores.obtener("1")).toMatchObject({
+      categoria: "social",
+      conectado: true,
+      version: 1,
     });
   });
 
