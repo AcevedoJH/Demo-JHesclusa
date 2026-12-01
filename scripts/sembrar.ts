@@ -13,6 +13,7 @@ import {
   comandoRestablecerClave,
   comandoServidor,
   comandoTitular,
+  comandoTokenInstagram,
   type EntornoCli,
 } from "../src/servidor/cli/comandos";
 import { crearAuth } from "../src/servidor/auth/auth";
@@ -58,7 +59,12 @@ function leerOculto(pregunta: string): Promise<string> {
 
 async function principal(): Promise<number> {
   const a = leerArgumentos(process.argv.slice(2));
-  if (a.comando !== "titular" && a.comando !== "servidor" && a.comando !== "restablecer-clave") {
+  if (
+    a.comando !== "titular" &&
+    a.comando !== "servidor" &&
+    a.comando !== "restablecer-clave" &&
+    a.comando !== "token-instagram"
+  ) {
     console.log(AYUDA);
     return a.comando === undefined ? 0 : 1;
   }
@@ -82,6 +88,7 @@ async function principal(): Promise<number> {
     };
     if (a.comando === "titular") await comandoTitular(entorno, a);
     else if (a.comando === "restablecer-clave") await comandoRestablecerClave(entorno, a);
+    else if (a.comando === "token-instagram") await comandoTokenInstagram(entorno, a);
     else await comandoServidor(entorno, a);
     return 0;
   } catch (e) {

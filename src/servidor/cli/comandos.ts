@@ -9,10 +9,11 @@ import type { Auth } from "../auth/auth";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { hashContrasena } from "../auth/contrasenas";
 import { sembrarTitular } from "../auth/siembra";
-import { account, session, twoFactor, user } from "../bd/esquema";
+import { account, servidoresMcp, session, twoFactor, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { ClienteCola } from "../mcp/clienteCola";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
+import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import type { Boveda } from "../secretos/boveda";
 import { exigir, texto, type Argumentos } from "./argumentos";
 
@@ -42,6 +43,59 @@ export async function comandoTitular(e: EntornoCli, a: Argumentos): Promise<void
     r.creado
       ? `✓ Titular creado: ${correo}. Entra en el panel y activa el 2FA en Ajustes → Mi cuenta.`
       : "Ya existía un titular: no se ha cambiado nada.",
+  );
+}
+
+/**
+ * `token-instagram [--slug …] [--emitido AAAA-MM-DD]`: la caducidad del token de Instagram (~60 días).
+ *  - Sin `--emitido`: muestra, para cada servidor con cola de aprobación, la fecha de emisión anotada y los
+ *    días que quedan; avisa si NO hay fecha (sin ella el panel no puede avisar de la caducidad).
+ *  - Con `--emitido`: anota (o corrige) la fecha en la que se emitió/renovó el token. No hace falta ningún
+ *    secreto: solo cambia esa fecha. Con varios servidores hay que indicar `--slug`.
+ */
+export async function comandoTokenInstagram(e: EntornoCli, a: Argumentos): Promise<void> {
+  const slug = texto(a, "slug");
+  const emitido = texto(a, "emitido");
+  const todos = await e.bd.select().from(servidoresMcp);
+  const colas = todos.filter((f) => f.tipo === "approval-queue" && (slug ? f.slug === slug : true));
+  if (colas.length === 0) {
+    throw new Error(
+      slug
+        ? `No hay ningún servidor con la dirección corta «${slug}».`
+        : "Todavía no hay ningún servidor registrado (comando «servidor»).",
+    );
+  }
+  const estado = (f: (typeof colas)[number]) => {
+    const dias = diasRestantesToken(f.tokenExternoEmitidoEn);
+    return dias === null
+      ? `«${f.nombre}» (${f.slug}): SIN fecha de emisión anotada → el panel NO avisará de la caducidad. Anótala con --emitido AAAA-MM-DD.`
+      : `«${f.nombre}» (${f.slug}): token emitido el ${f.tokenExternoEmitidoEn} → ${dias === 0 ? "CADUCADO o caduca hoy" : `caduca en ${dias} días`}.`;
+  };
+
+  if (emitido === undefined) {
+    for (const f of colas) e.decir(estado(f));
+    return;
+  }
+  if (!fechaEmisionValida(emitido))
+    throw new Error("La fecha debe ser AAAA-MM-DD y existir (p. ej. 2026-12-01).");
+  if (Date.parse(`${emitido}T00:00:00Z`) > Date.now() + 86_400_000) {
+    throw new Error("La fecha de emisión no puede ser futura.");
+  }
+  if (colas.length > 1) throw new Error("Hay varios servidores: indica cuál con --slug.");
+  const f = colas[0]!;
+  await e.bd
+    .update(servidoresMcp)
+    .set({ tokenExternoEmitidoEn: emitido })
+    .where(eq(servidoresMcp.id, f.id));
+  await anotar(e.bd, {
+    actor: "sistema",
+    accion: "servidor.token_emitido",
+    propietario: f.propietario,
+    servidor: f.id,
+  });
+  e.decir(`✓ Fecha anotada. ${estado({ ...f, tokenExternoEmitidoEn: emitido })}`);
+  e.decir(
+    "Recuerda: la fecha es la de emisión o renovación del token EN META; el token en sí vive en el .env del MCP.",
   );
 }
 
@@ -236,6 +290,7 @@ export const AYUDA = `Administración de Hesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
+  node dist-scripts/sembrar.mjs token-instagram [--slug <slug>] [--emitido AAAA-MM-DD]
   node dist-scripts/sembrar.mjs restablecer-clave --correo <correo del titular> [--clave-file <ruta>] [--quitar-2fa]
   node dist-scripts/sembrar.mjs servidor --nombre <nombre> --slug <slug> --url-admin <url interna>
                                          [--token-file <ruta>] [--url-mcp <url interna del MCP>]
@@ -244,4 +299,6 @@ Uso:
 Si no das --clave-file / --token-file / --mcp-token-file, el secreto se pide por teclado SIN mostrarlo.
 «restablecer-clave» es la EMERGENCIA si pierdes la contraseña (solo el titular): cierra todas las sesiones y,
 con --quitar-2fa, también desactiva el 2FA (si perdiste el móvil y los códigos de recuperación).
+«token-instagram» muestra cuándo caduca el token de Instagram (~60 días) y, con --emitido, anota la fecha en
+que lo emitiste o renovaste en Meta (sin pedir ningún secreto).
 Los comandos son seguros de repetir.`;

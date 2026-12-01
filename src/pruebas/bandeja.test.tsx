@@ -141,6 +141,53 @@ describe("Bandeja: lo que midió el servidor al inspeccionar el archivo (MCP-10)
   });
 });
 
+/** Fuente cuyos avisos de la bandeja son los indicados (token de Instagram). */
+function fuenteConAvisos(avisos: { tokenCaducaEnDias: number | null; tokenSinFecha: boolean }) {
+  const base = crearFuenteDatosMock(0);
+  const f: FuenteDatos = {
+    ...base,
+    bandeja: { ...base.bandeja, avisos: async () => avisos } as FuenteDatos["bandeja"],
+  };
+  return f;
+}
+
+describe("Bandeja: aviso de caducidad del token de Instagram", () => {
+  it("a 9 días avisa en ámbar; a 3 días o menos, en rojo; caducado, lo dice claro", async () => {
+    const claseDe = (texto: RegExp) => screen.getByText(texto).closest(".alert") as HTMLElement;
+    const primera = renderizar(
+      <Bandeja />,
+      fuenteConAvisos({ tokenCaducaEnDias: 9, tokenSinFecha: false }),
+    );
+    const nueve = await screen.findByText(/caduca en/);
+    expect(nueve).toHaveTextContent("9 días");
+    expect(nueve.closest(".alert")).toHaveClass("warn");
+    primera.unmount();
+    const segunda = renderizar(
+      <Bandeja />,
+      fuenteConAvisos({ tokenCaducaEnDias: 2, tokenSinFecha: false }),
+    );
+    expect((await screen.findByText(/caduca en/)).closest(".alert")).toHaveClass("err");
+    segunda.unmount();
+    renderizar(<Bandeja />, fuenteConAvisos({ tokenCaducaEnDias: 0, tokenSinFecha: false }));
+    await screen.findByText(/ha caducado o caduca hoy/);
+    expect(claseDe(/ha caducado o caduca hoy/)).toHaveClass("err");
+    expect(screen.queryByText(/caduca en/)).toBeNull();
+  });
+
+  it("sin fecha de emisión avisa de que no se puede avisar de la caducidad", async () => {
+    renderizar(<Bandeja />, fuenteConAvisos({ tokenCaducaEnDias: null, tokenSinFecha: true }));
+    const aviso = await screen.findByText(/No consta la fecha de emisión del token/);
+    expect(aviso.closest(".alert")).toHaveClass("warn");
+    expect(aviso).toHaveTextContent(/token-instagram/);
+  });
+
+  it("con más de 14 días y fecha anotada no avisa de nada", async () => {
+    renderizar(<Bandeja />, fuenteConAvisos({ tokenCaducaEnDias: 40, tokenSinFecha: false }));
+    await item("3 ejercicios");
+    expect(screen.queryByText(/token de Instagram/i)).toBeNull();
+  });
+});
+
 describe("Bandeja: medios que Instagram no aceptaría (doc 34)", () => {
   it("avisa con los motivos y no deja aprobar ni aprobar y publicar ya", async () => {
     renderizar(<Bandeja />, fuenteConMedio("http://drive.google.com/file/d/x/view.png"));

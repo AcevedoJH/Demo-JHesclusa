@@ -154,6 +154,20 @@ describe("servidores y avisos", () => {
     const r = await (await entrar()).pedir("GET /stats");
     expect(() => EsquemaEstadisticas.parse(r.cuerpo)).not.toThrow();
     expect(r.cuerpo.token_expires_in_days).toBe(50);
+    expect(r.cuerpo.token_date_missing).toBe(false);
+  });
+
+  it("GET /stats avisa de que falta la fecha de emisión (sin ella no se puede avisar de la caducidad)", async () => {
+    await bd.update(servidoresMcp).set({ tokenExternoEmitidoEn: null });
+    const r = await (await entrar()).pedir("GET /stats");
+    expect(() => EsquemaEstadisticas.parse(r.cuerpo)).not.toThrow();
+    expect(r.cuerpo).toMatchObject({ token_expires_in_days: null, token_date_missing: true });
+  });
+
+  it("GET /stats: un token caducado da 0 días (nunca negativo)", async () => {
+    await bd.update(servidoresMcp).set({ tokenExternoEmitidoEn: "2025-01-01" });
+    const r = await (await entrar()).pedir("GET /stats");
+    expect(r.cuerpo).toMatchObject({ token_expires_in_days: 0, token_date_missing: false });
   });
 });
 

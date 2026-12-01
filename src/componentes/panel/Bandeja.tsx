@@ -42,6 +42,8 @@ type Filtro = "pending_approval" | "pending" | "published" | "rejected" | "all" 
 
 /** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
 const AVISO_TOKEN_DIAS = 14;
+/** Por debajo de estos días el aviso pasa a rojo. */
+const AVISO_TOKEN_URGENTE_DIAS = 3;
 /** Texto de cada orden. */
 const CLAVE_ORDEN = {
   auto: "sortAuto",
@@ -210,12 +212,21 @@ export function Bandeja() {
         {t("liveCount", { n: pendientes })}
       </p>
 
-      {dias != null && dias <= AVISO_TOKEN_DIAS && (
+      {/* Token de Instagram: sin fecha anotada (no se puede avisar), caducado o a punto de caducar. */}
+      {avisos?.tokenSinFecha && (
         <Alerta tipo="warn">
           <span className="icono" aria-hidden="true" style={{ display: "inline-block" }}>
             <IconoAviso />
           </span>
-          <TextoNegrita texto={t("tokenAlertN", { n: dias })} />
+          <TextoNegrita texto={t("tokenNoDate")} />
+        </Alerta>
+      )}
+      {dias != null && dias <= AVISO_TOKEN_DIAS && (
+        <Alerta tipo={dias <= AVISO_TOKEN_URGENTE_DIAS ? "err" : "warn"}>
+          <span className="icono" aria-hidden="true" style={{ display: "inline-block" }}>
+            <IconoAviso />
+          </span>
+          <TextoNegrita texto={t(dias === 0 ? "tokenExpired" : "tokenAlertN", { n: dias })} />
         </Alerta>
       )}
 
