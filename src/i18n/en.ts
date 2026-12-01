@@ -518,6 +518,10 @@ export const en: Record<ClaveTexto, string> = {
   skipLink: "Skip to content",
   tokenAlertN:
     "The Instagram token expires in <b>{n} days</b>. Renew it from Meta and update the server.",
+  tokenNoDate:
+    "The Instagram token’s issue date is not recorded, so <b>we cannot warn you before it expires</b> (it lasts about 60 days). Record it with the “token-instagram” command (deployment guide).",
+  tokenExpired:
+    "The Instagram token <b>has expired or expires today</b>: posts will fail. Renew it in Meta, update it on the server and record the new date.",
   liveCount: "Posts pending approval: {n}.",
   conflictChanged:
     "Someone else changed this post. The latest version has been loaded: review it before continuing.",

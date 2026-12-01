@@ -11,6 +11,7 @@ import {
   comandoRestablecerClave,
   comandoServidor,
   comandoTitular,
+  comandoTokenInstagram,
   type EntornoCli,
 } from "@/servidor/cli/comandos";
 import { Boveda } from "@/servidor/secretos/boveda";
@@ -405,5 +406,52 @@ describe("comando restablecer-clave (emergencia del titular)", () => {
     expect((await bd.select().from(auditoria)).map((f) => f.accion)).toContain(
       "titular.restablecer_clave_sin_2fa",
     );
+  });
+});
+
+describe("comando token-instagram (caducidad del token)", () => {
+  const token = (...extra: string[]) =>
+    comandoTokenInstagram(entorno(), orden("token-instagram", ...extra));
+  const hace = (dias: number) =>
+    new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+
+  it("sin servidores lo dice; con uno sin fecha avisa de que el panel NO avisará", async () => {
+    await expect(token()).rejects.toThrow(/Todavía no hay ningún servidor/);
+    await titular();
+    await servidor();
+    await token();
+    expect(dicho.join("\n")).toMatch(/SIN fecha de emisión[\s\S]*NO avisará/);
+  });
+
+  it("muestra la fecha anotada y los días que quedan", async () => {
+    await titular();
+    await servidor("--token-emitido", hace(20));
+    await token();
+    expect(dicho.join("\n")).toContain(`token emitido el ${hace(20)}`);
+    expect(dicho.join("\n")).toMatch(/caduca en 40 días/);
+  });
+
+  it("--emitido anota o corrige la fecha sin pedir ningún secreto y queda en la auditoría", async () => {
+    await titular();
+    await servidor();
+    secretos = {}; // si pidiera un secreto, la prueba fallaría
+    await token("--emitido", hace(5));
+    const [fila] = await bd.select().from(servidoresMcp);
+    expect(fila.tokenExternoEmitidoEn).toBe(hace(5));
+    expect(dicho.join("\n")).toMatch(/Fecha anotada[\s\S]*caduca en 55 días/);
+    expect((await bd.select().from(auditoria)).map((f) => f.accion)).toContain(
+      "servidor.token_emitido",
+    );
+  });
+
+  it("rechaza fechas mal escritas, inexistentes o futuras, y servidores que no existen", async () => {
+    await titular();
+    await servidor();
+    for (const mala of ["01/12/2026", "2026-02-30", "mañana"])
+      await expect(token("--emitido", mala), mala).rejects.toThrow(/AAAA-MM-DD/);
+    const futura = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await expect(token("--emitido", futura)).rejects.toThrow(/futura/);
+    await expect(token("--slug", "no-existe")).rejects.toThrow(/no-existe/);
+    expect((await bd.select().from(servidoresMcp))[0].tokenExternoEmitidoEn).toBeNull();
   });
 });

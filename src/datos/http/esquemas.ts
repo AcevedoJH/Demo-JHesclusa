@@ -222,9 +222,11 @@ export const aEventoBandeja = (
 
 export const EsquemaEstadisticas = z.object({
   token_expires_in_days: z.number().int().nullable().default(null),
+  token_date_missing: z.boolean().default(false),
 });
 export const aAvisos = (d: z.infer<typeof EsquemaEstadisticas>): AvisosBandeja => ({
   tokenCaducaEnDias: d.token_expires_in_days,
+  tokenSinFecha: d.token_date_missing,
 });
 
 export const EsquemaVaciado = z.object({ deleted: z.number().int() });

@@ -17,6 +17,7 @@ import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp, user } from "../bd/esquema";
 import { ClienteCola, type JobMcp } from "../mcp/clienteCola";
+import { diasRestantesToken } from "../mcp/tokenExterno";
 import type { DestinoEventos } from "../mcp/concentradorEventos";
 import {
   exigirSesion,
@@ -136,18 +137,25 @@ export async function servidoresListar(req: Request, srv: Servidor): Promise<Res
   return json({ items, next_cursor: null });
 }
 
-/** `GET /stats`: avisos de la bandeja. Hoy, los días que le quedan al token de Instagram (~60 días de vida). */
+/**
+ * `GET /stats`: avisos de la bandeja. Los días que le quedan al token de Instagram (~60 días de vida) y, si algún
+ * servidor con cola de aprobación NO tiene anotada la fecha de emisión, `token_date_missing: true`: sin fecha no
+ * hay forma de avisar de la caducidad (el fallo sería silencioso).
+ */
 export async function estadisticas(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const filas = await srv.bd
     .select()
     .from(servidoresMcp)
     .where(eq(servidoresMcp.propietario, s.idUsuario));
-  const dias = filas
-    .map((f) => f.tokenExternoEmitidoEn)
-    .filter((f): f is string => !!f && /^\d{4}-\d{2}-\d{2}$/.test(f))
-    .map((f) => 60 - Math.floor((Date.now() - Date.parse(`${f}T00:00:00Z`)) / 86_400_000));
-  return json({ token_expires_in_days: dias.length ? Math.max(0, Math.min(...dias)) : null });
+  const colas = filas.filter((f) => f.tipo === "approval-queue");
+  const dias = colas
+    .map((f) => diasRestantesToken(f.tokenExternoEmitidoEn))
+    .filter((d): d is number => d !== null);
+  return json({
+    token_expires_in_days: dias.length ? Math.min(...dias) : null,
+    token_date_missing: colas.some((f) => diasRestantesToken(f.tokenExternoEmitidoEn) === null),
+  });
 }
 
 /* ------------------------------------------------------------------------------------------ */

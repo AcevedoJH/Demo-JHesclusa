@@ -396,7 +396,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async avisos() {
       await esperar();
-      return { tokenCaducaEnDias: 9 };
+      return { tokenCaducaEnDias: 9, tokenSinFecha: false };
     },
 
     suscribir(oyente) {

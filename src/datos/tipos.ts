@@ -374,6 +374,8 @@ export interface EventoBandeja {
 export interface AvisosBandeja {
   /** Días que le quedan al token de Instagram (null si no se conoce). */
   tokenCaducaEnDias: number | null;
+  /** Algún servidor con cola no tiene anotada la fecha de emisión del token: no se puede avisar de su caducidad. */
+  tokenSinFecha: boolean;
 }
 
 /* ------------------------------------------------------------------ */

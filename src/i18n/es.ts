@@ -520,6 +520,10 @@ export const es = {
   skipLink: "Saltar al contenido",
   tokenAlertN:
     "El token de Instagram caduca en <b>{n} días</b>. Renuévalo desde Meta y actualiza el servidor.",
+  tokenNoDate:
+    "No consta la fecha de emisión del token de Instagram, así que <b>no se puede avisar de su caducidad</b> (dura unos 60 días). Anótala con el comando «token-instagram» (guía de despliegue).",
+  tokenExpired:
+    "El token de Instagram <b>ha caducado o caduca hoy</b>: las publicaciones fallarán. Renuévalo desde Meta, actualízalo en el servidor y anota la fecha nueva.",
   liveCount: "Publicaciones pendientes de aprobación: {n}.",
   conflictChanged:
     "Otra persona ha cambiado esta publicación. Se ha cargado la última versión: revísala antes de continuar.",

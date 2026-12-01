@@ -5,6 +5,7 @@
  * Es seguro repetirlo: si el servidor ya existe (mismo propietario y `slug`), se ACTUALIZA su dirección y
  * su token (así se rota el token sin tocar la base de datos a mano).
  */
+import { fechaEmisionValida } from "./tokenExterno";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { servidoresMcp } from "../bd/esquema";
@@ -64,7 +65,7 @@ export function validarDatosServidorCola(d: DatosServidorCola): void {
   if (d.tokenMcp !== undefined && d.tokenMcp === d.tokenAdmin) {
     throw new Error("El MCP_AUTH_TOKEN debe ser distinto del ADMIN_TOKEN (doc 05)");
   }
-  if (d.tokenExternoEmitidoEn && !/^\d{4}-\d{2}-\d{2}$/.test(d.tokenExternoEmitidoEn)) {
+  if (d.tokenExternoEmitidoEn && !fechaEmisionValida(d.tokenExternoEmitidoEn)) {
     throw new Error("tokenExternoEmitidoEn debe ser AAAA-MM-DD");
   }
 }

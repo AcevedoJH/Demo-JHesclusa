@@ -337,7 +337,17 @@ describe("bandeja", () => {
 
   it("avisos: días hasta que caduca el token", async () => {
     const f = fuente({ "GET /api/v1/stats": { json: { token_expires_in_days: 5 } } });
-    expect(await f.datos.bandeja.avisos()).toEqual({ tokenCaducaEnDias: 5 });
+    expect(await f.datos.bandeja.avisos()).toEqual({ tokenCaducaEnDias: 5, tokenSinFecha: false });
+  });
+
+  it("avisos: si falta la fecha de emisión del token, lo indica (sin ella no se puede avisar)", async () => {
+    const f = fuente({
+      "GET /api/v1/stats": { json: { token_expires_in_days: null, token_date_missing: true } },
+    });
+    expect(await f.datos.bandeja.avisos()).toEqual({
+      tokenCaducaEnDias: null,
+      tokenSinFecha: true,
+    });
   });
 
   it("tiempo real: reenvía los eventos válidos, ignora los rotos y se puede cerrar", () => {
