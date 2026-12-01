@@ -43,6 +43,17 @@ import { useBandeja } from "./ProveedorBandeja";
 import { useCuando } from "./useCuando";
 import { VistaPreviaIG } from "./VistaPreviaIG";
 
+/** «1080×1350 px · 1.2 MB · 12.4 s · 30 fps» a partir de lo que midió el servidor. */
+function medidasDe(m: Record<string, string | number | boolean>): string {
+  const partes: string[] = [];
+  if (m.width !== undefined && m.height !== undefined) partes.push(`${m.width}×${m.height} px`);
+  if (m.size_mb !== undefined) partes.push(`${m.size_mb} MB`);
+  if (m.duration_s !== undefined) partes.push(`${m.duration_s} s`);
+  if (m.fps !== undefined) partes.push(`${m.fps} fps`);
+  if (m.video_codec !== undefined) partes.push(String(m.video_codec));
+  return partes.join(" · ");
+}
+
 /** Aviso que la bandeja muestra sobre el detalle (errores y conflictos). */
 export interface AlertaBandeja {
   tipo: "err" | "warn" | "info";
@@ -111,7 +122,10 @@ export function DetallePublicacion({
   const menciones = contarMenciones(texto);
   // Lo que Instagram aceptará: se comprueba el tipo y la dirección del medio (el archivo lo inspecciona el MCP).
   const problemasMedio = validarMedio(p.medio);
-  const medioValido = problemasMedio.length === 0;
+  // Lo que midió el servidor al inspeccionar el archivo (MCP-10): si dice que no, tampoco se puede aprobar.
+  const comprobacion = p.comprobacionMedio;
+  const problemasServidor = comprobacion && !comprobacion.ok ? comprobacion.problemas : [];
+  const medioValido = problemasMedio.length === 0 && problemasServidor.length === 0;
 
   /** Cambios respecto a lo guardado, ya validados. Devuelve null si algo no es válido (y avisa). */
   function prepararCambios(): CambiosPublicacion | null {
@@ -159,6 +173,8 @@ export function DetallePublicacion({
         return onAlerta({ tipo: "err", clave: "errState" });
       case "fecha_proxima":
         return onAlerta({ tipo: "err", clave: "errTooSoon" });
+      case "medio_no_aceptado":
+        return onAlerta({ tipo: "err", clave: "errMediaNotAccepted" });
       case "validacion":
         return avisar(t("limitsToast"));
       case "no_existe":
@@ -303,12 +319,16 @@ export function DetallePublicacion({
         )}
 
         {/* Si el medio incumple lo que Instagram acepta, no se puede aprobar (se publicaría a su hora y fallaría). */}
-        {editable && problemasMedio.length > 0 && (
+        {editable && !medioValido && (
           <Alerta tipo="err" style={{ margin: 0 }}>
             <b>{t("mediaBlockedTitle")}</b>
             <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
               {problemasMedio.map((x) => (
                 <li key={x.clave}>{t(x.clave, x.variables)}</li>
+              ))}
+              {/* Mensajes del servidor (en español): salen de la inspección del archivo real. */}
+              {problemasServidor.map((x) => (
+                <li key={x.codigo}>{x.mensaje}</li>
               ))}
             </ul>
             <span className="small">{t("mediaBlockedHelp")}</span>
@@ -356,6 +376,23 @@ export function DetallePublicacion({
           ayuda={t("dateHint")}
         />
         <Campo etiqueta={t("mediaLbl")} value={p.medio.url} disabled readOnly />
+        {comprobacion ? (
+          <div className="small muted" data-testid="media-check">
+            <b>{t("mediaChecked")}:</b> {medidasDe(comprobacion.medidas) || "—"}
+            {comprobacion.avisos.length > 0 && (
+              <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+                {comprobacion.avisos.map((a) => (
+                  <li key={a.codigo}>{a.mensaje}</li>
+                ))}
+              </ul>
+            )}
+            {comprobacion.sinVerificar.length > 0 && (
+              <div>{t("mediaUnverified", { lista: comprobacion.sinVerificar.join(", ") })}</div>
+            )}
+          </div>
+        ) : (
+          editable && <p className="small muted">{t("mediaNotChecked")}</p>
+        )}
 
         {p.ediciones.length > 0 && (
           <div>

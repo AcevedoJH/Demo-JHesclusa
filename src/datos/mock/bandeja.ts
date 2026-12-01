@@ -6,7 +6,7 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteBandeja } from "../fuente";
-import type { CambiosPublicacion, EventoBandeja, Publicacion } from "../tipos";
+import type { CambiosPublicacion, ComprobacionMedio, EventoBandeja, Publicacion } from "../tipos";
 import { MAX_MOTIVO, MIN_MINUTOS, validarCambios } from "@/lib/reglasPublicacion";
 import { LATENCIA_MS } from "./datosDemo";
 
@@ -19,6 +19,22 @@ const ACTOR = "Titular";
 const MIN = 60_000;
 const HORA = 60 * MIN;
 const DIA = 24 * HORA;
+
+/** Inspección del archivo «correcta» de ejemplo (la que haría el MCP real, MCP-10). */
+function comprobacionOk(
+  medidas: Record<string, string | number>,
+  avisos: { codigo: string; mensaje: string }[] = [],
+  sinVerificar: string[] = [],
+): ComprobacionMedio {
+  return {
+    ok: true,
+    problemas: [],
+    avisos,
+    medidas,
+    sinVerificar,
+    comprobadoEn: new Date().toISOString(),
+  };
+}
 
 export interface OpcionesBandejaMock {
   /** Pausa artificial por operación (ms). Con 0 las pruebas son instantáneas. */
@@ -47,6 +63,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       creadaPor: "agent",
       servidor: SERVIDOR,
       medio: { tipo: "IMAGE", url: "https://cdn.ejemplo.com/media/j-8f2a.jpg" },
+      comprobacionMedio: comprobacionOk({ width: 1080, height: 1350, aspect: 0.8, size_mb: 1.2 }),
       texto:
         "3 ejercicios para recuperar la movilidad de hombro después de una lesión 💪\n\nGuarda este post y compártelo con quien lo necesite.\n\n#recuperacion #fisioterapia #movilidad #hombro #fitness",
       textoAlt: "Persona realizando un ejercicio de movilidad de hombro con banda elástica",
@@ -63,6 +80,18 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       creadaPor: "agent",
       servidor: SERVIDOR,
       medio: { tipo: "REELS", url: "https://cdn.ejemplo.com/media/j-7c11.mp4" },
+      comprobacionMedio: comprobacionOk(
+        {
+          width: 1080,
+          height: 1920,
+          duration_s: 12.4,
+          fps: 30,
+          size_mb: 14.8,
+          video_codec: "avc1",
+        },
+        [],
+        ["GOP cerrado", "exploración progresiva", "submuestreo 4:2:0"],
+      ),
       texto:
         "Rutina de 5 minutos para activar el core antes de entrenar.\n\n#core #calentamiento #entrenamiento",
       ediciones: [],
@@ -249,6 +278,9 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       const p = requerirActiva(id);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       versionOk(p, version);
+      // Como el MCP real: al aprobar vuelve a mirar el archivo y, si ya no cumple, no aprueba (MCP-10).
+      if (p.comprobacionMedio && !p.comprobacionMedio.ok)
+        throw new ErrorFuente("medio_no_aceptado");
       if (ahora) p.publicarEn = reloj().toISOString();
       else if (Date.parse(p.publicarEn) < reloj().getTime() + MIN_MINUTOS * MIN)
         throw new ErrorFuente("fecha_proxima");
@@ -402,6 +434,12 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
           creadaPor: "agent",
           servidor: SERVIDOR,
           medio: { tipo: "IMAGE", url: `https://cdn.ejemplo.com/media/nueva-${n}.jpg` },
+          comprobacionMedio: comprobacionOk({
+            width: 1080,
+            height: 1350,
+            aspect: 0.8,
+            size_mb: 0.9,
+          }),
           texto: `Propuesta nueva del agente nº ${n} #ejemplo`,
           textoAlt: "Imagen de ejemplo",
           ediciones: [],

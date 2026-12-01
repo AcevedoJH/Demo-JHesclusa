@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   EsquemaEventoPost,
   EsquemaPost,
+  aPublicacion,
   EsquemaServidor,
   EsquemaEstadisticas,
 } from "@/datos/http/esquemas";
@@ -296,6 +297,43 @@ describe("acciones sobre una publicación", () => {
       "validation_failed",
       "caption",
     ]);
+  });
+
+  it("el resultado de inspeccionar el archivo (media_check) llega al navegador y se traduce a la forma de la interfaz", async () => {
+    mcp.anadir({
+      media_check: {
+        ok: false,
+        problems: [{ code: "media_aspect", message: "Aspecto fuera de rango." }],
+        warnings: [{ code: "media_small", message: "Ancho pequeño." }],
+        info: { width: 300, height: 900, size_mb: 0.4 },
+        unverified: ["GOP cerrado"],
+        checked_at: "2026-12-01T10:00:00.000Z",
+      },
+    });
+    mcp.anadir(); // un trabajo antiguo, sin media_check
+    const r = await (await entrar()).pedir("GET /servers/:sid/posts", undefined, ruta());
+    const conCheck = r.cuerpo.items.find((p: { media_check?: unknown }) => p.media_check);
+    expect(conCheck).toBeDefined();
+    expect(aPublicacion(EsquemaPost.parse(conCheck)).comprobacionMedio).toEqual({
+      ok: false,
+      problemas: [{ codigo: "media_aspect", mensaje: "Aspecto fuera de rango." }],
+      avisos: [{ codigo: "media_small", mensaje: "Ancho pequeño." }],
+      medidas: { width: 300, height: 900, size_mb: 0.4 },
+      sinVerificar: ["GOP cerrado"],
+      comprobadoEn: "2026-12-01T10:00:00.000Z",
+    });
+    const sinCheck = r.cuerpo.items.find((p: { media_check?: unknown }) => !p.media_check);
+    expect(aPublicacion(EsquemaPost.parse(sinCheck)).comprobacionMedio).toBeUndefined();
+  });
+
+  it("aprobar un medio que el MCP ya no acepta da 422 media_not_accepted y no aprueba", async () => {
+    const job = mcp.anadir();
+    mcp.rechazarMedioAlAprobar = true;
+    const r = await (
+      await entrar()
+    ).pedir("POST /servers/:sid/posts/:id/approve", {}, { ...ruta({ id: job.id }), version: 1 });
+    expect([r.status, r.cuerpo.code]).toEqual([422, "media_not_accepted"]);
+    expect(job.status).toBe("pending_approval");
   });
 
   it("aprobar: pasa a «pending»; con fecha demasiado próxima da 422 publish_at_too_soon y «publicar ya» lo resuelve", async () => {

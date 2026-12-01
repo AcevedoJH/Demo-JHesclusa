@@ -48,6 +48,11 @@ test.describe("bandeja", () => {
     await expect(page.getByText(/caduca en/)).toContainText("9 días");
   });
 
+  test("el detalle muestra lo que el servidor midió del archivo (MCP-10)", async ({ page }) => {
+    await expect(page.getByTestId("media-check")).toContainText("Comprobado por el servidor");
+    await expect(page.getByTestId("media-check")).toContainText("1080×1350 px · 1.2 MB");
+  });
+
   test("editar y guardar sube la versión; aprobar la manda a «En cola»", async ({ page }) => {
     const texto = page.getByLabel("Texto (caption)");
     await texto.fill("Texto corregido por la persona");

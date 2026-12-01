@@ -39,6 +39,17 @@ export const EsquemaJobMcp = z.object({
     alt_text: z.string().optional(),
     share_to_feed: z.boolean().optional(),
   }),
+  /** Resultado de inspeccionar el archivo (MCP-10, v1.6.0); ausente en trabajos antiguos. */
+  media_check: z
+    .object({
+      ok: z.boolean(),
+      problems: z.array(z.object({ code: z.string(), message: z.string() })).default([]),
+      warnings: z.array(z.object({ code: z.string(), message: z.string() })).default([]),
+      info: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+      unverified: z.array(z.string()).default([]),
+      checked_at: z.string(),
+    })
+    .optional(),
   approved_by: z.string().optional(),
   approved_at: z.string().optional(),
   rejected_by: z.string().optional(),
@@ -120,7 +131,12 @@ export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
       });
     case 422: {
       if (cuerpo.code === "publish_at_too_soon") return new ErrorHttp(422, "publish_at_too_soon");
-      const issues = Array.isArray(cuerpo.issues) ? (cuerpo.issues as { path?: unknown }[]) : [];
+      const issues = Array.isArray(cuerpo.issues)
+        ? (cuerpo.issues as { path?: unknown; code?: unknown }[])
+        : [];
+      // Al aprobar, el MCP vuelve a mirar el archivo: si ya no cumple, se informa con un error propio.
+      if (issues.some((i) => typeof i.code === "string" && /^(media|url)_/.test(i.code)))
+        return new ErrorHttp(422, "media_not_accepted");
       return validacion(issues.map((i) => ({ field: String(i.path ?? "body"), code: "invalid" })));
     }
     case 400:

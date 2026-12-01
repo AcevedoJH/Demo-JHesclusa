@@ -71,6 +71,12 @@ export const en: Record<ClaveTexto, string> = {
   mediaBlockedHelp:
     "It cannot be approved until it meets Instagram’s requirements. You can reject it (the agent will see the reason) or move it to the trash.",
   tooManyMentions: "At most 20 mentions (@) per post.",
+  mediaChecked: "Checked by the server",
+  mediaNotChecked:
+    "The server did not inspect this file when it was proposed (proposal made before that check existed).",
+  mediaUnverified: "Cannot be checked here: {lista}.",
+  errMediaNotAccepted:
+    "The file no longer meets what Instagram accepts (it may have changed or disappeared). Check the media and propose it again.",
   pkPrev: "Previous post",
   pkNext: "Next post",
   pkClose: "Close",

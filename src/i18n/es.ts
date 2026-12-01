@@ -69,6 +69,12 @@ export const es = {
   mediaBlockedHelp:
     "No se puede aprobar hasta que cumpla los requisitos de Instagram. Puedes rechazarla (el agente verá el motivo) o enviarla a la papelera.",
   tooManyMentions: "Máximo 20 menciones (@) por publicación.",
+  mediaChecked: "Comprobado por el servidor",
+  mediaNotChecked:
+    "El servidor no inspeccionó este archivo al proponerlo (propuesta anterior a esa comprobación).",
+  mediaUnverified: "No se puede comprobar aquí: {lista}.",
+  errMediaNotAccepted:
+    "El archivo ya no cumple lo que Instagram acepta (puede haber cambiado o desaparecido). Revisa el medio y vuelve a proponerla.",
   pkPrev: "Publicación anterior",
   pkNext: "Publicación siguiente",
   pkClose: "Cerrar",
