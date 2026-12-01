@@ -509,6 +509,34 @@ describe("servidores", () => {
     expect(f.llamadas.at(-1)!.url).toContain("cursor=abc");
   });
 
+  it("ajustes del servidor: anota la fecha del token y rota credenciales (reconfirma la contraseña, nunca devuelve tokens)", async () => {
+    const f = fuente({
+      "PATCH /api/v1/servers/1": {
+        json: {
+          ...servidor("1", "approval-queue"),
+          token_issued_on: "2026-11-20",
+          token_days_left: 40,
+        },
+      },
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "PUT /api/v1/servers/1/credentials": { json: servidor("1", "approval-queue") },
+    });
+    const a = await f.datos.servidores.editar("1", 1, { tokenEmitidoEn: "2026-11-20" });
+    expect(a).toMatchObject({ tokenEmitidoEn: "2026-11-20", tokenDiasRestantes: 40 });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ token_issued_on: "2026-11-20" });
+    await f.datos.servidores.editar("1", 1, { tokenEmitidoEn: null });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ token_issued_on: null });
+    await f.datos.servidores.rotarCredenciales("1", {
+      tokenAdmin: "a".repeat(32),
+      clave: "mi-clave",
+    });
+    const l = f.llamadas.filter(
+      (x) => x.url.includes("/credentials") || x.url.includes("/auth/reauth"),
+    );
+    expect(l[0]!.cuerpo).toEqual({ password: "mi-clave" });
+    expect(l[1]!.cuerpo).toEqual({ admin_token: "a".repeat(32) });
+  });
+
   it("resumen de la cola: traduce los contadores", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/queue-summary": {

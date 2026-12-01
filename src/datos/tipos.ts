@@ -426,6 +426,10 @@ export interface ServidorMcp {
   /** Versión que dijo tener el servidor en su manifiesto y versión del contrato (informativas). */
   versionServidor?: string;
   versionContrato?: string;
+  /** Solo en servidores con cola: fecha (AAAA-MM-DD) en que se emitió el token de Instagram (`null` = sin anotar). */
+  tokenEmitidoEn?: string | null;
+  /** Días que le quedan a ese token (`null` = no se sabe porque falta la fecha). */
+  tokenDiasRestantes?: number | null;
   /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
   herramientas: number | null;
   ultimaComprobacion: string;
@@ -464,6 +468,14 @@ export interface ResumenCola {
   papelera: number;
   /** Próxima publicación programada (ISO) o null. */
   proximaPublicacion: string | null;
+}
+
+/** Rotación de las credenciales cifradas de un servidor propio (pestaña «Ajustes»). Al menos un token. */
+export interface SolicitudRotarCredenciales {
+  tokenAdmin?: string;
+  tokenMcp?: string;
+  /** La contraseña de la persona (reautenticación reciente). */
+  clave: string;
 }
 
 /** Lo que pasaría al ELIMINAR un servidor (primera ventana de confirmación, ADR-031). */

@@ -280,6 +280,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           cuerpo: {
             ...(cambios.nombre !== undefined ? { name: cambios.nombre } : {}),
             ...(cambios.categoria !== undefined ? { category: cambios.categoria } : {}),
+            ...(cambios.tokenEmitidoEn !== undefined
+              ? { token_issued_on: cambios.tokenEmitidoEn }
+              : {}),
           },
           esquema: EsquemaServidor,
         }),
@@ -308,6 +311,25 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
               ? { mcp_url: s.urlMcp, mcp_token: s.tokenMcp }
               : {}),
             ...(s.tokenEmitidoEn ? { token_issued_on: s.tokenEmitidoEn } : {}),
+          },
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
+    async rotarCredenciales(id, s) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: s.clave },
+        esquema: null,
+      });
+      return aServidor(
+        await c.pedir({
+          metodo: "PUT",
+          ruta: `${API}/servers/${id}/credentials`,
+          cuerpo: {
+            ...(s.tokenAdmin !== undefined ? { admin_token: s.tokenAdmin } : {}),
+            ...(s.tokenMcp !== undefined ? { mcp_token: s.tokenMcp } : {}),
           },
           esquema: EsquemaServidor,
         }),

@@ -21,14 +21,14 @@ import {
   ErrorComprobacion,
 } from "../mcp/comprobacionAlta";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
-import { fechaEmisionValida } from "../mcp/tokenExterno";
+import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import { slugDe } from "@/lib/urlServidor";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
 import { poolDe } from "../gateway/traductor";
 import { herramientaPermitida } from "../gateway/permisos";
-import { autorizar, clienteDe } from "./manejadoresCola";
+import { autorizar, clienteDe, contextoTokenAdmin, contextoTokenMcp } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
 
@@ -69,6 +69,13 @@ export function servidorAApi(f: FilaServidor) {
     server_version: f.versionServidor,
     contract_version: f.versionContrato,
     version: f.version,
+    // Solo en servidores con cola: cuándo se emitió el token de Instagram y los días que le quedan (`null` = no se sabe).
+    ...(f.tipo === "approval-queue"
+      ? {
+          token_issued_on: f.tokenExternoEmitidoEn ?? null,
+          token_days_left: diasRestantesToken(f.tokenExternoEmitidoEn),
+        }
+      : {}),
   };
 }
 
@@ -100,9 +107,11 @@ const Edicion = z
   .object({
     name: z.string().trim().min(1).max(60).optional(),
     category: z.enum(CATEGORIAS).optional(),
+    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram; `null` la borra. Solo servidores con cola. */
+    token_issued_on: z.string().nullable().optional(),
   })
   .strict()
-  .refine((v) => v.name !== undefined || v.category !== undefined, { message: "sin cambios" });
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "sin cambios" });
 
 /** `If-Match` con la versión (`3`, `"3"` o `W/"3"`); sin él, `422`. */
 function versionDe(req: Request): number {
@@ -128,9 +137,24 @@ export async function servidorEditar(
   if (version !== fila.version) {
     throw new ErrorHttp(412, "version_conflict", { currentVersion: fila.version });
   }
+  if (cambios.token_issued_on !== undefined) {
+    const f = cambios.token_issued_on;
+    if (fila.tipo !== "approval-queue")
+      throw validacion([{ field: "token_issued_on", code: "invalid" }]);
+    // Una fecha que no existe o que está en el futuro (con un día de margen por la zona horaria) no vale.
+    if (
+      f !== null &&
+      (!fechaEmisionValida(f) || Date.parse(`${f}T00:00:00Z`) > Date.now() + 86_400_000)
+    ) {
+      throw validacion([{ field: "token_issued_on", code: "invalid" }]);
+    }
+  }
   const nuevos: Partial<FilaServidor> = {
     ...(cambios.name !== undefined ? { nombre: cambios.name } : {}),
     ...(cambios.category !== undefined ? { categoria: cambios.category } : {}),
+    ...(cambios.token_issued_on !== undefined
+      ? { tokenExternoEmitidoEn: cambios.token_issued_on }
+      : {}),
     version: fila.version + 1,
   };
   // Atómico: solo cambia si la versión sigue siendo la que vio la persona.
@@ -555,4 +579,99 @@ export async function servidorResumenCola(
     trashed: e.trashed,
     next_publish_at: e.next_publish_at,
   });
+}
+
+const Credenciales = z
+  .object({
+    /** Nuevo `ADMIN_TOKEN` del servidor. */
+    admin_token: z.string().min(1).max(300).optional(),
+    /** Nuevo `MCP_AUTH_TOKEN` (solo si el servidor tiene dirección MCP). */
+    mcp_token: z.string().min(1).max(300).optional(),
+  })
+  .strict()
+  .refine((v) => v.admin_token !== undefined || v.mcp_token !== undefined, {
+    message: "sin cambios",
+  });
+
+/**
+ * `PUT /servers/:sid/credentials` `{ admin_token?, mcp_token? }`: ROTA las credenciales de un servidor de la
+ * plataforma. Solo el titular, con 2FA y la contraseña confirmada hace menos de 5 minutos. Los nuevos tokens se
+ * comprueban contra el servidor ANTES de guardarlos (si no valen, no se toca nada y se dice cuál falla); se guardan
+ * cifrados, se cierra la conexión compartida del gateway para que use el nuevo y la respuesta NUNCA incluye tokens.
+ */
+export async function servidorRotarCredenciales(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await autorizar(req, srv);
+  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
+  if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (fila.origen !== "platform" || fila.tipo !== "approval-queue") throw noEncontrado();
+  const c = await leerJson(req, Credenciales);
+  if (c.mcp_token !== undefined && !fila.urlMcp) {
+    throw validacion([{ field: "mcp_token", code: "invalid" }]);
+  }
+  // Los tokens vigentes que no se cambian sirven para comprobar que los dos siguen siendo distintos.
+  const adminFinal =
+    c.admin_token ?? srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
+  const mcpFinal =
+    c.mcp_token ??
+    (fila.tokenMcpCifrado
+      ? srv.boveda.descifrar(fila.tokenMcpCifrado, contextoTokenMcp(fila.id))
+      : undefined);
+  const errores: { field: string; code: string }[] = [];
+  if (c.admin_token !== undefined && c.admin_token.length < 32)
+    errores.push({ field: "admin_token", code: "too_short" });
+  if (c.mcp_token !== undefined && c.mcp_token.length < 32)
+    errores.push({ field: "mcp_token", code: "too_short" });
+  if (mcpFinal !== undefined && mcpFinal === adminFinal)
+    errores.push({ field: c.mcp_token !== undefined ? "mcp_token" : "admin_token", code: "same" });
+  if (errores.length > 0) throw validacion(errores);
+
+  try {
+    if (c.admin_token !== undefined)
+      await comprobarManifiesto(fila.urlAdmin, c.admin_token, srv.fetchMcp);
+    if (c.mcp_token !== undefined && fila.urlMcp)
+      await comprobarEndpointMcp(fila.urlMcp, c.mcp_token, srv.fetchMcp);
+  } catch (e) {
+    if (e instanceof ErrorComprobacion) {
+      const campo = e.motivo.startsWith("endpoint") ? "mcp_token" : "admin_token";
+      throw new ErrorHttp(422, "server_check_failed", {
+        errors: [{ field: campo, code: e.motivo }],
+      });
+    }
+    throw e;
+  }
+
+  const [nueva] = await srv.bd
+    .update(servidoresMcp)
+    .set({
+      ...(c.admin_token !== undefined
+        ? { tokenAdminCifrado: srv.boveda.cifrar(c.admin_token, contextoTokenAdmin(fila.id)) }
+        : {}),
+      ...(c.mcp_token !== undefined
+        ? { tokenMcpCifrado: srv.boveda.cifrar(c.mcp_token, contextoTokenMcp(fila.id)) }
+        : {}),
+      version: fila.version + 1,
+    })
+    .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.version, fila.version)))
+    .returning();
+  if (!nueva) throw new ErrorHttp(412, "version_conflict", { currentVersion: fila.version + 1 });
+  await poolDe(srv).cerrarServidor(fila.id);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: a.idUsuario,
+    accion: "servidor.credenciales",
+    servidor: fila.id,
+    detalles: {
+      campos: [
+        ...(c.admin_token !== undefined ? ["admin_token"] : []),
+        ...(c.mcp_token !== undefined ? ["mcp_token"] : []),
+      ],
+    },
+    ip: ipDe(req),
+  });
+  return json(servidorAApi(nueva), 200, new Headers({ etag: `"${nueva.version}"` }));
 }

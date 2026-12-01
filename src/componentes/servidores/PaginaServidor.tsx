@@ -3,7 +3,7 @@
 /**
  * Página de UN servidor MCP (`/servers/<id>`, BE-5 paso 5.7): cabecera con su estado y pestañas. En esta entrega:
  * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
- * «Actividad» y «Bandeja» (si el servidor tiene cola), y los botones de conectar, desconectar y eliminar.
+ * «Actividad», «Bandeja» (si el servidor tiene cola) y «Ajustes», y los botones de conectar, desconectar y eliminar.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,13 +22,14 @@ import type { ServidorMcp } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { AjustesServidor } from "./AjustesServidor";
 import { ActividadServidor } from "./ActividadServidor";
 import { BandejaServidor } from "./BandejaServidor";
 import { ListaHerramientas } from "./ListaHerramientas";
 import { ModalEliminarServidor } from "./ModalEliminarServidor";
 import { useHace } from "./useHace";
 
-type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja";
+type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja" | "ajustes";
 const ID_BASE = "srv";
 
 export function PaginaServidor({ id }: { id: string }) {
@@ -193,6 +194,7 @@ export function PaginaServidor({ id }: { id: string }) {
           ...(s.tipo === "approval-queue"
             ? [{ valor: "bandeja" as const, texto: t("srvTabInbox") }]
             : []),
+          { valor: "ajustes", texto: t("srvTabSettings") },
         ]}
       />
 
@@ -336,6 +338,16 @@ export function PaginaServidor({ id }: { id: string }) {
               <BandejaServidor servidor={s} />
             )}
           </Tarjeta>
+        </div>
+      )}
+
+      {seccion === "ajustes" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "ajustes")}
+          aria-labelledby={idPestana(ID_BASE, "ajustes")}
+        >
+          <AjustesServidor key={s.version} servidor={s} onCambio={setServidor} />
         </div>
       )}
 
