@@ -7,7 +7,7 @@ Web panel to **connect and supervise MCP servers** and to **review, edit and app
 the design, rules and mock-up live outside it, in `../planificacion-proyecto/` (start with its `README.md`;
 frontend plan in document 25).
 
-> **Current state:** the **frontend is complete** and **backend milestone 1 is deployed** (sign-in with 2FA and the real inbox against the MCP). Milestone 2 (servers and gateway) is next: see the “Backend” list below and doc 32.
+> **Current state:** the **frontend is complete** and **backend milestone 1 is closed** (sign-in with 2FA, the real inbox against the MCP, the gateway for Claude Code, human approval on, Instagram media checks). Milestone 2 (servers and gateway) is next: see the “Backend” list below and doc 32.
 
 ## Progress checklist
 
@@ -67,7 +67,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 
 ### Backend (BE-n, doc 32; milestones from ADR-027)
 
-> Last updated: 2026-11-30. **Milestone 1 is deployed on the owner's server** (panel at `jhesclusa.acevedojavier.dev`, behind Cloudflare Access; 2FA on; Instagram MCP registered). What is missing, in order, is ticked below; each block is detailed in doc 32.
+> Last updated: 2026-12-02. **Milestone 1 is closed: deployed and verified on the owner's server** (panel at `jhesclusa.acevedojavier.dev`, behind Cloudflare Access; 2FA on; Instagram MCP registered). What is missing, in order, is ticked below; each block is detailed in doc 32.
 
 **Milestone 1 — Owner's real panel**
 - [x] **BE-1 — Database and encryption** (PostgreSQL + Drizzle, AES-256-GCM envelope encryption, append-only audit)
@@ -75,12 +75,12 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] argon2id passwords, closed registration, 2FA with recovery codes, CSRF, attempt limits, RFC 9457 errors
   - [ ] Email change (needs mail → BE-11) · account deletion · real passkeys · list/close **one** session · export my data · recent re-authentication
 - [x] **BE-3 — Real inbox against the MCP** (14 routes; one SSE connection per server; 2FA required; content-free audit)
-  - [x] “Rejected” tab and “Move back to pending” button (reopen a rejection; MCP v1.4.0, MCP-08) — *not deployed yet*
-- [ ] **BE-4 — Milestone 1 deployment**
+  - [x] “Rejected” tab and “Move back to pending” button (reopen a rejection; MCP v1.4.0, MCP-08)
+- [x] **BE-4 — Milestone 1 deployment** *(milestone 1 closed on 2026-12-02)*
   - [x] Guide executed: image published by GitHub Actions to GHCR, panel and database up, owner created, 2FA on, MCP registered with the script, MCP joined to `mcp_internal` (MCP-02, part 1), Cloudflare Access (Google) and tunnel
-  - [ ] **`REQUIRE_APPROVAL=true` on the MCP** (currently `false`; mandatory before connecting any agent)
-  - [ ] End-to-end test: propose → approve → publish (needs the gateway, BE-7)
-  - [ ] Check the Instagram token issue date (expiry notice at ~60 days) and close M1 in the docs
+  - [x] **`REQUIRE_APPROVAL=true` on the MCP** and the agent (Claude Code) connected through the gateway: what it proposes lands in the inbox pending approval
+  - [x] Emergency command `restablecer-clave` (owner password, optional `--quitar-2fa`) and Instagram token expiry notice with the `token-instagram` command to record the issue date
+  - [ ] **First real publication** (Wednesday 2/12/2026 09:30): check `published` and that it shows on Instagram · stop publishing the MCP's ports (MCP-02, part 2)
 
 **Milestone 2 — Servers and gateway** *(next)*
 - [ ] **BE-7 — MCP gateway** (Claude Code goes through the panel) — *in progress*
@@ -90,7 +90,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] 7.4 Streamable HTTP ⇄ SSE translator (official SDK, sessionless, one shared connection per server, safe retries)
   - [x] 7.5 Per-tool permissions (allow-list per server), agent activity (metadata only, 90 days) and a 120 requests/minute limit per token. *The tools and activity screens arrive with BE-5.*
   - [x] 7.6 Cloudflare Access service token for `/mcp/*` only (verified)
-  - [ ] 7.7 “Connect Claude Code”: real command done in the UI; the end-to-end test with the subscription is still missing
+  - [x] 7.7 “Connect Claude Code”: real command in the UI; end-to-end test with the subscription done
 - [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health *(today a server is added with the `sembrar` script)*
 - [ ] **BE-6 — External servers and trust declaration** (anti-SSRF, mandatory HTTPS, isolated egress; doc 12)
 - [ ] **BE-8 — Categories and sections** · [ ] **BE-9 — Notice inbox** · [ ] **BE-10 — Platform server catalog**
@@ -107,7 +107,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 ### Project (all phases, doc 07)
 
 - [x] **Phase 0 — Planning and mock-up** (owner's final review pending)
-- [x] **Phase 1 — MCP approval and admin API** (deployed on 2026-11-30 with GitLab CI/CD; `REQUIRE_APPROVAL=true` still to be switched on)
+- [x] **Phase 1 — MCP approval and admin API** (deployed with GitLab CI/CD; `REQUIRE_APPROVAL=true` active; MCP v1.6.0 with media inspection)
 - [ ] **Phase 2 — Panel base** (real login, database, CI, hardened image) — *in progress: see “Backend”*
 - [ ] **Phase 3 — Approval inbox with the real MCP server**
 - [ ] **Phase 4 — MCP server management**
