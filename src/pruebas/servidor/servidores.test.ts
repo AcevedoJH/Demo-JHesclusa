@@ -6,7 +6,8 @@ import { EsquemaServidor, aServidor } from "@/datos/http/esquemas";
 import { auditoria, servidoresMcp, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import type { Servidor } from "@/servidor/http/contexto";
-import { CATEGORIAS, VALIDEZ_ESTADO_MS } from "@/servidor/http/manejadoresServidores";
+import { CATEGORIAS } from "@/servidor/http/manejadoresServidores";
+import { VALIDEZ_ESTADO_MS } from "@/servidor/mcp/salud";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
 import { McpFalso, TOKEN_ADMIN_PRUEBA } from "./mcpFalso";
 import {

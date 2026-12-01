@@ -34,6 +34,7 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   already_processed: "estado",
   invalid_state: "estado",
   conflict: "estado",
+  server_disconnected: "estado",
   rate_limited: "demasiadas_peticiones",
   invalid_invitation: "invitacion_invalida",
   invitation_locked: "invitacion_bloqueada",

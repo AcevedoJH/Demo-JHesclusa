@@ -1,0 +1,131 @@
+/**
+ * Salud de los servidores MCP (BE-5, paso 5.2): comprobar si responden, guardar el resultado y repetirlo cada
+ * pocos minutos en segundo plano. Así la lista de servidores sale de la base de datos y el estado está al día
+ * aunque nadie tenga el panel abierto.
+ *
+ *  - «Sin conexión» (`ultimo_estado = offline`) es lo que PASA: el servidor no responde.
+ *  - «Desconectado» (`conectado = false`) es lo que DECIDE la persona (ADR-031): no se comprueba nunca.
+ */
+import { and, eq } from "drizzle-orm";
+import { anotar } from "../auditoria";
+import { servidoresMcp } from "../bd/esquema";
+import type { Servidor } from "../http/contexto";
+import { clienteDe } from "../http/manejadoresCola";
+
+type FilaServidor = typeof servidoresMcp.$inferSelect;
+export type DepsSalud = Pick<Servidor, "bd" | "boveda" | "fetchMcp">;
+
+/** Pasado este tiempo, el estado guardado se considera viejo. También es el ritmo de la comprobación periódica. */
+export const VALIDEZ_ESTADO_MS = 5 * 60_000;
+/** Plazo de cada comprobación: si el servidor no responde antes, se anota «sin conexión». */
+export const PLAZO_COMPROBACION_MS = 3_000;
+/** Mínimo entre dos comprobaciones a petición de la persona del mismo servidor (evita machacar al MCP). */
+export const ESPERA_ENTRE_COMPROBACIONES_MS = 5_000;
+
+/** ¿Se puede (y tiene sentido) preguntarle algo a este servidor? */
+export const sePuedeComprobar = (f: FilaServidor): boolean =>
+  f.conectado && f.tipo === "approval-queue";
+
+/**
+ * Pregunta AHORA al servidor (su manifiesto), guarda el resultado y devuelve la fila actualizada. Si cambia de
+ * «en línea» a «sin conexión» (o al revés) lo deja en la auditoría (solo ese cambio: sin ruido). Lo desconectado
+ * o sin API de administración se devuelve tal cual.
+ */
+export async function comprobarServidor(
+  deps: DepsSalud,
+  fila: FilaServidor,
+  ahora: number = Date.now(),
+): Promise<FilaServidor> {
+  if (!sePuedeComprobar(fila)) return fila;
+  let cambios: Partial<FilaServidor>;
+  try {
+    const m = await clienteDe(deps, fila).manifiesto(PLAZO_COMPROBACION_MS);
+    cambios = {
+      ultimoEstado: "online",
+      ultimaComprobacion: new Date(ahora),
+      versionServidor: m.version.slice(0, 40),
+      versionContrato: m.contract_version.slice(0, 20),
+    };
+  } catch {
+    cambios = { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
+  }
+  await deps.bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, fila.id));
+  const antes = fila.ultimoEstado;
+  if (antes !== null && antes !== cambios.ultimoEstado) {
+    await anotar(deps.bd, {
+      actor: "sistema",
+      propietario: fila.propietario,
+      accion: "servidor.cambio_estado",
+      servidor: fila.id,
+      detalles: { de: antes, a: cambios.ultimoEstado ?? null },
+    });
+  }
+  return { ...fila, ...cambios };
+}
+
+/** Lo mismo, pero solo si el estado guardado es viejo (o no existe). */
+export async function conEstadoAlDia(
+  deps: DepsSalud,
+  fila: FilaServidor,
+  ahora: number = Date.now(),
+): Promise<FilaServidor> {
+  const reciente =
+    fila.ultimaComprobacion !== null &&
+    ahora - fila.ultimaComprobacion.getTime() < VALIDEZ_ESTADO_MS;
+  return reciente ? fila : comprobarServidor(deps, fila, ahora);
+}
+
+/**
+ * Comprueba todos los servidores conectados (de todas las personas). Un fallo en uno no impide comprobar los
+ * demás. Devuelve cuántos se comprobaron.
+ */
+export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()): Promise<number> {
+  const filas = await deps.bd
+    .select()
+    .from(servidoresMcp)
+    .where(and(eq(servidoresMcp.conectado, true), eq(servidoresMcp.tipo, "approval-queue")));
+  let hechos = 0;
+  await Promise.all(
+    filas.map(async (f) => {
+      try {
+        await comprobarServidor(deps, f, ahora);
+        hechos += 1;
+      } catch {
+        // Sin detalles: el error podría llevar direcciones internas.
+        console.error(JSON.stringify({ nivel: "error", mensaje: "salud_servidor_no_comprobada" }));
+      }
+    }),
+  );
+  return hechos;
+}
+
+/**
+ * Repite una tarea cada `cadaMs` (la primera vez a los `primeraMs`), sin solaparla consigo misma y sin
+ * impedir que el proceso termine. Devuelve la función que la detiene.
+ */
+export function programarPeriodica(
+  tarea: () => Promise<unknown>,
+  cadaMs: number,
+  primeraMs: number,
+): () => void {
+  let ocupada = false;
+  const correr = async () => {
+    if (ocupada) return;
+    ocupada = true;
+    try {
+      await tarea();
+    } catch {
+      console.error(JSON.stringify({ nivel: "error", mensaje: "tarea_periodica_fallida" }));
+    } finally {
+      ocupada = false;
+    }
+  };
+  const primera = setTimeout(() => void correr(), primeraMs);
+  const repetida = setInterval(() => void correr(), cadaMs);
+  primera.unref();
+  repetida.unref();
+  return () => {
+    clearTimeout(primera);
+    clearInterval(repetida);
+  };
+}

@@ -56,7 +56,11 @@ export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado
   return { idUsuario: persona.id, actor: persona.email.slice(0, 100) };
 }
 
-export function clienteDe(srv: Servidor, fila: FilaServidor): ClienteCola {
+/** El cliente de la API de administración de un servidor (con su token ya descifrado). Sirve también a la comprobación periódica, que no tiene petición. */
+export function clienteDe(
+  srv: Pick<Servidor, "boveda" | "fetchMcp">,
+  fila: FilaServidor,
+): ClienteCola {
   const token = srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
   return new ClienteCola({ urlBase: fila.urlAdmin.replace(/\/+$/, ""), token }, srv.fetchMcp);
 }
