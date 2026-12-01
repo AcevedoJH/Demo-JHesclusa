@@ -159,8 +159,15 @@ export interface FuenteServidores {
    * ErrorFuente("servidor") y sigue desconectado).
    */
   conectar(id: string): Promise<ServidorMcp>;
-  /** Herramientas que anuncia un servidor. */
+  /** Herramientas que anuncia un servidor (cada una dice si los agentes pueden usarla). */
   herramientas(id: string): Promise<HerramientaMcp[]>;
+  /**
+   * Permisos por herramienta del servidor (ADR-040): `null` = todas, también las que aparezcan después; una lista =
+   * SOLO esas (una herramienta nueva queda bloqueada hasta añadirla); lista vacía = ninguna.
+   */
+  politicaHerramientas(id: string): Promise<string[] | null>;
+  /** Fija los permisos por herramienta (exige el 2FA: decide qué puede hacer un agente). Devuelve lo guardado. */
+  fijarPoliticaHerramientas(id: string, permitidas: string[] | null): Promise<string[] | null>;
   /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */
   comprobar(id: string): Promise<ServidorMcp>;
   /**

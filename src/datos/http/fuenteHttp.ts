@@ -44,6 +44,7 @@ import {
   EsquemaListaInvitaciones,
   EsquemaPost,
   EsquemaImpactoEliminar,
+  EsquemaPolitica,
   EsquemaServidor,
   EsquemaServidorEliminado,
   EsquemaToken,
@@ -349,6 +350,23 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaServidor,
         }),
       );
+    },
+    async politicaHerramientas(id) {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/servers/${id}/tool-policy`,
+        esquema: EsquemaPolitica,
+      });
+      return r.allowed;
+    },
+    async fijarPoliticaHerramientas(id, permitidas) {
+      const r = await c.pedir({
+        metodo: "PUT",
+        ruta: `${API}/servers/${id}/tool-policy`,
+        cuerpo: { allowed: permitidas },
+        esquema: EsquemaPolitica,
+      });
+      return r.allowed;
     },
     async herramientas(id) {
       const r = await c.pedir({

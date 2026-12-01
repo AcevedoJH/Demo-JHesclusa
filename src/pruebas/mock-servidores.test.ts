@@ -142,6 +142,33 @@ describe("servidores de ejemplo", () => {
     });
   });
 
+  it("los permisos por herramienta: sin política vale todo; con lista, solo esas; se reflejan en las herramientas", async () => {
+    const f = servidores();
+    expect(await f.politicaHerramientas("s-instagram")).toBeNull();
+    expect((await f.herramientas("s-instagram")).every((h) => h.permitida)).toBe(true);
+    expect(
+      await f.fijarPoliticaHerramientas("s-instagram", [
+        "get_scheduled_post_status",
+        "get_scheduled_post_status",
+      ]),
+    ).toEqual(["get_scheduled_post_status"]);
+    expect(await f.politicaHerramientas("s-instagram")).toEqual(["get_scheduled_post_status"]);
+    expect((await f.herramientas("s-instagram")).map((h) => [h.nombre, h.permitida])).toEqual([
+      ["schedule_instagram_post", false],
+      ["get_scheduled_post_status", true],
+    ]);
+    // Lista vacía = ninguna; null = todas otra vez. La política de un servidor no afecta a la de otro.
+    await f.fijarPoliticaHerramientas("s-instagram", []);
+    expect((await f.herramientas("s-instagram")).every((h) => !h.permitida)).toBe(true);
+    await f.fijarPoliticaHerramientas("s-instagram", null);
+    expect((await f.herramientas("s-instagram")).every((h) => h.permitida)).toBe(true);
+    await f.fijarPoliticaHerramientas("s-instagram", []);
+    expect(await f.politicaHerramientas("s-ejemplo")).toBeNull();
+    await expect(f.politicaHerramientas("no-existe")).rejects.toMatchObject({
+      codigo: "no_existe",
+    });
+  });
+
   it("el impacto de eliminar dice las cifras de uno que responde y «no se sabe» (null) en uno caído", async () => {
     const f = servidores();
     expect(await f.impactoEliminar("s-instagram")).toMatchObject({ pendientes: 3, enCola: 1 });

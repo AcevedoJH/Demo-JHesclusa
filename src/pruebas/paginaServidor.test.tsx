@@ -1,0 +1,281 @@
+// Página de un servidor (BE-5, paso 5.7, primera entrega): cabecera, pestañas accesibles, resumen y herramientas
+// con permisos por herramienta. Con la fuente de ejemplo.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { PaginaServidor } from "@/componentes/servidores/PaginaServidor";
+import { Servidores } from "@/componentes/servidores/Servidores";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
+import { ErrorFuente } from "@/datos/errores";
+import { crearFuenteDatosMock } from "@/datos/mock";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/servers/s-instagram",
+}));
+
+function renderizar(id = "s-instagram", fuente: FuenteDatos = crearFuenteDatosMock(0)) {
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={fuente}>
+        <PaginaServidor id={id} />
+      </ProveedorDatos>
+    </Proveedores>,
+  );
+}
+/** Fuente de ejemplo con algo de `servidores` sustituido. */
+function conServidores(cambios: Partial<FuenteDatos["servidores"]>): FuenteDatos {
+  const base = crearFuenteDatosMock(0);
+  return { ...base, servidores: { ...base.servidores, ...cambios } };
+}
+
+beforeEach(() => localStorage.clear());
+
+describe("cabecera y resumen", () => {
+  it("muestra el nombre, quién lo opera, su estado y su dirección en el gateway", async () => {
+    renderizar();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Instagram RecuperaFit" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Plataforma")).toBeInTheDocument();
+    expect(screen.getAllByText("En línea").length).toBeGreaterThan(0);
+    expect(screen.getByText("/mcp/instagram")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Servidores MCP/ })).toHaveAttribute(
+      "href",
+      "/servers",
+    );
+  });
+
+  it("el resumen enseña la categoría, el tipo y las herramientas; y deja ir a la bandeja", async () => {
+    renderizar();
+    const panel = await screen.findByRole("tabpanel");
+    expect(within(panel).getByText("Redes sociales")).toBeInTheDocument();
+    expect(within(panel).getByText("approval-queue")).toBeInTheDocument();
+    expect(within(panel).getByText("Herramientas").nextElementSibling).toHaveTextContent("2");
+    expect(within(panel).getByRole("link", { name: "Ir a la bandeja" })).toHaveAttribute(
+      "href",
+      "/inbox",
+    );
+  });
+
+  it("«Comprobar ahora» vuelve a comprobar el servidor y lo dice", async () => {
+    const usuario = userEvent.setup();
+    const comprobar = vi.fn(
+      async () => await crearFuenteDatosMock(0).servidores.obtener("s-instagram"),
+    );
+    renderizar("s-instagram", conServidores({ comprobar }));
+    await usuario.click(await screen.findByRole("button", { name: "Comprobar ahora" }));
+    expect(comprobar).toHaveBeenCalledWith("s-instagram");
+    expect(await screen.findByText("Comprobación realizada")).toBeInTheDocument();
+  });
+
+  it("un servidor sin respuesta lo explica; uno desconectado no se puede comprobar ni explorar", async () => {
+    renderizar("s-ejemplo");
+    expect(await screen.findByText(/no responde ahora mismo/)).toBeInTheDocument();
+    expect(screen.getAllByText("Sin respuesta").length).toBeGreaterThan(0);
+    expect(screen.getByText("Externo · declaración firmada")).toBeInTheDocument();
+  });
+
+  it("desconectado: nota clara, comprobación desactivada y las herramientas ni se piden", async () => {
+    const usuario = userEvent.setup();
+    const base = crearFuenteDatosMock(0);
+    await base.servidores.desconectar("s-instagram");
+    const herramientas = vi.spyOn(base.servidores, "herramientas");
+    renderizar("s-instagram", base);
+    expect(await screen.findByText(/está desconectado/)).toBeInTheDocument();
+    expect(screen.getAllByText("Desconectado").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Comprobar ahora" })).toBeDisabled();
+    await usuario.click(screen.getByRole("tab", { name: "Herramientas" }));
+    expect(screen.getByText(/está desconectado/)).toBeInTheDocument();
+    expect(herramientas).not.toHaveBeenCalled();
+  });
+
+  it("un servidor que no existe (o no es tuyo) lo dice y deja volver; un fallo permite reintentar", async () => {
+    const usuario = userEvent.setup();
+    const { unmount } = renderizar("no-existe");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Este servidor no existe o no es tuyo.",
+    );
+    expect(screen.getByRole("link", { name: /Servidores MCP/ })).toBeInTheDocument();
+    unmount();
+    let llamadas = 0;
+    renderizar(
+      "s-instagram",
+      conServidores({
+        obtener: async (id) => {
+          llamadas += 1;
+          if (llamadas === 1) throw new ErrorFuente("servidor");
+          return crearFuenteDatosMock(0).servidores.obtener(id);
+        },
+      }),
+    );
+    const aviso = await screen.findByRole("alert");
+    await usuario.click(within(aviso).getByRole("button", { name: "Reintentar" }));
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Instagram RecuperaFit" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("pestañas (patrón accesible)", () => {
+  it("cada pestaña enlaza con su panel; solo la activa entra en el Tab; se navega con flechas, Inicio y Fin", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    const lista = await screen.findByRole("tablist", {
+      name: "Secciones de «Instagram RecuperaFit»",
+    });
+    const resumen = within(lista).getByRole("tab", { name: "Resumen" });
+    const herramientas = within(lista).getByRole("tab", { name: "Herramientas" });
+    expect(resumen).toHaveAttribute("aria-selected", "true");
+    expect(resumen).not.toHaveAttribute("tabindex", "-1");
+    expect(herramientas).toHaveAttribute("tabindex", "-1");
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveAttribute("aria-labelledby", resumen.id);
+    expect(resumen).toHaveAttribute("aria-controls", panel.id);
+
+    resumen.focus();
+    await usuario.keyboard("{ArrowRight}");
+    expect(herramientas).toHaveFocus();
+    expect(herramientas).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", herramientas.id);
+    await usuario.keyboard("{ArrowRight}"); // da la vuelta
+    expect(resumen).toHaveFocus();
+    await usuario.keyboard("{End}");
+    expect(herramientas).toHaveFocus();
+    await usuario.keyboard("{Home}");
+    expect(resumen).toHaveFocus();
+    await usuario.keyboard("{ArrowLeft}");
+    expect(herramientas).toHaveFocus();
+  });
+});
+
+describe("herramientas y permisos", () => {
+  async function abrirHerramientas(fuente?: FuenteDatos) {
+    const usuario = userEvent.setup();
+    renderizar("s-instagram", fuente);
+    await usuario.click(await screen.findByRole("tab", { name: "Herramientas" }));
+    await screen.findByText("schedule_instagram_post");
+    return usuario;
+  }
+  const interruptor = (nombre: string) =>
+    screen.getByRole("switch", { name: `Permitir a los agentes la herramienta «${nombre}»` });
+
+  it("lista las herramientas del servidor con un interruptor por herramienta, todas permitidas al principio", async () => {
+    await abrirHerramientas();
+    expect(interruptor("schedule_instagram_post")).toBeChecked();
+    expect(interruptor("get_scheduled_post_status")).toBeChecked();
+    expect(screen.getByText(/Todas las herramientas están permitidas/)).toBeInTheDocument();
+    expect(screen.queryByText("Bloqueada para los agentes")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Permitir todas/ })).toBeNull();
+  });
+
+  it("bloquear una herramienta guarda una lista con las demás, la marca y avisa de que las nuevas quedarán bloqueadas", async () => {
+    const base = crearFuenteDatosMock(0);
+    const fijar = vi.spyOn(base.servidores, "fijarPoliticaHerramientas");
+    const usuario = await abrirHerramientas(base);
+    await usuario.click(interruptor("schedule_instagram_post"));
+    await waitFor(() => expect(interruptor("schedule_instagram_post")).not.toBeChecked());
+    expect(fijar).toHaveBeenCalledWith("s-instagram", ["get_scheduled_post_status"]);
+    expect(screen.getByText("Permisos guardados")).toBeInTheDocument();
+    expect(screen.getByText("Bloqueada para los agentes")).toBeInTheDocument();
+    expect(interruptor("get_scheduled_post_status")).toBeChecked();
+    expect(screen.getByText(/Solo están permitidas las marcadas/)).toBeInTheDocument();
+  });
+
+  it("volver a permitirla la añade a la lista; «Permitir todas, también las futuras» quita la lista", async () => {
+    const base = crearFuenteDatosMock(0);
+    const fijar = vi.spyOn(base.servidores, "fijarPoliticaHerramientas");
+    const usuario = await abrirHerramientas(base);
+    await usuario.click(interruptor("schedule_instagram_post"));
+    await waitFor(() => expect(interruptor("schedule_instagram_post")).not.toBeChecked());
+    await usuario.click(interruptor("schedule_instagram_post"));
+    await waitFor(() => expect(interruptor("schedule_instagram_post")).toBeChecked());
+    expect(fijar).toHaveBeenLastCalledWith("s-instagram", [
+      "get_scheduled_post_status",
+      "schedule_instagram_post",
+    ]);
+    await usuario.click(
+      screen.getByRole("button", { name: "Permitir todas, también las futuras" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/Todas las herramientas están permitidas/)).toBeInTheDocument(),
+    );
+    expect(fijar).toHaveBeenLastCalledWith("s-instagram", null);
+    expect(await base.servidores.politicaHerramientas("s-instagram")).toBeNull();
+  });
+
+  it("los permisos que ya tenía el servidor se ven al abrir la página", async () => {
+    const base = crearFuenteDatosMock(0);
+    await base.servidores.fijarPoliticaHerramientas("s-instagram", ["get_scheduled_post_status"]);
+    await abrirHerramientas(base);
+    expect(interruptor("schedule_instagram_post")).not.toBeChecked();
+    expect(interruptor("get_scheduled_post_status")).toBeChecked();
+    expect(screen.getByText("Bloqueada para los agentes")).toBeInTheDocument();
+  });
+
+  it("si no se puede guardar (p. ej. sin 2FA) lo dice y el interruptor no cambia", async () => {
+    const usuario = await abrirHerramientas(
+      conServidores({
+        fijarPoliticaHerramientas: async () => {
+          throw new ErrorFuente("sin_2fa");
+        },
+      }),
+    );
+    await usuario.click(interruptor("schedule_instagram_post"));
+    expect(await screen.findByText(/verificación en dos pasos/i)).toBeInTheDocument();
+    expect(interruptor("schedule_instagram_post")).toBeChecked();
+    expect(screen.queryByText("Bloqueada para los agentes")).toBeNull();
+  });
+
+  it("mientras se guarda, los interruptores quedan desactivados (no se mandan dos cambios a la vez)", async () => {
+    let soltar: () => void = () => {};
+    const usuario = await abrirHerramientas(
+      conServidores({
+        fijarPoliticaHerramientas: (_id, p) =>
+          new Promise((resolver) => {
+            soltar = () => resolver(p);
+          }),
+      }),
+    );
+    await usuario.click(interruptor("schedule_instagram_post"));
+    expect(interruptor("get_scheduled_post_status")).toBeDisabled();
+    soltar();
+    await waitFor(() => expect(interruptor("get_scheduled_post_status")).toBeEnabled());
+  });
+
+  it("si el servidor no responde, lo dice con «Reintentar» y no enseña interruptores", async () => {
+    const usuario = userEvent.setup();
+    renderizar(
+      "s-instagram",
+      conServidores({
+        herramientas: async () => {
+          throw new ErrorFuente("servidor");
+        },
+      }),
+    );
+    await usuario.click(await screen.findByRole("tab", { name: "Herramientas" }));
+    // Un fallo general (servidor caído) se explica con su causa; el botón permite reintentar.
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(/El servidor no ha podido responder/);
+    expect(within(aviso).getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+});
+
+describe("desde la lista de servidores", () => {
+  it("cada servidor tiene un enlace «Gestionar» a su página", async () => {
+    render(
+      <Proveedores>
+        <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+          <Servidores />
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+    const enlaces = await screen.findAllByRole("link", { name: "Gestionar" });
+    expect(enlaces.map((e) => e.getAttribute("href"))).toEqual([
+      "/servers/s-instagram",
+      "/servers/s-ejemplo",
+    ]);
+  });
+});
