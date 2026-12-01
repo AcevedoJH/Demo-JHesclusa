@@ -277,6 +277,18 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
     : {}),
 });
 
+export const EsquemaImpactoEliminar = z.object({
+  pending_approval: z.number().int().nullable(),
+  queued: z.number().int().nullable(),
+  tokens_revoked: z.array(z.object({ id: Texto, name: Texto })).default([]),
+  tokens_trimmed: z.array(z.object({ id: Texto, name: Texto })).default([]),
+});
+export const EsquemaServidorEliminado = z.object({
+  deleted: z.literal(true),
+  tokens_revoked: z.number().int(),
+  tokens_trimmed: z.number().int(),
+});
+
 export const EsquemaHerramientas = z.object({
   items: z.array(
     z.object({

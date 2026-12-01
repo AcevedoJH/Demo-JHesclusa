@@ -143,6 +143,30 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       return structuredClone(s);
     },
 
+    async impactoEliminar(id) {
+      await esperar();
+      const s = requerir(id);
+      // Simulación: el servidor de Instagram tiene 3 pendientes y 1 en cola; el caído no responde («no se sabe»).
+      const responde = s.estado === "online";
+      return {
+        pendientes: responde ? (s.tipo === "approval-queue" ? 3 : 0) : null,
+        enCola: responde ? (s.tipo === "approval-queue" ? 1 : 0) : null,
+        tokensRevocados: [],
+        tokensRecortados: [],
+      };
+    },
+
+    async eliminar(id, confirmarNombre) {
+      await esperar();
+      const s = requerir(id);
+      // Segunda confirmación: el nombre exacto (si no, no se borra nada).
+      if (confirmarNombre.trim() !== s.nombre) {
+        throw new ErrorFuente("validacion");
+      }
+      servidores = servidores.filter((x) => x.id !== id);
+      return { tokensRevocados: 0, tokensRecortados: 0 };
+    },
+
     async desconectar(id) {
       await esperar();
       const s = requerir(id);

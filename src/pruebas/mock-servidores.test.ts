@@ -90,6 +90,26 @@ describe("servidores de ejemplo", () => {
     await expect(f.desconectar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
   });
 
+  it("el impacto de eliminar dice las cifras de uno que responde y «no se sabe» (null) en uno caído", async () => {
+    const f = servidores();
+    expect(await f.impactoEliminar("s-instagram")).toMatchObject({ pendientes: 3, enCola: 1 });
+    expect(await f.impactoEliminar("s-ejemplo")).toMatchObject({ pendientes: null, enCola: null });
+    await expect(f.impactoEliminar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
+  it("eliminar exige el nombre exacto (sin importar espacios alrededor) y quita el servidor de la lista", async () => {
+    const f = servidores();
+    await expect(f.eliminar("s-instagram", "otro nombre")).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+    expect((await f.listar()).map((s) => s.id)).toContain("s-instagram");
+    await f.eliminar("s-instagram", "  Instagram RecuperaFit ");
+    expect((await f.listar()).map((s) => s.id)).toEqual(["s-ejemplo"]);
+    await expect(f.eliminar("s-instagram", "Instagram RecuperaFit")).rejects.toMatchObject({
+      codigo: "no_existe",
+    });
+  });
+
   it("anuncia las herramientas de un servidor activo y ninguna de uno caído", async () => {
     const f = servidores();
     expect((await f.herramientas("s-instagram")).map((h) => h.nombre)).toEqual([

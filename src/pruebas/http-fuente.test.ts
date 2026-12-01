@@ -308,6 +308,45 @@ describe("servidores", () => {
     await expect(f.datos.servidores.conectar("1")).rejects.toMatchObject({ codigo: "servidor" });
   });
 
+  it("impacto de eliminar y eliminar: DELETE con el nombre escrito y las cifras traducidas", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/deletion-impact": {
+        json: {
+          pending_approval: 2,
+          queued: null,
+          tokens_revoked: [{ id: "t1", name: "Solo este" }],
+          tokens_trimmed: [],
+        },
+      },
+      "DELETE /api/v1/servers/1": {
+        json: { deleted: true, tokens_revoked: 1, tokens_trimmed: 0 },
+      },
+    });
+    expect(await f.datos.servidores.impactoEliminar("1")).toEqual({
+      pendientes: 2,
+      enCola: null,
+      tokensRevocados: [{ id: "t1", nombre: "Solo este" }],
+      tokensRecortados: [],
+    });
+    expect(await f.datos.servidores.eliminar("1", "S-1")).toEqual({
+      tokensRevocados: 1,
+      tokensRecortados: 0,
+    });
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ confirm_name: "S-1" });
+  });
+
+  it("eliminar con el nombre mal escrito da el error de validación (422)", async () => {
+    const f = fuente({
+      "DELETE /api/v1/servers/1": {
+        estado: 422,
+        json: { code: "validation_failed", errors: [{ field: "confirm_name", code: "mismatch" }] },
+      },
+    });
+    await expect(f.datos.servidores.eliminar("1", "mal")).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+  });
+
   it("herramientas y comprobar", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/tools": {

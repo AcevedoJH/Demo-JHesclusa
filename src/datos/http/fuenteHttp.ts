@@ -43,7 +43,9 @@ import {
   EsquemaInvitacionPublica,
   EsquemaListaInvitaciones,
   EsquemaPost,
+  EsquemaImpactoEliminar,
   EsquemaServidor,
+  EsquemaServidorEliminado,
   EsquemaToken,
   EsquemaTokenCreado,
   EsquemaUsuarioListado,
@@ -277,6 +279,28 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaServidor,
         }),
       );
+    },
+    async impactoEliminar(id) {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/servers/${id}/deletion-impact`,
+        esquema: EsquemaImpactoEliminar,
+      });
+      return {
+        pendientes: r.pending_approval,
+        enCola: r.queued,
+        tokensRevocados: r.tokens_revoked.map((t) => ({ id: t.id, nombre: t.name })),
+        tokensRecortados: r.tokens_trimmed.map((t) => ({ id: t.id, nombre: t.name })),
+      };
+    },
+    async eliminar(id, confirmarNombre) {
+      const r = await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/servers/${id}`,
+        cuerpo: { confirm_name: confirmarNombre },
+        esquema: EsquemaServidorEliminado,
+      });
+      return { tokensRevocados: r.tokens_revoked, tokensRecortados: r.tokens_trimmed };
     },
     async desconectar(id) {
       return aServidor(

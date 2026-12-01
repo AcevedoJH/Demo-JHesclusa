@@ -24,11 +24,13 @@ import type {
   EstadoCuentaSuspendida,
   EventoBandeja,
   HerramientaMcp,
+  ImpactoEliminarServidor,
   InicioDosFactores,
   Invitacion,
   InvitacionConCodigo,
   ListaInvitaciones,
   Publicacion,
+  ResultadoEliminarServidor,
   ResultadoRegistro,
   SeccionCatalogo,
   ServidorMcp,
@@ -132,6 +134,13 @@ export interface FuenteServidores {
     version: number,
     cambios: { nombre?: string; categoria?: CategoriaServidor },
   ): Promise<ServidorMcp>;
+  /** Qué pasaría al eliminar el servidor (para la primera ventana de confirmación). */
+  impactoEliminar(id: string): Promise<ImpactoEliminarServidor>;
+  /**
+   * ELIMINA un servidor (ADR-031, irreversible): hay que escribir su nombre exacto (si no, ErrorFuente("validacion")).
+   * Revoca los tokens de gateway de alcance único; no toca nada del servidor MCP.
+   */
+  eliminar(id: string, confirmarNombre: string): Promise<ResultadoEliminarServidor>;
   /**
    * DESCONECTA un servidor (ADR-031): temporal y reversible. No borra nada; el gateway lo rechaza, el panel no lo
    * comprueba y su cola no se toca. Repetirlo no cambia nada.
