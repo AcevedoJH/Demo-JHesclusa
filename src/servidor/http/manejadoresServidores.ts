@@ -7,7 +7,7 @@
  *
  * El ESTADO («en línea» / «sin conexión») NO se pregunta al MCP en cada petición: se guarda en la base de datos
  * junto con la hora de la última comprobación y solo se vuelve a comprobar cuando tiene más de 5 minutos
- * (paso 5.1; el 5.2 añade la comprobación periódica y bajo demanda). Un servidor DESCONECTADO por la persona
+ * (paso 5.1) y se refresca solo cada 5 minutos en segundo plano y a petición con `POST /servers/:sid/health-check` (paso 5.2, `mcp/salud.ts`). Un servidor DESCONECTADO por la persona
  * (ADR-031) no se comprueba nunca.
  */
 import { and, eq } from "drizzle-orm";
@@ -15,7 +15,8 @@ import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp } from "../bd/esquema";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
-import { autorizar, clienteDe } from "./manejadoresCola";
+import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
+import { autorizar } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 
@@ -23,11 +24,6 @@ type FilaServidor = typeof servidoresMcp.$inferSelect;
 
 /** Categorías de servidor (ADR-029): lista cerrada, la misma que usa la interfaz. */
 export const CATEGORIAS = CATEGORIAS_SERVIDOR;
-
-/** Pasado este tiempo, el estado guardado se considera viejo y se vuelve a comprobar. */
-export const VALIDEZ_ESTADO_MS = 5 * 60_000;
-/** Plazo de la comprobación (si el MCP no responde antes, se anota «sin conexión»). */
-const PLAZO_COMPROBACION_MS = 3_000;
 
 /** El servidor de la persona (cualquier tipo), o `404`. */
 export async function servidorDeLaPersona(
@@ -42,36 +38,6 @@ export async function servidorDeLaPersona(
     .where(and(eq(servidoresMcp.id, sid), eq(servidoresMcp.propietario, idUsuario)));
   if (!fila) throw noEncontrado();
   return fila;
-}
-
-/**
- * Devuelve la fila con el estado al día: si la comprobación guardada es reciente (o el servidor está desconectado,
- * o no tiene API de administración que preguntar) se usa tal cual; si no, se pregunta ahora al servidor
- * (su manifiesto) y se guarda el resultado.
- */
-export async function conEstadoAlDia(
-  srv: Servidor,
-  fila: FilaServidor,
-  ahora = Date.now(),
-): Promise<FilaServidor> {
-  const reciente =
-    fila.ultimaComprobacion !== null &&
-    ahora - fila.ultimaComprobacion.getTime() < VALIDEZ_ESTADO_MS;
-  if (!fila.conectado || fila.tipo !== "approval-queue" || reciente) return fila;
-  let cambios: Partial<FilaServidor>;
-  try {
-    const m = await clienteDe(srv, fila).manifiesto(PLAZO_COMPROBACION_MS);
-    cambios = {
-      ultimoEstado: "online",
-      ultimaComprobacion: new Date(ahora),
-      versionServidor: m.version.slice(0, 40),
-      versionContrato: m.contract_version.slice(0, 20),
-    };
-  } catch {
-    cambios = { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
-  }
-  await srv.bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, fila.id));
-  return { ...fila, ...cambios };
 }
 
 /** Lo que ve el navegador de un servidor (nunca direcciones internas ni tokens). */
@@ -171,4 +137,25 @@ export async function servidorEditar(
     ip: ipDe(req),
   });
   return json(servidorAApi(nueva), 200, new Headers({ etag: `"${nueva.version}"` }));
+}
+
+/**
+ * `POST /servers/:sid/health-check`: comprueba AHORA si el servidor responde y devuelve su estado actualizado.
+ * Para no machacar al servidor, si ya se comprobó hace menos de 5 segundos se devuelve lo guardado. Un servidor
+ * DESCONECTADO por la persona no se comprueba: `409 server_disconnected` (primero hay que conectarlo).
+ */
+export async function servidorComprobar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await autorizar(req, srv);
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  const ahora = Date.now();
+  const muyReciente =
+    fila.ultimaComprobacion !== null &&
+    ahora - fila.ultimaComprobacion.getTime() < ESPERA_ENTRE_COMPROBACIONES_MS;
+  const actual = muyReciente ? fila : await comprobarServidor(srv, fila, ahora);
+  return json(servidorAApi(actual), 200, new Headers({ etag: `"${actual.version}"` }));
 }

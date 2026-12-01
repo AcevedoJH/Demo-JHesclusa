@@ -255,6 +255,16 @@ describe("servidores", () => {
     });
   });
 
+  it("comprobar un servidor desconectado da el error de estado (409 server_disconnected)", async () => {
+    const f = fuente({
+      "POST /api/v1/servers/1/health-check": {
+        estado: 409,
+        json: { code: "server_disconnected" },
+      },
+    });
+    await expect(f.datos.servidores.comprobar("1")).rejects.toMatchObject({ codigo: "estado" });
+  });
+
   it("herramientas y comprobar", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/tools": {

@@ -12,6 +12,7 @@ import type { Servidor } from "./http/contexto";
 import { Limitador } from "./http/limitador";
 import { ConcentradorEventos } from "./mcp/concentradorEventos";
 import { resolverDestinoEventos } from "./http/manejadoresCola";
+import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
 // El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
 // ruta por separado o recargue módulos en desarrollo (dos conexiones a la base de datos, dos bóvedas… no).
@@ -33,6 +34,9 @@ async function crear(): Promise<Servidor> {
     // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
   };
+  // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
+  // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
+  programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
   return servidor;
 }
 
