@@ -49,6 +49,26 @@ export const es = {
   st_failed: "Fallida",
   st_processing: "Publicando",
   emptyList: "No hay publicaciones en esta vista.",
+  mediaErrType: "Instagram no admite este tipo de publicación: {tipo}.",
+  mediaErrUrl: "La dirección del medio no es válida.",
+  mediaErrHttps: "La dirección del medio debe empezar por https://.",
+  mediaErrCreds: "La dirección del medio no puede llevar usuario ni contraseña.",
+  mediaErrAscii:
+    "La dirección del medio solo puede tener caracteres ASCII (sin tildes, ñ, espacios ni símbolos sin codificar).",
+  mediaErrPublic:
+    "La dirección del medio debe ser de un sitio público de internet (no localhost, ni una IP, ni una red interna).",
+  mediaErrPort: "La dirección del medio no puede usar un puerto distinto del 443.",
+  mediaErrShare:
+    "La dirección es un enlace de «compartir» ({host}): devuelve una página, no el archivo. Usa un enlace directo al archivo.",
+  mediaErrExtImage:
+    "Las fotos deben ser JPEG: la dirección debe terminar en .jpg o .jpeg (Instagram no admite PNG, WebP ni HEIC).",
+  mediaErrExtVideo: "Los vídeos deben ser MP4 o MOV: la dirección debe terminar en .mp4 o .mov.",
+  mediaErrExtStory:
+    "El archivo de una Story debe ser JPEG (.jpg, .jpeg) o vídeo MP4/MOV (.mp4, .mov).",
+  mediaBlockedTitle: "Instagram no aceptaría este medio",
+  mediaBlockedHelp:
+    "No se puede aprobar hasta que cumpla los requisitos de Instagram. Puedes rechazarla (el agente verá el motivo) o enviarla a la papelera.",
+  tooManyMentions: "Máximo 20 menciones (@) por publicación.",
   pkPrev: "Publicación anterior",
   pkNext: "Publicación siguiente",
   pkClose: "Cerrar",

@@ -4,6 +4,9 @@
  * servidor. El servidor real repite SIEMPRE estas comprobaciones.
  */
 import type { TipoMedio } from "@/datos/tipos";
+import { contarMenciones, MAX_MENCIONES } from "./especificacionesInstagram";
+
+export { MAX_MENCIONES };
 
 export const MAX_CARACTERES = 2200;
 export const MAX_HASHTAGS = 30;
@@ -48,6 +51,8 @@ export function validarCambios(
       problemas.push({ campo: "texto", mensaje: `Máximo ${MAX_CARACTERES} caracteres` });
     if (contarHashtags(cambios.texto) > MAX_HASHTAGS)
       problemas.push({ campo: "texto", mensaje: `Máximo ${MAX_HASHTAGS} hashtags` });
+    if (contarMenciones(cambios.texto) > MAX_MENCIONES)
+      problemas.push({ campo: "texto", mensaje: `Máximo ${MAX_MENCIONES} menciones (@)` });
     if (tipo === "STORIES" && cambios.texto !== "")
       problemas.push({ campo: "texto", mensaje: "Las STORIES no admiten texto" });
   }

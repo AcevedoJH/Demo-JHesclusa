@@ -81,3 +81,23 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
     }
   });
 });
+
+describe("requisitos del contenido para Instagram en los Términos (doc 34)", () => {
+  it("están en español e inglés y repiten los límites que aplica la aplicación", async () => {
+    const { LIMITES_MEDIO } = await import("@/lib/especificacionesInstagram");
+    for (const idioma of ["es", "en"] as const) {
+      const seccion = contenidoLegal(idioma).terminos.secciones.find((s) =>
+        /Instagram/.test(s.titulo),
+      );
+      expect(seccion, idioma).toBeDefined();
+      const texto = seccion?.texto ?? "";
+      expect(texto).toContain(`${LIMITES_MEDIO.foto.pesoMaxMB} MB`);
+      expect(texto).toContain(`${LIMITES_MEDIO.reel.pesoMaxMB} MB`);
+      expect(texto).toContain(`${LIMITES_MEDIO.story.pesoMaxVideoMB} MB`);
+      expect(texto).toContain(String(LIMITES_MEDIO.cuotaPublicaciones24h));
+      expect(texto).toContain("https://");
+      expect(texto).toContain(".jpg");
+      expect(texto).toMatch(/Drive/);
+    }
+  });
+});

@@ -799,6 +799,12 @@ tr:last-child td {
     gap: 6px;
   }
 }
+/* En el móvil la cabecera fija ocupa una sola línea: la zona horaria ya consta en el campo de la fecha. */
+@media (max-width: 760px) {
+  .main .topbar > .muted {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .pk-chev {
     transition: none;

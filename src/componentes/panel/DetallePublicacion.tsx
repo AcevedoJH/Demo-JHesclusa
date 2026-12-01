@@ -37,6 +37,7 @@ import {
   contarHashtags,
   validarCambios,
 } from "@/lib/reglasPublicacion";
+import { contarMenciones, MAX_MENCIONES, validarMedio } from "@/lib/especificacionesInstagram";
 import { formatearFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/zonaHoraria";
 import { useBandeja } from "./ProveedorBandeja";
 import { useCuando } from "./useCuando";
@@ -107,6 +108,10 @@ export function DetallePublicacion({
   const [motivo, setMotivo] = useState("");
 
   const hashtags = contarHashtags(texto);
+  const menciones = contarMenciones(texto);
+  // Lo que Instagram aceptará: se comprueba el tipo y la dirección del medio (el archivo lo inspecciona el MCP).
+  const problemasMedio = validarMedio(p.medio);
+  const medioValido = problemasMedio.length === 0;
 
   /** Cambios respecto a lo guardado, ya validados. Devuelve null si algo no es válido (y avisa). */
   function prepararCambios(): CambiosPublicacion | null {
@@ -190,6 +195,7 @@ export function DetallePublicacion({
 
   const aprobar = (ahora: boolean) =>
     ejecutar(async () => {
+      if (!medioValido) return; // defensa: los botones ya están desactivados
       const cambios = prepararCambios();
       if (!cambios) return;
       // Primero se guardan los cambios pendientes (si los hay) y se aprueba la versión resultante.
@@ -296,6 +302,19 @@ export function DetallePublicacion({
           </Alerta>
         )}
 
+        {/* Si el medio incumple lo que Instagram acepta, no se puede aprobar (se publicaría a su hora y fallaría). */}
+        {editable && problemasMedio.length > 0 && (
+          <Alerta tipo="err" style={{ margin: 0 }}>
+            <b>{t("mediaBlockedTitle")}</b>
+            <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+              {problemasMedio.map((x) => (
+                <li key={x.clave}>{t(x.clave, x.variables)}</li>
+              ))}
+            </ul>
+            <span className="small">{t("mediaBlockedHelp")}</span>
+          </Alerta>
+        )}
+
         {(p.estado === "rejected" || p.estado === "failed") && (
           <Alerta tipo="err" style={{ margin: 0 }}>
             <b>{p.estado === "rejected" ? t("rejReason") : t("errorLbl")}:</b>{" "}
@@ -316,6 +335,7 @@ export function DetallePublicacion({
               <span className={hashtags > MAX_HASHTAGS ? "over" : ""}>
                 {t("tags", { n: hashtags })}
               </span>
+              {menciones > MAX_MENCIONES && <span className="over">{t("tooManyMentions")}</span>}
             </>
           }
         />
@@ -358,10 +378,14 @@ export function DetallePublicacion({
             <Boton variante="danger" onClick={() => setModalRechazo(true)} disabled={ocupado}>
               {t("reject")}
             </Boton>
-            <Boton alFinal onClick={() => aprobar(true)} disabled={ocupado}>
+            <Boton alFinal onClick={() => aprobar(true)} disabled={ocupado || !medioValido}>
               {t("approveNow")}
             </Boton>
-            <Boton variante="primary" onClick={() => aprobar(false)} disabled={ocupado}>
+            <Boton
+              variante="primary"
+              onClick={() => aprobar(false)}
+              disabled={ocupado || !medioValido}
+            >
               {t("approve")}
             </Boton>
           </div>
