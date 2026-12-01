@@ -77,6 +77,8 @@ async function servidorDeCola(
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.id, sid), eq(servidoresMcp.propietario, idUsuario)));
   if (!fila || fila.tipo !== "approval-queue") throw noEncontrado();
+  // Desconectado por la persona: su cola se queda en el servidor MCP y el panel no la toca (ADR-031).
+  if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   return fila;
 }
 
@@ -119,7 +121,8 @@ export async function estadisticas(req: Request, srv: Servidor): Promise<Respons
     .select()
     .from(servidoresMcp)
     .where(eq(servidoresMcp.propietario, s.idUsuario));
-  const colas = filas.filter((f) => f.tipo === "approval-queue");
+  // Un servidor desconectado no da avisos (ADR-031).
+  const colas = filas.filter((f) => f.tipo === "approval-queue" && f.conectado);
   const dias = colas
     .map((f) => diasRestantesToken(f.tokenExternoEmitidoEn))
     .filter((d): d is number => d !== null);
@@ -375,6 +378,7 @@ export async function resolverDestinoEventos(
   idServidor: string,
 ): Promise<DestinoEventos | null> {
   const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, idServidor));
-  if (!fila) return null;
+  // Un servidor desconectado por la persona (ADR-031) no abre conexión de tiempo real.
+  if (!fila || !fila.conectado) return null;
   return { cliente: clienteDe(srv, fila), nombre: fila.nombre };
 }

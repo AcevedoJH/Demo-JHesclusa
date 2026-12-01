@@ -31,6 +31,8 @@ const EsquemaEvento = z.object({ job: EsquemaJobMcp, previous_status: z.string()
 interface Servidor {
   oyentes: Set<(e: EventoParaCliente) => void>;
   parar: AbortController;
+  /** El bucle que mantiene hoy la conexión con el MCP (`null` = ninguno: pausado o terminado). */
+  bucleActual: symbol | null;
 }
 
 /** Cuántas conexiones de tiempo real puede tener abiertas cada persona a la vez (pestañas). */
@@ -69,7 +71,7 @@ export class ConcentradorEventos {
   suscribir(idServidor: string, oyente: (e: EventoParaCliente) => void): () => void {
     let s = this.servidores.get(idServidor);
     if (!s) {
-      s = { oyentes: new Set(), parar: new AbortController() };
+      s = { oyentes: new Set(), parar: new AbortController(), bucleActual: null };
       this.servidores.set(idServidor, s);
       void this.bucle(idServidor, s);
     }
@@ -86,6 +88,25 @@ export class ConcentradorEventos {
     };
   }
 
+  /**
+   * El servidor se DESCONECTÓ (ADR-031): se corta la conexión con su MCP, pero NO se da de baja a quien escucha
+   * (al reconectarlo, `reanudar` vuelve a abrirla sin que las pestañas tengan que hacer nada).
+   */
+  pausar(idServidor: string): void {
+    const s = this.servidores.get(idServidor);
+    if (!s) return;
+    s.bucleActual = null;
+    s.parar.abort();
+    s.parar = new AbortController();
+  }
+
+  /** El servidor se volvió a CONECTAR: si hay gente escuchando y no hay conexión con su MCP, se abre. */
+  reanudar(idServidor: string): void {
+    const s = this.servidores.get(idServidor);
+    if (!s || s.bucleActual !== null) return;
+    void this.bucle(idServidor, s);
+  }
+
   /** Cuántos servidores tienen conexión abierta (para las pruebas y el diagnóstico). */
   conexionesAbiertas(): number {
     return this.servidores.size;
@@ -93,12 +114,24 @@ export class ConcentradorEventos {
 
   /** Mantiene la conexión con el MCP y la repara si se corta, hasta que no quede nadie suscrito. */
   private async bucle(idServidor: string, s: Servidor): Promise<void> {
+    const mio = Symbol("bucle");
+    s.bucleActual = mio;
+    // La señal se fija al empezar: si luego se pausa (y se crea otra), este bucle termina y no «hereda» la nueva.
+    const senal = s.parar.signal;
+    try {
+      await this.mantener(idServidor, s, senal);
+    } finally {
+      if (s.bucleActual === mio) s.bucleActual = null;
+    }
+  }
+
+  private async mantener(idServidor: string, s: Servidor, senal: AbortSignal): Promise<void> {
     let intentos = 0;
-    while (!s.parar.signal.aborted) {
+    while (!senal.aborted) {
       try {
         const destino = await this.resolver(idServidor);
-        if (!destino) return; // el servidor ya no existe
-        const r = await destino.cliente.abrirEventos(s.parar.signal);
+        if (!destino) return; // el servidor ya no existe o está desconectado
+        const r = await destino.cliente.abrirEventos(senal);
         if (!r.body) throw new Error("sin cuerpo");
         intentos = 0;
         const analizador = new AnalizadorSse();
@@ -114,7 +147,7 @@ export class ConcentradorEventos {
       } catch {
         /* conexión cortada o rechazada: se reintenta abajo */
       }
-      if (s.parar.signal.aborted) return;
+      if (senal.aborted) return;
       intentos += 1;
       await this.espera(Math.min(30_000, 1000 * 2 ** Math.min(intentos - 1, 5)));
     }

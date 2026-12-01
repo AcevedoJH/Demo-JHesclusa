@@ -278,6 +278,26 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         }),
       );
     },
+    async desconectar(id) {
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers/${id}/disconnect`,
+          cuerpo: {},
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
+    async conectar(id) {
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers/${id}/connect`,
+          cuerpo: {},
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
     async herramientas(id) {
       const r = await c.pedir({
         metodo: "GET",

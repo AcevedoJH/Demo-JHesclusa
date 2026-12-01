@@ -18,7 +18,8 @@ export interface EntradaActividad {
   propietario: string;
   servidor: string;
   token: string;
-  accion: "tools/list" | "tools/call" | "limitado";
+  /** `acceso`: la petición ni siquiera llegó a una acción (p. ej. el servidor está desconectado). */
+  accion: "tools/list" | "tools/call" | "limitado" | "acceso";
   herramienta?: string;
   resultado: ResultadoActividad;
   duracionMs?: number;
