@@ -11,7 +11,11 @@ import { hashContrasena } from "../auth/contrasenas";
 import { sembrarTitular } from "../auth/siembra";
 import { account, servidoresMcp, session, twoFactor, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
-import { ClienteCola } from "../mcp/clienteCola";
+import {
+  comprobarEndpointMcp,
+  comprobarManifiesto,
+  ErrorComprobacion,
+} from "../mcp/comprobacionAlta";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
 import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import type { Boveda } from "../secretos/boveda";
@@ -203,17 +207,13 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
 
   if (a.opciones["sin-comprobar"] !== true) {
     try {
-      const m = await new ClienteCola(
-        { urlBase: urlAdmin.replace(/\/+$/, ""), token: tokenAdmin },
-        e.fetchMcp,
-      ).manifiesto(5000);
-      if (!m.capabilities.includes("approval-queue")) {
-        throw new Error(`El servidor «${m.name}» no declara la capacidad approval-queue`);
-      }
-      e.decir(`✓ El servidor responde: ${m.name} ${m.version} (contrato ${m.contract_version}).`);
+      const m = await comprobarManifiesto(urlAdmin, tokenAdmin, e.fetchMcp);
+      e.decir(`✓ El servidor responde: ${m.nombre} ${m.version} (contrato ${m.contrato}).`);
     } catch (err) {
       const motivo =
-        err instanceof Error && !("status" in err) ? err.message : "no responde o rechaza el token";
+        err instanceof ErrorComprobacion && err.motivo === "not_approval_queue"
+          ? err.detalle
+          : "no responde o rechaza el token";
       throw new Error(
         `No se pudo comprobar el servidor (${motivo}). Revisa la dirección interna y el ADMIN_TOKEN, ` +
           `o usa --sin-comprobar si todavía no está en marcha.`,
@@ -222,7 +222,7 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   }
 
   if (urlMcp !== undefined && tokenMcp !== undefined && a.opciones["sin-comprobar"] !== true) {
-    await comprobarEndpointMcp(e, urlMcp, tokenMcp);
+    await comprobarEndpoint(e, urlMcp, tokenMcp);
   }
 
   const r = await registrarServidorCola(e.bd, e.boveda, datos);
@@ -239,50 +239,17 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   );
 }
 
-/**
- * Comprueba el endpoint MCP del servidor (el de los agentes) ANTES de guardarlo:
- *  1) `GET /healthz` (sin autenticación) debe responder bien: el MCP está vivo y alcanzable.
- *  2) `GET /sse` con el `MCP_AUTH_TOKEN` debe abrir el canal de eventos: el token es el correcto.
- * Se cierra la conexión en cuanto llegan las cabeceras (no se queda ninguna sesión abierta).
- */
-async function comprobarEndpointMcp(
-  e: EntornoCli,
-  urlMcp: string,
-  tokenMcp: string,
-): Promise<void> {
-  const f = e.fetchMcp ?? fetch;
-  const base = urlMcp.replace(/\/+$/, "");
-  const fallo = (motivo: string) =>
-    new Error(
+/** Comprueba el endpoint MCP del servidor (el de los agentes) ANTES de guardarlo (`mcp/comprobacionAlta.ts`). */
+async function comprobarEndpoint(e: EntornoCli, urlMcp: string, tokenMcp: string): Promise<void> {
+  try {
+    await comprobarEndpointMcp(urlMcp, tokenMcp, e.fetchMcp);
+    e.decir("✓ El endpoint MCP está vivo y acepta el token.");
+  } catch (err) {
+    const motivo = err instanceof ErrorComprobacion ? err.detalle : "no responde";
+    throw new Error(
       `No se pudo comprobar el endpoint MCP (${motivo}). Revisa --url-mcp (dirección interna del MCP, p. ej. ` +
         `http://nombre-del-contenedor:3000) y el MCP_AUTH_TOKEN, o usa --sin-comprobar.`,
     );
-  const control = new AbortController();
-  const plazo = setTimeout(() => control.abort(), 5000);
-  try {
-    const vivo = await f(`${base}/healthz`, { signal: control.signal });
-    await vivo.body?.cancel();
-    if (!vivo.ok) throw fallo(`/healthz respondió ${vivo.status}`);
-    const canal = await f(`${base}/sse`, {
-      headers: { authorization: `Bearer ${tokenMcp}`, accept: "text/event-stream" },
-      signal: control.signal,
-    });
-    const tipo = canal.headers.get("content-type") ?? "";
-    await canal.body?.cancel();
-    if (!canal.ok || !tipo.includes("text/event-stream")) {
-      throw fallo(
-        canal.status === 401 || canal.status === 403
-          ? "rechaza el token"
-          : `/sse respondió ${canal.status}`,
-      );
-    }
-    e.decir("✓ El endpoint MCP está vivo y acepta el token.");
-  } catch (err) {
-    if (err instanceof Error && err.message.startsWith("No se pudo comprobar")) throw err;
-    throw fallo("no responde");
-  } finally {
-    clearTimeout(plazo);
-    control.abort();
   }
 }
 

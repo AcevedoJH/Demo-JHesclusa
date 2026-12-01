@@ -4,6 +4,8 @@
  * Equivalencias con la API de administración (doc 05 y doc 26 §6):
  *   version → 412 · estado → 409 · validacion → 422 · fecha_proxima → 422 publish_at_too_soon
  *   no_existe → 404 · confianza → 422 trust_required · url_no_permitida → 422 ssrf_blocked / host_blocked
+ *   servidor_no_valido → 422 server_check_failed (al dar de alta: no responde, rechaza su token o no es de cola;
+ *     `detalle.campo` dice qué dato está mal y `detalle.motivo` por qué)
  *   medio_no_aceptado → 422 media_not_accepted (al aprobar, el archivo ya no cumple lo que Instagram acepta)
  *   sin_2fa → 422 (la persona no tiene 2FA) · prohibido → 403 (no se puede tocar al titular)
  *   clave → 403 (la contraseña que confirma una acción delicada no es correcta)
@@ -26,6 +28,7 @@ export type CodigoErrorFuente =
   | "confianza"
   | "url_no_permitida"
   | "medio_no_aceptado"
+  | "servidor_no_valido"
   | "sin_2fa"
   | "limite"
   | "clave"
@@ -55,6 +58,9 @@ export class ErrorFuente extends Error {
       intentosRestantes?: number;
       /** Identificador de la petición (X-Request-Id / request_id) para citarlo al pedir soporte. */
       idPeticion?: string;
+      /** Con `servidor_no_valido`: el dato que está mal (`url`, `token`, `mcp_url`, `mcp_token`) y el motivo. */
+      campo?: string;
+      motivo?: string;
     } = {},
   ) {
     super(`Error de la fuente de datos: ${codigo}`);

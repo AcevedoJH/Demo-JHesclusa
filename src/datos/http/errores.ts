@@ -41,6 +41,9 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   underage: "menor",
   trust_required: "confianza",
   media_not_accepted: "medio_no_aceptado",
+  server_check_failed: "servidor_no_valido",
+  reauth_required: "clave",
+  already_exists: "estado",
   host_blocked: "url_no_permitida",
   ssrf_blocked: "url_no_permitida",
   content_blocked: "contenido_bloqueado",
@@ -103,6 +106,12 @@ export function traducirError(
     ...(problemas.length > 0 ? { problemas } : {}),
     ...(problema?.attempts_left !== undefined ? { intentosRestantes: problema.attempts_left } : {}),
     ...(codigo === "demasiadas_peticiones" && espera !== null ? { esperarSegundos: espera } : {}),
+    ...(codigo === "servidor_no_valido" && problema?.errors?.[0]
+      ? {
+          ...(problema.errors[0].field !== undefined ? { campo: problema.errors[0].field } : {}),
+          ...(problema.errors[0].code !== undefined ? { motivo: problema.errors[0].code } : {}),
+        }
+      : {}),
     ...(idPeticion !== undefined ? { idPeticion } : {}),
   });
 }

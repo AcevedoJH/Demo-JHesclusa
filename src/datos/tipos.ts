@@ -469,6 +469,25 @@ export interface SolicitudServidor {
   confianza: { aceptada: boolean; clave: string };
 }
 
+/** Alta de un servidor PROPIO de la plataforma (el del titular): direcciones internas y tokens (se guardan cifrados). */
+export interface SolicitudServidorPropio {
+  nombre: string;
+  /** Dirección interna de la API de administración, p. ej. `http://mcp-instagram:3001`. */
+  urlAdmin: string;
+  /** `ADMIN_TOKEN` del servidor (mínimo 32 caracteres). */
+  tokenAdmin: string;
+  /** Dirección interna del propio MCP (la de los agentes) y su `MCP_AUTH_TOKEN`: van juntos o no va ninguno. */
+  urlMcp?: string;
+  tokenMcp?: string;
+  /** Dirección corta (`/mcp/<slug>`); si no se da, sale del nombre. */
+  slug?: string;
+  categoria: CategoriaServidor;
+  /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
+  tokenEmitidoEn?: string;
+  /** La contraseña de la persona: se vuelve a pedir antes de dar de alta (reautenticación reciente). */
+  clave: string;
+}
+
 /** Un token de gateway: la credencial que usa Claude Code para llegar a los servidores a través del panel. */
 export interface TokenGateway {
   id: string;

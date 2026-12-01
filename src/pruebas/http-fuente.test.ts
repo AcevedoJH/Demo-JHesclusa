@@ -284,6 +284,95 @@ describe("servidores", () => {
     ]);
   });
 
+  it("registrar un servidor propio: reconfirma la contraseña y da de alta con direcciones y tokens (sin campos vacíos)", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "POST /api/v1/servers": { json: { ...servidor("9"), origin: "platform" }, estado: 201 },
+    });
+    const s = await f.datos.servidores.registrar({
+      nombre: "Instagram",
+      urlAdmin: "http://mcp:3001",
+      tokenAdmin: "a".repeat(40),
+      urlMcp: "http://mcp:3000",
+      tokenMcp: "b".repeat(40),
+      categoria: "social",
+      tokenEmitidoEn: "2026-11-20",
+      clave: "mi-clave",
+    });
+    expect(s.id).toBe("9");
+    const [reauth, alta] = f.llamadas.filter(
+      (l) => l.url.includes("reauth") || l.url === "/api/v1/servers",
+    );
+    expect(reauth!.cuerpo).toEqual({ password: "mi-clave" });
+    expect(alta!.cuerpo).toEqual({
+      origin: "platform",
+      name: "Instagram",
+      url: "http://mcp:3001",
+      token: "a".repeat(40),
+      category: "social",
+      mcp_url: "http://mcp:3000",
+      mcp_token: "b".repeat(40),
+      token_issued_on: "2026-11-20",
+    });
+    // Sin MCP ni slug ni fecha: esos campos ni se envían.
+    await f.datos.servidores.registrar({
+      nombre: "X",
+      urlAdmin: "http://x:3001",
+      tokenAdmin: "a".repeat(40),
+      categoria: "otros",
+      clave: "c",
+    });
+    expect(Object.keys(f.llamadas.at(-1)!.cuerpo as object).sort()).toEqual([
+      "category",
+      "name",
+      "origin",
+      "token",
+      "url",
+    ]);
+  });
+
+  it("registrar: cada fallo conocido llega con su código (contraseña, servidor no válido con campo y motivo, repetido)", async () => {
+    const pedir = (rutas: Parameters<typeof fuente>[0]) =>
+      fuente({ "POST /api/v1/auth/reauth": { estado: 204 }, ...rutas }).datos.servidores.registrar({
+        nombre: "X",
+        urlAdmin: "http://x:3001",
+        tokenAdmin: "a".repeat(40),
+        categoria: "social",
+        clave: "c",
+      });
+    await expect(
+      pedir({ "POST /api/v1/auth/reauth": { estado: 403, json: { code: "reauth_failed" } } }),
+    ).rejects.toMatchObject({ codigo: "clave" });
+    await expect(
+      pedir({ "POST /api/v1/servers": { estado: 403, json: { code: "reauth_required" } } }),
+    ).rejects.toMatchObject({ codigo: "clave" });
+    await expect(
+      pedir({
+        "POST /api/v1/servers": {
+          estado: 422,
+          json: {
+            code: "server_check_failed",
+            errors: [{ field: "mcp_token", code: "endpoint_token_rejected" }],
+          },
+        },
+      }),
+    ).rejects.toMatchObject({
+      codigo: "servidor_no_valido",
+      detalle: { campo: "mcp_token", motivo: "endpoint_token_rejected" },
+    });
+    await expect(
+      pedir({ "POST /api/v1/servers": { estado: 409, json: { code: "already_exists" } } }),
+    ).rejects.toMatchObject({ codigo: "estado" });
+    await expect(
+      pedir({ "POST /api/v1/servers": { estado: 409, json: { code: "limit_reached" } } }),
+    ).rejects.toMatchObject({ codigo: "limite" });
+    await expect(
+      pedir({
+        "POST /api/v1/servers": { estado: 422, json: { code: "validation_failed", errors: [] } },
+      }),
+    ).rejects.toMatchObject({ codigo: "validacion" });
+  });
+
   it("conectar y desconectar: POST sin cuerpo útil, y el servidor sale con su estado de conexión", async () => {
     const f = fuente({
       "POST /api/v1/servers/1/disconnect": {

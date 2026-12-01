@@ -13,7 +13,16 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
+import { reautenticadaReciente } from "../auth/reautenticacion";
 import { servidoresMcp, tokensGateway } from "../bd/esquema";
+import {
+  comprobarEndpointMcp,
+  comprobarManifiesto,
+  ErrorComprobacion,
+} from "../mcp/comprobacionAlta";
+import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
+import { fechaEmisionValida } from "../mcp/tokenExterno";
+import { slugDe } from "@/lib/urlServidor";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
@@ -381,4 +390,135 @@ export async function servidorEliminar(
     ip: ipDe(req),
   });
   return json({ deleted: true, tokens_revoked: revocados, tokens_trimmed: recortados });
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Alta de servidores de la plataforma                                                        */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Máximo de servidores por persona (cuotas por persona, BE-18, lo afinará). */
+export const MAX_SERVIDORES_POR_PERSONA = 20;
+
+const AltaPlataforma = z
+  .object({
+    origin: z.literal("platform"),
+    name: z.string().trim().min(1).max(60),
+    slug: z.string().trim().optional(),
+    /** Dirección INTERNA de la API de administración del servidor. */
+    url: z.string().trim().min(1).max(300),
+    /** `ADMIN_TOKEN` del servidor. */
+    token: z.string().min(1).max(300),
+    /** Dirección INTERNA del propio MCP (la de los agentes) y su `MCP_AUTH_TOKEN`: van juntos o no va ninguno. */
+    mcp_url: z.string().trim().min(1).max(300).optional(),
+    mcp_token: z.string().min(1).max(300).optional(),
+    category: z.enum(CATEGORIAS).default("social"),
+    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
+    token_issued_on: z.string().trim().optional(),
+  })
+  .strict();
+
+/** Campo del cuerpo al que se refiere un error de `validarDatosServidorCola`. */
+function campoDeError(mensaje: string): string {
+  if (mensaje.startsWith("slug")) return "slug";
+  if (mensaje.includes("MCP_AUTH_TOKEN")) return "mcp_token";
+  if (mensaje.includes("ADMIN_TOKEN")) return "token";
+  if (mensaje.startsWith("urlAdmin")) return "url";
+  if (mensaje.startsWith("urlMcp")) return "mcp_url";
+  if (mensaje.includes("tokenExterno")) return "token_issued_on";
+  return "body";
+}
+
+/**
+ * `POST /servers`: alta de un servidor DE LA PLATAFORMA desde el panel (sustituye al comando `servidor`). Solo el
+ * titular, con 2FA y con la contraseña confirmada hace menos de 5 minutos (`POST /auth/reauth`; si no,
+ * `403 reauth_required`): las direcciones son INTERNAS y los tokens son secretos. Antes de guardar se comprueba que
+ * el servidor responde con ese token y es de tipo cola de aprobación, y que su endpoint MCP acepta su token
+ * (`422 server_check_failed` con el motivo). Un `slug` repetido no sobrescribe nada (`409 already_exists`). Los
+ * tokens se guardan CIFRADOS y nunca vuelven a salir. Los servidores EXTERNOS (de terceros) llegan con BE-6
+ * (declaración de confianza y anti-SSRF completo): hasta entonces, `501 not_implemented`.
+ */
+export async function servidorAnadir(req: Request, srv: Servidor): Promise<Response> {
+  const a = await autorizar(req, srv);
+  const base = await leerJson(req, z.object({ origin: z.string().optional() }).loose());
+  if (base.origin !== "platform") throw new ErrorHttp(501, "not_implemented");
+  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
+  if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
+
+  const analizado = AltaPlataforma.safeParse(base);
+  if (!analizado.success) {
+    throw validacion(
+      analizado.error.issues.map((i) => ({
+        // Un campo que no existe se nombra a sí mismo; el resto, por su ruta.
+        field: i.code === "unrecognized_keys" ? String(i.keys[0]) : String(i.path[0] ?? "body"),
+        code: "invalid",
+      })),
+    );
+  }
+  const c = analizado.data;
+  const datos = {
+    propietario: a.idUsuario,
+    nombre: c.name,
+    slug: c.slug && c.slug !== "" ? c.slug : slugDe(c.name),
+    urlAdmin: c.url,
+    tokenAdmin: c.token,
+    ...(c.token_issued_on ? { tokenExternoEmitidoEn: c.token_issued_on } : {}),
+    ...(c.mcp_url !== undefined ? { urlMcp: c.mcp_url } : {}),
+    ...(c.mcp_token !== undefined ? { tokenMcp: c.mcp_token } : {}),
+  };
+  try {
+    validarDatosServidorCola(datos);
+    if (c.token_issued_on && !fechaEmisionValida(c.token_issued_on))
+      throw new Error("tokenExterno fecha");
+  } catch (e) {
+    throw validacion([
+      { field: campoDeError(e instanceof Error ? e.message : ""), code: "invalid" },
+    ]);
+  }
+
+  const propios = await srv.bd
+    .select({ slug: servidoresMcp.slug })
+    .from(servidoresMcp)
+    .where(eq(servidoresMcp.propietario, a.idUsuario));
+  if (propios.length >= MAX_SERVIDORES_POR_PERSONA) throw new ErrorHttp(409, "limit_reached");
+  if (propios.some((p) => p.slug === datos.slug)) throw new ErrorHttp(409, "already_exists");
+
+  // Se comprueba ANTES de guardar: un dato mal escrito falla con el motivo, sin dejar nada a medias.
+  try {
+    await comprobarManifiesto(datos.urlAdmin, datos.tokenAdmin, srv.fetchMcp);
+    if (datos.urlMcp !== undefined && datos.tokenMcp !== undefined) {
+      await comprobarEndpointMcp(datos.urlMcp, datos.tokenMcp, srv.fetchMcp);
+    }
+  } catch (e) {
+    if (e instanceof ErrorComprobacion) {
+      const campo = e.motivo.startsWith("endpoint")
+        ? e.motivo === "endpoint_token_rejected"
+          ? "mcp_token"
+          : "mcp_url"
+        : e.motivo === "token_rejected"
+          ? "token"
+          : "url";
+      throw new ErrorHttp(422, "server_check_failed", {
+        errors: [{ field: campo, code: e.motivo }],
+      });
+    }
+    throw e;
+  }
+
+  const { id } = await registrarServidorCola(srv.bd, srv.boveda, datos);
+  await srv.bd.update(servidoresMcp).set({ categoria: c.category }).where(eq(servidoresMcp.id, id));
+  const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, id));
+  const alDia = await comprobarServidor(srv, fila!);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: a.idUsuario,
+    accion: "servidor.registrar",
+    servidor: id,
+    detalles: { slug: datos.slug, categoria: c.category, via: "panel" },
+    ip: ipDe(req),
+  });
+  return json(
+    servidorAApi(alDia),
+    201,
+    new Headers({ etag: `"${alDia.version}"`, location: `/api/v1/servers/${id}` }),
+  );
 }

@@ -280,6 +280,34 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         }),
       );
     },
+    async registrar(s) {
+      // Reautenticación reciente: la contraseña se vuelve a pedir justo antes de dar de alta.
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: s.clave },
+        esquema: null,
+      });
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers`,
+          cuerpo: {
+            origin: "platform",
+            name: s.nombre,
+            url: s.urlAdmin,
+            token: s.tokenAdmin,
+            category: s.categoria,
+            ...(s.slug ? { slug: s.slug } : {}),
+            ...(s.urlMcp !== undefined && s.tokenMcp !== undefined
+              ? { mcp_url: s.urlMcp, mcp_token: s.tokenMcp }
+              : {}),
+            ...(s.tokenEmitidoEn ? { token_issued_on: s.tokenEmitidoEn } : {}),
+          },
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
     async impactoEliminar(id) {
       const r = await c.pedir({
         metodo: "GET",
