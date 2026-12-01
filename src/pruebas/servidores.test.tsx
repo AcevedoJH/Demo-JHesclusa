@@ -9,6 +9,7 @@ import { Catalogo } from "@/componentes/servidores/Catalogo";
 import { Servidores } from "@/componentes/servidores/Servidores";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
+import { ProveedorSesion } from "@/datos/sesion";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
 
@@ -16,7 +17,9 @@ import { CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
 function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosMock(0)) {
   return render(
     <Proveedores>
-      <ProveedorDatos fuente={fuente}>{pantalla}</ProveedorDatos>
+      <ProveedorDatos fuente={fuente}>
+        <ProveedorSesion>{pantalla}</ProveedorSesion>
+      </ProveedorDatos>
     </Proveedores>,
   );
 }
@@ -29,7 +32,12 @@ async function fuenteCon2FA(): Promise<FuenteDatos> {
   return fuente;
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+const TITULAR = { correo: "titular@ejemplo.com", nombre: "Titular", rol: "owner", permisos: [] };
 
 describe("Servidores", () => {
   it("lista los servidores con su insignia de origen", async () => {
@@ -141,6 +149,63 @@ describe("Servidores", () => {
       expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument(),
     );
     expect(screen.getAllByText("En línea")).toHaveLength(2);
+  });
+
+  describe("añadir mi servidor (solo el titular)", () => {
+    it("quien no es titular no ve el botón", async () => {
+      sessionStorage.setItem(
+        "jah-sesion-demo",
+        JSON.stringify({ ...TITULAR, rol: "user", correo: "yo@ejemplo.com" }),
+      );
+      renderizar(<Servidores />);
+      await screen.findAllByRole("row");
+      expect(screen.queryByRole("button", { name: "Añadir mi servidor" })).toBeNull();
+    });
+
+    it("el titular lo añade con la contraseña y el servidor aparece en la lista", async () => {
+      const usuario = userEvent.setup();
+      sessionStorage.setItem("jah-sesion-demo", JSON.stringify(TITULAR));
+      renderizar(<Servidores />, await fuenteCon2FA());
+      await usuario.click(await screen.findByRole("button", { name: "Añadir mi servidor" }));
+      const modal = await screen.findByRole("dialog", { name: "Añadir mi servidor" });
+      await within(modal).findByLabelText("Nombre");
+      const enviar = within(modal).getByRole("button", { name: "Añadir mi servidor" });
+      expect(enviar).toBeDisabled();
+      await usuario.type(within(modal).getByLabelText("Nombre"), "Mi segundo Instagram");
+      await usuario.type(
+        within(modal).getByLabelText("Dirección de administración"),
+        "http://mcp-dos:3001",
+      );
+      await usuario.type(within(modal).getByLabelText("Token de administración"), "a".repeat(40));
+      await usuario.type(
+        within(modal).getByLabelText("Confirma con tu contraseña para firmar la declaración"),
+        "mi-clave",
+      );
+      await usuario.click(enviar);
+      expect(await screen.findByText("Servidor añadido")).toBeInTheDocument();
+      expect(await screen.findByText("Mi segundo Instagram")).toBeInTheDocument();
+    });
+
+    it("si el servidor no responde, lo dice con el campo que falló y no cierra la ventana", async () => {
+      const usuario = userEvent.setup();
+      sessionStorage.setItem("jah-sesion-demo", JSON.stringify(TITULAR));
+      renderizar(<Servidores />, await fuenteCon2FA());
+      await usuario.click(await screen.findByRole("button", { name: "Añadir mi servidor" }));
+      const modal = await screen.findByRole("dialog", { name: "Añadir mi servidor" });
+      await usuario.type(await within(modal).findByLabelText("Nombre"), "Caído");
+      await usuario.type(
+        within(modal).getByLabelText("Dirección de administración"),
+        "http://caido:3001",
+      );
+      await usuario.type(within(modal).getByLabelText("Token de administración"), "a".repeat(40));
+      await usuario.type(
+        within(modal).getByLabelText("Confirma con tu contraseña para firmar la declaración"),
+        "mi-clave",
+      );
+      await usuario.click(within(modal).getByRole("button", { name: "Añadir mi servidor" }));
+      expect(await within(modal).findByRole("alert")).toHaveTextContent(/campo: url/);
+      expect(screen.getByRole("dialog", { name: "Añadir mi servidor" })).toBeInTheDocument();
+    });
   });
 
   describe("añadir un servidor externo (declaración de confianza)", () => {

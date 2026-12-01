@@ -6,7 +6,7 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
-import type { HerramientaMcp, ServidorMcp } from "../tipos";
+import type { EntradaActividad, HerramientaMcp, ServidorMcp } from "../tipos";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 import { LATENCIA_MS } from "./datosDemo";
@@ -48,6 +48,18 @@ const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
 ];
 
 /** Herramienta del servidor externo de ejemplo. */
+const ACTIVIDAD_EJEMPLO: EntradaActividad[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `act-${i + 1}`,
+  cuando: new Date(Date.UTC(2026, 11, 1, 10, 0) - i * 3_600_000).toISOString(),
+  tokenId: "t-demo",
+  tokenNombre: "Claude Desktop",
+  accion: i === 5 ? "acceso" : "tools/call",
+  herramienta: i === 5 ? null : "schedule_instagram_post",
+  resultado: i === 3 ? "denegado" : "ok",
+  duracionMs: 120 + i * 15,
+  codigo: i === 3 ? "tool_not_allowed" : null,
+}));
+
 const HERRAMIENTAS_EJEMPLO: HerramientaMcp[] = [
   {
     nombre: "echo",
@@ -254,6 +266,35 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (permitidas !== null && permitidas.length > 100) throw new ErrorFuente("validacion");
       politicas.set(id, permitidas === null ? null : [...new Set(permitidas)]);
       return permitidas === null ? null : [...new Set(permitidas)];
+    },
+
+    async actividad(id, cursor) {
+      await esperar();
+      const s = requerir(id);
+      if (!s.conectado && s.estado === "offline") throw new ErrorFuente("servidor");
+      const todas = ACTIVIDAD_EJEMPLO;
+      const desde = cursor ? Number(cursor) : 0;
+      const pagina = todas.slice(desde, desde + 5);
+      return {
+        items: structuredClone(pagina),
+        siguiente: desde + 5 < todas.length ? String(desde + 5) : null,
+      };
+    },
+
+    async resumenCola(id) {
+      await esperar();
+      const s = requerir(id);
+      if (s.tipo !== "approval-queue") throw new ErrorFuente("no_existe");
+      if (!s.conectado) throw new ErrorFuente("estado");
+      return {
+        pendientes: 2,
+        enCola: 3,
+        publicadas: 14,
+        rechazadas: 1,
+        conError: 0,
+        papelera: 1,
+        proximaPublicacion: "2026-12-02T09:30:00.000Z",
+      };
     },
 
     async comprobar(id) {

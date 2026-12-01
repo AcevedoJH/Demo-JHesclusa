@@ -120,7 +120,12 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     expect(() => EsquemaAjustes.parse(a)).not.toThrow();
     expect(a).toEqual({
       trash_retention_days: 30,
-      confirmations: { revoke_token: true, revoke_invitation: true, trash: true },
+      confirmations: {
+        revoke_token: true,
+        revoke_invitation: true,
+        trash: true,
+        disconnect_server: true,
+      },
     });
   });
 
@@ -130,9 +135,17 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     const a = await guardarAjustes(bd, id, { confirmations: { revoke_token: false } });
     expect(a).toEqual({
       trash_retention_days: 90,
-      confirmations: { revoke_token: false, revoke_invitation: true, trash: true },
+      confirmations: {
+        revoke_token: false,
+        revoke_invitation: true,
+        trash: true,
+        disconnect_server: true,
+      },
     });
     expect(await obtenerAjustes(bd, id)).toEqual(a);
+    // La confirmación de desconectar un servidor se guarda igual (se recuerda con su nombre en la base de datos).
+    const d = await guardarAjustes(bd, id, { confirmations: { disconnect_server: false } });
+    expect(d.confirmations).toMatchObject({ revoke_token: false, disconnect_server: false });
     // Y se puede volver a activar.
     expect(
       (await guardarAjustes(bd, id, { confirmations: { revoke_token: true } })).confirmations

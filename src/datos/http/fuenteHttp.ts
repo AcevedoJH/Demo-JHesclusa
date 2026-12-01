@@ -36,6 +36,8 @@ import {
   EsquemaEstadisticas,
   EsquemaEstadoSuspendida,
   EsquemaEventoPost,
+  EsquemaActividad,
+  EsquemaResumenCola,
   EsquemaHerramientas,
   EsquemaInicio2FA,
   EsquemaLogin,
@@ -60,6 +62,8 @@ import {
   aCatalogo,
   aEstadoCuenta,
   aEventoBandeja,
+  aActividad,
+  aResumenCola,
   aHerramienta,
   aInvitacion,
   aInvitacionConCodigo,
@@ -375,6 +379,24 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         esquema: EsquemaHerramientas,
       });
       return r.items.map(aHerramienta);
+    },
+    async actividad(id, cursor) {
+      return aActividad(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/servers/${id}/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+          esquema: EsquemaActividad,
+        }),
+      );
+    },
+    async resumenCola(id) {
+      return aResumenCola(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/servers/${id}/queue-summary`,
+          esquema: EsquemaResumenCola,
+        }),
+      );
     },
     async comprobar(id) {
       return aServidor(
@@ -733,6 +755,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                 }),
                 ...(cambios.confirmaciones.enviarAPapelera !== undefined && {
                   trash: cambios.confirmaciones.enviarAPapelera,
+                }),
+                ...(cambios.confirmaciones.desconectarServidor !== undefined && {
+                  disconnect_server: cambios.confirmaciones.desconectarServidor,
                 }),
               },
             }),

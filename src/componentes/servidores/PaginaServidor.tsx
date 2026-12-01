@@ -3,14 +3,17 @@
 /**
  * Página de UN servidor MCP (`/servers/<id>`, BE-5 paso 5.7): cabecera con su estado y pestañas. En esta entrega:
  * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
- * Vendrán «Actividad» y «Bandeja» (si el servidor tiene cola), y los botones de conectar, desconectar y eliminar.
+ * «Actividad» y «Bandeja» (si el servidor tiene cola), y los botones de conectar, desconectar y eliminar.
  */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Pestanas, idPanel, idPestana } from "@/componentes/ui/Pestanas";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
@@ -19,10 +22,13 @@ import type { ServidorMcp } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { ActividadServidor } from "./ActividadServidor";
+import { BandejaServidor } from "./BandejaServidor";
 import { ListaHerramientas } from "./ListaHerramientas";
+import { ModalEliminarServidor } from "./ModalEliminarServidor";
 import { useHace } from "./useHace";
 
-type Seccion = "resumen" | "herramientas";
+type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja";
 const ID_BASE = "srv";
 
 export function PaginaServidor({ id }: { id: string }) {
@@ -36,6 +42,11 @@ export function PaginaServidor({ id }: { id: string }) {
   const [intento, setIntento] = useState(0);
   const [seccion, setSeccion] = useState<Seccion>("resumen");
   const [comprobando, setComprobando] = useState(false);
+  const router = useRouter();
+  const { pedir, noVolverAPreguntar } = useConfirmaciones();
+  const [confirmandoDesconexion, setConfirmandoDesconexion] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -69,6 +80,25 @@ export function PaginaServidor({ id }: { id: string }) {
       setComprobando(false);
     }
   }, [datos, id, avisar, refrescar, t]);
+
+  /** Conecta o desconecta (temporal y reversible, ADR-031). */
+  const cambiarConexion = useCallback(
+    async (conectar: boolean) => {
+      setCambiando(true);
+      try {
+        setServidor(
+          conectar ? await datos.servidores.conectar(id) : await datos.servidores.desconectar(id),
+        );
+        refrescar();
+        avisar(t(conectar ? "srvConnectedToast" : "srvDisconnectedToast"));
+      } catch (err) {
+        avisar(t(claveDeError(err)));
+      } finally {
+        setCambiando(false);
+      }
+    },
+    [datos, id, avisar, refrescar, t],
+  );
 
   const volver = (
     <p style={{ margin: "0 0 12px" }}>
@@ -159,6 +189,10 @@ export function PaginaServidor({ id }: { id: string }) {
         pestanas={[
           { valor: "resumen", texto: t("srvTabSummary") },
           { valor: "herramientas", texto: t("srvTabTools") },
+          { valor: "actividad", texto: t("srvTabActivity") },
+          ...(s.tipo === "approval-queue"
+            ? [{ valor: "bandeja" as const, texto: t("srvTabInbox") }]
+            : []),
         ]}
       />
 
@@ -225,6 +259,29 @@ export function PaginaServidor({ id }: { id: string }) {
                   {t("srvGoInbox")}
                 </Link>
               )}
+              {s.conectado ? (
+                <Boton
+                  disabled={cambiando}
+                  onClick={() =>
+                    pedir("desconectarServidor")
+                      ? setConfirmandoDesconexion(true)
+                      : void cambiarConexion(false)
+                  }
+                >
+                  {t("srvDisconnect")}
+                </Boton>
+              ) : (
+                <Boton
+                  variante="primary"
+                  disabled={cambiando}
+                  onClick={() => void cambiarConexion(true)}
+                >
+                  {t("srvConnect")}
+                </Boton>
+              )}
+              <Boton variante="danger" alFinal onClick={() => setEliminando(true)}>
+                {t("srvDelete")}
+              </Boton>
             </div>
           </Tarjeta>
         </div>
@@ -249,6 +306,63 @@ export function PaginaServidor({ id }: { id: string }) {
           </Tarjeta>
         </div>
       )}
+
+      {seccion === "actividad" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "actividad")}
+          aria-labelledby={idPestana(ID_BASE, "actividad")}
+        >
+          <Tarjeta relleno>
+            {s.conectado || s.estado === "online" ? (
+              <ActividadServidor servidor={s} />
+            ) : (
+              <p className="muted">{t("srvDisconnectedNote")}</p>
+            )}
+          </Tarjeta>
+        </div>
+      )}
+
+      {seccion === "bandeja" && s.tipo === "approval-queue" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "bandeja")}
+          aria-labelledby={idPestana(ID_BASE, "bandeja")}
+        >
+          <Tarjeta relleno>
+            {!s.conectado ? (
+              <p className="muted">{t("srvDisconnectedNote")}</p>
+            ) : (
+              <BandejaServidor servidor={s} />
+            )}
+          </Tarjeta>
+        </div>
+      )}
+
+      <ModalConfirmar
+        abierto={confirmandoDesconexion}
+        titulo={t("srvDisconnectTitle")}
+        textoAccion={t("srvDisconnect")}
+        onCerrar={() => setConfirmandoDesconexion(false)}
+        onConfirmar={(noVolver) => {
+          setConfirmandoDesconexion(false);
+          if (noVolver) void noVolverAPreguntar("desconectarServidor");
+          void cambiarConexion(false);
+        }}
+      >
+        <p style={{ marginTop: 0 }}>{t("srvDisconnectText")}</p>
+      </ModalConfirmar>
+
+      <ModalEliminarServidor
+        abierto={eliminando}
+        servidor={s}
+        onCerrar={() => setEliminando(false)}
+        onEliminado={() => {
+          setEliminando(false);
+          avisar(t("srvDeletedToast"));
+          router.push("/servers");
+        }}
+      />
     </section>
   );
 }

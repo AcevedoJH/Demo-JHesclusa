@@ -470,6 +470,69 @@ describe("servidores", () => {
     });
     expect((await f.datos.servidores.comprobar("1")).estado).toBe("online");
   });
+
+  it("actividad: traduce las entradas y pide la página siguiente con su cursor", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/activity": {
+        json: {
+          items: [
+            {
+              id: "a1",
+              at: "2026-12-01T10:00:00.000Z",
+              token_id: "t1",
+              token_name: "Claude",
+              action: "tools/call",
+              tool: "schedule_instagram_post",
+              result: "ok",
+              duration_ms: 120,
+              code: null,
+            },
+          ],
+          next_cursor: "abc",
+        },
+      },
+    });
+    const p = await f.datos.servidores.actividad("1");
+    expect(p.siguiente).toBe("abc");
+    expect(p.items[0]).toEqual({
+      id: "a1",
+      cuando: "2026-12-01T10:00:00.000Z",
+      tokenId: "t1",
+      tokenNombre: "Claude",
+      accion: "tools/call",
+      herramienta: "schedule_instagram_post",
+      resultado: "ok",
+      duracionMs: 120,
+      codigo: null,
+    });
+    await f.datos.servidores.actividad("1", "abc");
+    expect(f.llamadas.at(-1)!.url).toContain("cursor=abc");
+  });
+
+  it("resumen de la cola: traduce los contadores", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/queue-summary": {
+        json: {
+          pending_approval: 2,
+          queued: 1,
+          published: 5,
+          rejected: 0,
+          failed: 1,
+          trashed: 3,
+          next_publish_at: null,
+        },
+      },
+    });
+    expect(await f.datos.servidores.resumenCola("1")).toEqual({
+      pendientes: 2,
+      enCola: 1,
+      publicadas: 5,
+      rechazadas: 0,
+      conError: 1,
+      papelera: 3,
+      proximaPublicacion: null,
+    });
+  });
 });
 
 describe("bandeja", () => {
@@ -846,6 +909,7 @@ describe("cuenta y formularios", () => {
       revocarToken: true,
       revocarInvitacion: true,
       enviarAPapelera: true,
+      desconectarServidor: true,
     });
     // Solo se envía lo que cambia.
     const g = fuente({

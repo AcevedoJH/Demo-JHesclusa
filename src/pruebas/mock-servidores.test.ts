@@ -16,6 +16,18 @@ const base: SolicitudServidor = {
 };
 
 describe("servidores de ejemplo", () => {
+  it("la actividad se pagina con cursor y la cola solo existe en servidores con cola", async () => {
+    const f = servidores();
+    const p1 = await f.actividad("s-instagram");
+    expect(p1.items).toHaveLength(5);
+    expect(p1.siguiente).not.toBeNull();
+    const p2 = await f.actividad("s-instagram", p1.siguiente);
+    expect(p2.items).toHaveLength(3);
+    expect(p2.siguiente).toBeNull();
+    expect((await f.resumenCola("s-instagram")).pendientes).toBeGreaterThanOrEqual(0);
+    await expect(f.resumenCola("s-ejemplo")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
   it("lista el de la plataforma (con herramientas) y el externo (caído, con su declaración)", async () => {
     const lista = await servidores().listar();
     expect(lista.map((s) => [s.origen, s.estado])).toEqual([

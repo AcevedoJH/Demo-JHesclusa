@@ -11,13 +11,14 @@ export const DIAS_PAPELERA_PERMITIDOS = [7, 14, 30, 60, 90] as const;
 export const DIAS_PAPELERA_POR_DEFECTO = 30;
 
 /** Acciones cuya confirmación se puede desactivar. Las irreversibles NO están: siempre piden confirmar. */
-const CONFIRMACIONES = ["revoke_token", "revoke_invitation", "trash"] as const;
+const CONFIRMACIONES = ["revoke_token", "revoke_invitation", "trash", "disconnect_server"] as const;
 type ClaveConfirmacion = (typeof CONFIRMACIONES)[number];
 /** Nombre en la API → clave guardada en la base de datos. */
 const CLAVE_BD: Record<ClaveConfirmacion, string> = {
   revoke_token: "revocarToken",
   revoke_invitation: "revocarInvitacion",
   trash: "enviarAPapelera",
+  disconnect_server: "desconectarServidor",
 };
 
 export interface AjustesApi {
@@ -49,6 +50,7 @@ async function leer(bd: Bd, idUsuario: string): Promise<AjustesApi> {
       revoke_token: guardadas[CLAVE_BD.revoke_token] ?? true,
       revoke_invitation: guardadas[CLAVE_BD.revoke_invitation] ?? true,
       trash: guardadas[CLAVE_BD.trash] ?? true,
+      disconnect_server: guardadas[CLAVE_BD.disconnect_server] ?? true,
     },
   };
 }

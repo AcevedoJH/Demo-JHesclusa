@@ -247,3 +247,43 @@ describe("editar nombre y categoría", () => {
     expect((await fila()).nombre).toBe("Instagram RecuperaFit");
   });
 });
+
+describe("GET /servers/:sid/queue-summary (pestaña «Bandeja»)", () => {
+  it("da los contadores de la cola de ESTE servidor y la próxima publicación", async () => {
+    mcp.anadir();
+    mcp.anadir();
+    mcp.anadir({ status: "pending" });
+    mcp.anadir({ status: "published" });
+    mcp.anadir({ status: "rejected" });
+    const r = await (await entrar()).pedir("GET /servers/:sid/queue-summary", undefined, ruta());
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toEqual({
+      pending_approval: 2,
+      queued: 1,
+      published: 1,
+      rejected: 1,
+      failed: 0,
+      trashed: 0,
+      next_publish_at: null,
+    });
+  });
+
+  it("un servidor desconectado da 409; uno sin cola, 404; si no responde, 502 genérico; el ajeno, 404", async () => {
+    const c = await entrar();
+    await bd.update(user).set({ rol: "owner" }).where(eq(user.id, idTitular));
+    await mcp.cerrar();
+    const caido = await c.pedir("GET /servers/:sid/queue-summary", undefined, ruta());
+    expect([caido.status, caido.cuerpo.code]).toEqual([502, "upstream_error"]);
+    expect(JSON.stringify(caido.cuerpo)).not.toContain("127.0.0.1");
+    mcp = new McpFalso();
+    await mcp.iniciar();
+    await bd.update(servidoresMcp).set({ conectado: false });
+    const off = await c.pedir("GET /servers/:sid/queue-summary", undefined, ruta());
+    expect([off.status, off.cuerpo.code]).toEqual([409, "server_disconnected"]);
+    await bd.update(servidoresMcp).set({ conectado: true, tipo: "generic" });
+    expect((await c.pedir("GET /servers/:sid/queue-summary", undefined, ruta())).status).toBe(404);
+    expect(
+      (await c.pedir("GET /servers/:sid/queue-summary", undefined, ruta("no-es-un-id"))).status,
+    ).toBe(404);
+  });
+});

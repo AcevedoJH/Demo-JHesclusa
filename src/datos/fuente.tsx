@@ -24,6 +24,8 @@ import type {
   EstadoCuentaSuspendida,
   EventoBandeja,
   HerramientaMcp,
+  PaginaActividad,
+  ResumenCola,
   ImpactoEliminarServidor,
   InicioDosFactores,
   Invitacion,
@@ -168,6 +170,10 @@ export interface FuenteServidores {
   politicaHerramientas(id: string): Promise<string[] | null>;
   /** Fija los permisos por herramienta (exige el 2FA: decide qué puede hacer un agente). Devuelve lo guardado. */
   fijarPoliticaHerramientas(id: string, permitidas: string[] | null): Promise<string[] | null>;
+  /** Actividad del gateway en ese servidor, la más reciente primero (50 por página; `cursor` = la siguiente). */
+  actividad(id: string, cursor?: string | null): Promise<PaginaActividad>;
+  /** Contadores de la cola de aprobación de ese servidor (solo los servidores con cola). */
+  resumenCola(id: string): Promise<ResumenCola>;
   /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */
   comprobar(id: string): Promise<ServidorMcp>;
   /**

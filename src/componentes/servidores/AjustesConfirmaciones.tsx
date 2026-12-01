@@ -21,6 +21,7 @@ const OPCIONES: Record<ClaveConfirmacion, ClaveTexto> = {
   revocarToken: "confOptToken",
   revocarInvitacion: "confOptInvitation",
   enviarAPapelera: "confOptTrash",
+  desconectarServidor: "confOptDisconnect",
 };
 
 export function AjustesConfirmaciones() {

@@ -10,8 +10,9 @@ import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { ErrorFuente } from "@/datos/errores";
 import { crearFuenteDatosMock } from "@/datos/mock";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/servers/s-instagram",
 }));
 
@@ -30,7 +31,10 @@ function conServidores(cambios: Partial<FuenteDatos["servidores"]>): FuenteDatos
   return { ...base, servidores: { ...base.servidores, ...cambios } };
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  push.mockClear();
+});
 
 describe("cabecera y resumen", () => {
   it("muestra el nombre, quién lo opera, su estado y su dirección en el gateway", async () => {
@@ -127,6 +131,7 @@ describe("pestañas (patrón accesible)", () => {
     });
     const resumen = within(lista).getByRole("tab", { name: "Resumen" });
     const herramientas = within(lista).getByRole("tab", { name: "Herramientas" });
+    const bandeja = within(lista).getByRole("tab", { name: "Bandeja" });
     expect(resumen).toHaveAttribute("aria-selected", "true");
     expect(resumen).not.toHaveAttribute("tabindex", "-1");
     expect(herramientas).toHaveAttribute("tabindex", "-1");
@@ -139,14 +144,18 @@ describe("pestañas (patrón accesible)", () => {
     expect(herramientas).toHaveFocus();
     expect(herramientas).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", herramientas.id);
+    await usuario.keyboard("{ArrowRight}");
+    expect(within(lista).getByRole("tab", { name: "Actividad" })).toHaveFocus();
+    await usuario.keyboard("{ArrowRight}");
+    expect(bandeja).toHaveFocus();
     await usuario.keyboard("{ArrowRight}"); // da la vuelta
     expect(resumen).toHaveFocus();
     await usuario.keyboard("{End}");
-    expect(herramientas).toHaveFocus();
+    expect(bandeja).toHaveFocus();
     await usuario.keyboard("{Home}");
     expect(resumen).toHaveFocus();
     await usuario.keyboard("{ArrowLeft}");
-    expect(herramientas).toHaveFocus();
+    expect(bandeja).toHaveFocus();
   });
 });
 
@@ -260,6 +269,126 @@ describe("herramientas y permisos", () => {
     expect(aviso).toHaveTextContent(/El servidor no ha podido responder/);
     expect(within(aviso).getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
     expect(screen.queryByRole("switch")).toBeNull();
+  });
+});
+
+describe("actividad y bandeja", () => {
+  it("la actividad se lista y «Cargar más» añade la página siguiente", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("tab", { name: "Actividad" }));
+    const region = await screen.findByRole("region", {
+      name: "Actividad de «Instagram RecuperaFit»",
+    });
+    expect(within(region).getAllByRole("row")).toHaveLength(1 + 5);
+    await usuario.click(screen.getByRole("button", { name: "Cargar más" }));
+    await waitFor(() => expect(within(region).getAllByRole("row")).toHaveLength(1 + 8));
+    expect(screen.queryByRole("button", { name: "Cargar más" })).toBeNull();
+  });
+
+  it("un fallo al cargar la actividad se puede reintentar", async () => {
+    const usuario = userEvent.setup();
+    let falla = true;
+    const base = crearFuenteDatosMock(0);
+    renderizar(
+      "s-instagram",
+      conServidores({
+        actividad: async (id, c) => {
+          if (falla) throw new ErrorFuente("servidor");
+          return base.servidores.actividad(id, c);
+        },
+      }),
+    );
+    await usuario.click(await screen.findByRole("tab", { name: "Actividad" }));
+    const aviso = await screen.findByRole("alert");
+    falla = false;
+    await usuario.click(within(aviso).getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("region", { name: /Actividad de/ })).toBeInTheDocument();
+  });
+
+  it("la bandeja del servidor enseña sus contadores y deja ir a la bandeja; un servidor sin cola no la tiene", async () => {
+    const usuario = userEvent.setup();
+    const { unmount } = renderizar();
+    await usuario.click(await screen.findByRole("tab", { name: "Bandeja" }));
+    const panel = await screen.findByRole("tabpanel");
+    expect(await within(panel).findByText("Pendientes de aprobar")).toBeInTheDocument();
+    expect(within(panel).getByText("Publicadas").nextElementSibling).toHaveTextContent("14");
+    unmount();
+    const base = crearFuenteDatosMock(0);
+    renderizar(
+      "s-instagram",
+      conServidores({
+        obtener: async (id) => ({ ...(await base.servidores.obtener(id)), tipo: "generic" }),
+      }),
+    );
+    await screen.findByRole("tab", { name: "Actividad" });
+    expect(screen.queryByRole("tab", { name: "Bandeja" })).toBeNull();
+  });
+});
+
+describe("conectar, desconectar y eliminar", () => {
+  it("desconectar pide confirmación (con «No volver a mostrar») y luego se puede volver a conectar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Desconectar" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByText("¿Desconectar este servidor?")).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Desconectar" }));
+    expect(await screen.findByText("Servidor desconectado")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Conectar" })).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Conectar" }));
+    expect(await screen.findByText("Servidor conectado")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Desconectar" })).toBeInTheDocument();
+  });
+
+  it("marcar «No volver a mostrar» guarda la preferencia y la próxima vez desconecta sin preguntar", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    renderizar("s-instagram", fuente);
+    await usuario.click(await screen.findByRole("button", { name: "Desconectar" }));
+    const dialogo = await screen.findByRole("dialog");
+    await usuario.click(within(dialogo).getByRole("checkbox"));
+    await usuario.click(within(dialogo).getByRole("button", { name: "Desconectar" }));
+    await screen.findByRole("button", { name: "Conectar" });
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).confirmaciones.desconectarServidor).toBe(false),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Conectar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Desconectar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByRole("button", { name: "Conectar" })).toBeInTheDocument();
+  });
+
+  it("eliminar: primero el impacto, luego escribir el nombre exacto; después vuelve a la lista", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Eliminar servidor…" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(
+      await within(dialogo).findByText(/Publicaciones pendientes de aprobar/),
+    ).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Continuar" }));
+    const borrar = within(dialogo).getByRole("button", { name: "Eliminar para siempre" });
+    expect(borrar).toBeDisabled();
+    await usuario.type(within(dialogo).getByLabelText(/Escribe/), "instagram recuperafit");
+    expect(borrar).toBeDisabled(); // distingue mayúsculas
+    await usuario.clear(within(dialogo).getByLabelText(/Escribe/));
+    await usuario.type(within(dialogo).getByLabelText(/Escribe/), "Instagram RecuperaFit");
+    expect(borrar).toBeEnabled();
+    await usuario.click(borrar);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/servers"));
+    expect(await screen.findByText("Servidor eliminado")).toBeInTheDocument();
+  });
+
+  it("cancelar en la primera ventana no elimina nada", async () => {
+    const usuario = userEvent.setup();
+    const eliminar = vi.fn();
+    renderizar("s-instagram", conServidores({ eliminar }));
+    await usuario.click(await screen.findByRole("button", { name: "Eliminar servidor…" }));
+    const dialogo = await screen.findByRole("dialog");
+    await usuario.click(await within(dialogo).findByRole("button", { name: "Cancelar" }));
+    expect(eliminar).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

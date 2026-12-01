@@ -35,12 +35,14 @@ describe("confirmaciones de ejemplo", () => {
       revocarToken: true,
       revocarInvitacion: true,
       enviarAPapelera: true,
+      desconectarServidor: true,
     });
     const tras = await f.guardar({ confirmaciones: { revocarToken: false } });
     expect(tras.confirmaciones).toEqual({
       revocarToken: false,
       revocarInvitacion: true,
       enviarAPapelera: true,
+      desconectarServidor: true,
     });
     expect(
       (await f.guardar({ confirmaciones: { revocarToken: true } })).confirmaciones.revocarToken,

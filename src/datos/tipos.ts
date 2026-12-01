@@ -433,6 +433,39 @@ export interface ServidorMcp {
   declaracion?: DeclaracionConfianza;
 }
 
+/** Una entrada de la actividad del gateway en un servidor (pestaña «Actividad»). */
+export interface EntradaActividad {
+  id: string;
+  /** Cuándo ocurrió (ISO). */
+  cuando: string;
+  /** Token con el que se hizo (identificador y nombre tal como estaba entonces). */
+  tokenId: string | null;
+  tokenNombre: string | null;
+  /** Qué se hizo: `tools/list`, `tools/call`, `limitado` o `acceso`. */
+  accion: string;
+  herramienta: string | null;
+  /** Resultado: `ok`, `error`, `denegado` o `limitado`. */
+  resultado: string;
+  duracionMs: number | null;
+  codigo: string | null;
+}
+/** Una página de actividad; `siguiente` es el cursor opaco de la siguiente (null si no hay más). */
+export interface PaginaActividad {
+  items: EntradaActividad[];
+  siguiente: string | null;
+}
+/** Contadores de la cola de aprobación de UN servidor (pestaña «Bandeja»). */
+export interface ResumenCola {
+  pendientes: number;
+  enCola: number;
+  publicadas: number;
+  rechazadas: number;
+  conError: number;
+  papelera: number;
+  /** Próxima publicación programada (ISO) o null. */
+  proximaPublicacion: string | null;
+}
+
 /** Lo que pasaría al ELIMINAR un servidor (primera ventana de confirmación, ADR-031). */
 export interface ImpactoEliminarServidor {
   /** Publicaciones pendientes de aprobación (`null` = el servidor no responde y no se sabe). */
@@ -547,6 +580,7 @@ export const CLAVES_CONFIRMACION = [
   "revocarToken",
   "revocarInvitacion",
   "enviarAPapelera",
+  "desconectarServidor",
 ] as const;
 export type ClaveConfirmacion = (typeof CLAVES_CONFIRMACION)[number];
 /** `true` = pedir confirmación (valor por defecto de todas). */
