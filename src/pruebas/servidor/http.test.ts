@@ -324,7 +324,12 @@ describe("ajustes", () => {
     });
     expect(r.cuerpo).toEqual({
       trash_retention_days: 90,
-      confirmations: { revoke_token: false, revoke_invitation: true, trash: true },
+      confirmations: {
+        revoke_token: false,
+        revoke_invitation: true,
+        trash: true,
+        disconnect_server: true,
+      },
     });
     expect((await c.pedir("GET /me/settings")).cuerpo).toEqual(r.cuerpo);
   });

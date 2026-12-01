@@ -19,7 +19,9 @@ import type { ServidorMcp } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 import { ExploradorHerramientas } from "./ExploradorHerramientas";
+import { ModalAnadirMiServidor } from "./ModalAnadirMiServidor";
 import { ModalAnadirServidor } from "./ModalAnadirServidor";
+import { useSesion } from "@/datos/sesion";
 import { useHace } from "./useHace";
 
 export function Servidores() {
@@ -35,6 +37,9 @@ export function Servidores() {
   const [explorandoIds, setExplorandoIds] = useState<string[]>([]);
   const [comprobando, setComprobando] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalMioAbierto, setModalMioAbierto] = useState(false);
+  const { sesion } = useSesion();
+  const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
 
   useEffect(() => {
     let activo = true;
@@ -107,9 +112,12 @@ export function Servidores() {
         <p className="muted" style={{ margin: 0 }}>
           {t("serversIntro")}
         </p>
-        <Boton variante="primary" onClick={() => setModalAbierto(true)}>
-          {t("addServer")}
-        </Boton>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {esTitular && <Boton onClick={() => setModalMioAbierto(true)}>{t("mineAdd")}</Boton>}
+          <Boton variante="primary" onClick={() => setModalAbierto(true)}>
+            {t("addServer")}
+          </Boton>
+        </div>
       </div>
 
       <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_servers")}>
@@ -200,6 +208,11 @@ export function Servidores() {
       <ModalAnadirServidor
         abierto={modalAbierto}
         onCerrar={() => setModalAbierto(false)}
+        onAnadido={(nuevo) => setServidores((lista) => [...(lista ?? []), nuevo])}
+      />
+      <ModalAnadirMiServidor
+        abierto={modalMioAbierto}
+        onCerrar={() => setModalMioAbierto(false)}
         onAnadido={(nuevo) => setServidores((lista) => [...(lista ?? []), nuevo])}
       />
     </section>

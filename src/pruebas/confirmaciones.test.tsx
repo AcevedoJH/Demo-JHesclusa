@@ -73,7 +73,8 @@ describe("segunda confirmación al revocar un token", () => {
     const tarjeta = (await screen.findByRole("heading", { name: "Confirmaciones" })).closest(
       "div",
     )!;
-    expect(within(tarjeta).getAllByRole("checkbox")).toHaveLength(3);
+    expect(within(tarjeta).getAllByRole("checkbox")).toHaveLength(4);
+    expect(tarjeta).toHaveTextContent("Al desconectar un servidor MCP");
     expect(tarjeta).toHaveTextContent("siempre piden confirmación");
   });
 });

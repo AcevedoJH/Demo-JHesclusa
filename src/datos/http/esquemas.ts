@@ -22,6 +22,8 @@ import type {
   EstadoCuenta,
   EventoBandeja,
   HerramientaMcp,
+  PaginaActividad,
+  ResumenCola,
   Invitacion,
   InvitacionConCodigo,
   ListaInvitaciones,
@@ -279,6 +281,55 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
     : {}),
 });
 
+export const EsquemaActividad = z.object({
+  items: z.array(
+    z.object({
+      id: Texto,
+      at: Texto,
+      token_id: Texto.nullable(),
+      token_name: Texto.nullable(),
+      action: Texto,
+      tool: Texto.nullable(),
+      result: Texto,
+      duration_ms: z.number().int().nullable(),
+      code: Texto.nullable(),
+    }),
+  ),
+  next_cursor: Texto.nullable(),
+});
+export const aActividad = (d: z.infer<typeof EsquemaActividad>): PaginaActividad => ({
+  items: d.items.map((i) => ({
+    id: i.id,
+    cuando: i.at,
+    tokenId: i.token_id,
+    tokenNombre: i.token_name,
+    accion: i.action,
+    herramienta: i.tool,
+    resultado: i.result,
+    duracionMs: i.duration_ms,
+    codigo: i.code,
+  })),
+  siguiente: d.next_cursor,
+});
+export const EsquemaResumenCola = z.object({
+  pending_approval: z.number().int(),
+  queued: z.number().int(),
+  published: z.number().int(),
+  rejected: z.number().int(),
+  failed: z.number().int(),
+  trashed: z.number().int(),
+  next_publish_at: Texto.nullable(),
+});
+export const aResumenCola = (d: z.infer<typeof EsquemaResumenCola>): ResumenCola => ({
+  pendientes: d.pending_approval,
+  enCola: d.queued,
+  publicadas: d.published,
+  rechazadas: d.rejected,
+  conError: d.failed,
+  papelera: d.trashed,
+  proximaPublicacion: d.next_publish_at,
+});
+
 export const EsquemaImpactoEliminar = z.object({
   pending_approval: z.number().int().nullable(),
   queued: z.number().int().nullable(),
@@ -503,8 +554,14 @@ export const EsquemaAjustes = z.object({
       revoke_token: z.boolean().default(true),
       revoke_invitation: z.boolean().default(true),
       trash: z.boolean().default(true),
+      disconnect_server: z.boolean().default(true),
     })
-    .default({ revoke_token: true, revoke_invitation: true, trash: true }),
+    .default({
+      revoke_token: true,
+      revoke_invitation: true,
+      trash: true,
+      disconnect_server: true,
+    }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
   diasPapelera: (DIAS_PAPELERA as readonly number[]).includes(d.trash_retention_days)
@@ -514,5 +571,6 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     revocarToken: d.confirmations.revoke_token,
     revocarInvitacion: d.confirmations.revoke_invitation,
     enviarAPapelera: d.confirmations.trash,
+    desconectarServidor: d.confirmations.disconnect_server,
   },
 });

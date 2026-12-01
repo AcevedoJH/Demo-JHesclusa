@@ -19,7 +19,12 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   let ajustes: AjustesUsuario = {
     diasPapelera: DIAS_PAPELERA_DEFECTO,
     // Por defecto se pide confirmación en todas las acciones.
-    confirmaciones: { revocarToken: true, revocarInvitacion: true, enviarAPapelera: true },
+    confirmaciones: {
+      revocarToken: true,
+      revocarInvitacion: true,
+      enviarAPapelera: true,
+      desconectarServidor: true,
+    },
   };
   const copia = (): AjustesUsuario => ({
     ...ajustes,

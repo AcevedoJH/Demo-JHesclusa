@@ -522,3 +522,37 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
     new Headers({ etag: `"${alDia.version}"`, location: `/api/v1/servers/${id}` }),
   );
 }
+
+/**
+ * `GET /servers/:sid/queue-summary`: los contadores de la cola de aprobación de ESTE servidor (pestaña «Bandeja»
+ * de su página): pendientes de aprobación, en cola, publicadas, rechazadas, con error, en la papelera y cuándo es la
+ * próxima publicación. Solo para servidores con cola (`404` si no la tienen); desconectado, `409 server_disconnected`;
+ * si no responde, `502` genérico.
+ */
+export async function servidorResumenCola(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (fila.tipo !== "approval-queue") throw noEncontrado();
+  if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  let e;
+  try {
+    e = await clienteDe(srv, fila).estadisticas();
+  } catch (err) {
+    if (err instanceof ErrorHttp) throw err;
+    throw errorDelServidorDeOrigen();
+  }
+  const n = (clave: string) => e.counts[clave] ?? 0;
+  return json({
+    pending_approval: n("pending_approval"),
+    queued: n("pending") + n("processing"),
+    published: n("published"),
+    rejected: n("rejected"),
+    failed: n("failed"),
+    trashed: e.trashed,
+    next_publish_at: e.next_publish_at,
+  });
+}

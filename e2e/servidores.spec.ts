@@ -216,6 +216,46 @@ test.describe("página de un servidor", () => {
     await expect(page.getByText("Bloqueada para los agentes")).toHaveCount(0);
   });
 
+  test("actividad y bandeja del servidor", async ({ page }) => {
+    await page.goto("/servers/s-instagram");
+    await page.getByRole("tab", { name: "Actividad" }).click();
+    const region = page.getByRole("region", { name: "Actividad de «Instagram RecuperaFit»" });
+    await expect(region.getByRole("row")).toHaveCount(6);
+    await page.getByRole("button", { name: "Cargar más" }).click();
+    await expect(region.getByRole("row")).toHaveCount(9);
+    await page.getByRole("tab", { name: "Bandeja" }).click();
+    await expect(page.getByText("Pendientes de aprobar")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ir a la bandeja" })).toHaveAttribute(
+      "href",
+      "/inbox",
+    );
+  });
+
+  test("desconectar pide confirmación y se vuelve a conectar", async ({ page }) => {
+    await page.goto("/servers/s-instagram");
+    await page.getByRole("button", { name: "Desconectar" }).click();
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo.getByText("¿Desconectar este servidor?")).toBeVisible();
+    await dialogo.getByRole("button", { name: "Desconectar" }).click();
+    await expect(page.getByText("Servidor desconectado")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Conectar" })).toBeVisible();
+    await page.getByRole("button", { name: "Conectar" }).click();
+    await expect(page.getByRole("button", { name: "Desconectar" })).toBeVisible();
+  });
+
+  test("eliminar: dos confirmaciones y el nombre exacto; vuelve a la lista", async ({ page }) => {
+    await page.goto("/servers/s-instagram");
+    await page.getByRole("button", { name: "Eliminar servidor…" }).click();
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo.getByText(/Publicaciones pendientes de aprobar/)).toBeVisible();
+    await dialogo.getByRole("button", { name: "Continuar" }).click();
+    const borrar = dialogo.getByRole("button", { name: "Eliminar para siempre" });
+    await expect(borrar).toBeDisabled();
+    await dialogo.getByLabel(/Escribe/).fill("Instagram RecuperaFit");
+    await borrar.click();
+    await expect(page).toHaveURL(/\/servers$/);
+  });
+
   test("un servidor que no existe lo dice", async ({ page }) => {
     await page.goto("/servers/no-existe");
     await expect(page.getByText("Este servidor no existe o no es tuyo.")).toBeVisible();
@@ -228,7 +268,7 @@ test.describe("página de un servidor", () => {
       await page.emulateMedia({ colorScheme: tema });
       await page.goto("/servers/s-instagram");
       await page.waitForSelector("html[data-listo]");
-      for (const pestana of ["Resumen", "Herramientas"]) {
+      for (const pestana of ["Resumen", "Herramientas", "Actividad", "Bandeja"]) {
         await page.getByRole("tab", { name: pestana }).click();
         await page.getByRole("tabpanel").waitFor();
         const r = await new AxeBuilder({ page })
