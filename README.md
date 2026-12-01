@@ -139,6 +139,23 @@ curl -s http://127.0.0.1:3100/api/healthz     # 4) must answer {"ok":true}
 - **The Instagram MCP is different:** it deploys **by itself** with GitLab CI/CD on every push to `main` (ADR-035). The panel does not.
 - **Why it is not automatic:** an automatic update would deploy to production any image that reaches GHCR, and migrations cannot be undone. Keeping this step manual is a safety gate. Details and alternatives: doc 08 in the planning folder.
 
+## Emergency: reset the owner's password
+
+If you lose the panel password, run this **on the server** (it only works from there: it needs access to the panel container, and no web route triggers it). It contains no secrets, so it is safe to keep in a public repository:
+
+```bash
+cd ~/jhesclusa
+docker compose run --rm -it panel node dist-scripts/sembrar.mjs restablecer-clave --correo your@email.example
+```
+
+- It asks for the **new password** (at least 12 characters) **twice**, without showing it. Do **not** type the password in the command line (it would stay in the shell history). If you prefer a file: `--clave-file /path/file`, created with `chmod 600` and wiped afterwards (`shred -u`).
+- It stores the new argon2id hash, **closes every open session** of the owner and logs it in the audit trail (no secrets). The **2FA is kept**: sign in with the new password and your code.
+- Lost your phone and recovery codes too? Add `--quitar-2fa`: it turns 2FA off and the panel will make you enable it again when you sign in.
+- Only the **owner** can be reset this way. It does not touch Cloudflare Access (Google sign-in), gateway tokens or the MCP tokens.
+- If the panel says “too many attempts”, wait a few minutes or run `docker compose restart panel`.
+- The command lives in the deployed image, so it is available after `docker compose pull && docker compose up -d`.
+- **What can really lock you out is losing server access or the secrets, not this command.** Keep SSH access and the panel `.env` (above all `ENCRYPTION_KEY`) in your password manager. Details: doc 08 in the planning folder.
+
 ## Demo mode
 
 In development (or building with `NEXT_PUBLIC_MODO_DEMO=1`) helper links and test codes are shown

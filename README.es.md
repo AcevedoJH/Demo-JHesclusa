@@ -140,6 +140,23 @@ curl -s http://127.0.0.1:3100/api/healthz     # 4) debe responder {"ok":true}
 - **El MCP de Instagram es distinto:** se despliega **solo** con GitLab CI/CD en cada `push` a `main` (ADR-035). El panel, no.
 - **Por qué no es automático:** una actualización automática desplegaría en producción cualquier imagen que llegue a GHCR, y las migraciones no se pueden deshacer. Mantener este paso manual es una barrera de seguridad (si alguien tomara tu cuenta de GitHub, no llegaría solo a tu servidor). Detalle y alternativas: doc 08 de la carpeta de planificación.
 
+## Emergencia: restablecer la contraseña del titular
+
+Si pierdes la contraseña del panel, ejecuta esto **en el servidor** (solo funciona desde allí: hace falta acceso al contenedor del panel y ninguna ruta web lo activa). No contiene secretos, así que puede estar en un repositorio público:
+
+```bash
+cd ~/jhesclusa
+docker compose run --rm -it panel node dist-scripts/sembrar.mjs restablecer-clave --correo tu@correo.ejemplo
+```
+
+- Pide la **nueva contraseña** (mínimo 12 caracteres) **dos veces**, sin mostrarla. **No** la escribas en la línea de comandos (quedaría en el historial de la terminal). Si prefieres un fichero: `--clave-file /ruta/fichero`, creado con `chmod 600` y borrado después (`shred -u`).
+- Guarda el nuevo hash argon2id, **cierra todas las sesiones abiertas** del titular y lo anota en la auditoría (sin secretos). El **2FA se conserva**: entras con la nueva contraseña y tu código.
+- ¿Perdiste también el móvil y los códigos de recuperación? Añade `--quitar-2fa`: desactiva el 2FA y el panel te exigirá activarlo de nuevo al entrar.
+- Solo se puede restablecer así al **titular**. No toca Cloudflare Access (acceso con Google), ni los tokens del gateway ni los del MCP.
+- Si el panel dice «demasiados intentos», espera unos minutos o `docker compose restart panel`.
+- El comando vive en la imagen desplegada: está disponible tras `docker compose pull && docker compose up -d`.
+- **Lo que de verdad puede dejarte fuera es perder el acceso al servidor o los secretos, no este comando.** Guarda el acceso SSH y el `.env` del panel (sobre todo `ENCRYPTION_KEY`) en tu gestor de contraseñas. Detalles: doc 08 de la carpeta de planificación.
+
 ## Modo demo
 
 En desarrollo (o compilando con `NEXT_PUBLIC_MODO_DEMO=1`) se muestran enlaces y códigos de prueba
