@@ -3,11 +3,13 @@
  * la bóveda y cómo pedir un secreto), para poder probarlos con PGlite sin tocar nada real.
  * El archivo `scripts/sembrar.ts` solo los conecta con la base de datos y el teclado de verdad.
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import type { Auth } from "../auth/auth";
+import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
+import { hashContrasena } from "../auth/contrasenas";
 import { sembrarTitular } from "../auth/siembra";
-import { user } from "../bd/esquema";
+import { account, session, twoFactor, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { ClienteCola } from "../mcp/clienteCola";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
@@ -40,6 +42,74 @@ export async function comandoTitular(e: EntornoCli, a: Argumentos): Promise<void
     r.creado
       ? `✓ Titular creado: ${correo}. Entra en el panel y activa el 2FA en Ajustes → Mi cuenta.`
       : "Ya existía un titular: no se ha cambiado nada.",
+  );
+}
+
+/**
+ * `restablecer-clave --correo … [--clave-file …] [--quitar-2fa]`: EMERGENCIA, cuando el titular ha perdido
+ * la contraseña. Solo se puede ejecutar con acceso al servidor (dentro del contenedor del panel), que ya es
+ * el nivel de control más alto: no abre ninguna puerta nueva. Solo vale para el TITULAR (el resto de personas
+ * usarán la recuperación por correo, doc 20).
+ *  - Guarda el hash argon2id de la nueva contraseña (mínimo 12 caracteres; se pide dos veces).
+ *  - Cierra TODAS las sesiones abiertas del titular.
+ *  - Con `--quitar-2fa` desactiva también el 2FA (para quien perdió el móvil y los códigos de recuperación):
+ *    el panel le exigirá activarlo de nuevo al entrar. Sin esa opción el 2FA se conserva.
+ *  - Queda en la auditoría (sin contraseñas). No dice si el correo existe más de lo necesario.
+ */
+export async function comandoRestablecerClave(e: EntornoCli, a: Argumentos): Promise<void> {
+  const correo = exigir(a, "correo").trim().toLowerCase();
+  const [persona] = await e.bd.select().from(user).where(eq(user.email, correo));
+  if (!persona || persona.rol !== "owner") {
+    throw new Error(
+      "No hay un titular con ese correo. Este comando solo restablece la contraseña del titular.",
+    );
+  }
+  const fichero = texto(a, "clave-file");
+  const nueva = await e.secreto(
+    `Nueva Contraseña del titular (mínimo ${LONGITUD_MINIMA_CONTRASENA} caracteres)`,
+    fichero,
+  );
+  if (fichero === undefined) {
+    const repetida = await e.secreto("Repite la nueva Contraseña", undefined);
+    if (repetida !== nueva)
+      throw new Error("Las dos contraseñas no coinciden: no se ha cambiado nada.");
+  }
+  if (nueva.length < LONGITUD_MINIMA_CONTRASENA) {
+    throw new Error(
+      `La contraseña debe tener al menos ${LONGITUD_MINIMA_CONTRASENA} caracteres: no se ha cambiado nada.`,
+    );
+  }
+  if (nueva.length > 128) throw new Error("La contraseña es demasiado larga (máximo 128).");
+
+  const quitar2fa = a.opciones["quitar-2fa"] === true;
+  const hash = await hashContrasena(nueva);
+  await e.bd.transaction(async (tx) => {
+    const cuentas = await tx
+      .update(account)
+      .set({ password: hash })
+      .where(and(eq(account.userId, persona.id), eq(account.providerId, "credential")))
+      .returning({ id: account.id });
+    if (cuentas.length === 0)
+      throw new Error("El titular no tiene contraseña propia que restablecer.");
+    await tx.delete(session).where(eq(session.userId, persona.id));
+    if (quitar2fa) {
+      await tx.delete(twoFactor).where(eq(twoFactor.userId, persona.id));
+      await tx.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, persona.id));
+    }
+  });
+  await anotar(e.bd, {
+    actor: "sistema",
+    accion: quitar2fa ? "titular.restablecer_clave_sin_2fa" : "titular.restablecer_clave",
+    propietario: persona.id,
+  });
+  e.decir("✓ Contraseña restablecida. Se han cerrado todas las sesiones abiertas.");
+  e.decir(
+    quitar2fa
+      ? "✓ 2FA desactivado: al entrar, el panel te pedirá activarlo de nuevo (Ajustes → Mi cuenta). Guarda los nuevos códigos de recuperación."
+      : "El 2FA se conserva: entra con la nueva contraseña y tu código.",
+  );
+  e.decir(
+    "Si el panel te dice que hay demasiados intentos, espera unos minutos o reinícialo (docker compose restart panel).",
   );
 }
 
@@ -166,9 +236,12 @@ export const AYUDA = `Administración de Hesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
+  node dist-scripts/sembrar.mjs restablecer-clave --correo <correo del titular> [--clave-file <ruta>] [--quitar-2fa]
   node dist-scripts/sembrar.mjs servidor --nombre <nombre> --slug <slug> --url-admin <url interna>
                                          [--token-file <ruta>] [--url-mcp <url interna del MCP>]
                                          [--mcp-token-file <ruta>] [--token-emitido AAAA-MM-DD] [--sin-comprobar]
 
 Si no das --clave-file / --token-file / --mcp-token-file, el secreto se pide por teclado SIN mostrarlo.
-Los dos comandos son seguros de repetir.`;
+«restablecer-clave» es la EMERGENCIA si pierdes la contraseña (solo el titular): cierra todas las sesiones y,
+con --quitar-2fa, también desactiva el 2FA (si perdiste el móvil y los códigos de recuperación).
+Los comandos son seguros de repetir.`;

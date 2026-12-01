@@ -3,11 +3,16 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
-import { auditoria, servidoresMcp, user } from "@/servidor/bd/esquema";
+import { account, auditoria, servidoresMcp, session, twoFactor, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import { crearAuth } from "@/servidor/auth/auth";
 import { leerArgumentos } from "@/servidor/cli/argumentos";
-import { comandoServidor, comandoTitular, type EntornoCli } from "@/servidor/cli/comandos";
+import {
+  comandoRestablecerClave,
+  comandoServidor,
+  comandoTitular,
+  type EntornoCli,
+} from "@/servidor/cli/comandos";
 import { Boveda } from "@/servidor/secretos/boveda";
 import { generarClave } from "@/servidor/secretos/cifrado";
 import { ProveedorSecretosEntorno } from "@/servidor/secretos/proveedorEntorno";
@@ -285,5 +290,120 @@ describe("comando servidor", () => {
       expect(despues.urlMcp).toBe(antes.urlMcp);
       expect(despues.tokenMcpCifrado).toBe(antes.tokenMcpCifrado);
     });
+  });
+});
+
+describe("comando restablecer-clave (emergencia del titular)", () => {
+  const NUEVA = "Otra-Clave-Segura-2026";
+  const restablecer = (...extra: string[]) =>
+    comandoRestablecerClave(
+      entorno(),
+      orden("restablecer-clave", "--correo", "titular@ejemplo.com", ...extra),
+    );
+  const auth = () => crearAuth({ bd, secreto: SECRETO_PRUEBA, urlBase: "http://localhost:3000" });
+  const entrar = (password: string) =>
+    auth().api.signInEmail({ body: { email: "titular@ejemplo.com", password } });
+
+  it("pone la nueva contraseña: la nueva entra y la vieja ya no", async () => {
+    await titular();
+    secretos.Contraseña = NUEVA;
+    await restablecer();
+    expect(dicho.join("\n")).toMatch(/Contraseña restablecida/);
+    expect((await entrar(NUEVA)).user.email).toBe("titular@ejemplo.com");
+    await expect(entrar(CLAVE_PRUEBA)).rejects.toThrow();
+  });
+
+  it("cierra TODAS las sesiones abiertas", async () => {
+    await titular();
+    await entrar(CLAVE_PRUEBA);
+    await entrar(CLAVE_PRUEBA);
+    expect((await bd.select().from(session)).length).toBeGreaterThan(0);
+    secretos.Contraseña = NUEVA;
+    await restablecer();
+    expect(await bd.select().from(session)).toHaveLength(0);
+  });
+
+  it("la guarda como hash argon2id, nunca en claro, y no sale en mensajes ni en la auditoría", async () => {
+    await titular();
+    secretos.Contraseña = NUEVA;
+    await restablecer();
+    const [cuenta] = await bd.select().from(account).where(eq(account.providerId, "credential"));
+    expect(cuenta.password).toMatch(/^\$argon2id\$/);
+    expect(cuenta.password).not.toContain(NUEVA);
+    expect(dicho.join("\n")).not.toContain(NUEVA);
+    const acciones = await bd.select().from(auditoria);
+    expect(acciones.map((f) => f.accion)).toContain("titular.restablecer_clave");
+    expect(JSON.stringify(acciones)).not.toContain(NUEVA);
+  });
+
+  it("rechaza una contraseña corta sin cambiar nada", async () => {
+    await titular();
+    secretos.Contraseña = "corta";
+    await expect(restablecer()).rejects.toThrow(/al menos 12/);
+    expect((await entrar(CLAVE_PRUEBA)).user.email).toBe("titular@ejemplo.com");
+  });
+
+  it("por teclado la pide dos veces y, si no coinciden, no cambia nada; con --clave-file no repite", async () => {
+    await titular();
+    const pedidos: string[] = [];
+    const respuestas = [NUEVA, "otra-distinta-123456"];
+    const e: EntornoCli = {
+      ...entorno(),
+      secreto: async (etiqueta, fichero) => {
+        pedidos.push(`${etiqueta}|${fichero ?? ""}`);
+        return respuestas[pedidos.length - 1] ?? NUEVA;
+      },
+    };
+    await expect(
+      comandoRestablecerClave(e, orden("restablecer-clave", "--correo", "titular@ejemplo.com")),
+    ).rejects.toThrow(/no coinciden/);
+    expect(pedidos).toHaveLength(2);
+    expect((await entrar(CLAVE_PRUEBA)).user.email).toBe("titular@ejemplo.com");
+    pedidos.length = 0;
+    await comandoRestablecerClave(
+      e,
+      orden("restablecer-clave", "--correo", "titular@ejemplo.com", "--clave-file", "/x/clave"),
+    );
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0]).toContain("/x/clave");
+  });
+
+  it("solo vale para el titular: un correo desconocido o de otra persona da error y no toca nada", async () => {
+    await titular();
+    await expect(
+      comandoRestablecerClave(
+        entorno(),
+        orden("restablecer-clave", "--correo", "nadie@ejemplo.com"),
+      ),
+    ).rejects.toThrow(/titular con ese correo/);
+    await bd.update(user).set({ rol: "user" }).where(eq(user.email, "titular@ejemplo.com"));
+    secretos.Contraseña = NUEVA;
+    await expect(restablecer()).rejects.toThrow(/titular con ese correo/);
+    expect((await entrar(CLAVE_PRUEBA)).user.email).toBe("titular@ejemplo.com");
+    await expect(comandoRestablecerClave(entorno(), orden("restablecer-clave"))).rejects.toThrow(
+      "--correo",
+    );
+  });
+
+  it("el 2FA se conserva salvo que se pida --quitar-2fa; entonces se desactiva y queda anotado", async () => {
+    await titular();
+    const [t] = await bd.select().from(user);
+    await bd.insert(twoFactor).values({ id: "tf1", secret: "x", backupCodes: "y", userId: t.id });
+    await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, t.id));
+    secretos.Contraseña = NUEVA;
+
+    await restablecer();
+    expect(await bd.select().from(twoFactor)).toHaveLength(1);
+    expect(dicho.join("\n")).toMatch(/2FA se conserva/);
+
+    dicho = [];
+    await restablecer("--quitar-2fa");
+    expect(await bd.select().from(twoFactor)).toHaveLength(0);
+    const [despues] = await bd.select().from(user);
+    expect(despues.twoFactorEnabled).toBe(false);
+    expect(dicho.join("\n")).toMatch(/2FA desactivado/);
+    expect((await bd.select().from(auditoria)).map((f) => f.accion)).toContain(
+      "titular.restablecer_clave_sin_2fa",
+    );
   });
 });
