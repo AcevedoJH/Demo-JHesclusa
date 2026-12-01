@@ -8,6 +8,7 @@
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -163,15 +164,24 @@ export function Servidores() {
                 <td>{s.herramientas ?? "—"}</td>
                 <td className="muted">{hace(s.ultimaComprobacion)}</td>
                 <td>
-                  {s.estado === "online" ? (
-                    <Boton pequeno onClick={() => abrirExplorador(s.id)}>
-                      {t("explore")}
-                    </Boton>
-                  ) : (
-                    <Boton pequeno disabled={comprobando === s.id} onClick={() => reintentar(s.id)}>
-                      {t("retry")}
-                    </Boton>
-                  )}
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {s.estado === "online" ? (
+                      <Boton pequeno onClick={() => abrirExplorador(s.id)}>
+                        {t("explore")}
+                      </Boton>
+                    ) : (
+                      <Boton
+                        pequeno
+                        disabled={comprobando === s.id}
+                        onClick={() => reintentar(s.id)}
+                      >
+                        {t("retry")}
+                      </Boton>
+                    )}
+                    <Link href={`/servers/${s.id}`} className="btn sm">
+                      {t("srvManage")}
+                    </Link>
+                  </div>
                 </td>
               </tr>
             ))}

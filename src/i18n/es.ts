@@ -786,6 +786,35 @@ export const es = {
   srvLoadErr: "No se han podido cargar los servidores.",
   toolsError: "No se han podido cargar las herramientas del servidor.",
   toolBlocked: "Bloqueada para los agentes",
+  toolAllowedCol: "Permitida",
+  toolAllowN: "Permitir a los agentes la herramienta «{tool}»",
+  toolPolicyAll:
+    "Todas las herramientas están permitidas, también las que el servidor añada después. Al bloquear una, las nuevas quedarán bloqueadas hasta que las permitas.",
+  toolPolicyList:
+    "Solo están permitidas las marcadas: una herramienta nueva del servidor queda bloqueada hasta que la permitas. Lo bloqueado no lo ve ni lo puede usar ningún agente.",
+  toolAllowAll: "Permitir todas, también las futuras",
+  toolPolicySaved: "Permisos guardados",
+  srvTabsLabel: "Secciones de «{servidor}»",
+  srvTabSummary: "Resumen",
+  srvTabTools: "Herramientas",
+  srvNotFound: "Este servidor no existe o no es tuyo.",
+  srvDisconnected: "Desconectado",
+  srvDisconnectedNote:
+    "Este servidor está desconectado: el panel no lo consulta y los agentes no pueden usarlo. Sus datos siguen en el servidor.",
+  srvOfflineNote:
+    "El servidor no responde ahora mismo. El panel volverá a comprobarlo solo cada pocos minutos.",
+  srvCategory: "Categoría",
+  srvServerVersion: "Versión del servidor",
+  srvContractVersion: "Versión del contrato",
+  srvCheckNow: "Comprobar ahora",
+  srvGoInbox: "Ir a la bandeja",
+  srvManage: "Gestionar",
+  cat_social: "Redes sociales",
+  cat_correo: "Correo",
+  cat_calendario: "Calendario",
+  cat_notas: "Notas",
+  cat_mensajeria: "Mensajería",
+  cat_otros: "Otros",
   toolsNone: "Este servidor no anuncia ninguna herramienta.",
 } as const;
 

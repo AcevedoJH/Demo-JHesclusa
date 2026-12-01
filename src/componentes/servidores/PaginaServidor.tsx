@@ -1,0 +1,254 @@
+"use client";
+
+/**
+ * Página de UN servidor MCP (`/servers/<id>`, BE-5 paso 5.7): cabecera con su estado y pestañas. En esta entrega:
+ * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
+ * Vendrán «Actividad» y «Bandeja» (si el servidor tiene cola), y los botones de conectar, desconectar y eliminar.
+ */
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { Pestanas, idPanel, idPestana } from "@/componentes/ui/Pestanas";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
+import type { ServidorMcp } from "@/datos/tipos";
+import { claveDeError } from "@/i18n/errores";
+import { usePreferencias } from "@/i18n/proveedor";
+import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { ListaHerramientas } from "./ListaHerramientas";
+import { useHace } from "./useHace";
+
+type Seccion = "resumen" | "herramientas";
+const ID_BASE = "srv";
+
+export function PaginaServidor({ id }: { id: string }) {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const { hace, refrescar } = useHace();
+  // null = cargando; "no_existe" = no hay (o no es suyo).
+  const [servidor, setServidor] = useState<ServidorMcp | null | "no_existe">(null);
+  const [error, setError] = useState<unknown>(null);
+  const [intento, setIntento] = useState(0);
+  const [seccion, setSeccion] = useState<Seccion>("resumen");
+  const [comprobando, setComprobando] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    datos.servidores
+      .obtener(id)
+      .then((s) => {
+        if (!activo) return;
+        setError(null);
+        setServidor(s);
+      })
+      .catch((err: unknown) => {
+        if (!activo) return;
+        if (err instanceof ErrorFuente && err.codigo === "no_existe") setServidor("no_existe");
+        else setError(err);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos, id, intento]);
+
+  /** Vuelve a comprobar el servidor ahora y actualiza lo que se ve. */
+  const comprobar = useCallback(async () => {
+    setComprobando(true);
+    try {
+      setServidor(await datos.servidores.comprobar(id));
+      refrescar();
+      avisar(t("checkDone"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
+    } finally {
+      setComprobando(false);
+    }
+  }, [datos, id, avisar, refrescar, t]);
+
+  const volver = (
+    <p style={{ margin: "0 0 12px" }}>
+      <Link href="/servers" className="enlace-volver">
+        ← {t("title_servers")}
+      </Link>
+    </p>
+  );
+
+  if (error !== null) {
+    return (
+      <section>
+        {volver}
+        <ErrorCarga
+          mensaje="srvLoadErr"
+          error={error}
+          onReintentar={() => {
+            setError(null);
+            setServidor(null);
+            setIntento((n) => n + 1);
+          }}
+        />
+      </section>
+    );
+  }
+  if (servidor === null) {
+    return (
+      <section>
+        {volver}
+        <p className="muted" role="status">
+          {t("cargando")}
+        </p>
+      </section>
+    );
+  }
+  if (servidor === "no_existe") {
+    return (
+      <section>
+        {volver}
+        <p role="alert">{t("srvNotFound")}</p>
+      </section>
+    );
+  }
+
+  const s = servidor;
+  const sinConexion = s.conectado && s.estado === "offline";
+  return (
+    <section>
+      {volver}
+      <div
+        style={{
+          display: "flex",
+          gap: 10,
+          alignItems: "center",
+          flexWrap: "wrap",
+          marginBottom: 6,
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{s.nombre}</h2>
+        {s.origen === "platform" ? (
+          <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
+        ) : (
+          <Etiqueta estado="rejected">{t("originExternal")}</Etiqueta>
+        )}
+        {!s.conectado ? (
+          <Etiqueta estado="pending" punto>
+            {t("srvDisconnected")}
+          </Etiqueta>
+        ) : s.estado === "online" ? (
+          <Etiqueta estado="online" punto>
+            {t("online")}
+          </Etiqueta>
+        ) : (
+          <Etiqueta estado="offline" punto>
+            {t("noResp")}
+          </Etiqueta>
+        )}
+      </div>
+      <p className="muted small mono" style={{ margin: "0 0 16px" }}>
+        /mcp/{s.slug}
+      </p>
+
+      <Pestanas<Seccion>
+        etiqueta={t("srvTabsLabel", { servidor: s.nombre })}
+        idBase={ID_BASE}
+        activa={seccion}
+        onCambio={setSeccion}
+        pestanas={[
+          { valor: "resumen", texto: t("srvTabSummary") },
+          { valor: "herramientas", texto: t("srvTabTools") },
+        ]}
+      />
+
+      {seccion === "resumen" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "resumen")}
+          aria-labelledby={idPestana(ID_BASE, "resumen")}
+        >
+          <Tarjeta relleno>
+            {!s.conectado && <p className="muted">{t("srvDisconnectedNote")}</p>}
+            {sinConexion && <p className="muted">{t("srvOfflineNote")}</p>}
+            <dl className="datos-servidor">
+              <div>
+                <dt>{t("colStatus")}</dt>
+                <dd>
+                  {!s.conectado
+                    ? t("srvDisconnected")
+                    : s.estado === "online"
+                      ? t("online")
+                      : t("noResp")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("srvCategory")}</dt>
+                <dd>{t(`cat_${s.categoria}` as const)}</dd>
+              </div>
+              <div>
+                <dt>{t("colType")}</dt>
+                <dd>{s.tipo}</dd>
+              </div>
+              <div>
+                <dt>{t("colTools")}</dt>
+                <dd>{s.herramientas ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("colLast")}</dt>
+                <dd>
+                  {hace(s.ultimaComprobacion)}{" "}
+                  <span className="muted small">
+                    ({formatearFechaHora(s.ultimaComprobacion, idioma)})
+                  </span>
+                </dd>
+              </div>
+              {s.versionServidor && (
+                <div>
+                  <dt>{t("srvServerVersion")}</dt>
+                  <dd className="mono">{s.versionServidor}</dd>
+                </div>
+              )}
+              {s.versionContrato && (
+                <div>
+                  <dt>{t("srvContractVersion")}</dt>
+                  <dd className="mono">{s.versionContrato}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="actions" style={{ border: 0, paddingTop: 12, flexWrap: "wrap" }}>
+              <Boton disabled={comprobando || !s.conectado} onClick={() => void comprobar()}>
+                {t("srvCheckNow")}
+              </Boton>
+              {s.tipo === "approval-queue" && s.conectado && (
+                <Link href="/inbox" className="btn">
+                  {t("srvGoInbox")}
+                </Link>
+              )}
+            </div>
+          </Tarjeta>
+        </div>
+      )}
+
+      {seccion === "herramientas" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "herramientas")}
+          aria-labelledby={idPestana(ID_BASE, "herramientas")}
+        >
+          <Tarjeta relleno>
+            {!s.conectado ? (
+              <p className="muted">{t("srvDisconnectedNote")}</p>
+            ) : (
+              <ListaHerramientas
+                servidor={s}
+                conInterruptores
+                etiquetaRegion={t("toolsTitleN", { servidor: s.nombre })}
+              />
+            )}
+          </Tarjeta>
+        </div>
+      )}
+    </section>
+  );
+}

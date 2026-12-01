@@ -20,6 +20,7 @@ const PANEL = [
   "/inbox",
   "/history",
   "/servers",
+  "/servers/s-instagram",
   "/catalog",
   "/settings/account",
   "/settings/preferences",
@@ -47,6 +48,9 @@ const COMBINACIONES = [
 async function revisar(page: Page, ruta: string) {
   await page.goto(ruta);
   await page.waitForSelector("html[data-listo]");
+  // Con sesión abierta, «/login» redirige a la bandeja: se espera a que la pantalla de destino esté pintada
+  // (si no, el análisis podría pillar el instante en blanco de la redirección).
+  await page.waitForSelector("main", { timeout: 4000 }).catch(() => undefined);
   await page.waitForTimeout(150);
   const ancho = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,

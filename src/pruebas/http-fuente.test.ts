@@ -436,6 +436,25 @@ describe("servidores", () => {
     });
   });
 
+  it("permisos por herramienta: GET de la política y PUT con la lista (o null = todas)", async () => {
+    const f = fuente({
+      "GET /api/v1/servers/1/tool-policy": { json: { allowed: ["a"] } },
+      "PUT /api/v1/servers/1/tool-policy": { json: { allowed: null } },
+    });
+    expect(await f.datos.servidores.politicaHerramientas("1")).toEqual(["a"]);
+    expect(await f.datos.servidores.fijarPoliticaHerramientas("1", null)).toBeNull();
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ allowed: null });
+  });
+
+  it("fijar los permisos sin 2FA da el error de 2FA (403 two_factor_missing)", async () => {
+    const f = fuente({
+      "PUT /api/v1/servers/1/tool-policy": { estado: 403, json: { code: "two_factor_missing" } },
+    });
+    await expect(f.datos.servidores.fijarPoliticaHerramientas("1", [])).rejects.toMatchObject({
+      codigo: "sin_2fa",
+    });
+  });
+
   it("herramientas y comprobar", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/tools": {

@@ -423,6 +423,9 @@ export interface ServidorMcp {
   conectado: boolean;
   /** Sube con cada edición (concurrencia optimista, `If-Match`). */
   version: number;
+  /** Versión que dijo tener el servidor en su manifiesto y versión del contrato (informativas). */
+  versionServidor?: string;
+  versionContrato?: string;
   /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
   herramientas: number | null;
   ultimaComprobacion: string;

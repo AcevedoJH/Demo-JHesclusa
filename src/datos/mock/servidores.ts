@@ -105,6 +105,8 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     },
   ];
+  /** Permisos por herramienta de cada servidor (`null` = todas). */
+  const politicas = new Map<string, string[] | null>();
   /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
   const reintentos = new Map<string, number>();
 
@@ -233,9 +235,25 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       // Un servidor desconectado no se consulta (ADR-031).
       if (!s.conectado) throw new ErrorFuente("estado");
       if (s.estado === "offline") return [];
+      const politica = politicas.get(id) ?? null;
       return structuredClone(
         s.origen === "platform" ? HERRAMIENTAS_INSTAGRAM : HERRAMIENTAS_EJEMPLO,
-      );
+      ).map((h) => ({ ...h, permitida: politica === null || politica.includes(h.nombre) }));
+    },
+
+    async politicaHerramientas(id) {
+      await esperar();
+      requerir(id);
+      const p = politicas.get(id) ?? null;
+      return p === null ? null : [...p];
+    },
+
+    async fijarPoliticaHerramientas(id, permitidas) {
+      await esperar();
+      requerir(id);
+      if (permitidas !== null && permitidas.length > 100) throw new ErrorFuente("validacion");
+      politicas.set(id, permitidas === null ? null : [...new Set(permitidas)]);
+      return permitidas === null ? null : [...new Set(permitidas)];
     },
 
     async comprobar(id) {

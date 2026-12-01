@@ -264,6 +264,8 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   categoria: d.category,
   conectado: d.connected,
   version: d.version,
+  ...(d.server_version ? { versionServidor: d.server_version } : {}),
+  ...(d.contract_version ? { versionContrato: d.contract_version } : {}),
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
   ...(d.trust_declaration
@@ -288,6 +290,8 @@ export const EsquemaServidorEliminado = z.object({
   tokens_revoked: z.number().int(),
   tokens_trimmed: z.number().int(),
 });
+
+export const EsquemaPolitica = z.object({ allowed: z.array(Texto).nullable() });
 
 export const EsquemaHerramientas = z.object({
   items: z.array(

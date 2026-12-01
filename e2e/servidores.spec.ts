@@ -160,3 +160,85 @@ for (const tema of ["light", "dark"] as const) {
     expect(await revisar(), "modal").toEqual([]);
   });
 }
+
+test.describe("página de un servidor", () => {
+  test("desde la lista se llega a su página; las pestañas se manejan con el teclado", async ({
+    page,
+  }) => {
+    await page.goto("/servers");
+    await page.getByRole("link", { name: "Gestionar" }).first().click();
+    await expect(page).toHaveURL(/\/servers\/s-instagram$/);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Instagram RecuperaFit" }),
+    ).toBeVisible();
+    await expect(page.getByText("/mcp/instagram").first()).toBeVisible();
+    // La barra lateral sigue marcando «Servidores MCP» y la cabecera, su título.
+    await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Servidores/ }).first()).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const resumen = page.getByRole("tab", { name: "Resumen" });
+    await resumen.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: "Herramientas" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Herramientas" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByText("schedule_instagram_post")).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "Resumen" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    // Volver a la lista.
+    await page.getByRole("link", { name: /← Servidores MCP/ }).click();
+    await expect(page).toHaveURL(/\/servers$/);
+  });
+
+  test("permisos por herramienta: el interruptor bloquea una herramienta y la marca", async ({
+    page,
+  }) => {
+    await page.goto("/servers/s-instagram");
+    await page.getByRole("tab", { name: "Herramientas" }).click();
+    const interruptor = page.getByRole("switch", {
+      name: "Permitir a los agentes la herramienta «schedule_instagram_post»",
+    });
+    await expect(interruptor).toBeChecked();
+    await interruptor.click();
+    await expect(interruptor).not.toBeChecked();
+    await expect(page.getByText("Permisos guardados")).toBeVisible();
+    await expect(page.getByText("Bloqueada para los agentes")).toBeVisible();
+    await expect(page.getByText(/Solo están permitidas las marcadas/)).toBeVisible();
+    await page.getByRole("button", { name: "Permitir todas, también las futuras" }).click();
+    await expect(interruptor).toBeChecked();
+    await expect(page.getByText("Bloqueada para los agentes")).toHaveCount(0);
+  });
+
+  test("un servidor que no existe lo dice", async ({ page }) => {
+    await page.goto("/servers/no-existe");
+    await expect(page.getByText("Este servidor no existe o no es tuyo.")).toBeVisible();
+  });
+
+  test("accesibilidad: sin incidencias en el resumen ni en las herramientas (claro y oscuro)", async ({
+    page,
+  }) => {
+    for (const tema of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: tema });
+      await page.goto("/servers/s-instagram");
+      await page.waitForSelector("html[data-listo]");
+      for (const pestana of ["Resumen", "Herramientas"]) {
+        await page.getByRole("tab", { name: pestana }).click();
+        await page.getByRole("tabpanel").waitFor();
+        const r = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
+          .analyze();
+        expect(
+          r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`),
+          `${tema} · ${pestana}`,
+        ).toEqual([]);
+      }
+    }
+  });
+});
