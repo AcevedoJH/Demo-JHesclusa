@@ -39,6 +39,7 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   invitation_locked: "invitacion_bloqueada",
   underage: "menor",
   trust_required: "confianza",
+  media_not_accepted: "medio_no_aceptado",
   host_blocked: "url_no_permitida",
   ssrf_blocked: "url_no_permitida",
   content_blocked: "contenido_bloqueado",

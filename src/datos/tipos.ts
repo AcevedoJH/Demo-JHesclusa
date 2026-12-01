@@ -309,6 +309,19 @@ export interface EdicionPublicacion {
 }
 
 /** Una publicación propuesta por el agente (lo que muestra la bandeja). */
+/** Resultado de la inspección del archivo por el servidor MCP (MCP-10, doc 34). */
+export interface ComprobacionMedio {
+  /** ¿Instagram lo aceptará? Si es falso, no se puede aprobar. */
+  ok: boolean;
+  problemas: { codigo: string; mensaje: string }[];
+  avisos: { codigo: string; mensaje: string }[];
+  /** Lo que se midió: size_mb, width, height, aspect, duration_s, fps, video_codec, audio_codec… */
+  medidas: Record<string, string | number | boolean>;
+  /** Lo que Instagram exige y el servidor no puede comprobar sin descodificar el vídeo. */
+  sinVerificar: string[];
+  comprobadoEn: string;
+}
+
 export interface Publicacion {
   id: string;
   estado: EstadoPublicacion;
@@ -322,6 +335,8 @@ export interface Publicacion {
   /** Nombre del servidor MCP de origen (columna del historial). */
   servidor: string;
   medio: { tipo: TipoMedio; url: string };
+  /** Inspección del archivo hecha por el servidor al proponer (ausente en propuestas antiguas). */
+  comprobacionMedio?: ComprobacionMedio;
   texto?: string;
   textoAlt?: string;
   aprobadaPor?: string;

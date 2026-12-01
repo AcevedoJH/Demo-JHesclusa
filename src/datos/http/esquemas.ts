@@ -134,6 +134,16 @@ export const EsquemaPost = z.object({
     caption: Texto.optional(),
     alt_text: Texto.optional(),
   }),
+  media_check: z
+    .object({
+      ok: z.boolean(),
+      problems: z.array(z.object({ code: Texto, message: Texto })).default([]),
+      warnings: z.array(z.object({ code: Texto, message: Texto })).default([]),
+      info: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+      unverified: z.array(Texto).default([]),
+      checked_at: FechaHora,
+    })
+    .optional(),
   approved_by: Texto.optional(),
   rejected_by: Texto.optional(),
   rejection_reason: Texto.optional(),
@@ -170,6 +180,18 @@ export const aPublicacion = (d: Post): Publicacion => ({
   creadaPor: d.created_by,
   servidor: d.server_name,
   medio: { tipo: d.request.media_type, url: d.request.media_url },
+  ...(d.media_check !== undefined
+    ? {
+        comprobacionMedio: {
+          ok: d.media_check.ok,
+          problemas: d.media_check.problems.map((p) => ({ codigo: p.code, mensaje: p.message })),
+          avisos: d.media_check.warnings.map((p) => ({ codigo: p.code, mensaje: p.message })),
+          medidas: d.media_check.info,
+          sinVerificar: d.media_check.unverified,
+          comprobadoEn: d.media_check.checked_at,
+        },
+      }
+    : {}),
   ...(d.request.caption !== undefined ? { texto: d.request.caption } : {}),
   ...(d.request.alt_text !== undefined ? { textoAlt: d.request.alt_text } : {}),
   ...(d.approved_by !== undefined ? { aprobadaPor: d.approved_by } : {}),

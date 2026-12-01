@@ -8,6 +8,7 @@ import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { ErrorFuente } from "@/datos/errores";
 
 // En las pruebas no hay enrutador real de Next.js.
 vi.mock("next/navigation", () => ({
@@ -59,6 +60,85 @@ function fuenteConMedio(url: string) {
   };
   return f;
 }
+
+/** Fuente cuya primera pendiente («3 ejercicios») trae la inspección del archivo indicada (MCP-10). */
+function fuenteConComprobacion(comprobacion: object | undefined) {
+  const base = crearFuenteDatosMock(0);
+  const cambia = <T extends { id: string }>(p: T): T =>
+    p.id === "j-8f2a" ? { ...p, comprobacionMedio: comprobacion } : p;
+  const f: FuenteDatos = {
+    ...base,
+    bandeja: {
+      ...base.bandeja,
+      listar: async () => (await base.bandeja.listar()).map(cambia),
+      obtener: async (id) => cambia(await base.bandeja.obtener(id)),
+    } as FuenteDatos["bandeja"],
+  };
+  return f;
+}
+
+describe("Bandeja: lo que midió el servidor al inspeccionar el archivo (MCP-10)", () => {
+  it("muestra las medidas y lo que no se puede comprobar", async () => {
+    renderizar();
+    await item("3 ejercicios");
+    expect(screen.getByTestId("media-check")).toHaveTextContent("1080×1350 px · 1.2 MB");
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Publicación siguiente" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("media-check")).toHaveTextContent(
+        "1080×1920 px · 14.8 MB · 12.4 s · 30 fps · avc1",
+      ),
+    );
+    expect(screen.getByTestId("media-check")).toHaveTextContent(
+      /No se puede comprobar aquí: GOP cerrado/,
+    );
+  });
+
+  it("si el servidor dice que no, avisa con sus motivos y no deja aprobar", async () => {
+    renderizar(
+      <Bandeja />,
+      fuenteConComprobacion({
+        ok: false,
+        problemas: [{ codigo: "media_not_jpeg", mensaje: "No es un JPEG de verdad." }],
+        avisos: [],
+        medidas: {},
+        sinVerificar: [],
+        comprobadoEn: "2026-12-01T10:00:00.000Z",
+      }),
+    );
+    await item("3 ejercicios");
+    const aviso = await screen.findByText("Instagram no aceptaría este medio");
+    expect(aviso.closest(".alert")).toHaveTextContent("No es un JPEG de verdad.");
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Aprobar y publicar ya" })).toBeDisabled();
+  });
+
+  it("una propuesta anterior a la comprobación lo dice, y se puede aprobar", async () => {
+    renderizar(<Bandeja />, fuenteConComprobacion(undefined));
+    await item("3 ejercicios");
+    expect(screen.getByText(/no inspeccionó este archivo/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeEnabled();
+  });
+
+  it("si al aprobar el servidor ya no acepta el archivo, lo explica y la publicación sigue pendiente", async () => {
+    const base = crearFuenteDatosMock(0);
+    const f: FuenteDatos = {
+      ...base,
+      bandeja: {
+        ...base.bandeja,
+        aprobar: async () => {
+          throw new ErrorFuente("medio_no_aceptado");
+        },
+      } as FuenteDatos["bandeja"],
+    };
+    const usuario = userEvent.setup();
+    renderizar(<Bandeja />, f);
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
+    expect(await screen.findByText(/ya no cumple lo que Instagram acepta/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Pendientes \(3\)/ })).toBeInTheDocument();
+  });
+});
 
 describe("Bandeja: medios que Instagram no aceptaría (doc 34)", () => {
   it("avisa con los motivos y no deja aprobar ni aprobar y publicar ya", async () => {

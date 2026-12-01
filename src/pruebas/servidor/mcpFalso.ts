@@ -28,6 +28,14 @@ export interface JobFalso {
     caption?: string;
     alt_text?: string;
   };
+  media_check?: {
+    ok: boolean;
+    problems: { code: string; message: string }[];
+    warnings: { code: string; message: string }[];
+    info: Record<string, string | number | boolean>;
+    unverified: string[];
+    checked_at: string;
+  };
   approved_by?: string;
   rejected_by?: string;
   rejection_reason?: string;
@@ -56,6 +64,8 @@ export class McpFalso {
   peticiones: Peticion[] = [];
   /** Si se pone, TODAS las respuestas (menos SSE) devuelven este estado (para simular fallos del MCP). */
   forzarEstado: number | null = null;
+  /** Si se pone, «aprobar» responde 422 como el MCP real cuando el archivo ya no cumple (MCP-10). */
+  rechazarMedioAlAprobar = false;
   private servidor!: Server;
   private sse = new Set<ServerResponse>();
   puerto = 0;
@@ -298,6 +308,14 @@ export class McpFalso {
     if (metodo === "POST" && accion === "approve") {
       if (job.status !== "pending_approval")
         return this.responder(res, 409, { error: "conflict", status: job.status });
+      if (this.rechazarMedioAlAprobar) {
+        return this.responder(res, 422, {
+          error: "validation_error",
+          issues: [
+            { path: "media_url", code: "media_not_jpeg", message: "No es un JPEG de verdad." },
+          ],
+        });
+      }
       if (cuerpo?.publish_now !== true && Date.parse(job.publish_at) < Date.now() + 120_000) {
         return this.responder(res, 422, { error: "unprocessable", code: "publish_at_too_soon" });
       }
