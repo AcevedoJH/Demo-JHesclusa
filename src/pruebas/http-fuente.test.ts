@@ -284,6 +284,30 @@ describe("servidores", () => {
     ]);
   });
 
+  it("conectar y desconectar: POST sin cuerpo útil, y el servidor sale con su estado de conexión", async () => {
+    const f = fuente({
+      "POST /api/v1/servers/1/disconnect": {
+        json: { ...servidor("1"), connected: false, version: 2 },
+      },
+      "POST /api/v1/servers/1/connect": { json: { ...servidor("1"), connected: true, version: 3 } },
+    });
+    expect(await f.datos.servidores.desconectar("1")).toMatchObject({
+      conectado: false,
+      version: 2,
+    });
+    expect(await f.datos.servidores.conectar("1")).toMatchObject({ conectado: true, version: 3 });
+    expect(
+      f.llamadas.map((l) => `${l.metodo} ${l.url}`).filter((x) => x.includes("connect")),
+    ).toEqual(["POST /api/v1/servers/1/disconnect", "POST /api/v1/servers/1/connect"]);
+  });
+
+  it("conectar un servidor que no responde da el error de servidor (502) y sigue desconectado", async () => {
+    const f = fuente({
+      "POST /api/v1/servers/1/connect": { estado: 502, json: { code: "upstream_error" } },
+    });
+    await expect(f.datos.servidores.conectar("1")).rejects.toMatchObject({ codigo: "servidor" });
+  });
+
   it("herramientas y comprobar", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/tools": {

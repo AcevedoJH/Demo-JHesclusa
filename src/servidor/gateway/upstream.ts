@@ -138,6 +138,11 @@ export class PoolUpstream {
     }
   }
 
+  /** Cierra la conexión compartida de UN servidor (p. ej. cuando la persona lo desconecta). La siguiente llamada abriría otra. */
+  async cerrarServidor(id: string): Promise<void> {
+    await this.descartar(id);
+  }
+
   /** Cierra todas las conexiones (al parar el servidor y en las pruebas). */
   async cerrarTodo(): Promise<void> {
     await Promise.all([...this.conexiones.keys()].map((id) => this.descartar(id)));

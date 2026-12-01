@@ -132,6 +132,16 @@ export interface FuenteServidores {
     version: number,
     cambios: { nombre?: string; categoria?: CategoriaServidor },
   ): Promise<ServidorMcp>;
+  /**
+   * DESCONECTA un servidor (ADR-031): temporal y reversible. No borra nada; el gateway lo rechaza, el panel no lo
+   * comprueba y su cola no se toca. Repetirlo no cambia nada.
+   */
+  desconectar(id: string): Promise<ServidorMcp>;
+  /**
+   * Vuelve a CONECTAR un servidor desconectado: antes comprueba que responde (si no, falla con
+   * ErrorFuente("servidor") y sigue desconectado).
+   */
+  conectar(id: string): Promise<ServidorMcp>;
   /** Herramientas que anuncia un servidor. */
   herramientas(id: string): Promise<HerramientaMcp[]>;
   /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */

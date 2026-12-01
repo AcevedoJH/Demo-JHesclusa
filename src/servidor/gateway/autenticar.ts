@@ -15,6 +15,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { servidoresMcp, tokensGateway } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp, noAutenticado, noEncontrado } from "../http/errores";
+import { registrarActividad } from "./actividad";
 import { huellaDe, PREFIJO_TOKEN } from "./tokens";
 
 type FilaToken = typeof tokensGateway.$inferSelect;
@@ -24,6 +25,9 @@ export interface ContextoGateway {
   token: FilaToken;
   servidor: FilaServidor;
 }
+
+/** Última vez que se anotó un acceso a un servidor desconectado, por token y servidor. */
+const ultimoAvisoDesconectado = new Map<string, number>();
 
 /** Cada cuánto como máximo se escribe el «último uso» de un token. */
 export const REFRESCO_ULTIMO_USO_MS = 60_000;
@@ -63,6 +67,26 @@ export async function autenticarGateway(
 
   if (!token.todos && !token.servidores.includes(servidor.id)) {
     throw new ErrorHttp(403, "token_scope");
+  }
+
+  // Servidor DESCONECTADO por la persona (ADR-031): el agente no puede usarlo (sus tokens siguen vivos y vuelven a
+  // servir al reconectarlo). Se anota en Actividad, como mucho una vez por minuto y token (un agente que insiste
+  // no llena la tabla).
+  if (!servidor.conectado) {
+    const t = ahora();
+    const clave = `${token.id}:${servidor.id}`;
+    if (t - (ultimoAvisoDesconectado.get(clave) ?? 0) >= REFRESCO_ULTIMO_USO_MS) {
+      ultimoAvisoDesconectado.set(clave, t);
+      await registrarActividad(srv.bd, {
+        propietario: token.propietario,
+        servidor: servidor.id,
+        token: token.id,
+        accion: "acceso",
+        resultado: "denegado",
+        codigo: "server_disconnected",
+      });
+    }
+    throw new ErrorHttp(503, "server_disconnected");
   }
 
   // Último uso: solo si nunca se usó o hace más de un minuto (un UPDATE condicional, sin leer antes).

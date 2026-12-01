@@ -65,6 +65,31 @@ describe("servidores de ejemplo", () => {
     expect((await f.obtener("s-instagram")).version).toBe(1);
   });
 
+  it("desconectar es reversible, idempotente y sube la versión solo cuando cambia algo", async () => {
+    const f = servidores();
+    const a = await f.desconectar("s-instagram");
+    expect(a).toMatchObject({ conectado: false, version: 2 });
+    expect((await f.desconectar("s-instagram")).version).toBe(2);
+    const b = await f.conectar("s-instagram");
+    expect(b).toMatchObject({ conectado: true, version: 3 });
+    expect((await f.conectar("s-instagram")).version).toBe(3);
+  });
+
+  it("conectar comprueba que responde: un servidor caído no se deja conectar", async () => {
+    const f = servidores();
+    await f.desconectar("s-ejemplo"); // el externo de ejemplo está sin conexión
+    await expect(f.conectar("s-ejemplo")).rejects.toMatchObject({ codigo: "servidor" });
+    expect((await f.obtener("s-ejemplo")).conectado).toBe(false);
+  });
+
+  it("un servidor desconectado no se comprueba ni se explora", async () => {
+    const f = servidores();
+    await f.desconectar("s-instagram");
+    await expect(f.comprobar("s-instagram")).rejects.toMatchObject({ codigo: "estado" });
+    await expect(f.herramientas("s-instagram")).rejects.toMatchObject({ codigo: "estado" });
+    await expect(f.desconectar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
   it("anuncia las herramientas de un servidor activo y ninguna de uno caído", async () => {
     const f = servidores();
     expect((await f.herramientas("s-instagram")).map((h) => h.nombre)).toEqual([

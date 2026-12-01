@@ -143,9 +143,32 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       return structuredClone(s);
     },
 
+    async desconectar(id) {
+      await esperar();
+      const s = requerir(id);
+      if (s.conectado) {
+        s.conectado = false;
+        s.version += 1;
+      }
+      return structuredClone(s);
+    },
+
+    async conectar(id) {
+      await esperar();
+      const s = requerir(id);
+      if (s.conectado) return structuredClone(s);
+      // Como el servidor real: antes de darlo por activo, comprueba que responde.
+      if (s.estado === "offline") throw new ErrorFuente("servidor");
+      s.conectado = true;
+      s.version += 1;
+      return structuredClone(s);
+    },
+
     async herramientas(id) {
       await esperar();
       const s = requerir(id);
+      // Un servidor desconectado no se consulta (ADR-031).
+      if (!s.conectado) throw new ErrorFuente("estado");
       if (s.estado === "offline") return [];
       return structuredClone(
         s.origen === "platform" ? HERRAMIENTAS_INSTAGRAM : HERRAMIENTAS_EJEMPLO,
@@ -155,6 +178,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async comprobar(id) {
       await esperar();
       const s = requerir(id);
+      if (!s.conectado) throw new ErrorFuente("estado");
       s.ultimaComprobacion = reloj().toISOString();
       if (s.estado === "offline") {
         const veces = (reintentos.get(id) ?? 0) + 1;

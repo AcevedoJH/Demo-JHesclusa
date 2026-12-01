@@ -17,6 +17,7 @@ import { servidoresMcp } from "../bd/esquema";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
+import { poolDe } from "../gateway/traductor";
 import { herramientaPermitida } from "../gateway/permisos";
 import { autorizar } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
@@ -206,4 +207,75 @@ export async function servidorHerramientas(
   return json({
     items: lista.map((h) => ({ ...h, allowed: herramientaPermitida(politica, h.name) })),
   });
+}
+
+/** El servidor tal como queda tras un cambio, con la versión nueva en `ETag`. */
+const respuestaServidor = (f: FilaServidor) =>
+  json(servidorAApi(f), 200, new Headers({ etag: `"${f.version}"` }));
+
+/**
+ * `POST /servers/:sid/disconnect` (ADR-031): la persona DESCONECTA el servidor, de forma temporal y reversible.
+ * No se borra nada (su cola y sus datos siguen en el servidor MCP; sus tokens de gateway siguen vivos): el gateway
+ * rechaza lo que el agente le pida (`503 server_disconnected`), el panel deja de comprobarlo y de abrir su canal de
+ * tiempo real, y su cola de la bandeja da `409 server_disconnected`. Repetirlo no cambia nada (idempotente).
+ */
+export async function servidorDesconectar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await autorizar(req, srv);
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (!fila.conectado) return respuestaServidor(fila);
+  const [nueva] = await srv.bd
+    .update(servidoresMcp)
+    .set({ conectado: false, desconectadoEn: new Date(), version: fila.version + 1 })
+    .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.conectado, true)))
+    .returning();
+  if (!nueva) return respuestaServidor(await servidorDeLaPersona(srv, a.idUsuario, fila.id));
+  // Se cortan YA las conexiones abiertas con ese servidor (la del gateway y la de tiempo real).
+  srv.eventos.pausar(fila.id);
+  await poolDe(srv).cerrarServidor(fila.id);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: a.idUsuario,
+    accion: "servidor.desconectar",
+    servidor: fila.id,
+    ip: ipDe(req),
+  });
+  return respuestaServidor(nueva);
+}
+
+/**
+ * `POST /servers/:sid/connect` (ADR-031): vuelve a conectar un servidor desconectado. ANTES de darlo por activo se
+ * comprueba que responde (si no, `502` y sigue desconectado). Conectar no pide confirmación. Idempotente.
+ */
+export async function servidorConectar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await autorizar(req, srv);
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  if (fila.conectado) return respuestaServidor(fila);
+  if (fila.tipo === "approval-queue") {
+    // La comprobación ignora que esté desconectado (es justo lo que se quiere cambiar) y guarda su resultado.
+    const prueba = await comprobarServidor(srv, { ...fila, conectado: true });
+    if (prueba.ultimoEstado !== "online") throw errorDelServidorDeOrigen();
+  }
+  const [nueva] = await srv.bd
+    .update(servidoresMcp)
+    .set({ conectado: true, desconectadoEn: null, version: fila.version + 1 })
+    .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.conectado, false)))
+    .returning();
+  if (!nueva) return respuestaServidor(await servidorDeLaPersona(srv, a.idUsuario, fila.id));
+  srv.eventos.reanudar(fila.id);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: a.idUsuario,
+    accion: "servidor.conectar",
+    servidor: fila.id,
+    ip: ipDe(req),
+  });
+  return respuestaServidor(nueva);
 }
