@@ -3,3 +3,4 @@ import { servir } from "@/servidor/http/servir";
 
 export const GET = servir("GET /servers/:sid");
 export const PATCH = servir("PATCH /servers/:sid");
+export const DELETE = servir("DELETE /servers/:sid");

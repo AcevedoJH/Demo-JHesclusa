@@ -13,13 +13,13 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
-import { servidoresMcp } from "../bd/esquema";
+import { servidoresMcp, tokensGateway } from "../bd/esquema";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
 import { poolDe } from "../gateway/traductor";
 import { herramientaPermitida } from "../gateway/permisos";
-import { autorizar } from "./manejadoresCola";
+import { autorizar, clienteDe } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
 
@@ -278,4 +278,107 @@ export async function servidorConectar(
     ip: ipDe(req),
   });
   return respuestaServidor(nueva);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Eliminar (ADR-031)                                                                         */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Los tokens de gateway activos de la persona cuyo alcance incluye este servidor (sin los de alcance «todos»). */
+async function tokensConEsteServidor(srv: Servidor, idUsuario: string, sid: string) {
+  const activos = await srv.bd
+    .select()
+    .from(tokensGateway)
+    .where(eq(tokensGateway.propietario, idUsuario));
+  return activos.filter((t) => !t.revocadoEn && !t.todos && t.servidores.includes(sid));
+}
+
+/** Plazo para leer los contadores del servidor al calcular el impacto (si no responde, se dice «no se sabe»). */
+const PLAZO_IMPACTO_MS = 3_000;
+
+/**
+ * `GET /servers/:sid/deletion-impact`: qué pasaría al ELIMINAR el servidor, para enseñarlo en la primera ventana de
+ * confirmación: cuántas publicaciones había pendientes o en cola (`null` si el servidor no responde) y qué tokens de
+ * gateway se revocarían (alcance solo a este servidor) o perderían este servidor de su alcance (alcance a varios).
+ */
+export async function servidorImpactoEliminar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  let pendientes: number | null = null;
+  let enCola: number | null = null;
+  if (fila.tipo === "approval-queue") {
+    try {
+      const e = await Promise.race([
+        clienteDe(srv, fila).estadisticas(),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error("plazo")), PLAZO_IMPACTO_MS)),
+      ]);
+      pendientes = e.counts.pending_approval ?? 0;
+      enCola = (e.counts.pending ?? 0) + (e.counts.processing ?? 0);
+    } catch {
+      /* no responde: se deja «no se sabe» */
+    }
+  }
+  const tokens = await tokensConEsteServidor(srv, a.idUsuario, fila.id);
+  const resumen = (t: (typeof tokens)[number]) => ({ id: t.id, name: t.nombre });
+  return json({
+    pending_approval: pendientes,
+    queued: enCola,
+    tokens_revoked: tokens.filter((t) => t.servidores.length === 1).map(resumen),
+    tokens_trimmed: tokens.filter((t) => t.servidores.length > 1).map(resumen),
+  });
+}
+
+const Eliminacion = z.object({ confirm_name: z.string().trim().min(1).max(120) }).strict();
+
+/**
+ * `DELETE /servers/:sid` `{ confirm_name }` (ADR-031): ELIMINA el servidor del panel, de forma irreversible. Hay que
+ * escribir su nombre exacto (segunda confirmación). Se borran la conexión y las credenciales cifradas; se conservan la
+ * auditoría y el historial de Actividad; los tokens de gateway con alcance SOLO a este servidor se REVOCAN y a los que
+ * tenían varios se les quita este; los de alcance «todos» siguen. No se toca nada del servidor MCP (sus publicaciones
+ * y datos siguen allí).
+ */
+export async function servidorEliminar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await autorizar(req, srv);
+  const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
+  const { confirm_name } = await leerJson(req, Eliminacion);
+  if (confirm_name !== fila.nombre) {
+    throw validacion([{ field: "confirm_name", code: "mismatch" }]);
+  }
+  const afectados = await tokensConEsteServidor(srv, a.idUsuario, fila.id);
+  const ahora = new Date();
+  let revocados = 0;
+  let recortados = 0;
+  await srv.bd.transaction(async (tx) => {
+    for (const t of afectados) {
+      const resto = t.servidores.filter((s) => s !== fila.id);
+      if (resto.length === 0) {
+        await tx.update(tokensGateway).set({ revocadoEn: ahora }).where(eq(tokensGateway.id, t.id));
+        revocados += 1;
+      } else {
+        await tx.update(tokensGateway).set({ servidores: resto }).where(eq(tokensGateway.id, t.id));
+        recortados += 1;
+      }
+    }
+    await tx.delete(servidoresMcp).where(eq(servidoresMcp.id, fila.id));
+  });
+  // Se cortan las conexiones abiertas con ese servidor.
+  srv.eventos.pausar(fila.id);
+  await poolDe(srv).cerrarServidor(fila.id);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: a.idUsuario,
+    accion: "servidor.eliminar",
+    servidor: fila.id,
+    detalles: { slug: fila.slug, tokens_revocados: revocados, tokens_recortados: recortados },
+    ip: ipDe(req),
+  });
+  return json({ deleted: true, tokens_revoked: revocados, tokens_trimmed: recortados });
 }

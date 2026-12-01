@@ -25,6 +25,8 @@ export const RUTAS = {
   "GET /servers": servidores.servidoresListar,
   "GET /servers/:sid": servidores.servidorObtener,
   "PATCH /servers/:sid": servidores.servidorEditar,
+  "DELETE /servers/:sid": servidores.servidorEliminar,
+  "GET /servers/:sid/deletion-impact": servidores.servidorImpactoEliminar,
   "POST /servers/:sid/health-check": servidores.servidorComprobar,
   "GET /servers/:sid/tools": servidores.servidorHerramientas,
   "POST /servers/:sid/disconnect": servidores.servidorDesconectar,

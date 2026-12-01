@@ -430,6 +430,24 @@ export interface ServidorMcp {
   declaracion?: DeclaracionConfianza;
 }
 
+/** Lo que pasaría al ELIMINAR un servidor (primera ventana de confirmación, ADR-031). */
+export interface ImpactoEliminarServidor {
+  /** Publicaciones pendientes de aprobación (`null` = el servidor no responde y no se sabe). */
+  pendientes: number | null;
+  /** Publicaciones aprobadas en cola o publicándose (`null` = no se sabe). */
+  enCola: number | null;
+  /** Tokens de gateway que se REVOCARÍAN (su alcance era solo este servidor). */
+  tokensRevocados: { id: string; nombre: string }[];
+  /** Tokens de gateway que perderían este servidor de su alcance (tenían varios). */
+  tokensRecortados: { id: string; nombre: string }[];
+}
+
+/** Resultado de eliminar un servidor. */
+export interface ResultadoEliminarServidor {
+  tokensRevocados: number;
+  tokensRecortados: number;
+}
+
 /** Una herramienta que anuncia un servidor MCP (lo escribe el servidor: no se traduce). */
 export interface HerramientaMcp {
   nombre: string;
