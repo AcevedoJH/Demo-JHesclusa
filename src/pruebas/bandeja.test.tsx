@@ -94,9 +94,9 @@ describe("Bandeja", () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
-    await usuario.click(screen.getByRole("tab", { name: "En cola" }));
+    await usuario.click(screen.getByRole("tab", { name: /^En cola/ }));
     expect(await item("Estiramientos de cadera")).toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     expect(
       within(document.querySelector(".list") as HTMLElement).getAllByRole("button"),
     ).toHaveLength(7);
@@ -138,7 +138,7 @@ describe("Bandeja", () => {
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
     expect(await screen.findByText(/Aprobada: pasa a la cola/)).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector(".stat .n")).toHaveTextContent("2"));
-    await usuario.click(screen.getByRole("tab", { name: "En cola" }));
+    await usuario.click(screen.getByRole("tab", { name: /^En cola/ }));
     expect(await item("3 ejercicios")).toBeInTheDocument();
   });
 
@@ -147,7 +147,7 @@ describe("Bandeja", () => {
     renderizar();
     await item("3 ejercicios");
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
-    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
     await usuario.click(await item("3 ejercicios"));
     // En cola: se explica y ofrece la vuelta atrás; ya no se puede editar.
     // Sin texto redundante: el botón ya lo dice todo.
@@ -156,7 +156,7 @@ describe("Bandeja", () => {
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente de aprobación" }));
     expect(await screen.findByText("Vuelve a estar pendiente de aprobación")).toBeInTheDocument();
     // Se muestra en «Pendientes», seleccionada y editable otra vez.
-    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -177,18 +177,18 @@ describe("Bandeja", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     // Sale en su pestaña, con su etiqueta, y también en «Todas» (con la misma etiqueta).
-    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     await usuario.click(await item("3 ejercicios"));
     expect(screen.getAllByText("Rechazada").length).toBeGreaterThan(0);
-    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     expect(await item("3 ejercicios")).toHaveTextContent("Rechazada");
-    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     await usuario.click(await item("3 ejercicios"));
 
     // «Volver a pendiente»: se quita el rechazo y se muestra en «Pendientes», editable, con el contador recuperado.
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente" }));
     expect(await screen.findByText(/Vuelve a estar pendiente de aprobación/)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -196,7 +196,7 @@ describe("Bandeja", () => {
     expect(screen.queryByText("Me equivoqué")).not.toBeInTheDocument();
     expect(document.querySelector(".stat .n")).toHaveTextContent("3");
     // Y ya no está en «Rechazadas».
-    await usuario.click(screen.getByRole("tab", { name: "Rechazadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe("Bandeja", () => {
     renderizar();
     await item("3 ejercicios");
     expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Publicadas/ }));
     await usuario.click(await item("Mitos sobre el dolor lumbar"));
     expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
   });
@@ -213,7 +213,7 @@ describe("Bandeja", () => {
   it("una publicación ya publicada no ofrece deshacer", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(await screen.findByRole("tab", { name: "Todas" }));
+    await usuario.click(await screen.findByRole("tab", { name: /^Todas/ }));
     await usuario.click(await item("Mitos sobre el dolor lumbar"));
     expect(
       screen.queryByRole("button", { name: "Volver a pendiente de aprobación" }),
@@ -226,15 +226,16 @@ describe("Bandeja", () => {
     renderizar();
     await item("3 ejercicios");
     const pestanas = screen.getAllByRole("tab").map((x) => x.textContent);
+    // Cada pestaña dice cuántas publicaciones tiene (solo si hay alguna, como la papelera).
     expect(pestanas).toEqual([
-      "Pendientes",
-      "En cola",
-      "Publicadas",
-      "Rechazadas",
-      "Todas",
+      "Pendientes (3)",
+      "En cola (1)",
+      "Publicadas (1)",
+      "Rechazadas (1)",
+      "Todas (7)",
       "Papelera",
     ]);
-    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Publicadas/ }));
     expect(await item("Mitos sobre el dolor lumbar")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("Publicada").length).toBeGreaterThan(0);
@@ -259,7 +260,7 @@ describe("Bandeja", () => {
     expect(await screen.findByText("Enviada a la papelera")).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector(".stat .n")).toHaveTextContent("2"));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
     await usuario.click(screen.getByRole("tab", { name: "Papelera (1)" }));
     expect(await item("3 ejercicios")).toBeInTheDocument();
@@ -272,14 +273,14 @@ describe("Bandeja", () => {
   it("una publicación en cola avisa de que dejará de estarlo; una publicada, de que NO se borra de Instagram", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
     await usuario.click(await item("Estiramientos de cadera"));
     await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
     expect(await screen.findByText(/dejará de estar en cola/)).toBeInTheDocument();
     await usuario.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }),
     );
-    await usuario.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Publicadas/ }));
     await usuario.click(await item("Mitos sobre el dolor lumbar"));
     await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
     expect(await screen.findByText(/NO la borra de Instagram/)).toBeInTheDocument();
@@ -288,7 +289,7 @@ describe("Bandeja", () => {
   it("restaurar: lo que estaba pendiente vuelve a Pendientes; lo que estaba en cola vuelve como pendiente de aprobación", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(await screen.findByRole("tab", { name: "En cola" }));
+    await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
     await usuario.click(await item("Estiramientos de cadera"));
     await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
     await usuario.click(
@@ -303,7 +304,7 @@ describe("Bandeja", () => {
     expect(
       await screen.findByText(/Restaurada como «pendiente de aprobación»/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Pendientes" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -357,7 +358,7 @@ describe("Bandeja", () => {
     );
     expect(await screen.findByText("Publicación eliminada para siempre")).toBeInTheDocument();
     expect(await screen.findByText("La papelera está vacía.")).toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
   });
 
@@ -395,7 +396,7 @@ describe("Bandeja", () => {
     await usuario.type(within(modal).getByLabelText(/Motivo/), "Falta el logotipo");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     expect(await screen.findByText(/Rechazada\. El agente verá el motivo/)).toBeInTheDocument();
-    await usuario.click(screen.getByRole("tab", { name: "Todas" }));
+    await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     await usuario.click(await item("3 ejercicios"));
     expect(screen.getByText(/Falta el logotipo/)).toBeInTheDocument();
   });

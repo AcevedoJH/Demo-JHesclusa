@@ -7,7 +7,9 @@
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Desplegable } from "@/componentes/ui/Desplegable";
+import { IconoChevronSelector } from "@/componentes/ui/Iconos";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Modal } from "@/componentes/ui/Modal";
@@ -18,7 +20,18 @@ import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { MODO_DEMO } from "@/configuracion/demo";
 import { useDatos } from "@/datos/fuente";
+import type { Publicacion } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
+import {
+  guardarOrden,
+  leerOrden,
+  ORDENES,
+  ordenar,
+  ordenEfectivo,
+  type OrdenBandeja,
+} from "@/lib/ordenBandeja";
+import { MiniaturaPublicacion } from "./MiniaturaPublicacion";
 import { DetallePublicacion, type AlertaBandeja } from "./DetallePublicacion";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
@@ -28,6 +41,26 @@ type Filtro = "pending_approval" | "pending" | "published" | "rejected" | "all" 
 
 /** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
 const AVISO_TOKEN_DIAS = 14;
+/** Texto de cada orden. */
+const CLAVE_ORDEN = {
+  auto: "sortAuto",
+  publish_asc: "sortPubAsc",
+  publish_desc: "sortPubDesc",
+  created_desc: "sortNewDesc",
+  created_asc: "sortNewAsc",
+} as const satisfies Record<OrdenBandeja, ClaveTexto>;
+/** Título de una publicación: la primera línea de su texto (o «sin texto» para las STORIES). */
+const tituloDe = (p: Publicacion, t: ReturnType<typeof useTexto>) =>
+  p.texto?.split("\n")[0] || t("noText", { type: p.medio.tipo });
+/** Pestañas (y opciones del selector de estado del móvil), con la clave de su texto. */
+const ESTADOS = [
+  { valor: "pending_approval", clave: "tabPending" },
+  { valor: "pending", clave: "tabQueue" },
+  { valor: "published", clave: "tabPublished" },
+  { valor: "rejected", clave: "tabRejected" },
+  { valor: "all", clave: "tabAll" },
+  { valor: "trash", clave: "tabTrash" },
+] as const satisfies readonly { valor: Filtro; clave: ClaveTexto }[];
 /** Una semana en milisegundos (contador «publicadas, 7 días»). */
 const SEMANA = 7 * 24 * 3_600_000;
 
@@ -47,17 +80,97 @@ export function Bandeja() {
   // «Ahora» se fija al abrir la pantalla (para el contador de la última semana).
   const [ahora] = useState(() => Date.now());
 
+  // Orden de la lista (se recuerda en este navegador) y hoja de selección del móvil.
+  const [orden, setOrden] = useState<OrdenBandeja>(leerOrden);
+  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const hoja = useRef<HTMLDivElement>(null);
+  const botonSelector = useRef<HTMLButtonElement>(null);
+  // Orden de la lista en el pintado anterior: si la elegida sale de la vista (aprobada, rechazada…),
+  // se pasa a la que ocupa su sitio (la siguiente) y no a la primera.
+  const [idsAnteriores, setIdsAnteriores] = useState<string[]>([]);
+
   // Lo que está en la papelera no cuenta en ninguna otra pestaña ni en los contadores.
   const activas = useMemo(() => publicaciones.filter((p) => !p.enPapelera), [publicaciones]);
   const enPapelera = useMemo(() => publicaciones.filter((p) => p.enPapelera), [publicaciones]);
+  const ordenAplicado = ordenEfectivo(orden, filtro);
   const visibles = useMemo(() => {
-    if (filtro === "trash") return enPapelera;
-    return activas.filter((p) => (filtro === "all" ? true : p.estado === filtro));
-  }, [activas, enPapelera, filtro]);
-  // La seleccionada es la elegida si sigue visible; si no, la primera de la lista.
-  const seleccionada = visibles.find((p) => p.id === seleccionId) ?? visibles[0] ?? null;
+    const base =
+      filtro === "trash"
+        ? enPapelera
+        : activas.filter((p) => (filtro === "all" ? true : p.estado === filtro));
+    return ordenar(base, ordenAplicado);
+  }, [activas, enPapelera, filtro, ordenAplicado]);
+  const idsVisibles = visibles.map((p) => p.id);
+  const idsClave = idsVisibles.join(",");
+  const resuelta = (() => {
+    if (seleccionId && idsVisibles.includes(seleccionId)) return seleccionId;
+    const i = seleccionId ? idsAnteriores.indexOf(seleccionId) : -1;
+    return idsVisibles[i >= 0 ? Math.min(i, idsVisibles.length - 1) : 0] ?? null;
+  })();
+  // Se guardan la selección resuelta y el orden actual (patrón de React: ajustar estado al pintar).
+  if (resuelta !== seleccionId) setSeleccionId(resuelta);
+  if (idsAnteriores.join(",") !== idsClave) setIdsAnteriores(idsVisibles);
+  const seleccionada = visibles.find((p) => p.id === resuelta) ?? null;
+  const posicion = seleccionada ? idsVisibles.indexOf(seleccionada.id) : -1;
+
+  const cambiarFiltro = (f: Filtro) => {
+    setFiltro(f);
+    setSeleccionId(null);
+    setIdsAnteriores([]);
+  };
+  const cambiarOrden = (o: OrdenBandeja) => {
+    setOrden(o);
+    guardarOrden(o);
+  };
+  /** Cierra la hoja y devuelve el foco al botón que la abrió. */
+  const cerrarHoja = useCallback((devolverFoco = true) => {
+    setHojaAbierta(false);
+    if (devolverFoco) botonSelector.current?.focus();
+  }, []);
+  /** En el móvil la hoja es una pieza fija abajo: al abrir un desplegable crece lo justo para que se vea entero. */
+  const ajustarHoja = useCallback(() => {
+    const h = hoja.current;
+    if (!h) return;
+    h.style.minHeight = "";
+    if (getComputedStyle(h).position !== "fixed") return;
+    const lista = h.querySelector<HTMLElement>(".dd-list");
+    if (!lista) return;
+    const necesita = lista.getBoundingClientRect().bottom - h.getBoundingClientRect().top + 12;
+    h.style.minHeight = `${Math.min(Math.ceil(necesita), window.innerHeight - 8)}px`;
+  }, []);
+  const alAbrirDesplegable = useCallback(
+    (abierto: boolean) => {
+      // Espera a que el desplegable esté pintado para medirlo.
+      if (abierto) requestAnimationFrame(ajustarHoja);
+      else if (hoja.current) hoja.current.style.minHeight = "";
+    },
+    [ajustarHoja],
+  );
+  const ir = (id: string) => setSeleccionId(id);
+
+  // Con la hoja abierta: el foco pasa a la publicación elegida y Escape la cierra.
+  useEffect(() => {
+    if (!hojaAbierta) return;
+    const activa = hoja.current?.querySelector<HTMLElement>(".item.active");
+    activa?.scrollIntoView?.({ block: "center" });
+    activa?.focus();
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) cerrarHoja(); // un desplegable abierto se queda con su Escape
+    };
+    document.addEventListener("keydown", alPulsar);
+    return () => document.removeEventListener("keydown", alPulsar);
+  }, [hojaAbierta, cerrarHoja]);
 
   const contar = (estado: string) => activas.filter((p) => p.estado === estado).length;
+  /** «Texto (n)»; sin número si no hay nada. */
+  const conCuenta = (texto: string, n: number) => (n > 0 ? `${texto} (${n})` : texto);
+  const nombreEstado = t(ESTADOS.find((e) => e.valor === filtro)?.clave ?? "tabPending");
+  const posicionTexto =
+    posicion >= 0
+      ? `${nombreEstado} · ${posicion + 1} ${t("pkOf")} ${idsVisibles.length}`
+      : nombreEstado;
+  const cuentaDe = (f: Filtro) =>
+    f === "trash" ? enPapelera.length : f === "all" ? activas.length : contar(f);
   const pendientes = contar("pending_approval");
   const publicadasSemana = activas.filter(
     (p) => p.estado === "published" && ahora - Date.parse(p.publicarEn) <= SEMANA,
@@ -114,19 +227,11 @@ export function Bandeja() {
       <Pestanas<Filtro>
         etiqueta={t("title_inbox")}
         activa={filtro}
-        onCambio={setFiltro}
-        pestanas={[
-          { valor: "pending_approval", texto: t("tabPending") },
-          { valor: "pending", texto: t("tabQueue") },
-          { valor: "published", texto: t("tabPublished") },
-          { valor: "rejected", texto: t("tabRejected") },
-          { valor: "all", texto: t("tabAll") },
-          {
-            valor: "trash",
-            texto:
-              enPapelera.length > 0 ? `${t("tabTrash")} (${enPapelera.length})` : t("tabTrash"),
-          },
-        ]}
+        onCambio={cambiarFiltro}
+        pestanas={ESTADOS.map(({ valor, clave }) => ({
+          valor,
+          texto: conCuenta(t(clave), cuentaDe(valor)),
+        }))}
       />
 
       {/* En la papelera: «Vaciar» elimina para siempre todo lo que hay. */}
@@ -139,22 +244,107 @@ export function Bandeja() {
       )}
 
       <div className="inbox">
-        <Tarjeta className="list">
-          <ListaPublicaciones
-            publicaciones={visibles}
-            seleccionadaId={seleccionada?.id ?? null}
-            onSeleccionar={setSeleccionId}
-            textoVacio={
-              filtro === "trash"
-                ? t("emptyTrash")
-                : filtro === "published"
-                  ? t("emptyPublished")
-                  : filtro === "rejected"
-                    ? t("emptyRejected")
-                    : undefined
-            }
-          />
-        </Tarjeta>
+        {/* Solo móvil/tableta (CSS): barra fija con la publicación actual; abre la hoja con la lista. */}
+        <div className="picker">
+          <button
+            type="button"
+            className="picker-nav"
+            aria-label={t("pkPrev")}
+            disabled={posicion <= 0}
+            onClick={() => ir(idsVisibles[posicion - 1] as string)}
+          >
+            ‹
+          </button>
+          <button
+            ref={botonSelector}
+            type="button"
+            className="picker-main"
+            aria-label={t("pkChoose", { pos: posicionTexto })}
+            aria-expanded={hojaAbierta}
+            aria-haspopup="dialog"
+            aria-controls="hoja-publicaciones"
+            onClick={() => (hojaAbierta ? cerrarHoja() : setHojaAbierta(true))}
+          >
+            {seleccionada ? (
+              <MiniaturaPublicacion publicacion={seleccionada} className="thumb sm" />
+            ) : (
+              <span className="thumb sm" aria-hidden="true" />
+            )}
+            <span className="pk-txt">
+              <span className="pk-state muted small">{posicionTexto}</span>
+              <span className="pk-title">
+                {seleccionada ? tituloDe(seleccionada, t) : t("emptyList")}
+              </span>
+            </span>
+            <IconoChevronSelector />
+          </button>
+          <button
+            type="button"
+            className="picker-nav"
+            aria-label={t("pkNext")}
+            disabled={posicion < 0 || posicion >= idsVisibles.length - 1}
+            onClick={() => ir(idsVisibles[posicion + 1] as string)}
+          >
+            ›
+          </button>
+        </div>
+        {hojaAbierta && (
+          <div className="list-velo open" onClick={() => cerrarHoja()} aria-hidden="true" />
+        )}
+        <div
+          ref={hoja}
+          id="hoja-publicaciones"
+          className={`list-sheet ${hojaAbierta ? "open" : ""}`.trim()}
+          role={hojaAbierta ? "dialog" : undefined}
+          aria-label={hojaAbierta ? t("pkChoose", { pos: posicionTexto }) : undefined}
+        >
+          <div className="sheet-head">
+            <b className="sheet-title">{`${nombreEstado} (${idsVisibles.length})`}</b>
+            <button type="button" className="btn sm sheet-close" onClick={() => cerrarHoja()}>
+              {t("pkClose")}
+            </button>
+            <Desplegable<Filtro>
+              className="sheet-ctl sheet-state"
+              etiqueta={t("pkState")}
+              valor={filtro}
+              opciones={ESTADOS.map(({ valor, clave }) => ({
+                valor,
+                texto: conCuenta(t(clave), cuentaDe(valor)),
+              }))}
+              onCambio={cambiarFiltro}
+              onAbrir={alAbrirDesplegable}
+            />
+            <Desplegable<OrdenBandeja>
+              className="sheet-ctl"
+              etiqueta={t("sortBy")}
+              valor={orden}
+              opciones={ORDENES.map((o) => ({ valor: o, texto: t(CLAVE_ORDEN[o]) }))}
+              onCambio={cambiarOrden}
+              onAbrir={alAbrirDesplegable}
+            />
+          </div>
+          <Tarjeta className="list">
+            <ListaPublicaciones
+              publicaciones={visibles}
+              seleccionadaId={seleccionada?.id ?? null}
+              orden={ordenAplicado}
+              ahora={ahora}
+              onSeleccionar={(id) => {
+                ir(id);
+                cerrarHoja(false);
+              }}
+              textoVacio={
+                filtro === "trash"
+                  ? t("emptyTrash")
+                  : filtro === "published"
+                    ? t("emptyPublished")
+                    : filtro === "rejected"
+                      ? t("emptyRejected")
+                      : undefined
+              }
+            />
+          </Tarjeta>
+        </div>
         <Tarjeta>
           {seleccionada ? (
             <>
