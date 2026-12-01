@@ -25,6 +25,18 @@ test.describe("páginas legales", () => {
     });
   }
 
+  test("los términos informan de los requisitos del contenido para Instagram, en español e inglés", async ({
+    page,
+  }) => {
+    await page.goto("/legal/terminos");
+    const seccion = page.getByText("Requisitos del contenido para Instagram");
+    await expect(seccion).toBeVisible();
+    await expect(page.getByText(/máximo 8 MB/).first()).toBeVisible();
+    await expect(page.getByText(/Google Drive, Dropbox/).first()).toBeVisible();
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByText("Content requirements for Instagram")).toBeVisible();
+  });
+
   test("el aviso legal muestra al titular y no el NIF", async ({ page }) => {
     await page.goto("/legal/aviso");
     await expect(page.getByText(/Javier Acevedo Herrera/)).toBeVisible();

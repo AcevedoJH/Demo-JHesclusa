@@ -52,6 +52,25 @@ export const en: Record<ClaveTexto, string> = {
   st_failed: "Failed",
   st_processing: "Publishing",
   emptyList: "No posts in this view.",
+  mediaErrType: "Instagram does not support this kind of post: {tipo}.",
+  mediaErrUrl: "The media address is not valid.",
+  mediaErrHttps: "The media address must start with https://.",
+  mediaErrCreds: "The media address cannot include a username or password.",
+  mediaErrAscii:
+    "The media address can only contain ASCII characters (no accents, ñ, spaces or unencoded symbols).",
+  mediaErrPublic:
+    "The media address must be a public internet site (not localhost, an IP address or an internal network).",
+  mediaErrPort: "The media address cannot use a port other than 443.",
+  mediaErrShare:
+    "The address is a “share” link ({host}): it returns a page, not the file. Use a direct link to the file.",
+  mediaErrExtImage:
+    "Photos must be JPEG: the address must end in .jpg or .jpeg (Instagram does not accept PNG, WebP or HEIC).",
+  mediaErrExtVideo: "Videos must be MP4 or MOV: the address must end in .mp4 or .mov.",
+  mediaErrExtStory: "A Story file must be JPEG (.jpg, .jpeg) or MP4/MOV video (.mp4, .mov).",
+  mediaBlockedTitle: "Instagram would not accept this media",
+  mediaBlockedHelp:
+    "It cannot be approved until it meets Instagram’s requirements. You can reject it (the agent will see the reason) or move it to the trash.",
+  tooManyMentions: "At most 20 mentions (@) per post.",
   pkPrev: "Previous post",
   pkNext: "Next post",
   pkClose: "Close",

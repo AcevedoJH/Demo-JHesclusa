@@ -159,6 +159,12 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: [],
       },
       {
+        titulo: "Requisitos del contenido para Instagram",
+        texto:
+          "Hesclusa envía tus publicaciones a Instagram a la hora programada, y Instagram solo las publica si cumplen sus requisitos técnicos. Por eso el panel no te deja aprobar contenido que Instagram no aceptaría. Resumen según la documentación de Meta, revisada el 1 de diciembre de 2026 (puede cambiar): FOTOS: solo JPEG, máximo 8 MB, relación de aspecto entre 4:5 y 1,91:1. REELS (vídeo): MP4 o MOV, códec H.264 o HEVC, de 3 segundos a 15 minutos, máximo 300 MB, de 23 a 60 fotogramas por segundo; se recomienda 9:16. STORIES: foto JPEG (máximo 8 MB) o vídeo MP4/MOV de 3 a 60 segundos y máximo 100 MB; no admiten texto, texto alternativo ni enlaces. TEXTO: máximo 2200 caracteres, 30 hashtags y 20 menciones; el texto alternativo (máximo 1000 caracteres) solo vale en fotos. LÍMITE: Instagram permite como máximo 50 publicaciones por cuenta cada 24 horas. DÓNDE ALOJAR LOS ARCHIVOS: en una dirección pública de internet que empiece por https://, que lleve directamente al archivo (terminada en .jpg, .jpeg, .mp4 o .mov), con solo caracteres ASCII, sin usuario ni contraseña, sin redirecciones y accesible hasta que Instagram lo descargue. No se admiten enlaces de Google Drive, Dropbox, OneDrive, WeTransfer o similares, ni direcciones internas o privadas. Hesclusa no garantiza que Instagram publique si cambia sus reglas o rechaza el contenido por otros motivos (normas de la comunidad, música con derechos de autor, etc.).",
+        normas: [],
+      },
+      {
         titulo: "Denuncias y reclamaciones",
         texto:
           "Puedes notificar contenido ilícito y reclamar contra una suspensión por los canales indicados.",
@@ -291,6 +297,12 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         titulo: "External MCP servers",
         texto:
           "We neither control nor endorse them. You add them at your own responsibility and after signing a trust declaration.",
+        normas: [],
+      },
+      {
+        titulo: "Content requirements for Instagram",
+        texto:
+          "Hesclusa sends your posts to Instagram at the scheduled time, and Instagram only publishes them if they meet its technical requirements. That is why the panel does not let you approve content Instagram would not accept. Summary based on Meta’s documentation, reviewed on 1 December 2026 (it may change): PHOTOS: JPEG only, up to 8 MB, aspect ratio between 4:5 and 1.91:1. REELS (video): MP4 or MOV, H.264 or HEVC codec, from 3 seconds to 15 minutes, up to 300 MB, 23 to 60 frames per second; 9:16 is recommended. STORIES: JPEG photo (up to 8 MB) or MP4/MOV video of 3 to 60 seconds and up to 100 MB; they do not support text, alt text or links. TEXT: up to 2200 characters, 30 hashtags and 20 mentions; alt text (up to 1000 characters) only applies to photos. LIMIT: Instagram allows at most 50 posts per account every 24 hours. WHERE TO HOST FILES: at a public internet address starting with https://, pointing directly to the file (ending in .jpg, .jpeg, .mp4 or .mov), with ASCII characters only, no username or password, no redirects, and available until Instagram downloads it. Links from Google Drive, Dropbox, OneDrive, WeTransfer or similar, and internal or private addresses, are not accepted. Hesclusa does not guarantee that Instagram will publish if it changes its rules or rejects the content for other reasons (community guidelines, copyrighted music, etc.).",
         normas: [],
       },
       {

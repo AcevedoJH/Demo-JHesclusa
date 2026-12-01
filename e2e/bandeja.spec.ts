@@ -362,6 +362,10 @@ test.describe("bandeja en el móvil", () => {
       await boton.click();
       const lista = hoja.getByRole("listbox");
       await expect(lista).toBeVisible();
+      // La hoja se reajusta en el siguiente cuadro: se espera a que el diseño esté quieto antes de medir.
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
       const b = (await boton.boundingBox())!;
       const l = (await lista.boundingBox())!;
       const h = (await hoja.boundingBox())!;

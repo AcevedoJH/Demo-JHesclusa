@@ -44,6 +44,57 @@ const item = (parte: string) => screen.findByRole("button", { name: new RegExp(p
 
 beforeEach(() => localStorage.clear());
 
+/** Fuente cuya primera publicación pendiente («3 ejercicios») tiene el medio indicado. */
+function fuenteConMedio(url: string) {
+  const base = crearFuenteDatosMock(0);
+  const cambia = (p: { id: string; medio: { tipo: string; url: string } }) =>
+    p.id === "j-8f2a" ? { ...p, medio: { ...p.medio, url } } : p;
+  const f: FuenteDatos = {
+    ...base,
+    bandeja: {
+      ...base.bandeja,
+      listar: async () => (await base.bandeja.listar()).map(cambia),
+      obtener: async (id) => cambia(await base.bandeja.obtener(id)),
+    } as FuenteDatos["bandeja"],
+  };
+  return f;
+}
+
+describe("Bandeja: medios que Instagram no aceptaría (doc 34)", () => {
+  it("avisa con los motivos y no deja aprobar ni aprobar y publicar ya", async () => {
+    renderizar(<Bandeja />, fuenteConMedio("http://drive.google.com/file/d/x/view.png"));
+    await item("3 ejercicios");
+    const aviso = await screen.findByText("Instagram no aceptaría este medio");
+    expect(aviso.closest(".alert")).toHaveTextContent(/https:\/\//);
+    expect(aviso.closest(".alert")).toHaveTextContent(/enlace de «compartir»/);
+    expect(aviso.closest(".alert")).toHaveTextContent(/\.jpg o \.jpeg/);
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Aprobar y publicar ya" })).toBeDisabled();
+    // Se puede rechazar o guardar.
+    expect(screen.getByRole("button", { name: "Rechazar" })).toBeEnabled();
+  });
+
+  it("con un medio correcto no hay aviso y se puede aprobar", async () => {
+    renderizar();
+    await item("3 ejercicios");
+    expect(screen.queryByText("Instagram no aceptaría este medio")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aprobar" })).toBeEnabled();
+  });
+
+  it("avisa si el texto lleva más de 20 menciones", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    const texto = screen.getByLabelText("Texto (caption)");
+    fireEvent.change(texto, {
+      target: { value: Array.from({ length: 21 }, (_, i) => `@u${i}`).join(" ") },
+    });
+    expect(await screen.findByText("Máximo 20 menciones (@) por publicación.")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
+    expect(screen.queryByText(/Aprobada: pasa a la cola/)).not.toBeInTheDocument();
+  });
+});
+
 describe("Bandeja", () => {
   it("muestra los contadores y las 3 publicaciones pendientes de aprobación", async () => {
     renderizar();
