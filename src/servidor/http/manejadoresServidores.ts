@@ -13,6 +13,8 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
+import type { Bd } from "../bd/tipos";
+import { revocarDeclaraciones } from "../confianza/sello";
 import { reautenticadaReciente } from "../auth/reautenticacion";
 import { servidoresMcp, tokensGateway } from "../bd/esquema";
 import {
@@ -32,6 +34,7 @@ import { autorizar, clienteDe, contextoTokenAdmin, contextoTokenMcp } from "./ma
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
+import { servidorAnadirExterno } from "./manejadoresExternos";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
@@ -404,6 +407,8 @@ export async function servidorEliminar(
         recortados += 1;
       }
     }
+    // Las declaraciones de confianza NO se borran (son la constancia): solo se marcan como revocadas.
+    await revocarDeclaraciones(tx as unknown as Bd, fila.id, ahora);
     await tx.delete(servidoresMcp).where(eq(servidoresMcp.id, fila.id));
   });
   // Se cortan las conexiones abiertas con ese servidor.
@@ -463,12 +468,14 @@ function campoDeError(mensaje: string): string {
  * el servidor responde con ese token y es de tipo cola de aprobación, y que su endpoint MCP acepta su token
  * (`422 server_check_failed` con el motivo). Un `slug` repetido no sobrescribe nada (`409 already_exists`). Los
  * tokens se guardan CIFRADOS y nunca vuelven a salir. Los servidores EXTERNOS (de terceros) llegan con BE-6
- * (declaración de confianza y anti-SSRF completo): hasta entonces, `501 not_implemented`.
+ * (declaración de confianza y anti-SSRF completo), en `manejadoresExternos.ts`.
  */
 export async function servidorAnadir(req: Request, srv: Servidor): Promise<Response> {
   const a = await autorizar(req, srv);
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const base = await leerJson(req, z.object({ origin: z.string().optional() }).loose());
+  // Los servidores de terceros tienen su propio recorrido (declaración de confianza, anti-SSRF): BE-6.
+  if (base.origin === "external") return servidorAnadirExterno(req, srv, base);
   if (base.origin !== "platform") throw new ErrorHttp(501, "not_implemented");
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");

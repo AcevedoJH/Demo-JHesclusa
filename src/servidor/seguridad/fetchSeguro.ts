@@ -47,7 +47,7 @@ export const LIMITES_POR_DEFECTO = {
   maxRespuestaBytes: 5 * 1024 * 1024,
 } as const;
 
-type FetchSeguro = (entrada: string | URL, init?: RequestInit) => Promise<Response>;
+type FetchSeguro = typeof fetch;
 
 function aCabeceras(init?: HeadersInit): Record<string, string> {
   const out: Record<string, string> = {};
@@ -79,6 +79,9 @@ export function crearFetchSeguro(opciones: OpcionesFetchSeguro = {}): FetchSegur
   };
 
   return async (entrada, init = {}) => {
+    if (typeof entrada !== "string" && !(entrada instanceof URL)) {
+      throw new TypeError("solo se admite una dirección (texto o URL), no un objeto Request");
+    }
     const { url, host } = validarUrlExterna(String(entrada), { puertosPermitidos: puertos });
     if (opciones.hostFijo && host !== opciones.hostFijo.toLowerCase()) {
       throw new ErrorDestino("host_bloqueado", "host distinto del servidor registrado");

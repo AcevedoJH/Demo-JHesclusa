@@ -178,12 +178,9 @@ describe("POST /servers (servidor de la plataforma)", () => {
     expect(await filas()).toHaveLength(0);
   });
 
-  it("los servidores externos (BE-6) aún no se pueden dar de alta: 501; sin «origin» tampoco", async () => {
+  it("sin «origin» (o con uno desconocido) no se da de alta: 501; los externos van por su propio recorrido", async () => {
     const c = await entrarConfirmado();
-    for (const c2 of [
-      { origin: "external", name: "X", url: "https://x.example.com", token: "t" },
-      { name: "X" },
-    ]) {
+    for (const c2 of [{ name: "X" }, { origin: "otro", name: "X" }]) {
       const r = await c.pedir("POST /servers", c2);
       expect([r.status, r.cuerpo.code]).toEqual([501, "not_implemented"]);
     }

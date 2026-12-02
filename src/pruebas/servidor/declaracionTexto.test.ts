@@ -7,6 +7,7 @@ import {
   textoCanonico,
   textoDeclaracion,
 } from "@/contenido/declaracionConfianza";
+import { huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { comprobarDeclaracion, huellaTexto, huellasPublicadas } from "@/servidor/confianza/texto";
 
 /**
@@ -78,5 +79,12 @@ describe("comprobarDeclaracion", () => {
       ok: false,
       code: "declaration_mismatch",
     });
+  });
+});
+
+describe("huella del navegador", () => {
+  it("es idéntica a la del servidor (por eso el servidor puede comprobar que se vio el texto exacto)", async () => {
+    expect(await huellaTextoNavegador("es")).toBe(huellaTexto("es"));
+    expect(await huellaTextoNavegador("en")).toBe(huellaTexto("en"));
   });
 });

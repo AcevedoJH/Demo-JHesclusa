@@ -11,6 +11,7 @@
  * El servidor guarda un registro de esa declaración (usuario, dirección, texto, IP, fecha).
  */
 import { claveDeError } from "@/i18n/errores";
+import { claveErrorAltaExterna } from "@/lib/erroresAltaExterna";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -67,14 +68,20 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
         nombre,
         url,
         token,
-        confianza: { aceptada: acepta, clave },
+        confianza: { aceptada: acepta, clave, idioma },
       });
       avisar(t("trustOk"));
       onAnadido(servidor);
       onCerrar();
     } catch (err) {
-      if (err instanceof ErrorFuente && err.codigo === "url_no_permitida")
+      // Primero el motivo concreto que da el servidor (dirección, token, herramientas, texto desfasado…).
+      const concreto = claveErrorAltaExterna(err);
+      if (concreto) setError(concreto);
+      else if (err instanceof ErrorFuente && err.codigo === "url_no_permitida")
         setError("errUrlBlocked");
+      else if (err instanceof ErrorFuente && err.codigo === "estado") setError("extErrExists");
+      else if (err instanceof ErrorFuente && err.codigo === "clave") setError("errReauth");
+      else if (err instanceof ErrorFuente && err.codigo === "limite") setError("extErrLimit");
       // El servidor repite la exigencia del 2FA aunque la interfaz ya la haya comprobado.
       else if (err instanceof ErrorFuente && err.codigo === "sin_2fa") setError("need2fa");
       else if (err instanceof ErrorFuente && err.codigo === "confianza") setError("errTrust");

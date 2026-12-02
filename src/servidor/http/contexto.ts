@@ -34,6 +34,13 @@ export interface Servidor {
   eventos: ConcentradorEventos;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
+  /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */
+  claveSello: Buffer;
+  /**
+   * `fetch` con el que se habla con servidores MCP EXTERNOS. En producción no se define: se usa el cliente
+   * seguro anti-SSRF (`seguridad/fetchSeguro.ts`). Solo las pruebas lo sustituyen.
+   */
+  fetchExterno?: typeof fetch;
 }
 
 /** Parámetros de la ruta (`/servers/:sid/posts/:id` → `{ sid, id }`). */

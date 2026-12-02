@@ -6,6 +6,7 @@
  * Cada método indica la ruta que usa. Las rutas que el doc 15 aún no recogía están marcadas como
  * «(propuesta)» y listadas en el doc 30, para añadirlas al servidor cuando se construya.
  */
+import { VERSION_ACTUAL_DECLARACION, huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { z } from "zod";
 import { ErrorFuente } from "../errores";
 import type {
@@ -442,11 +443,18 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           metodo: "POST",
           ruta: `${API}/servers`,
           cuerpo: {
+            origin: "external",
             name: s.nombre,
             url: s.url,
             token: s.token,
             transport: "streamable-http",
-            trust_declaration: { accepted: s.confianza.aceptada },
+            // El texto EXACTO que vio la persona (versión vigente + huella): el servidor lo comprueba con el suyo.
+            trust_declaration: {
+              accepted: s.confianza.aceptada,
+              version: VERSION_ACTUAL_DECLARACION,
+              language: s.confianza.idioma,
+              sha256: await huellaTextoNavegador(s.confianza.idioma),
+            },
           },
           idempotente: true,
           esquema: EsquemaServidor,

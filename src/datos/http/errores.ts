@@ -106,7 +106,8 @@ export function traducirError(
     ...(problemas.length > 0 ? { problemas } : {}),
     ...(problema?.attempts_left !== undefined ? { intentosRestantes: problema.attempts_left } : {}),
     ...(codigo === "demasiadas_peticiones" && espera !== null ? { esperarSegundos: espera } : {}),
-    ...(codigo === "servidor_no_valido" && problema?.errors?.[0]
+    ...(["servidor_no_valido", "url_no_permitida", "confianza", "limite"].includes(codigo) &&
+    problema?.errors?.[0]
       ? {
           ...(problema.errors[0].field !== undefined ? { campo: problema.errors[0].field } : {}),
           ...(problema.errors[0].code !== undefined ? { motivo: problema.errors[0].code } : {}),

@@ -3,6 +3,7 @@
  * llama a los mismos manejadores que usan las rutas de Next (la tabla `RUTAS`).
  */
 import { createHmac } from "node:crypto";
+import { claveSello } from "@/servidor/confianza/sello";
 import { crearAuth } from "@/servidor/auth/auth";
 import { sembrarTitular } from "@/servidor/auth/siembra";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
@@ -56,6 +57,7 @@ export async function crearServidorPrueba() {
     auth: crearAuth({ bd, secreto: SECRETO_PRUEBA, urlBase: ORIGEN }),
     limitador: new Limitador(reloj.ahora),
     secretoCsrf: createHmac("sha256", SECRETO_PRUEBA).update("jah:csrf:v1").digest("base64url"),
+    claveSello: claveSello(SECRETO_PRUEBA),
     origenPanel: ORIGEN,
     produccion: false,
     boveda,

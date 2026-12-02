@@ -6,6 +6,7 @@
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
 import { createHmac } from "node:crypto";
+import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
 import { iniciarBase } from "./bootstrap";
 import type { Servidor } from "./http/contexto";
@@ -28,6 +29,7 @@ async function crear(): Promise<Servidor> {
     limitador: new Limitador(),
     // El token CSRF se firma con una clave DERIVADA: así no se reutiliza el secreto de sesiones tal cual.
     secretoCsrf: createHmac("sha256", secreto).update("jah:csrf:v1").digest("base64url"),
+    claveSello: claveSello(secreto),
     origenPanel: new URL(config.APP_URL).origin,
     produccion: config.NODE_ENV === "production",
     boveda,
