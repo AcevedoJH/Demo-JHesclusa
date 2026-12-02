@@ -159,7 +159,12 @@ export function Servidores() {
                 </td>
                 <td>{s.tipo}</td>
                 <td>
-                  {s.estado === "online" ? (
+                  {!s.conectado ? (
+                    // Desconectado por la persona (ADR-031): manda sobre el resultado de la última comprobación.
+                    <Etiqueta estado="pending" punto>
+                      {t("srvDisconnected")}
+                    </Etiqueta>
+                  ) : s.estado === "online" ? (
                     <Etiqueta estado="online" punto>
                       {t("online")}
                     </Etiqueta>
@@ -173,7 +178,8 @@ export function Servidores() {
                 <td className="muted">{hace(s.ultimaComprobacion)}</td>
                 <td>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {s.estado === "online" ? (
+                    {/* Un servidor desconectado no se consulta (409): solo se ofrece «Gestionar» para volver a conectarlo. */}
+                    {!s.conectado ? null : s.estado === "online" ? (
                       <Boton pequeno onClick={() => abrirExplorador(s.id)}>
                         {t("explore")}
                       </Boton>

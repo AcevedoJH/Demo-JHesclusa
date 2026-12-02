@@ -31,6 +31,7 @@ import { herramientaPermitida } from "../gateway/permisos";
 import { autorizar, clienteDe, contextoTokenAdmin, contextoTokenMcp } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
+import { limitarLlamadasAlServidor } from "./limiteUpstream";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
@@ -186,6 +187,7 @@ export async function servidorComprobar(
   p: Parametros,
 ): Promise<Response> {
   const a = await autorizar(req, srv);
+  limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   const ahora = Date.now();
@@ -222,6 +224,7 @@ export async function servidorHerramientas(
   p: Parametros,
 ): Promise<Response> {
   const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
+  limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   let lista;
@@ -289,6 +292,7 @@ export async function servidorConectar(
   p: Parametros,
 ): Promise<Response> {
   const a = await autorizar(req, srv);
+  limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (fila.conectado) return respuestaServidor(fila);
   if (fila.tipo === "approval-queue") {
@@ -463,6 +467,7 @@ function campoDeError(mensaje: string): string {
  */
 export async function servidorAnadir(req: Request, srv: Servidor): Promise<Response> {
   const a = await autorizar(req, srv);
+  limitarLlamadasAlServidor(srv, a.idUsuario);
   const base = await leerJson(req, z.object({ origin: z.string().optional() }).loose());
   if (base.origin !== "platform") throw new ErrorHttp(501, "not_implemented");
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
@@ -605,6 +610,7 @@ export async function servidorRotarCredenciales(
   p: Parametros,
 ): Promise<Response> {
   const a = await autorizar(req, srv);
+  limitarLlamadasAlServidor(srv, a.idUsuario);
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");

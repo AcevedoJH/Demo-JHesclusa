@@ -49,6 +49,20 @@ describe("Servidores", () => {
     expect(within(filas[1]!).getByText("/mcp/instagram")).toBeInTheDocument();
   });
 
+  it("un servidor DESCONECTADO sale como «Desconectado» en la lista (no «En línea») y sin «Explorar»", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    await fuente.servidores.desconectar("s-instagram");
+    renderizar(<Servidores />, fuente);
+    const filas = await screen.findAllByRole("row");
+    const fila = filas[1]!;
+    expect(within(fila).getByText("Desconectado")).toBeInTheDocument();
+    expect(within(fila).queryByText("En línea")).not.toBeInTheDocument();
+    expect(within(fila).queryByRole("button", { name: "Explorar" })).not.toBeInTheDocument();
+    expect(within(fila).queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    // «Gestionar» sigue disponible: desde ahí se vuelve a conectar.
+    expect(within(fila).getByRole("link", { name: "Gestionar" })).toBeInTheDocument();
+  });
+
   it("«Explorar» muestra las herramientas del servidor y permite ver su esquema", async () => {
     const usuario = userEvent.setup();
     renderizar(<Servidores />);

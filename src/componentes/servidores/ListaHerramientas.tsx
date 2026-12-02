@@ -134,6 +134,7 @@ export function ListaHerramientas({
           <p style={{ margin: "0 0 6px" }}>
             {politica === null ? t("toolPolicyAll") : t("toolPolicyList")}
           </p>
+          <p style={{ margin: "0 0 6px" }}>{t("toolReconnectNote")}</p>
           {politica !== null && (
             <Boton pequeno disabled={guardando} onClick={() => void guardar(null)}>
               {t("toolAllowAll")}

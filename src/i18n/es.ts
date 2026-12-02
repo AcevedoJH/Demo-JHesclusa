@@ -801,6 +801,8 @@ export const es = {
     "Solo están permitidas las marcadas: una herramienta nueva del servidor queda bloqueada hasta que la permitas. Lo bloqueado no lo ve ni lo puede usar ningún agente.",
   toolAllowAll: "Permitir todas, también las futuras",
   toolPolicySaved: "Permisos guardados",
+  toolReconnectNote:
+    "Un cambio vale al instante para las llamadas: una herramienta bloqueada se rechaza aunque el agente la recuerde. Pero Claude Code conserva la lista de herramientas con la que conectó: para que la vea actualizada, reconéctalo (/mcp) o reinicia la sesión.",
   srvTabsLabel: "Secciones de «{servidor}»",
   srvTabSummary: "Resumen",
   srvTabTools: "Herramientas",

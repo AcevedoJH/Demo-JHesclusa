@@ -796,6 +796,8 @@ export const en: Record<ClaveTexto, string> = {
     "Only the ticked tools are allowed: a new tool from the server stays blocked until you allow it. Blocked tools are not visible to, and cannot be used by, any agent.",
   toolAllowAll: "Allow all, including future ones",
   toolPolicySaved: "Permissions saved",
+  toolReconnectNote:
+    "A change applies instantly to calls: a blocked tool is rejected even if the agent remembers it. But Claude Code keeps the tool list it had when it connected: to see it updated, reconnect it (/mcp) or restart the session.",
   srvTabsLabel: "Sections of “{servidor}”",
   srvTabSummary: "Summary",
   srvTabTools: "Tools",
