@@ -12,7 +12,7 @@ const base: SolicitudServidor = {
   nombre: "Mi servidor",
   url: "https://mcp.otro-ejemplo.org/mcp",
   token: "secreto-del-servidor",
-  confianza: { aceptada: true, clave: "mi-contraseña" },
+  confianza: { aceptada: true, clave: "mi-contraseña", idioma: "es" as const },
 };
 
 describe("servidores de ejemplo", () => {
@@ -263,13 +263,16 @@ describe("servidores de ejemplo", () => {
   it("sin declaración de confianza (casilla o contraseña) NO se guarda", async () => {
     const f = servidores();
     await expect(
-      f.anadir({ ...base, confianza: { aceptada: false, clave: "x" } }),
+      f.anadir({ ...base, confianza: { aceptada: false, clave: "x", idioma: "es" as const } }),
     ).rejects.toMatchObject({ codigo: "confianza" });
     await expect(
-      f.anadir({ ...base, confianza: { aceptada: true, clave: "" } }),
+      f.anadir({ ...base, confianza: { aceptada: true, clave: "", idioma: "es" as const } }),
     ).rejects.toMatchObject({ codigo: "confianza" });
     await expect(
-      f.anadir({ ...base, confianza: { aceptada: true, clave: "incorrecta" } }),
+      f.anadir({
+        ...base,
+        confianza: { aceptada: true, clave: "incorrecta", idioma: "es" as const },
+      }),
     ).rejects.toMatchObject({ codigo: "confianza" });
     expect((await f.listar()).length).toBe(2);
   });

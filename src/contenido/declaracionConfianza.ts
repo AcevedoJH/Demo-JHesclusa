@@ -94,3 +94,15 @@ export function textoCanonico(t: TextoDeclaracion): string {
     `${t.casilla} {host}`,
   ].join("\n");
 }
+
+/**
+ * SHA-256 (hex) del texto canónico, calculado en el NAVEGADOR con Web Crypto. El servidor recalcula la suya con
+ * su copia del texto y solo acepta la firma si coinciden: así consta que la persona vio ESE texto exacto.
+ */
+export async function huellaTextoNavegador(idioma: Idioma, version?: string): Promise<string> {
+  const t = textoDeclaracion(idioma, version);
+  if (!t) throw new Error("versión de la declaración desconocida");
+  const bytes = new TextEncoder().encode(textoCanonico(t));
+  const resumen = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(resumen), (b) => b.toString(16).padStart(2, "0")).join("");
+}

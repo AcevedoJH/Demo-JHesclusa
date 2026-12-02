@@ -58,7 +58,7 @@ export class ErrorFuente extends Error {
       intentosRestantes?: number;
       /** Identificador de la petición (X-Request-Id / request_id) para citarlo al pedir soporte. */
       idPeticion?: string;
-      /** Con `servidor_no_valido`: el dato que está mal (`url`, `token`, `mcp_url`, `mcp_token`) y el motivo. */
+      /** Con `servidor_no_valido`, `url_no_permitida`, `confianza` y `limite`: el dato que está mal (`url`, `token`, `mcp_url`, `mcp_token`) y el motivo. */
       campo?: string;
       motivo?: string;
     } = {},

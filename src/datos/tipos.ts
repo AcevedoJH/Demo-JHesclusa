@@ -3,6 +3,7 @@
  * Cuando exista el backend real, estas formas se definirán con esquemas Zod en la frontera
  * (doc 15). Hoy los usa la implementación de ejemplo (mock).
  */
+import type { Idioma } from "@/lib/preferencias";
 
 /** Lo que el formulario de registro envía. */
 export interface SolicitudRegistro {
@@ -514,7 +515,12 @@ export interface SolicitudServidor {
   /** Token con el que el panel se autentica ante ese servidor (se guarda cifrado). */
   token: string;
   /** La declaración de confianza: casilla marcada y contraseña de reautenticación (doc 12 §3.3). */
-  confianza: { aceptada: boolean; clave: string };
+  confianza: {
+    aceptada: boolean;
+    clave: string;
+    /** Idioma en que se le mostró el texto de la declaración (se firma ESE texto). */
+    idioma: Idioma;
+  };
 }
 
 /** Alta de un servidor PROPIO de la plataforma (el del titular): direcciones internas y tokens (se guardan cifrados). */

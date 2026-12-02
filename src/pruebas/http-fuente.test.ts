@@ -1,5 +1,6 @@
 // Fuente de datos HTTP: cada método usa la ruta, las cabeceras y el cuerpo del contrato (doc 15 / doc 30)
 // y devuelve los tipos de la interfaz. Se prueba con un `fetch` de mentira.
+import { VERSION_ACTUAL_DECLARACION, huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { describe, expect, it, vi } from "vitest";
 import { crearFuenteDatosHttp, type EventSourceLike } from "@/datos/http/fuenteHttp";
 import { crearFetchFalso } from "./ayudas/fetchFalso";
@@ -178,13 +179,23 @@ describe("servidores", () => {
       nombre: "N",
       url: "https://m.test/mcp",
       token: "tk",
-      confianza: { aceptada: true, clave: "pw" },
+      confianza: { aceptada: true, clave: "pw", idioma: "es" as const },
     });
     expect(s.id).toBe("9");
     const post = f.llamadas.filter((l) => l.metodo === "POST");
     expect(post[0]!.url).toBe("/api/v1/auth/reauth");
     expect(post[0]!.cuerpo).toEqual({ password: "pw" });
-    expect(post[1]!.cuerpo).toMatchObject({ trust_declaration: { accepted: true } });
+    expect(post[1]!.cuerpo).toMatchObject({
+      origin: "external",
+      transport: "streamable-http",
+      trust_declaration: {
+        accepted: true,
+        version: VERSION_ACTUAL_DECLARACION,
+        language: "es",
+        // La misma huella que calcula el servidor con su copia del texto.
+        sha256: await huellaTextoNavegador("es"),
+      },
+    });
     expect(post[1]!.cabeceras["Idempotency-Key"]).toBeTruthy();
   });
 
@@ -193,7 +204,7 @@ describe("servidores", () => {
       nombre: "N",
       url: "https://m.test",
       token: "t",
-      confianza: { aceptada: true, clave: "x" },
+      confianza: { aceptada: true, clave: "x", idioma: "es" as const },
     };
     const a = fuente({
       "POST /api/v1/auth/reauth": { estado: 403, json: { code: "invalid_password" } },
