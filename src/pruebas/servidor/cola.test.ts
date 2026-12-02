@@ -465,6 +465,36 @@ describe("acciones sobre una publicación", () => {
     expect(acciones).toContain("publicacion.reabrir");
   });
 
+  it("reintentar un fallo lo devuelve a «pendiente de aprobar» sin el error; solo vale desde fallida y queda en la auditoría", async () => {
+    const fallida = mcp.anadir({ status: "failed", error: "Meta no respondió" });
+    const pendiente = mcp.anadir();
+    const c = await entrar();
+    const r = await c.pedir("POST /servers/:sid/posts/:id/retry", undefined, {
+      ...ruta({ id: fallida.id }),
+      version: 1,
+    });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo.status).toBe("pending_approval");
+    expect(r.cuerpo.error).toBeUndefined();
+    expect(EsquemaPost.parse(r.cuerpo).status).toBe("pending_approval");
+    // Lo que no está fallido no se reintenta; sin sesión tampoco.
+    const no = await c.pedir("POST /servers/:sid/posts/:id/retry", undefined, {
+      ...ruta({ id: pendiente.id }),
+      version: 1,
+    });
+    expect([no.status, no.cuerpo.code]).toEqual([409, "conflict"]);
+    expect(
+      (
+        await new ClientePrueba(srv).pedir("POST /servers/:sid/posts/:id/retry", undefined, {
+          ...ruta({ id: fallida.id }),
+          version: 1,
+        })
+      ).status,
+    ).toBe(401);
+    const acciones = (await bd.select().from(auditoria)).map((f) => f.accion);
+    expect(acciones).toContain("publicacion.reintentar");
+  });
+
   it("papelera: enviar, restaurar, eliminar para siempre (solo desde la papelera) y vaciar", async () => {
     const a = mcp.anadir();
     const b = mcp.anadir();

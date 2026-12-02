@@ -94,6 +94,7 @@ describe("recuentos y miniaturas", () => {
       "En cola (1)",
       "Publicadas (1)",
       "Rechazadas (1)",
+      "Fallidas (1)",
       "Todas (7)",
       "Papelera",
     ]);

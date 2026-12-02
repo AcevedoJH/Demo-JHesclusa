@@ -328,6 +328,19 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       return structuredClone(p);
     },
 
+    async reintentar(id, version) {
+      await esperar();
+      const p = requerirActiva(id);
+      // Solo se reintenta lo fallido (y fuera de la papelera: `requerirActiva` ya lo comprueba).
+      if (p.estado !== "failed") throw new ErrorFuente("estado");
+      versionOk(p, version);
+      p.estado = "pending_approval";
+      delete p.error; // el fallo anterior deja de valer
+      tocar(p);
+      emitir("job.status_changed", p);
+      return structuredClone(p);
+    },
+
     async rechazar(id, version, motivo) {
       await esperar();
       const p = requerirActiva(id);

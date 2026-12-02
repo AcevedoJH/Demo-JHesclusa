@@ -637,6 +637,7 @@ describe("bandeja", () => {
   it.each([
     ["deshacerAprobacion", "unapprove"],
     ["reabrir", "reopen"],
+    ["reintentar", "retry"],
     ["enviarAPapelera", "trash"],
     ["restaurar", "restore"],
   ] as const)("%s → POST …/%s con If-Match", async (metodo, accion) => {

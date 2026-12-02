@@ -137,6 +137,19 @@ export const en: Record<ClaveTexto, string> = {
     "It could not be published now: the post went back to \u201cPending approval\u201d. Review it and approve it again.",
   undoToast: "Back to pending approval",
   reopen: "Move back to pending",
+  retryWarn:
+    "Before retrying, check on Instagram that it was NOT actually published (a failure is sometimes ambiguous). \u201cRetry\u201d publishes nothing: it moves the post back to \u201cPending approval\u201d, without the error, so you can review and approve it.",
+  retryPostToast:
+    "Back to pending approval (the error was removed). Check that it was not published and approve it again.",
+  reprogDate: "New publication date",
+  reprogHint:
+    "Pick a future date (at least 2 minutes ahead). The post goes back to review with that date; if you queue it, it will go out at that time.",
+  reprogToPending: "Reschedule and move back to pending",
+  reprogToQueue: "Reschedule and queue it",
+  reprogPendingToast: "Rescheduled: back to pending approval",
+  reprogQueueToast: "Rescheduled and approved: moved to the queue",
+  reprogPartial:
+    "It could not be completed: the post went back to \u201cPending approval\u201d. Review it and approve it again.",
   reopenedToast: "Back to pending approval (the rejection was removed)",
   reasonReq: "A reason is required",
   rejectedToast: "Rejected. The agent will see the reason.",
@@ -745,6 +758,8 @@ export const en: Record<ClaveTexto, string> = {
   emptyPublished: "There are no published posts yet.",
   tabRejected: "Rejected",
   emptyRejected: "There are no rejected posts.",
+  tabFailed: "Failed",
+  emptyFailed: "There are no failed posts.",
   sendToTrash: "Send to the trash",
   trashTitle: "Send to the trash",
   trashText:

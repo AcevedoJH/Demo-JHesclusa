@@ -406,6 +406,96 @@ describe("Bandeja", () => {
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
   });
 
+  it("fallidas: tienen su pestaña propia, separada de las rechazadas, con su error", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("tab", { name: /^Fallidas/ }));
+    const fallida = (await screen.findAllByRole("button", { name: /./ })).find((b) =>
+      b.className.includes("item"),
+    );
+    expect(fallida).toBeDefined();
+    await usuario.click(fallida!);
+    expect(screen.getAllByText("Fallida").length).toBeGreaterThan(0);
+    // Un error técnico no se confunde con una decisión: no ofrece las acciones de las rechazadas.
+    expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
+    // Y no aparece en «Rechazadas».
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
+    expect(screen.queryByText("Fallida")).not.toBeInTheDocument();
+  });
+
+  it("fallidas: «Reintentar» avisa de comprobar Instagram y la devuelve a «Pendientes» sin el error", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("tab", { name: /^Fallidas/ }));
+    const fallida = (await screen.findAllByRole("button", { name: /./ })).find((b) =>
+      b.className.includes("item"),
+    );
+    await usuario.click(fallida!);
+    expect(
+      screen.getByText(/comprueba en Instagram que NO llegó a publicarse/),
+    ).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText(/se ha quitado el error/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (4)");
+    // Ya no está en «Fallidas».
+    expect(screen.getByRole("tab", { name: "Fallidas" })).toBeInTheDocument();
+  });
+
+  it("reprogramar una rechazada en un paso: «poner en cola» la deja aprobada con la fecha nueva", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
+    const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
+    await usuario.type(within(modal).getByLabelText(/Motivo/), "Caducada");
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
+    await usuario.click(await item("3 ejercicios"));
+
+    const fecha = screen.getByLabelText("Nueva fecha de publicación");
+    const dentroDeUnaSemana = new Date(Date.now() + 7 * 86_400_000);
+    const p = (n: number) => String(n).padStart(2, "0");
+    const valor = `${dentroDeUnaSemana.getFullYear()}-${p(dentroDeUnaSemana.getMonth() + 1)}-${p(dentroDeUnaSemana.getDate())}T10:30`;
+    fireEvent.change(fecha, { target: { value: valor } });
+    await usuario.click(screen.getByRole("button", { name: "Reprogramar y poner en cola" }));
+    expect(await screen.findByText("Reprogramada y aprobada: pasa a la cola")).toBeInTheDocument();
+    // Ya no está en «Rechazadas»; está en «En cola», con su fecha nueva, y sigue aprobada (no publicada).
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /^En cola/ })).toHaveTextContent("En cola (2)"),
+    );
+    await usuario.click(screen.getByRole("tab", { name: /^En cola/ }));
+    expect(await item("3 ejercicios")).toBeInTheDocument();
+  });
+
+  it("reprogramar una rechazada «y volver a pendiente»: queda en Pendientes con la fecha nueva, sin aprobar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
+    const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
+    await usuario.type(within(modal).getByLabelText(/Motivo/), "Caducada");
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
+    await usuario.click(await item("3 ejercicios"));
+    await usuario.click(screen.getByRole("button", { name: "Reprogramar y volver a pendiente" }));
+    expect(
+      await screen.findByText("Reprogramada: vuelve a estar pendiente de aprobación"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
+  });
+
   it("solo lo rechazado ofrece «Volver a pendiente» (ni lo publicado ni lo pendiente)", async () => {
     const usuario = userEvent.setup();
     renderizar();
@@ -438,6 +528,7 @@ describe("Bandeja", () => {
       "En cola (1)",
       "Publicadas (1)",
       "Rechazadas (1)",
+      "Fallidas (1)",
       "Todas (7)",
       "Papelera",
     ]);

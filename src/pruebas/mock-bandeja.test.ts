@@ -133,6 +133,18 @@ describe("bandeja de ejemplo", () => {
     expect((await f.aprobar("j-8f2a", reabierta.version, { ahora: false })).estado).toBe("pending");
   });
 
+  it("reintentar un fallo: «failed» vuelve a «pending_approval» sin error y sube la versión; solo vale desde «failed»", async () => {
+    const f = nueva();
+    const fallida = (await f.listar()).find((p) => p.estado === "failed")!;
+    const r = await f.reintentar(fallida.id, fallida.version);
+    expect(r.estado).toBe("pending_approval");
+    expect(r.version).toBe(fallida.version + 1);
+    expect(r.error).toBeUndefined();
+    await expect(f.reintentar("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pendiente
+    await expect(f.reintentar("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
+    await expect(f.reintentar("no-existe", 1)).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
   it("reabrir solo vale desde «rejected»: pendiente, en cola y publicada dan error de estado; versión vieja, de versión", async () => {
     const f = nueva();
     await expect(f.reabrir("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pendiente
