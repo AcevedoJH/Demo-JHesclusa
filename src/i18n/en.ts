@@ -129,6 +129,12 @@ export const en: Record<ClaveTexto, string> = {
   approvedQueue: "Approved: moved to the queue",
   undoApproval: "Move back to pending approval",
   undoTooLate: "It is already being published: it can no longer be undone.",
+  publishNow: "Publish now",
+  publishNowTitle: "Publish now",
+  publishNowText:
+    "It will be published on Instagram in the next cycle (~15 s), without waiting for its scheduled date. Once it starts publishing, it can no longer be undone.",
+  publishNowPartial:
+    "It could not be published now: the post went back to \u201cPending approval\u201d. Review it and approve it again.",
   undoToast: "Back to pending approval",
   reopen: "Move back to pending",
   reopenedToast: "Back to pending approval (the rejection was removed)",

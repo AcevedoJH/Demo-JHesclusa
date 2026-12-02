@@ -115,6 +115,7 @@ export function DetallePublicacion({
   const [ocupado, setOcupado] = useState(false);
   const [modalRechazo, setModalRechazo] = useState(false);
   const [modalPapelera, setModalPapelera] = useState(false);
+  const [modalPublicarYa, setModalPublicarYa] = useState(false);
   const [modalEliminar, setModalEliminar] = useState(false);
   const [motivo, setMotivo] = useState("");
 
@@ -245,6 +246,31 @@ export function DetallePublicacion({
       onReiniciar();
       onDevuelta(devuelta.id);
       avisar(t("undoToast"));
+    });
+
+  /**
+   * «Publicar ya» desde la cola. Solo el panel decide: se deshace la aprobación y se vuelve a aprobar con
+   * «publicar ya» (dos pasos de la API de administración, que el agente no puede usar). Si falla el segundo,
+   * la publicación se queda en «pendiente de aprobación»: jamás sale sin una acción explícita de la persona.
+   */
+  const publicarYa = () =>
+    ejecutar(async () => {
+      const devuelta = await datos.bandeja.deshacerAprobacion(p.id, versionBase);
+      reemplazar(devuelta);
+      try {
+        const aprobada = await datos.bandeja.aprobar(p.id, devuelta.version, { ahora: true });
+        setModalPublicarYa(false);
+        reemplazar(aprobada);
+        onReiniciar();
+        avisar(t("approvedNow"));
+      } catch (err) {
+        // Quedó «pendiente de aprobación» (editable): se enseña allí con el motivo del fallo.
+        setModalPublicarYa(false);
+        onReiniciar();
+        onDevuelta(devuelta.id);
+        manejarError(err);
+        avisar(t("publishNowPartial"));
+      }
     });
 
   /** Vuelta atrás del rechazo: la publicación vuelve a «pendiente de aprobación», sin el motivo anterior. */
@@ -452,8 +478,16 @@ export function DetallePublicacion({
       {p.estado === "pending" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
           <div className="actions">
-            <Boton variante="primary" onClick={deshacer} disabled={ocupado}>
+            <Boton onClick={deshacer} disabled={ocupado}>
               {t("undoApproval")}
+            </Boton>
+            <Boton
+              variante="primary"
+              alFinal
+              onClick={() => setModalPublicarYa(true)}
+              disabled={ocupado}
+            >
+              {t("publishNow")}
             </Boton>
           </div>
         </div>
@@ -518,6 +552,19 @@ export function DetallePublicacion({
           </div>
         )
       )}
+
+      {/* Publicar ya: siempre pide confirmación (no se puede deshacer y no ofrece «No volver a mostrar»). */}
+      <ModalConfirmar
+        abierto={modalPublicarYa}
+        titulo={t("publishNowTitle")}
+        textoAccion={t("publishNow")}
+        ocupado={ocupado}
+        conCasilla={false}
+        onCerrar={() => setModalPublicarYa(false)}
+        onConfirmar={publicarYa}
+      >
+        <p className="small">{t("publishNowText")}</p>
+      </ModalConfirmar>
 
       {/* Segunda confirmación al enviar a la papelera; la casilla la desactiva (se recuerda en los ajustes). */}
       <ModalConfirmar
