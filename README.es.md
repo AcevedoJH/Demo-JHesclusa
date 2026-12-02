@@ -93,7 +93,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] 7.6 Token de servicio de Cloudflare Access solo para `/mcp/*` (verificado)
   - [x] 7.7 «Conectar Claude Code»: comando real en la interfaz; prueba de punta a punta con la suscripción hecha
 - [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
-- [ ] **BE-6 — Servidores externos y declaración de confianza** (anti-SSRF, HTTPS obligatorio, salida aislada; doc 12)
+- [ ] **BE-6 — Servidores externos y declaración de confianza** (doc 12). Hecho en código: cliente anti-SSRF, cadena de declaraciones firmadas, reconfirmación si cambian las herramientas, registro personal + exportación, controles del titular (desactivar servidor / bloquear host / cuentas suspendidas), tope por persona (60 pet./min) y scripts de aislamiento de la salida (`despliegue/aplicar-aislamiento.sh`, `verificar-aislamiento.sh`). **Pendiente (operación del titular, no es código): aplicar y verificar el aislamiento de red en el servidor (doc 08) antes de invitar a nadie**; queda el paso 6.10 (cierre + revisión de textos legales)
 - [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**
 
 **Hito 3 — Beta cerrada por invitación**

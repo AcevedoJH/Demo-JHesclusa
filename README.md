@@ -92,7 +92,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] 7.6 Cloudflare Access service token for `/mcp/*` only (verified)
   - [x] 7.7 “Connect Claude Code”: real command in the UI; end-to-end test with the subscription done
 - [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health *(today a server is added with the `sembrar` script)*
-- [ ] **BE-6 — External servers and trust declaration** (anti-SSRF, mandatory HTTPS, isolated egress; doc 12)
+- [ ] **BE-6 — External servers and trust declaration** (doc 12). Done in code: anti-SSRF client, signed declaration chain, re-confirmation on tool changes, personal registry + export, owner controls (disable server / block host / suspended accounts), per-person limit (60 req/min) and egress-isolation scripts (`despliegue/aplicar-aislamiento.sh`, `verificar-aislamiento.sh`). **Pending (operator, not code): apply and verify the network isolation on the server (doc 08) before inviting anyone**; step 6.10 (closing + legal text review) remains
 - [ ] **BE-8 — Categories and sections** · [ ] **BE-9 — Notice inbox** · [ ] **BE-10 — Platform server catalog**
 
 **Milestone 3 — Invitation-only beta**
