@@ -84,6 +84,19 @@ test.describe("bandeja", () => {
     await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
   });
 
+  test("«Publicar ya» desde la cola: pide confirmación y la publicación sale sin esperar", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(page.getByText(/Aprobada: pasa a la cola/)).toBeVisible();
+    await page.getByRole("tab", { name: "En cola" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await page.getByRole("button", { name: "Publicar ya", exact: true }).click();
+    const dialogo = page.getByRole("dialog", { name: "Publicar ahora" });
+    await dialogo.getByRole("button", { name: "Publicar ya", exact: true }).click();
+    await expect(page.getByText(/Aprobada: se publicará en el próximo ciclo/)).toBeVisible();
+  });
+
   test("papelera: enviar, restaurar y eliminar para siempre; hay pestaña de publicadas", async ({
     page,
   }) => {

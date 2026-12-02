@@ -98,7 +98,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     cuerpo: {
       es: [
         "Lo que propone tu agente llega a la bandeja como «Pendiente de aprobación». Puedes corregir el texto, el texto alternativo y la fecha, y ver cómo quedará la publicación.",
-        "«Aprobar» la pasa a la cola: se publicará a su hora. «Aprobar y publicar ya» la publica en el siguiente ciclo (unos 15 segundos). «Rechazar» pide un motivo, que tu agente podrá leer para corregir su propuesta.",
+        "«Aprobar» la pasa a la cola: se publicará a su hora. «Aprobar y publicar ya» la publica en el siguiente ciclo (unos 15 segundos). Si ya está en la cola y no quieres esperar, «Publicar ya» la publica igual (pide confirmación). «Rechazar» pide un motivo, que tu agente podrá leer para corregir su propuesta.",
         "Si otra persona o el agente cambia la publicación mientras la editas, el panel te avisa sin borrar lo que has escrito.",
         "¿Te has equivocado al aprobar? Mientras siga en cola puedes devolverla a «Pendiente de aprobación» con el botón de la propia publicación. Cuando ya se está publicando, no se puede deshacer.",
       ],

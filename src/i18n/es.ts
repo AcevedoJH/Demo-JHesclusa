@@ -127,6 +127,12 @@ export const es = {
   approvedQueue: "Aprobada: pasa a la cola",
   undoApproval: "Volver a pendiente de aprobación",
   undoTooLate: "Ya se está publicando: no se puede deshacer.",
+  publishNow: "Publicar ya",
+  publishNowTitle: "Publicar ahora",
+  publishNowText:
+    "Se publicará en Instagram en el próximo ciclo (~15 s), sin esperar a su fecha programada. Una vez que empiece a publicarse, ya no se puede deshacer.",
+  publishNowPartial:
+    "No se pudo publicar ya: la publicación ha vuelto a «Pendientes de aprobación». Revísala y apruébala de nuevo.",
   undoToast: "Vuelve a estar pendiente de aprobación",
   reopen: "Volver a pendiente",
   reopenedToast: "Vuelve a estar pendiente de aprobación (se ha quitado el rechazo)",

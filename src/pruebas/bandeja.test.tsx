@@ -346,6 +346,31 @@ describe("Bandeja", () => {
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
   });
 
+  it("«Publicar ya» en la cola: pide confirmación y, al confirmar, la publicación sale sin esperar a su fecha", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
+    await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
+    await usuario.click(await item("3 ejercicios"));
+    await usuario.click(screen.getByRole("button", { name: "Publicar ya" }));
+    // Confirmación obligatoria y sin «No volver a mostrar» (no se puede deshacer).
+    const modal = await screen.findByRole("dialog", { name: "Publicar ahora" });
+    expect(within(modal).queryByText(/No volver a mostrar/)).not.toBeInTheDocument();
+    // Cancelar no hace nada: sigue en cola.
+    await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Publicar ya" })).toBeInTheDocument();
+    // Confirmar: aprobada con «publicar ya».
+    await usuario.click(screen.getByRole("button", { name: "Publicar ya" }));
+    const modal2 = await screen.findByRole("dialog", { name: "Publicar ahora" });
+    await usuario.click(within(modal2).getByRole("button", { name: "Publicar ya" }));
+    expect(
+      await screen.findByText(/Aprobada: se publicará en el próximo ciclo/),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("rechazadas: tienen su pestaña, «Todas» las mezcla con su etiqueta, y «Volver a pendiente» devuelve la publicación a revisión", async () => {
     const usuario = userEvent.setup();
     renderizar();
