@@ -19,7 +19,8 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp } from "../http/errores";
-import { acotarListaExterna, fetchDeExterno } from "../mcp/sondaExterna";
+import { marcarSiCambio } from "../confianza/reconfirmacion";
+import { acotarListaExterna, aHerramientaExterna, fetchDeExterno } from "../mcp/sondaExterna";
 import { contextoTokenMcp } from "../http/manejadoresCola";
 import { registrarActividad, type EntradaActividad } from "./actividad";
 import type { ContextoGateway } from "./autenticar";
@@ -98,6 +99,25 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
         idempotente: true,
       });
       await anotar({ accion: "tools/list", resultado: "ok", duracionMs: Date.now() - t0 });
+      // Un externo que YA no anuncia lo que la persona firmó no llega al agente: se marca y se pide reconfirmar.
+      if (ctx.servidor.origen === "external" && !req.params?.cursor && !r.nextCursor) {
+        const cambio = await marcarSiCambio(
+          srv.bd,
+          ctx.servidor,
+          r.tools.map((t) => aHerramientaExterna(t as unknown as Record<string, unknown>)),
+        );
+        if (cambio) {
+          await anotar({
+            accion: "tools/list",
+            resultado: "denegado",
+            codigo: "reconfirmation_required",
+          });
+          throw new McpError(
+            ErrorCode.InvalidRequest,
+            "El servidor cambió sus herramientas: reconfírmalo en el panel de Hesclusa",
+          );
+        }
+      }
       // Lo que no está permitido ni se ve. De un servidor externo, además, se acota lo que anuncia (no es de fiar).
       const anunciadas = ctx.servidor.origen === "external" ? acotarListaExterna(r.tools) : r.tools;
       return { ...r, tools: filtrarHerramientas(politica, anunciadas) };

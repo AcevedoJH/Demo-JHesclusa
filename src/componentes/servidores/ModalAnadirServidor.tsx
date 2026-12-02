@@ -14,17 +14,16 @@ import { claveDeError } from "@/i18n/errores";
 import { claveErrorAltaExterna } from "@/lib/erroresAltaExterna";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
+import { AvisoDeclaracion } from "./AvisoDeclaracion";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
-import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
-import { textoDeclaracion } from "@/contenido/declaracionConfianza";
 import { usePreferencias, useTexto } from "@/i18n/proveedor";
 import type { ClaveTexto } from "@/i18n/es";
 import { dominioDe } from "@/lib/urlServidor";
@@ -40,8 +39,6 @@ interface Props {
 function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const t = useTexto();
   const { idioma } = usePreferencias();
-  // El texto vigente de la declaración (versionado, una sola copia: src/contenido/declaracionConfianza.ts).
-  const decl = textoDeclaracion(idioma);
   const datos = useDatos();
   const avisar = useAviso();
   const [nombre, setNombre] = useState("");
@@ -119,24 +116,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
         />
 
         {/* Aviso de seguridad: se muestra completo (no tras un enlace) antes de la declaración. */}
-        <Alerta tipo="warn" style={{ margin: 0 }}>
-          <b>{decl?.titulo}</b>
-          <ul style={{ margin: "6px 0 0 18px", padding: 0 }}>
-            {decl?.puntos.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-          <p className="small" style={{ margin: "8px 0 0" }}>
-            {decl?.donde} <b className="mono">{host || "—"}</b>
-          </p>
-          <p className="small" style={{ margin: "6px 0 0" }}>
-            {decl?.registro}
-          </p>
-        </Alerta>
-
-        <Casilla checked={acepta} onChange={(e) => setAcepta(e.target.checked)}>
-          {decl?.casilla} <b className="mono">{host || "—"}</b>
-        </Casilla>
+        <AvisoDeclaracion host={host} acepta={acepta} onCambioAcepta={setAcepta} />
         <Campo
           etiqueta={t("trustPw")}
           type="password"

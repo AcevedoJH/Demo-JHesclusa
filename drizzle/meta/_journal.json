@@ -71,6 +71,13 @@
       "when": 1796222008610,
       "tag": "0009_declaraciones_confianza",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796229767999,
+      "tag": "0010_herramientas_aceptadas",
+      "breakpoints": true
     }
   ]
 }

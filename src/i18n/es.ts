@@ -807,6 +807,23 @@ export const es = {
   extErrLimit: "Has llegado al máximo de servidores externos (5). Elimina alguno para añadir otro.",
   extErrExists: "Ya tienes un servidor con ese nombre o con esa dirección.",
   errReauth: "La contraseña no es correcta.",
+  reconfBadge: "Reconfirmar",
+  reconfNote:
+    "Este servidor ha cambiado sus herramientas desde que lo firmaste. Por seguridad no se puede usar (tampoco desde Claude Code) hasta que veas qué cambió y lo reconfirmes.",
+  reconfReview: "Ver qué cambió y reconfirmar",
+  reconfTitle: "Reconfirmar servidor externo",
+  reconfIntro:
+    "«{servidor}» ya no anuncia las mismas herramientas que firmaste. Revisa qué cambió antes de volver a firmar.",
+  reconfChanges: "Cambios en las herramientas",
+  reconfAdded: "Herramientas nuevas",
+  reconfRemoved: "Herramientas que ya no están",
+  reconfModified: "Herramientas con otra descripción o esquema",
+  reconfNoDiff: "Ahora mismo no hay diferencias con lo que firmaste.",
+  reconfNewBlocked:
+    "Las herramientas nuevas quedan BLOQUEADAS hasta que las actives tú en la pestaña «Herramientas».",
+  reconfAccept: "Reconfirmar",
+  reconfDone: "Servidor reconfirmado",
+  reconfNotNeeded: "Este servidor ya no necesita reconfirmación.",
   catActivatedOk: "Servidor activado en tu cuenta",
   catActivatedLbl: "Activado",
   trustOk: "Declaración registrada y servidor añadido",

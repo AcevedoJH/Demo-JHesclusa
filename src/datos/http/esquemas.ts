@@ -29,6 +29,7 @@ import type {
   ListaInvitaciones,
   Publicacion,
   SeccionCatalogo,
+  CambiosServidor,
   ServidorMcp,
   TokenCreado,
   TokenGateway,
@@ -256,6 +257,25 @@ export const EsquemaServidor = z.object({
   token_issued_on: Texto.nullable().optional(),
   token_days_left: z.number().int().nullable().optional(),
   trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
+  requires_reconfirmation: z.boolean().optional(),
+});
+export const EsquemaCambiosServidor = z.object({
+  requires_reconfirmation: z.boolean(),
+  host: Texto,
+  url: Texto,
+  tools_count: z.number().int(),
+  added: z.array(Texto),
+  removed: z.array(Texto),
+  modified: z.array(Texto),
+});
+export const aCambiosServidor = (d: z.infer<typeof EsquemaCambiosServidor>): CambiosServidor => ({
+  requiere: d.requires_reconfirmation,
+  host: d.host,
+  url: d.url,
+  herramientas: d.tools_count,
+  anadidas: d.added,
+  quitadas: d.removed,
+  modificadas: d.modified,
 });
 export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   id: d.id,
@@ -274,6 +294,7 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   ...(d.token_days_left !== undefined ? { tokenDiasRestantes: d.token_days_left } : {}),
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
+  ...(d.requires_reconfirmation ? { requiereReconfirmacion: true } : {}),
   ...(d.trust_declaration
     ? {
         declaracion: {

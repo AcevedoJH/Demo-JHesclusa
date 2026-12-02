@@ -234,6 +234,11 @@ export const servidoresMcp = pgTable(
     urlCanonica: text("url_canonica"),
     /** Solo externos: huella SHA-256 de la lista de herramientas que se aceptó (nombre, descripción y esquema). */
     huellaHerramientas: text("huella_herramientas"),
+    /**
+     * Solo externos: lo que se aceptó al firmar, herramienta a herramienta (`n` nombre, `h` huella de su descripción y
+     * esquema). Sirve para enseñar QUÉ cambió cuando el servidor pide reconfirmar (añadidas, quitadas, modificadas).
+     */
+    herramientasAceptadas: jsonb("herramientas_aceptadas").$type<Array<{ n: string; h: string }>>(),
     /** Solo externos: cambió la huella o la URL desde la última declaración → el gateway lo rechaza hasta reconfirmar. */
     requiereReconfirmacion: boolean("requiere_reconfirmacion").notNull().default(false),
     /** Solo externos: el titular lo desactivó para todos (BE-6, 6.8). Distinto de `conectado`, que decide la persona. */

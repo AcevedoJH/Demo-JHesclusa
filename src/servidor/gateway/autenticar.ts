@@ -26,8 +26,29 @@ export interface ContextoGateway {
   servidor: FilaServidor;
 }
 
-/** Última vez que se anotó un acceso a un servidor desconectado, por token y servidor. */
-const ultimoAvisoDesconectado = new Map<string, number>();
+/** Última vez que se anotó un acceso denegado de cada tipo, por token y servidor. */
+const ultimoAvisoDenegado = new Map<string, number>();
+
+/** Anota en Actividad un acceso denegado, como mucho una vez por minuto, token, servidor y motivo (un agente que insiste no llena la tabla). */
+async function anotarAccesoDenegado(
+  srv: Servidor,
+  token: FilaToken,
+  servidor: FilaServidor,
+  codigo: string,
+  t: number,
+): Promise<void> {
+  const clave = `${token.id}:${servidor.id}:${codigo}`;
+  if (t - (ultimoAvisoDenegado.get(clave) ?? 0) < REFRESCO_ULTIMO_USO_MS) return;
+  ultimoAvisoDenegado.set(clave, t);
+  await registrarActividad(srv.bd, {
+    propietario: token.propietario,
+    servidor: servidor.id,
+    token: token.id,
+    accion: "acceso",
+    resultado: "denegado",
+    codigo,
+  });
+}
 
 /** Cada cuánto como máximo se escribe el «último uso» de un token. */
 export const REFRESCO_ULTIMO_USO_MS = 60_000;
@@ -73,20 +94,15 @@ export async function autenticarGateway(
   // servir al reconectarlo). Se anota en Actividad, como mucho una vez por minuto y token (un agente que insiste
   // no llena la tabla).
   if (!servidor.conectado) {
-    const t = ahora();
-    const clave = `${token.id}:${servidor.id}`;
-    if (t - (ultimoAvisoDesconectado.get(clave) ?? 0) >= REFRESCO_ULTIMO_USO_MS) {
-      ultimoAvisoDesconectado.set(clave, t);
-      await registrarActividad(srv.bd, {
-        propietario: token.propietario,
-        servidor: servidor.id,
-        token: token.id,
-        accion: "acceso",
-        resultado: "denegado",
-        codigo: "server_disconnected",
-      });
-    }
+    await anotarAccesoDenegado(srv, token, servidor, "server_disconnected", ahora());
     throw new ErrorHttp(503, "server_disconnected");
+  }
+
+  // Servidor EXTERNO que cambió sus herramientas desde que la persona firmó: no se usa hasta que lo reconfirme
+  // (BE-6, 6.6). Se anota en Actividad (con el mismo control de frecuencia).
+  if (servidor.origen === "external" && servidor.requiereReconfirmacion) {
+    await anotarAccesoDenegado(srv, token, servidor, "reconfirmation_required", ahora());
+    throw new ErrorHttp(403, "reconfirmation_required");
   }
 
   // Último uso: solo si nunca se usó o hace más de un minuto (un UPDATE condicional, sin leer antes).

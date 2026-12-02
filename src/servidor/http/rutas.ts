@@ -4,6 +4,7 @@
  */
 import * as m from "./manejadores";
 import * as cola from "./manejadoresCola";
+import * as externos from "./manejadoresExternos";
 import * as gateway from "./manejadoresGateway";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -35,6 +36,8 @@ export const RUTAS = {
   "PUT /servers/:sid/credentials": servidores.servidorRotarCredenciales,
   "POST /servers/:sid/disconnect": servidores.servidorDesconectar,
   "POST /servers/:sid/connect": servidores.servidorConectar,
+  "GET /servers/:sid/reconfirmation": externos.servidorRevisarCambios,
+  "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /stats": cola.estadisticas,
   "GET /events": cola.eventos,
   "GET /servers/:sid/posts": cola.postsListar,

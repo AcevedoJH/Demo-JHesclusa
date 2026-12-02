@@ -14,6 +14,9 @@ import { anotar } from "../auditoria";
 import { olvidarReautenticacion, reautenticadaReciente } from "../auth/reautenticacion";
 import { servidoresMcp, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
+import { aceptadasDe, comparar } from "../confianza/huella";
+import { marcarSiCambio } from "../confianza/reconfirmacion";
+import { poolDe } from "../gateway/traductor";
 import { registrarDeclaracion } from "../confianza/sello";
 import { comprobarDeclaracion } from "../confianza/texto";
 import { ErrorSonda, fetchDeExterno, sondearExterno } from "../mcp/sondaExterna";
@@ -22,10 +25,10 @@ import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
 import { slugDe } from "@/lib/urlServidor";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { contextoTokenMcp } from "./manejadoresCola";
-import { exigirSesion, ipDe, json, type Servidor } from "./contexto";
-import { ErrorHttp, validacion } from "./errores";
+import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
+import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
-import { servidorAApi } from "./manejadoresServidores";
+import { servidorAApi, servidorDeLaPersona } from "./manejadoresServidores";
 
 /** Máximo de servidores externos por persona (cada uno es una superficie de riesgo; doc 12). */
 export const MAX_EXTERNOS_POR_PERSONA = 5;
@@ -65,27 +68,23 @@ function camposInvalidos(e: z.ZodError) {
   }));
 }
 
-/** `crudo` es el cuerpo JSON ya leído (el cuerpo de una petición solo se puede leer una vez). */
-export async function servidorAnadirExterno(
-  req: Request,
-  srv: Servidor,
-  crudo: Record<string, unknown>,
-): Promise<Response> {
+/**
+ * Quien puede firmar una declaración (alta o reconfirmación): sesión, 2FA activado (a TODOS los roles: un externo
+ * recibe lo que tu agente le envíe; doc 20 §3.5), límite de llamadas y contraseña confirmada hace poco.
+ */
+async function exigirFirmante(req: Request, srv: Servidor) {
   const s = await exigirSesion(req, srv);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
-  // Un externo recibe lo que tu agente le envíe: el 2FA se exige a TODOS los roles (doc 20 §3.5).
   if (!persona.twoFactorEnabled) throw new ErrorHttp(403, "two_factor_missing");
   limitarLlamadasAlServidor(srv, s.idUsuario);
   if (!reautenticadaReciente(s.token)) throw new ErrorHttp(403, "reauth_required");
+  return s;
+}
 
-  const { trust_declaration: crudaDeclaracion, ...resto } = crudo;
-  const analizado = AltaExterna.safeParse(resto);
-  if (!analizado.success) throw validacion(camposInvalidos(analizado.error));
-  const c = analizado.data;
-
-  // Declaración de confianza: casilla marcada y texto exacto (versión vigente + huella).
-  const d = Declaracion.safeParse(crudaDeclaracion);
+/** La declaración firmada: casilla marcada y texto exacto (versión vigente + huella). `422 trust_required` si no. */
+function leerDeclaracion(cruda: unknown) {
+  const d = Declaracion.safeParse(cruda);
   if (!d.success || !d.data.accepted) {
     throw new ErrorHttp(422, "trust_required", {
       errors: [{ field: "trust_declaration", code: "required" }],
@@ -97,6 +96,23 @@ export async function servidorAnadirExterno(
       errors: [{ field: "trust_declaration", code: texto.code }],
     });
   }
+  return texto;
+}
+
+/** `crudo` es el cuerpo JSON ya leído (el cuerpo de una petición solo se puede leer una vez). */
+export async function servidorAnadirExterno(
+  req: Request,
+  srv: Servidor,
+  crudo: Record<string, unknown>,
+): Promise<Response> {
+  const s = await exigirFirmante(req, srv);
+
+  const { trust_declaration: crudaDeclaracion, ...resto } = crudo;
+  const analizado = AltaExterna.safeParse(resto);
+  if (!analizado.success) throw validacion(camposInvalidos(analizado.error));
+  const c = analizado.data;
+
+  const texto = leerDeclaracion(crudaDeclaracion);
 
   // Dirección: https, pública, sin credenciales ni IP; el host no puede estar bloqueado.
   let destino;
@@ -182,6 +198,7 @@ export async function servidorAnadirExterno(
       host: destino.host,
       urlCanonica: destino.canonica,
       huellaHerramientas: sonda.huella,
+      herramientasAceptadas: aceptadasDe(sonda.herramientas),
       herramientasN: sonda.herramientas.length,
       versionServidor: sonda.versionServidor,
       ultimoEstado: "online",
@@ -229,4 +246,147 @@ export async function servidorAnadirExterno(
     201,
     new Headers({ etag: `"${fila!.version}"`, location: `/api/v1/servers/${id}` }),
   );
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Reconfirmación (6.6)                                                                        */
+/* ------------------------------------------------------------------------------------------ */
+
+/** El servidor externo de la persona, conectado; `404` si no es suyo o no es externo. */
+async function externoDeLaPersona(srv: Servidor, idUsuario: string, sid: string) {
+  const fila = await servidorDeLaPersona(srv, idUsuario, sid);
+  if (fila.origen !== "external" || !fila.urlMcp || !fila.tokenMcpCifrado || !fila.host) {
+    throw noEncontrado();
+  }
+  if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  return { ...fila, urlMcp: fila.urlMcp, tokenMcpCifrado: fila.tokenMcpCifrado, host: fila.host };
+}
+
+/** Conecta con el externo AHORA y devuelve lo que anuncia. Mismos errores que el alta. */
+async function sondaActual(srv: Servidor, f: Awaited<ReturnType<typeof externoDeLaPersona>>) {
+  const token = srv.boveda.descifrar(f.tokenMcpCifrado, contextoTokenMcp(f.id));
+  try {
+    return await sondearExterno(f.urlMcp, token, fetchDeExterno(srv, f.host));
+  } catch (e) {
+    if (e instanceof ErrorSonda) {
+      if (e.destino) {
+        throw new ErrorHttp(
+          422,
+          e.destino.code === "host_bloqueado" ? "host_blocked" : "ssrf_blocked",
+          {
+            errors: [{ field: "url", code: e.destino.code }],
+          },
+        );
+      }
+      throw new ErrorHttp(422, "server_check_failed", {
+        errors: [{ field: e.motivo === "token_rejected" ? "token" : "url", code: e.motivo }],
+      });
+    }
+    throw e;
+  }
+}
+
+/**
+ * `GET /servers/:sid/reconfirmation`: lo que cambió el servidor desde que se firmó (nombres de herramientas añadidas,
+ * quitadas y modificadas), pidiéndoselo AHORA. Solo lectura: no cambia nada. Sirve para leerlo ANTES de reconfirmar.
+ */
+export async function servidorRevisarCambios(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  limitarLlamadasAlServidor(srv, s.idUsuario);
+  const f = await externoDeLaPersona(srv, s.idUsuario, p.sid ?? "");
+  const sonda = await sondaActual(srv, f);
+  const dif = comparar(f.herramientasAceptadas, sonda.herramientas);
+  const cambio = f.huellaHerramientas !== sonda.huella;
+  // Si lo que anuncia ya no es lo firmado, queda marcado (aunque la revisión sea lo primero que se mire).
+  if (cambio) await marcarSiCambio(srv.bd, f, sonda.herramientas);
+  return json({
+    requires_reconfirmation: f.requiereReconfirmacion || cambio,
+    changed: cambio,
+    host: f.host,
+    url: f.urlCanonica,
+    tools_count: sonda.herramientas.length,
+    added: dif.anadidas,
+    removed: dif.quitadas,
+    modified: dif.modificadas,
+  });
+}
+
+/**
+ * `POST /servers/:sid/reconfirm` `{ trust_declaration }`: la persona ha leído lo que cambió y vuelve a firmar. Mismas
+ * exigencias que el alta (2FA, contraseña confirmada hace poco —se gasta—, texto vigente con su huella). Se vuelve a
+ * conectar con el servidor y se guarda la lista de AHORA como la firmada. Los permisos se conservan para las
+ * herramientas que siguen; una herramienta NUEVA queda bloqueada hasta que la persona la active.
+ */
+export async function servidorReconfirmar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const s = await exigirFirmante(req, srv);
+  const cuerpo = await leerJson(req, z.object({ trust_declaration: z.unknown() }).strict());
+  const texto = leerDeclaracion(cuerpo.trust_declaration);
+  const f = await externoDeLaPersona(srv, s.idUsuario, p.sid ?? "");
+  if (!f.requiereReconfirmacion) throw new ErrorHttp(409, "invalid_state");
+  const sonda = await sondaActual(srv, f);
+
+  const ahora = new Date();
+  const previas = f.herramientasPermitidas;
+  const nombres = new Set(sonda.herramientas.map((h) => h.name));
+  await srv.bd.transaction(async (tx) => {
+    await tx
+      .update(servidoresMcp)
+      .set({
+        requiereReconfirmacion: false,
+        huellaHerramientas: sonda.huella,
+        herramientasAceptadas: aceptadasDe(sonda.herramientas),
+        herramientasN: sonda.herramientas.length,
+        versionServidor: sonda.versionServidor,
+        ultimoEstado: "online",
+        ultimaComprobacion: ahora,
+        // Se conserva lo que la persona tenía activado y que sigue existiendo; lo nuevo, bloqueado.
+        herramientasPermitidas: previas === null ? null : previas.filter((n) => nombres.has(n)),
+        version: f.version + 1,
+      })
+      .where(eq(servidoresMcp.id, f.id));
+    await registrarDeclaracion(tx as unknown as Bd, srv.claveSello, {
+      usuario: s.idUsuario,
+      servidorId: f.id,
+      servidorNombre: f.nombre,
+      urlCanonica: f.urlCanonica ?? f.urlMcp,
+      host: f.host,
+      textoVersion: texto.declaracion.textoVersion,
+      textoSha256: texto.declaracion.textoSha256,
+      terminosVersion: texto.declaracion.terminosVersion,
+      confirmadoCon: "password",
+      sesionId: huellaSesion(s.token),
+      ip: ipDe(req),
+      userAgent: req.headers.get("user-agent"),
+      huellaHerramientas: sonda.huella,
+      motivo: "reconfirmacion",
+    });
+  });
+  olvidarReautenticacion(s.token);
+  // La conexión que tenía el gateway era con la lista anterior: se abre otra limpia.
+  await poolDe(srv).cerrarServidor(f.id);
+  const dif = comparar(f.herramientasAceptadas, sonda.herramientas);
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "servidor.reconfirmar",
+    servidor: f.id,
+    detalles: {
+      host: f.host,
+      anadidas: dif.anadidas.length,
+      quitadas: dif.quitadas.length,
+      modificadas: dif.modificadas.length,
+      texto: texto.declaracion.textoVersion,
+    },
+    ip: ipDe(req),
+  });
+  const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, f.id));
+  return json(servidorAApi(fila!), 200, new Headers({ etag: `"${fila!.version}"` }));
 }

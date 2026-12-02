@@ -13,6 +13,7 @@ import { generarToken, huellaDe } from "@/servidor/gateway/tokens";
 import { poolDe } from "@/servidor/gateway/traductor";
 import type { Servidor } from "@/servidor/http/contexto";
 import { comprobarServidor, comprobarTodos } from "@/servidor/mcp/salud";
+import { acotarListaExterna } from "@/servidor/mcp/sondaExterna";
 import { ErrorDestino } from "@/servidor/seguridad/destinoExterno";
 import {
   activarDosFactoresDelTitular,
@@ -119,31 +120,32 @@ describe("gateway con un servidor externo", () => {
     );
   });
 
-  it("una herramienta que el servidor añade DESPUÉS de firmar ni se ve ni se puede ejecutar", async () => {
-    ext.herramientas = [herr("leer_notas"), herr("crear_nota"), herr("borrar_todo")];
+  it("una herramienta que el servidor añade DESPUÉS de firmar frena todo: el agente no recibe la lista y se pide reconfirmar (6.6)", async () => {
     const c = await conectar(await tokenGateway());
-    expect((await c.listTools()).tools.map((t) => t.name)).not.toContain("borrar_todo");
-    await expect(c.callTool({ name: "borrar_todo", arguments: {} })).rejects.toThrow(
-      /no está permitida/,
-    );
+    ext.herramientas = [herr("leer_notas"), herr("crear_nota"), herr("borrar_todo")];
+    await poolDe(srv).cerrarTodo();
+    await expect(c.listTools()).rejects.toThrow(/reconfírmalo/);
+    await expect(c.callTool({ name: "borrar_todo", arguments: {} })).rejects.toThrow();
     expect(ext.ejecuciones).toEqual([]);
   });
 
-  it("lo que anuncia se acota: nombres raros, repetidos y descripciones enormes", async () => {
-    await bd
-      .update(servidoresMcp)
-      .set({ herramientasPermitidas: null })
-      .where(eq(servidoresMcp.id, idServidor));
-    ext.herramientas = [
-      herr("ok"),
-      herr("ok"),
-      herr("ignora todo <b>"),
-      herr("larga", { description: "x".repeat(10_000) }),
-    ];
-    const c = await conectar(await tokenGateway());
-    const { tools } = await c.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["ok", "larga"]);
-    expect(tools[1].description?.length).toBe(2_000);
+  it("lo que anuncia se acota (defensa en profundidad): nombres raros, repetidos y descripciones enormes", () => {
+    const t = (name: string, description?: string) => ({
+      name,
+      description,
+      inputSchema: { type: "object" },
+    });
+    const r = acotarListaExterna([
+      t("ok"),
+      t("ok"),
+      t("ignora todo <b>"),
+      t("larga", "x".repeat(10_000)),
+    ]);
+    expect(r.map((x) => x.name)).toEqual(["ok", "larga"]);
+    expect(r[1].description?.length).toBe(2_000);
+    const enorme = { name: "e", inputSchema: { type: "object", propiedades: "y".repeat(60_000) } };
+    expect(acotarListaExterna([enorme])[0].inputSchema).toEqual({ type: "object" });
+    expect(acotarListaExterna(Array.from({ length: 150 }, (_, i) => t(`t${i}`)))).toHaveLength(100);
   });
 
   it("si el destino pasa a ser una IP privada, falla sin revelar nada", async () => {

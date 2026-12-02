@@ -436,6 +436,26 @@ export interface ServidorMcp {
   ultimaComprobacion: string;
   /** Solo los externos: la declaración firmada al añadirlos. */
   declaracion?: DeclaracionConfianza;
+  /** Solo los externos: cambió lo que se firmó (herramientas) y no se puede usar hasta reconfirmarlo (BE-6, 6.6). */
+  requiereReconfirmacion?: boolean;
+}
+
+/** Qué cambió un servidor externo desde que se firmó (solo NOMBRES de herramientas: lo demás es texto de un tercero). */
+export interface CambiosServidor {
+  requiere: boolean;
+  /** Dirección a la que se conecta (para volver a mostrarla al firmar). */
+  host: string;
+  url: string;
+  herramientas: number;
+  anadidas: string[];
+  quitadas: string[];
+  modificadas: string[];
+}
+
+/** Reconfirmar: la contraseña (reautenticación) y el idioma en que se mostró el texto de la declaración. */
+export interface SolicitudReconfirmar {
+  clave: string;
+  idioma: Idioma;
 }
 
 /** Una entrada de la actividad del gateway en un servidor (pestaña «Actividad»). */
