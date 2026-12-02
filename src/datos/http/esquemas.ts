@@ -30,6 +30,7 @@ import type {
   Publicacion,
   SeccionCatalogo,
   CambiosServidor,
+  DeclaracionFirmada,
   ServidorMcp,
   TokenCreado,
   TokenGateway,
@@ -268,6 +269,35 @@ export const EsquemaCambiosServidor = z.object({
   removed: z.array(Texto),
   modified: z.array(Texto),
 });
+export const EsquemaDeclaraciones = z.object({
+  items: z.array(
+    z.object({
+      id: Texto,
+      sequence: z.number().int(),
+      server_id: Texto,
+      server_name: Texto,
+      host: Texto,
+      url: Texto,
+      text_version: Texto,
+      reason: z.enum(["alta", "reconfirmacion"]),
+      accepted_at: Texto,
+      revoked_at: Texto.nullable(),
+    }),
+  ),
+});
+export const aDeclaraciones = (d: z.infer<typeof EsquemaDeclaraciones>): DeclaracionFirmada[] =>
+  d.items.map((x) => ({
+    id: x.id,
+    secuencia: x.sequence,
+    servidorId: x.server_id,
+    servidorNombre: x.server_name,
+    host: x.host,
+    url: x.url,
+    textoVersion: x.text_version,
+    motivo: x.reason,
+    aceptadaEn: x.accepted_at,
+    revocadaEn: x.revoked_at,
+  }));
 export const aCambiosServidor = (d: z.infer<typeof EsquemaCambiosServidor>): CambiosServidor => ({
   requiere: d.requires_reconfirmation,
   host: d.host,

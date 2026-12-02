@@ -170,13 +170,36 @@ describe("Mi cuenta: perfil y seguridad", () => {
 });
 
 describe("Privacidad y datos: declaraciones, datos y baja", () => {
-  it("lista mis declaraciones de confianza y las exporta en JSON", async () => {
+  it("lista mis declaraciones de confianza y exporta todo el registro en JSON", async () => {
     const usuario = userEvent.setup();
     renderizar("normal", "privacidad");
     expect(await screen.findByText("mcp.ejemplo.org")).toBeInTheDocument();
-    await usuario.click(screen.getByRole("button", { name: "Exportar: mcp.ejemplo.org" }));
-    expect(descargas[0]?.nombre).toBe("declaracion-ejemplo.json");
+    expect(screen.getByText("Alta del servidor")).toBeInTheDocument();
+    expect(screen.getByText("Vigente")).toBeInTheDocument();
+    expect(screen.getByText(/no se puede borrar ni modificar/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Exportar todo el registro" }));
+    await waitFor(() => expect(descargas).toHaveLength(1));
+    expect(descargas[0]?.nombre).toBe("mis-declaraciones-jhesclusa.json");
     expect(JSON.stringify(descargas[0]?.contenido)).toContain("mcp.ejemplo.org");
+  });
+
+  it("una declaración de un servidor que ya quité sigue en el registro, marcada como revocada", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    await fuente.servidores.eliminar("s-ejemplo", "Ejemplo genérico");
+    const declaraciones = await fuente.servidores.declaraciones();
+    expect(declaraciones).toHaveLength(1);
+    expect(declaraciones[0]?.revocadaEn).toEqual(expect.any(String));
+  });
+
+  it("añadir y reconfirmar suman declaraciones al registro (la más reciente, primero)", async () => {
+    const fuente = crearFuenteDatosMock(0, { externoCambiado: true });
+    await fuente.servidores.reconfirmar("s-notas", { clave: "mi-clave", idioma: "es" });
+    const d = await fuente.servidores.declaraciones();
+    expect(d.map((x) => [x.secuencia, x.motivo])).toEqual([
+      [3, "reconfirmacion"],
+      [2, "alta"],
+      [1, "alta"],
+    ]);
   });
 
   it("descargar mis datos: incluye lo mío y NUNCA secretos (ni valores de tokens ni credenciales)", async () => {

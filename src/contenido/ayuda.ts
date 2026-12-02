@@ -129,14 +129,14 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "Los servidores de la plataforma los opera Hesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
         "Solo se admiten nombres de dominio públicos con HTTPS (puertos 443 u 8443): las direcciones IP, los nombres internos y las que no usan HTTPS se rechazan por seguridad. Para añadir uno necesitas tener activada la verificación en dos pasos y confirmar tu contraseña; puedes tener hasta 5 servidores externos.",
         "Al guardarlo se comprueba que responde como servidor MCP y se anotan sus herramientas: solo esas quedan permitidas. Si más adelante añade, quita o cambia herramientas, el servidor se marca «Reconfirmar» y NO se puede usar (tampoco desde tu agente) hasta que veas qué cambió y firmes de nuevo; las herramientas nuevas quedan bloqueadas hasta que las actives tú.",
-        "Puedes descargar todas tus declaraciones en «Ajustes → Privacidad y datos».",
+        "En «Ajustes → Privacidad y datos» ves todas tus declaraciones (altas y reconfirmaciones) y puedes exportar el registro completo. Es un registro que no se puede borrar ni modificar: si quitas un servidor, su declaración queda marcada como revocada.",
       ],
       en: [
         "In “MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
         "Platform servers are operated by Hesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
         "Only public domain names over HTTPS are accepted (ports 443 or 8443): IP addresses, internal names and addresses without HTTPS are rejected for safety. To add one you need two-step verification turned on and must confirm your password; you can have up to 5 external servers.",
         "When you save it we check that it answers as an MCP server and note its tools: only those are allowed. If it later adds, removes or changes tools, the server is marked “Reconfirm” and CANNOT be used (not even from your agent) until you see what changed and sign again; new tools stay blocked until you enable them.",
-        "You can download all your declarations in “Settings → Privacy & data”.",
+        "In “Settings → Privacy & data” you see all your declarations (additions and reconfirmations) and can export the whole record. It cannot be deleted or edited: if you remove a server, its declaration is marked as revoked.",
       ],
     },
     palabras:

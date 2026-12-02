@@ -8,6 +8,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type {
   CambiosServidor,
+  DeclaracionFirmada,
   AjustesUsuario,
   CodigoDosFactores,
   ResultadoInicioSesion,
@@ -205,6 +206,10 @@ export interface FuenteServidores {
    * la comprobación (`servidor_no_valido`, `url_no_permitida`) y `estado` si está desconectado.
    */
   revisarCambios(id: string): Promise<CambiosServidor>;
+  /** Mis declaraciones de confianza (altas y reconfirmaciones), la más reciente primero, con las revocadas. */
+  declaraciones(): Promise<DeclaracionFirmada[]>;
+  /** Todo el registro propio listo para descargar: texto aceptado, IP, sellos y si la cadena está íntegra. */
+  exportarDeclaraciones(): Promise<unknown>;
   /**
    * Vuelve a firmar la declaración tras leer lo que cambió. Pide la contraseña (reautenticación). Las herramientas
    * nuevas quedan BLOQUEADAS hasta que la persona las active. Errores: `clave`, `confianza`, `estado` (no hacía falta),

@@ -20,7 +20,7 @@ import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
-import type { EstadoCuenta, ServidorMcp } from "@/datos/tipos";
+import type { DeclaracionFirmada, EstadoCuenta } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
 import { descargarJson } from "@/lib/descargar";
 import { exportarMisDatos } from "@/lib/exportacion";
@@ -42,18 +42,18 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const avisar = useAviso();
   const { sesion } = useSesion();
   const [cuenta, setCuenta] = useState<EstadoCuenta | null>(null);
-  const [servidores, setServidores] = useState<ServidorMcp[]>([]);
+  const [declaraciones, setDeclaraciones] = useState<DeclaracionFirmada[]>([]);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
   const [ventana, setVentana] = useState<Ventana>(null);
 
   useEffect(() => {
     let activo = true;
-    Promise.all([datos.cuenta.obtener(), datos.servidores.listar()])
-      .then(([c, s]) => {
+    Promise.all([datos.cuenta.obtener(), datos.servidores.declaraciones()])
+      .then(([c, d]) => {
         if (!activo) return;
         setCuenta(c);
-        setServidores(s);
+        setDeclaraciones(d);
       })
       .catch((err) => {
         if (activo) setError(err);
@@ -84,8 +84,6 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
 
   // Quien administra (titular o delegado) tiene el 2FA obligatorio: no puede desactivarlo.
   const dosFactoresObligatorio = sesion.usuario.rol !== "user";
-  // Solo las declaraciones de servidores externos (los de la plataforma no necesitan declaración).
-  const declaraciones = servidores.filter((s) => s.declaracion !== undefined);
 
   /** Cierra la ventana y guarda el estado nuevo de la cuenta. */
   const cambio = (estado: EstadoCuenta) => setCuenta(estado);
@@ -109,9 +107,17 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     }
   }
 
-  function exportarDeclaracion(s: ServidorMcp) {
-    descargarJson(`declaracion-${s.slug}.json`, { servidor: s.nombre, ...s.declaracion });
-    avisar(t("accExported"));
+  /** Descarga el registro sellado completo (texto aceptado, IP, sellos y estado de la cadena). */
+  async function exportarRegistro() {
+    try {
+      descargarJson(
+        "mis-declaraciones-jhesclusa.json",
+        await datos.servidores.exportarDeclaraciones(),
+      );
+      avisar(t("accExported"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
+    }
   }
 
   return (
@@ -238,36 +244,46 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                   <thead>
                     <tr>
                       <th>{t("accHost")}</th>
+                      <th>{t("accDeclReason")}</th>
                       <th>{t("colDate")}</th>
                       <th>{t("colStatus")}</th>
-                      <th>
-                        <span className="sin-ver">{t("colActions")}</span>
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {declaraciones.map((s) => (
-                      <tr key={s.id}>
-                        <td className="mono">{s.declaracion?.host}</td>
-                        <td className="muted">
-                          {formatearFechaHora(s.declaracion?.aceptadaEn ?? "", idioma)}
+                    {declaraciones.map((d) => (
+                      <tr key={d.id}>
+                        <td>
+                          <span className="mono">{d.host}</span>
+                          <div className="muted small">{d.servidorNombre}</div>
                         </td>
                         <td>
-                          <Etiqueta estado="online">{t("accActive")}</Etiqueta>
+                          {d.motivo === "alta" ? t("accDeclReasonAlta") : t("accDeclReasonRecon")}
                         </td>
+                        <td className="muted">{formatearFechaHora(d.aceptadaEn, idioma)}</td>
                         <td>
-                          <Boton
-                            pequeno
-                            aria-label={`${t("accExport")}: ${s.declaracion?.host}`}
-                            onClick={() => exportarDeclaracion(s)}
-                          >
-                            {t("accExport")}
-                          </Boton>
+                          {d.revocadaEn ? (
+                            <Etiqueta
+                              estado="offline"
+                              title={t("accDeclRevokedOn", {
+                                fecha: formatearFechaHora(d.revocadaEn, idioma),
+                              })}
+                            >
+                              {t("accDeclRevoked")}
+                            </Etiqueta>
+                          ) : (
+                            <Etiqueta estado="online">{t("accActive")}</Etiqueta>
+                          )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+            <p className="muted small">{t("accDeclKept")}</p>
+            {declaraciones.length > 0 && (
+              <div className="actions" style={{ border: 0, margin: 0 }}>
+                <Boton onClick={exportarRegistro}>{t("accDeclExportAll")}</Boton>
               </div>
             )}
           </Tarjeta>

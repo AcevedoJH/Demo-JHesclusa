@@ -6,7 +6,7 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
-import type { EntradaActividad, HerramientaMcp, ServidorMcp } from "../tipos";
+import type { DeclaracionFirmada, EntradaActividad, HerramientaMcp, ServidorMcp } from "../tipos";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 import { LATENCIA_MS } from "./datosDemo";
@@ -146,6 +146,27 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     });
   }
+  // Registro de declaraciones firmadas (solo de añadir; al quitar un servidor quedan revocadas, no se borran).
+  const firmadas: DeclaracionFirmada[] = [];
+  const firmar = (s: ServidorMcp, motivo: DeclaracionFirmada["motivo"], aceptadaEn: string) => {
+    firmadas.push({
+      id: `d-${firmadas.length + 1}`,
+      secuencia: firmadas.length + 1,
+      servidorId: s.id,
+      servidorNombre: s.nombre,
+      host: s.declaracion?.host ?? "",
+      url: `https://${s.declaracion?.host ?? ""}/mcp`,
+      textoVersion: `${VERSION_DECLARACION}/es`,
+      motivo,
+      aceptadaEn,
+      revocadaEn: null,
+    });
+  };
+  servidores
+    .filter((s) => s.declaracion)
+    .sort((a, b) => a.declaracion!.aceptadaEn.localeCompare(b.declaracion!.aceptadaEn))
+    .forEach((s) => firmar(s, "alta", s.declaracion!.aceptadaEn));
+
   /** Permisos por herramienta de cada servidor (`null` = todas). */
   const politicas = new Map<string, string[] | null>();
   /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
@@ -279,6 +300,8 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         throw new ErrorFuente("validacion");
       }
       servidores = servidores.filter((x) => x.id !== id);
+      const ahora = reloj().toISOString();
+      for (const d of firmadas) if (d.servidorId === id && !d.revocadaEn) d.revocadaEn = ahora;
       return { tokensRevocados: 0, tokensRecortados: 0 };
     },
 
@@ -421,6 +444,20 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       };
     },
 
+    async declaraciones() {
+      await esperar();
+      return structuredClone([...firmadas].reverse());
+    },
+
+    async exportarDeclaraciones() {
+      await esperar();
+      return {
+        exported_at: reloj().toISOString(),
+        chain_ok: true,
+        declarations: structuredClone(firmadas),
+      };
+    },
+
     async reconfirmar(id, solicitud) {
       await esperar();
       const s = requerir(id);
@@ -434,6 +471,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         host: s.declaracion?.host ?? "mcp.notas-ejemplo.com",
         version: VERSION_DECLARACION,
       };
+      firmar(s, "reconfirmacion", s.declaracion.aceptadaEn);
       return structuredClone(s);
     },
 
@@ -482,6 +520,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         },
       };
       servidores = [...servidores, nuevo];
+      firmar(nuevo, "alta", ahora);
       return structuredClone(nuevo);
     },
   };

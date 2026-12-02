@@ -8,6 +8,7 @@ import { anotar } from "../auditoria";
 import type { Auth } from "../auth/auth";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { hashContrasena } from "../auth/contrasenas";
+import { verificarCadena } from "../confianza/sello";
 import { sembrarTitular } from "../auth/siembra";
 import { account, servidoresMcp, session, twoFactor, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -30,6 +31,8 @@ export interface EntornoCli {
   authConAltas(): Auth;
   /** Escribe una línea para quien ejecuta el script. */
   decir(linea: string): void;
+  /** Clave de sellado de las declaraciones (derivada de `BETTER_AUTH_SECRET`); solo la usa `verificar-declaraciones`. */
+  claveSello?: Buffer;
   /** `fetch` para comprobar el MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
 }
@@ -253,11 +256,44 @@ async function comprobarEndpoint(e: EntornoCli, urlMcp: string, tokenMcp: string
   }
 }
 
+/**
+ * `verificar-declaraciones [--correo <correo>]`: recorre el registro sellado de declaraciones de confianza y comprueba
+ * que ninguna fila falta, se ha cambiado o se ha reordenado (doc 12 §4). Sale con error si encuentra algo.
+ */
+export async function comandoVerificarDeclaraciones(e: EntornoCli, a: Argumentos): Promise<void> {
+  if (!e.claveSello) throw new Error("Falta la clave de sellado (BETTER_AUTH_SECRET)");
+  const correo = texto(a, "correo")?.trim().toLowerCase();
+  let usuario: string | undefined;
+  if (correo) {
+    const [persona] = await e.bd.select({ id: user.id }).from(user).where(eq(user.email, correo));
+    if (!persona) throw new Error(`No hay ninguna cuenta con el correo ${correo}`);
+    usuario = persona.id;
+  }
+  const r = await verificarCadena(e.bd, e.claveSello, usuario);
+  e.decir(`Declaraciones revisadas: ${r.revisadas}${correo ? ` (cuenta ${correo})` : ""}`);
+  if (r.ok) {
+    e.decir(
+      "✓ La cadena de sellos está íntegra: no falta, ni se ha cambiado ni reordenado ninguna declaración.",
+    );
+    return;
+  }
+  for (const p of r.problemas) {
+    const que = {
+      sello: "sello inválido (fila alterada)",
+      enlace: "enlace roto con la anterior",
+      hueco: "falta una fila (hueco)",
+    }[p.motivo];
+    e.decir(`✗ persona ${p.usuario}, posición ${p.secuencia}: ${que}`);
+  }
+  throw new Error(`La cadena de declaraciones NO es íntegra (${r.problemas.length} problema/s).`);
+}
+
 export const AYUDA = `Administración de Hesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
   node dist-scripts/sembrar.mjs token-instagram [--slug <slug>] [--emitido AAAA-MM-DD]
+  node dist-scripts/sembrar.mjs verificar-declaraciones [--correo <correo>]
   node dist-scripts/sembrar.mjs restablecer-clave --correo <correo del titular> [--clave-file <ruta>] [--quitar-2fa]
   node dist-scripts/sembrar.mjs servidor --nombre <nombre> --slug <slug> --url-admin <url interna>
                                          [--token-file <ruta>] [--url-mcp <url interna del MCP>]
@@ -268,4 +304,5 @@ Si no das --clave-file / --token-file / --mcp-token-file, el secreto se pide por
 con --quitar-2fa, también desactiva el 2FA (si perdiste el móvil y los códigos de recuperación).
 «token-instagram» muestra cuándo caduca el token de Instagram (~60 días) y, con --emitido, anota la fecha en
 que lo emitiste o renovaste en Meta (sin pedir ningún secreto).
+«verificar-declaraciones» comprueba que el registro de declaraciones de confianza no ha sido manipulado (solo lee).
 Los comandos son seguros de repetir.`;
