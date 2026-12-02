@@ -11,6 +11,7 @@ import { anotar } from "../auditoria";
 import { servidoresMcp } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
 import { clienteDe, contextoTokenMcp } from "../http/manejadoresCola";
+import { marcarSiCambio } from "../confianza/reconfirmacion";
 import { fetchDeExterno, sondearExterno } from "./sondaExterna";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
@@ -47,9 +48,12 @@ async function comprobarExterno(
       fetchDeExterno(deps, f.host),
       PLAZO_COMPROBACION_EXTERNO_MS,
     );
+    // ¿Cambió lo que firmó la persona? Entonces queda marcado y el gateway lo rechaza hasta reconfirmar.
+    const cambio = await marcarSiCambio(deps.bd, f, r.herramientas);
     return {
       ultimoEstado: "online",
       ultimaComprobacion: new Date(ahora),
+      ...(cambio ? { requiereReconfirmacion: true } : {}),
       herramientasN: r.herramientas.length,
       versionServidor: (r.versionServidor ?? "").slice(0, 40) || null,
     };

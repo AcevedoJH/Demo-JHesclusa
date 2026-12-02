@@ -72,6 +72,8 @@ const HERRAMIENTAS_EJEMPLO: HerramientaMcp[] = [
 export interface OpcionesServidoresMock {
   latenciaMs?: number;
   ahora?: () => Date;
+  /** Añade un servidor externo que cambió sus herramientas y requiere reconfirmar (por defecto, no). */
+  externoCambiado?: boolean;
 }
 
 /** Crea una fuente de servidores NUEVA con su propio estado (cada prueba usa la suya). */
@@ -119,6 +121,31 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     },
   ];
+  // Solo si se pide: un externo que cambió sus herramientas y hay que reconfirmar (BE-6, 6.6). Así las pruebas que
+  // cuentan servidores no dependen de él.
+  if (opciones.externoCambiado) {
+    servidores.push({
+      // Un externo que cambió sus herramientas desde que se firmó: no se puede usar hasta reconfirmarlo (BE-6, 6.6).
+      id: "s-notas",
+      nombre: "Notas externas",
+      slug: "notas",
+      origen: "external",
+      tipo: "generic",
+      transporte: "streamable-http",
+      estado: "online",
+      categoria: "notas",
+      conectado: true,
+      version: 3,
+      herramientas: 3,
+      ultimaComprobacion: iso(t0 - 4 * 60_000),
+      requiereReconfirmacion: true,
+      declaracion: {
+        aceptadaEn: iso(t0 - 9 * 86_400_000),
+        host: "mcp.notas-ejemplo.com",
+        version: VERSION_DECLARACION,
+      },
+    });
+  }
   /** Permisos por herramienta de cada servidor (`null` = todas). */
   const politicas = new Map<string, string[] | null>();
   /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
@@ -374,6 +401,39 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
           s.herramientas = HERRAMIENTAS_EJEMPLO.length;
         }
       }
+      return structuredClone(s);
+    },
+
+    async revisarCambios(id) {
+      await esperar();
+      const s = requerir(id);
+      if (s.origen !== "external") throw new ErrorFuente("no_existe");
+      if (!s.conectado) throw new ErrorFuente("estado");
+      return {
+        requiere: s.requiereReconfirmacion === true,
+        host: s.declaracion?.host ?? "mcp.notas-ejemplo.com",
+        url: `https://${s.declaracion?.host ?? "mcp.notas-ejemplo.com"}/mcp`,
+        herramientas: s.herramientas ?? 0,
+        // Datos de ejemplo: una nueva, una quitada y una con otra descripción.
+        anadidas: s.requiereReconfirmacion ? ["exportar_todo"] : [],
+        quitadas: s.requiereReconfirmacion ? ["buscar"] : [],
+        modificadas: s.requiereReconfirmacion ? ["leer_nota"] : [],
+      };
+    },
+
+    async reconfirmar(id, solicitud) {
+      await esperar();
+      const s = requerir(id);
+      if (s.origen !== "external") throw new ErrorFuente("no_existe");
+      if (!solicitud.clave || solicitud.clave === "incorrecta") throw new ErrorFuente("clave");
+      if (!s.requiereReconfirmacion) throw new ErrorFuente("estado");
+      s.requiereReconfirmacion = false;
+      s.version += 1;
+      s.declaracion = {
+        aceptadaEn: reloj().toISOString(),
+        host: s.declaracion?.host ?? "mcp.notas-ejemplo.com",
+        version: VERSION_DECLARACION,
+      };
       return structuredClone(s);
     },
 

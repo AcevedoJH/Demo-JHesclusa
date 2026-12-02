@@ -1,0 +1,1 @@
+ALTER TABLE "servidores_mcp" ADD COLUMN "herramientas_aceptadas" jsonb;

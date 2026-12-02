@@ -173,6 +173,12 @@ export function Servidores() {
                       {t("noResp")}
                     </Etiqueta>
                   )}
+                  {/* Un externo que cambió lo que se firmó no se puede usar hasta reconfirmarlo (BE-6, 6.6). */}
+                  {s.requiereReconfirmacion && (
+                    <div style={{ marginTop: 4 }}>
+                      <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
+                    </div>
+                  )}
                 </td>
                 <td>{s.herramientas ?? "—"}</td>
                 <td className="muted">{hace(s.ultimaComprobacion)}</td>

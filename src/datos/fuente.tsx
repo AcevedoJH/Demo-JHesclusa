@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  CambiosServidor,
   AjustesUsuario,
   CodigoDosFactores,
   ResultadoInicioSesion,
@@ -41,6 +42,7 @@ import type {
   SolicitudDenuncia,
   SolicitudInvitacion,
   SolicitudRegistro,
+  SolicitudReconfirmar,
   SolicitudServidor,
   SolicitudServidorPropio,
   TokenCreado,
@@ -198,6 +200,17 @@ export interface FuenteServidores {
    * falla con ErrorFuente("confianza"); una dirección no permitida, con ErrorFuente("url_no_permitida").
    */
   anadir(solicitud: SolicitudServidor): Promise<ServidorMcp>;
+  /**
+   * Qué cambió un servidor EXTERNO desde que se firmó (pregunta al servidor AHORA). Solo lectura. Errores: los de
+   * la comprobación (`servidor_no_valido`, `url_no_permitida`) y `estado` si está desconectado.
+   */
+  revisarCambios(id: string): Promise<CambiosServidor>;
+  /**
+   * Vuelve a firmar la declaración tras leer lo que cambió. Pide la contraseña (reautenticación). Las herramientas
+   * nuevas quedan BLOQUEADAS hasta que la persona las active. Errores: `clave`, `confianza`, `estado` (no hacía falta),
+   * `servidor_no_valido`, `sin_2fa`.
+   */
+  reconfirmar(id: string, solicitud: SolicitudReconfirmar): Promise<ServidorMcp>;
 }
 
 /** Tokens de gateway de la persona (doc 02 y ADR-011: nunca son credenciales de Anthropic). */

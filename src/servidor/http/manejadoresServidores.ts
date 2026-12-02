@@ -73,6 +73,8 @@ export function servidorAApi(f: FilaServidor) {
     server_version: f.versionServidor,
     contract_version: f.versionContrato,
     version: f.version,
+    // Solo externos: cambió lo que se firmó y hay que reconfirmar para volver a usarlo.
+    ...(f.origen === "external" ? { requires_reconfirmation: f.requiereReconfirmacion } : {}),
     // Solo en servidores con cola: cuándo se emitió el token de Instagram y los días que le quedan (`null` = no se sabe).
     ...(f.tipo === "approval-queue"
       ? {

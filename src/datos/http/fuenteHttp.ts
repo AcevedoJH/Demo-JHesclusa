@@ -48,6 +48,7 @@ import {
   EsquemaPost,
   EsquemaImpactoEliminar,
   EsquemaPolitica,
+  EsquemaCambiosServidor,
   EsquemaServidor,
   EsquemaServidorEliminado,
   EsquemaToken,
@@ -70,6 +71,7 @@ import {
   aInvitacionConCodigo,
   aListaInvitaciones,
   aPublicacion,
+  aCambiosServidor,
   aServidor,
   aToken,
   aTokenCreado,
@@ -426,6 +428,39 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         await c.pedir({
           metodo: "POST",
           ruta: `${API}/servers/${id}/health-check`,
+          esquema: EsquemaServidor,
+        }),
+      );
+    },
+    async revisarCambios(id) {
+      return aCambiosServidor(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/servers/${id}/reconfirmation`,
+          esquema: EsquemaCambiosServidor,
+        }),
+      );
+    },
+    async reconfirmar(id, s) {
+      // Igual que al añadir: primero se vuelve a pedir la contraseña y después se firma el texto que se mostró.
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: s.clave },
+        esquema: null,
+      });
+      return aServidor(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/servers/${id}/reconfirm`,
+          cuerpo: {
+            trust_declaration: {
+              accepted: true,
+              version: VERSION_ACTUAL_DECLARACION,
+              language: s.idioma,
+              sha256: await huellaTextoNavegador(s.idioma),
+            },
+          },
           esquema: EsquemaServidor,
         }),
       );

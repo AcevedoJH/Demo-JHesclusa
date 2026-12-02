@@ -92,6 +92,15 @@ export interface ResultadoSonda {
   versionServidor: string | null;
 }
 
+/** La forma normalizada de una herramienta (la misma en el alta, la salud y el gateway: así las huellas coinciden). */
+export function aHerramientaExterna(h: Record<string, unknown>): HerramientaExterna {
+  return {
+    name: String(h.name),
+    description: typeof h.description === "string" ? h.description : "",
+    inputSchema: h.inputSchema ?? null,
+  };
+}
+
 /** Valida y normaliza la lista que anuncia un servidor externo (función pura, probada aparte). */
 export function validarHerramientas(
   crudas: ReadonlyArray<Record<string, unknown>>,
@@ -105,11 +114,7 @@ export function validarHerramientas(
       throw new ErrorSonda("invalid_tool_name");
     if (vistos.has(nombre)) throw new ErrorSonda("duplicate_tool_name");
     vistos.add(nombre);
-    salida.push({
-      name: nombre,
-      description: typeof h.description === "string" ? h.description : "",
-      inputSchema: h.inputSchema ?? null,
-    });
+    salida.push(aHerramientaExterna(h));
   }
   if (Buffer.byteLength(JSON.stringify(salida)) > MAX_BYTES_HERRAMIENTAS)
     throw new ErrorSonda("tools_too_large");

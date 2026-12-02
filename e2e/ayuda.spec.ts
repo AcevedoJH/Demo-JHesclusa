@@ -69,7 +69,7 @@ test("servidores: se pueden abrir las herramientas de un servidor y cerrarlas co
 }) => {
   await conSesion(page);
   await page.goto("/servers");
-  await page.getByRole("button", { name: "Explorar" }).click();
+  await page.getByRole("button", { name: "Explorar" }).first().click();
   await expect(page.getByRole("heading", { name: /Herramientas de/ })).toBeVisible();
   await page.getByRole("button", { name: /Cerrar las herramientas de/ }).click();
   await expect(page.getByRole("heading", { name: /Herramientas de/ })).toHaveCount(0);

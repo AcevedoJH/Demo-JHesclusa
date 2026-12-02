@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { useAviso } from "@/componentes/ui/Avisos";
+import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
@@ -27,6 +28,7 @@ import { ActividadServidor } from "./ActividadServidor";
 import { BandejaServidor } from "./BandejaServidor";
 import { ListaHerramientas } from "./ListaHerramientas";
 import { ModalEliminarServidor } from "./ModalEliminarServidor";
+import { ModalReconfirmar } from "./ModalReconfirmar";
 import { useHace } from "./useHace";
 
 type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja" | "ajustes";
@@ -48,6 +50,7 @@ export function PaginaServidor({ id }: { id: string }) {
   const [confirmandoDesconexion, setConfirmandoDesconexion] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [cambiando, setCambiando] = useState(false);
+  const [reconfirmando, setReconfirmando] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -181,6 +184,15 @@ export function PaginaServidor({ id }: { id: string }) {
       <p className="muted small mono" style={{ margin: "0 0 16px" }}>
         /mcp/{s.slug}
       </p>
+
+      {s.requiereReconfirmacion && (
+        <Alerta tipo="warn" style={{ marginBottom: 16 }}>
+          <p style={{ margin: "0 0 8px" }}>{t("reconfNote")}</p>
+          <Boton variante="primary" onClick={() => setReconfirmando(true)}>
+            {t("reconfReview")}
+          </Boton>
+        </Alerta>
+      )}
 
       <Pestanas<Seccion>
         etiqueta={t("srvTabsLabel", { servidor: s.nombre })}
@@ -364,6 +376,16 @@ export function PaginaServidor({ id }: { id: string }) {
       >
         <p style={{ marginTop: 0 }}>{t("srvDisconnectText")}</p>
       </ModalConfirmar>
+
+      <ModalReconfirmar
+        abierto={reconfirmando}
+        servidor={s}
+        onCerrar={() => setReconfirmando(false)}
+        onHecho={(actualizado) => {
+          setServidor(actualizado);
+          refrescar();
+        }}
+      />
 
       <ModalEliminarServidor
         abierto={eliminando}

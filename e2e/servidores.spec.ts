@@ -26,7 +26,7 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await expect(page.getByText("Plataforma").first()).toBeVisible();
 
   // Explorar herramientas y ver el esquema.
-  await page.getByRole("button", { name: "Explorar" }).click();
+  await page.getByRole("button", { name: "Explorar" }).first().click();
   await expect(page.getByText("schedule_instagram_post")).toBeVisible();
 
   // Añadir servidor: el botón queda desactivado hasta cumplir la declaración.
@@ -294,5 +294,47 @@ test.describe("página de un servidor", () => {
         ).toEqual([]);
       }
     }
+  });
+});
+
+test.describe("reconfirmar un servidor externo que cambió (BE-6, 6.6)", () => {
+  /** Activa el 2FA en «Mi cuenta» y vuelve a la lista por el menú (los datos de ejemplo viven en memoria). */
+  async function conDosPasos(page: import("@playwright/test").Page) {
+    await page.goto("/settings/account");
+    await page.getByRole("button", { name: "Activar" }).click();
+    const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+    await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+    await dosPasos.getByRole("button", { name: "Continuar" }).click();
+    await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
+    await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
+    await dosPasos.getByRole("button", { name: "Hecho" }).click();
+    await page.getByRole("link", { name: /Servidores/ }).click();
+  }
+
+  test("la lista lo marca, se ve qué cambió y al firmar de nuevo desaparece el aviso", async ({
+    page,
+  }) => {
+    await conDosPasos(page);
+    const fila = page.getByRole("row").filter({ hasText: "Notas externas" });
+    await expect(fila.getByText("Reconfirmar")).toBeVisible();
+    await fila.getByRole("link", { name: "Gestionar" }).click();
+    await expect(page.getByText(/ha cambiado sus herramientas/)).toBeVisible();
+    await page.getByRole("button", { name: "Ver qué cambió y reconfirmar" }).click();
+    const modal = page.getByRole("dialog", { name: "Reconfirmar servidor externo" });
+    await expect(modal.getByText("exportar_todo")).toBeVisible();
+    await expect(modal.getByRole("button", { name: "Reconfirmar" })).toBeDisabled();
+    const r = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
+      [],
+    );
+    await modal.getByRole("checkbox").check();
+    await modal
+      .getByLabel("Confirma con tu contraseña para firmar la declaración")
+      .fill("mi-contraseña");
+    await modal.getByRole("button", { name: "Reconfirmar" }).click();
+    await expect(page.getByText("Servidor reconfirmado")).toBeVisible();
+    await expect(page.getByText(/ha cambiado sus herramientas/)).toHaveCount(0);
   });
 });
