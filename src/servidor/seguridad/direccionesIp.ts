@@ -27,6 +27,14 @@ const IPV4_BLOQUEADOS: ReadonlyArray<readonly [number, number]> = [
   [0xf0000000, 4], // 240/4 reservado (incluye broadcast)
 ];
 
+/** Los mismos rangos IPv4 no públicos en notación CIDR (los usa el cortafuegos de despliegue y su prueba de coherencia). */
+export function rangosIpv4NoPublicos(): string[] {
+  return IPV4_BLOQUEADOS.map(([base, bits]) => {
+    const o = [base >>> 24, (base >>> 16) & 255, (base >>> 8) & 255, base & 255];
+    return `${o.join(".")}/${bits}`;
+  });
+}
+
 function ipv4ANumero(texto: string): number | null {
   const partes = texto.split(".");
   if (partes.length !== 4) return null;

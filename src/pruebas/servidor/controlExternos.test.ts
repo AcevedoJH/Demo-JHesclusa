@@ -14,7 +14,8 @@ import {
 } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import { huellaTexto } from "@/servidor/confianza/texto";
-import { pasarelaMcp } from "@/servidor/gateway/pasarela";
+import { fijarLimitadorExternos, pasarelaMcp } from "@/servidor/gateway/pasarela";
+import { LimitadorGateway } from "@/servidor/gateway/limite";
 import { generarToken, huellaDe } from "@/servidor/gateway/tokens";
 import { poolDe } from "@/servidor/gateway/traductor";
 import type { Servidor } from "@/servidor/http/contexto";
@@ -288,5 +289,31 @@ describe("cuentas suspendidas", () => {
     await bd.update(user).set({ suspendidoEn: null }).where(eq(user.id, idTitular));
     expect((await llamarGateway()).status).not.toBe(403);
     void comprobarServidor;
+  });
+});
+
+describe("tope por persona hacia externos (6.9)", () => {
+  it("suma todos sus tokens: pasado el tope, 429 con Retry-After y queda en Actividad una sola vez", async () => {
+    fijarLimitadorExternos(srv, new LimitadorGateway(2));
+    // Tres tokens distintos de la misma persona: cada uno tendría su propio cupo de 120, pero el tope es por persona.
+    const estados: number[] = [];
+    for (let i = 0; i < 4; i++) estados.push((await llamarGateway()).status);
+    expect(estados.slice(0, 2).every((e) => e !== 429)).toBe(true);
+    expect(estados.slice(2)).toEqual([429, 429]);
+    const ultima = await llamarGateway();
+    expect(ultima.headers.get("retry-after")).toMatch(/^\d+$/);
+    const limitadas = (await bd.select().from(actividadGateway)).filter(
+      (a) => a.resultado === "limitado",
+    );
+    expect(limitadas).toHaveLength(1);
+  });
+
+  it("los servidores de la plataforma no cuentan para ese tope", async () => {
+    fijarLimitadorExternos(srv, new LimitadorGateway(1));
+    const f = await fila();
+    await bd.update(servidoresMcp).set({ origen: "platform" }).where(eq(servidoresMcp.id, f.id));
+    const estados: number[] = [];
+    for (let i = 0; i < 3; i++) estados.push((await llamarGateway()).status);
+    expect(estados).not.toContain(429);
   });
 });
