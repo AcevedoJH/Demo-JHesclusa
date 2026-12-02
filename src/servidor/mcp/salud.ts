@@ -6,9 +6,9 @@
  *  - «Sin conexión» (`ultimo_estado = offline`) es lo que PASA: el servidor no responde.
  *  - «Desconectado» (`conectado = false`) es lo que DECIDE la persona (ADR-031): no se comprueba nunca.
  */
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import { anotar } from "../auditoria";
-import { servidoresMcp } from "../bd/esquema";
+import { servidoresMcp, user } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
 import { clienteDe, contextoTokenMcp } from "../http/manejadoresCola";
 import { marcarSiCambio } from "../confianza/reconfirmacion";
@@ -120,7 +120,7 @@ export async function conEstadoAlDia(
  * demás. Devuelve cuántos se comprobaron.
  */
 export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()): Promise<number> {
-  const filas = await deps.bd
+  const candidatas = await deps.bd
     .select()
     .from(servidoresMcp)
     .where(
@@ -130,6 +130,15 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
         or(eq(servidoresMcp.tipo, "approval-queue"), eq(servidoresMcp.origen, "external")),
       ),
     );
+  // Una cuenta suspendida no genera tráfico hacia servidores de terceros (BE-6, 6.8).
+  const suspendidas = new Set(
+    (await deps.bd.select({ id: user.id }).from(user).where(isNotNull(user.suspendidoEn))).map(
+      (u) => u.id,
+    ),
+  );
+  const filas = candidatas.filter(
+    (f) => f.origen !== "external" || !suspendidas.has(f.propietario),
+  );
   let hechos = 0;
   await Promise.all(
     filas.map(async (f) => {

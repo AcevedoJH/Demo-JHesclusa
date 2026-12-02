@@ -31,6 +31,8 @@ import type {
   SeccionCatalogo,
   CambiosServidor,
   DeclaracionFirmada,
+  ExternoDePlataforma,
+  HostBloqueado,
   ServidorMcp,
   TokenCreado,
   TokenGateway,
@@ -259,6 +261,8 @@ export const EsquemaServidor = z.object({
   token_days_left: z.number().int().nullable().optional(),
   trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
   requires_reconfirmation: z.boolean().optional(),
+  disabled_by_owner: z.boolean().optional(),
+  host_blocked: z.boolean().optional(),
 });
 export const EsquemaCambiosServidor = z.object({
   requires_reconfirmation: z.boolean(),
@@ -284,6 +288,50 @@ export const EsquemaDeclaraciones = z.object({
       revoked_at: Texto.nullable(),
     }),
   ),
+});
+export const EsquemaExternos = z.object({
+  items: z.array(
+    z.object({
+      id: Texto,
+      name: Texto,
+      slug: Texto,
+      host: z.string(),
+      owner_email: Texto,
+      connected: z.boolean(),
+      status: z.enum(["online", "offline"]),
+      tools_count: z.number().int().nullable(),
+      requires_reconfirmation: z.boolean(),
+      disabled_by_owner: z.boolean(),
+      host_blocked: z.boolean(),
+      created_at: Texto,
+    }),
+  ),
+});
+export const aExternos = (d: z.infer<typeof EsquemaExternos>): ExternoDePlataforma[] =>
+  d.items.map((x) => ({
+    id: x.id,
+    nombre: x.name,
+    slug: x.slug,
+    host: x.host,
+    propietarioCorreo: x.owner_email,
+    conectado: x.connected,
+    estado: x.status,
+    herramientas: x.tools_count,
+    requiereReconfirmacion: x.requires_reconfirmation,
+    desactivadoPorTitular: x.disabled_by_owner,
+    hostBloqueado: x.host_blocked,
+    creadoEn: x.created_at,
+  }));
+export const EsquemaHostBloqueado = z.object({
+  host: Texto,
+  reason: z.string(),
+  created_at: Texto,
+});
+export const EsquemaHostsBloqueados = z.object({ items: z.array(EsquemaHostBloqueado) });
+export const aHostBloqueado = (d: z.infer<typeof EsquemaHostBloqueado>): HostBloqueado => ({
+  host: d.host,
+  motivo: d.reason,
+  creadoEn: d.created_at,
 });
 export const aDeclaraciones = (d: z.infer<typeof EsquemaDeclaraciones>): DeclaracionFirmada[] =>
   d.items.map((x) => ({
@@ -325,6 +373,8 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
   ...(d.requires_reconfirmation ? { requiereReconfirmacion: true } : {}),
+  ...(d.disabled_by_owner ? { desactivadoPorTitular: true } : {}),
+  ...(d.host_blocked ? { hostBloqueado: true } : {}),
   ...(d.trust_declaration
     ? {
         declaracion: {

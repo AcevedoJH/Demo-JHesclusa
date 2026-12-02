@@ -664,6 +664,43 @@ export const en: Record<ClaveTexto, string> = {
   usrYearsAgo: "over a year ago",
   errPermNone: "Tick at least one administrator permission.",
   errDateFuture: "Pick a future date (tomorrow or later).",
+  ctlTitle: "External servers control",
+  ctlIntro:
+    "Only you, as the owner, see every person's external servers. Disabling one or blocking a domain takes effect immediately: the gateway, “Explore” and the health checks stop contacting it, without deleting anything from anyone.",
+  ctlTableLabel: "External servers of all people",
+  ctlNone: "Nobody has added external servers yet.",
+  ctlOwner: "Person",
+  ctlBadgeDisabled: "Disabled by the owner",
+  ctlBadgeBlocked: "Domain blocked",
+  ctlDisable: "Disable",
+  ctlEnable: "Re-enable",
+  ctlDisableTitle: "Disable this server for everyone",
+  ctlDisableText:
+    "“{servidor}” (from {persona}) will stop being served to Claude Code and being checked. The person can remove it but not re-enable it; you can enable it again whenever you want.",
+  ctlDisabledToast: "Server disabled",
+  ctlEnabledToast: "Server re-enabled",
+  ctlHostsTitle: "Blocked domains",
+  ctlHostsIntro:
+    "Blocking “example.com” also blocks “mcp.example.com”. Nobody will be able to add servers from that domain and the ones already there will stop being used.",
+  ctlHostLabel: "Domain to block",
+  ctlReasonLabel: "Reason (optional)",
+  ctlBlock: "Block domain",
+  ctlUnblock: "Unblock",
+  ctlUnblockTitle: "Unblock the domain",
+  ctlUnblockText: "“{host}” and its subdomains will be usable again.",
+  ctlHostsNone: "No domain is blocked.",
+  ctlHostInvalid:
+    "Type only a domain name, like mcp.example.com (no https://, no port and no IP address).",
+  ctlHostExists: "That domain is already blocked.",
+  ctlHostLimit: "You have reached the maximum number of blocked domains.",
+  ctlBlockedToast: "Domain blocked",
+  ctlUnblockedToast: "Domain unblocked",
+  srvDisabledNote:
+    "The owner has disabled this server for everyone: it cannot be used (not even from Claude Code). You can remove it if you want.",
+  srvHostBlockedNote:
+    "This server's domain is blocked by the owner: it cannot be used (not even from Claude Code). You can remove it if you want.",
+  errGenServerBlocked:
+    "The owner has disabled this server or blocked its domain: it cannot be used.",
   errForbidden: "This user cannot be modified.",
   usrLoadErr: "Could not load the users.",
   invTypeUserD: "— uses the platform with their own panel.",

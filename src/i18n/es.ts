@@ -667,6 +667,43 @@ export const es = {
   usrYearsAgo: "hace más de un año",
   errPermNone: "Marca al menos un permiso de administrador.",
   errDateFuture: "Elige una fecha futura (mañana o después).",
+  ctlTitle: "Control de servidores externos",
+  ctlIntro:
+    "Solo tú, como titular, ves los servidores externos de todas las personas. Desactivar uno o bloquear un dominio surte efecto al instante: el gateway, «Explorar» y las comprobaciones dejan de contactar con él, sin borrar nada de nadie.",
+  ctlTableLabel: "Servidores externos de todas las personas",
+  ctlNone: "Nadie ha añadido servidores externos todavía.",
+  ctlOwner: "Persona",
+  ctlBadgeDisabled: "Desactivado por el titular",
+  ctlBadgeBlocked: "Dominio bloqueado",
+  ctlDisable: "Desactivar",
+  ctlEnable: "Reactivar",
+  ctlDisableTitle: "Desactivar este servidor para todos",
+  ctlDisableText:
+    "«{servidor}» (de {persona}) dejará de servirse a Claude Code y de comprobarse. La persona podrá quitarlo pero no reactivarlo; tú puedes volver a activarlo cuando quieras.",
+  ctlDisabledToast: "Servidor desactivado",
+  ctlEnabledToast: "Servidor reactivado",
+  ctlHostsTitle: "Dominios bloqueados",
+  ctlHostsIntro:
+    "Bloquear «ejemplo.com» bloquea también «mcp.ejemplo.com». Nadie podrá añadir servidores de ese dominio y los que ya haya dejarán de usarse.",
+  ctlHostLabel: "Dominio a bloquear",
+  ctlReasonLabel: "Motivo (opcional)",
+  ctlBlock: "Bloquear dominio",
+  ctlUnblock: "Desbloquear",
+  ctlUnblockTitle: "Desbloquear el dominio",
+  ctlUnblockText: "«{host}» y sus subdominios volverán a poder usarse.",
+  ctlHostsNone: "No hay ningún dominio bloqueado.",
+  ctlHostInvalid:
+    "Escribe solo un nombre de dominio, como mcp.ejemplo.com (sin https://, sin puerto y sin dirección IP).",
+  ctlHostExists: "Ese dominio ya está bloqueado.",
+  ctlHostLimit: "Has llegado al máximo de dominios bloqueados.",
+  ctlBlockedToast: "Dominio bloqueado",
+  ctlUnblockedToast: "Dominio desbloqueado",
+  srvDisabledNote:
+    "El titular ha desactivado este servidor para todos: no se puede usar (tampoco desde Claude Code). Puedes quitarlo si quieres.",
+  srvHostBlockedNote:
+    "El dominio de este servidor está bloqueado por el titular: no se puede usar (tampoco desde Claude Code). Puedes quitarlo si quieres.",
+  errGenServerBlocked:
+    "El titular ha desactivado este servidor o ha bloqueado su dominio: no se puede usar.",
   errForbidden: "No se puede modificar a este usuario.",
   usrLoadErr: "No se pudieron cargar los usuarios.",
   invTypeUserD: "— usa la plataforma con su propio panel.",

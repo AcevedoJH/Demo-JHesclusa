@@ -45,6 +45,7 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   reauth_required: "clave",
   already_exists: "estado",
   host_blocked: "url_no_permitida",
+  server_disabled: "servidor_desactivado",
   ssrf_blocked: "url_no_permitida",
   content_blocked: "contenido_bloqueado",
   invalid_password: "clave",

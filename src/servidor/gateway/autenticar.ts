@@ -12,7 +12,8 @@
  *  - «Último uso» se actualiza como mucho una vez por minuto (evita una escritura por cada llamada).
  */
 import { and, eq, isNull, lt, or } from "drizzle-orm";
-import { servidoresMcp, tokensGateway } from "../bd/esquema";
+import { servidoresMcp, tokensGateway, user } from "../bd/esquema";
+import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp, noAutenticado, noEncontrado } from "../http/errores";
 import { registrarActividad } from "./actividad";
@@ -79,6 +80,14 @@ export async function autenticarGateway(
     .where(eq(tokensGateway.huella, huellaDe(valor)));
   if (!token || token.revocadoEn) throw noAutenticado();
 
+  // Cuenta SUSPENDIDA por moderación (BE-6, 6.8): sus tokens no sirven a ningún servidor (los externos son de
+  // terceros y no se les sigue enviando nada en nombre de una cuenta suspendida). Misma respuesta para todos.
+  const [persona] = await srv.bd
+    .select({ suspendidoEn: user.suspendidoEn })
+    .from(user)
+    .where(eq(user.id, token.propietario));
+  if (!persona || persona.suspendidoEn) throw new ErrorHttp(403, "account_suspended");
+
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) throw noEncontrado();
   const [servidor] = await srv.bd
     .select()
@@ -88,6 +97,20 @@ export async function autenticarGateway(
 
   if (!token.todos && !token.servidores.includes(servidor.id)) {
     throw new ErrorHttp(403, "token_scope");
+  }
+
+  // Servidor EXTERNO desactivado por el titular para todos, o en un dominio bloqueado (BE-6, 6.8): el agente no lo
+  // usa aunque la persona lo tenga conectado y firmado. Se anota en Actividad (con el mismo control de frecuencia).
+  if (servidor.origen === "external") {
+    const bloqueado = servidor.desactivadoPorTitular
+      ? "server_disabled"
+      : servidor.host && (await hostEstaBloqueado(srv.bd, servidor.host))
+        ? "host_blocked"
+        : null;
+    if (bloqueado) {
+      await anotarAccesoDenegado(srv, token, servidor, bloqueado, ahora());
+      throw new ErrorHttp(403, bloqueado);
+    }
   }
 
   // Servidor DESCONECTADO por la persona (ADR-031): el agente no puede usarlo (sus tokens siguen vivos y vuelven a

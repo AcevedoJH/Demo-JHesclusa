@@ -74,6 +74,11 @@ export const user = pgTable(
     twoFactorEnabled: boolean("two_factor_enabled").default(false),
     /** Rol: `owner` (titular, único), `admin` (delegado, se concede en `admin_grants`) o `user`. Doc 20 §3.10. */
     rol: text("rol").notNull().default("user"),
+    /**
+     * Cuenta suspendida por moderación (BE-16 la fijará). Con una fecha, el gateway deja de servir a sus tokens
+     * (BE-6, 6.8: una cuenta suspendida no llama a servidores de terceros). `null` = en vigor.
+     */
+    suspendidoEn: timestamp("suspendido_en", { withTimezone: true }),
   },
   (t) => [
     // El titular es ÚNICO (doc 20 §3.10): la propia base de datos impide que haya dos.
