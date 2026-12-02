@@ -7,10 +7,11 @@
 import type { FuenteDatos } from "@/datos/fuente";
 
 export async function exportarMisDatos(datos: FuenteDatos) {
-  const [cuenta, servidores, tokens] = await Promise.all([
+  const [cuenta, servidores, tokens, declaraciones] = await Promise.all([
     datos.cuenta.obtener(),
     datos.servidores.listar(),
     datos.tokens.listar(),
+    datos.servidores.exportarDeclaraciones(),
   ]);
   return {
     generadoEn: new Date().toISOString(),
@@ -28,6 +29,8 @@ export async function exportarMisDatos(datos: FuenteDatos) {
       transporte: s.transporte,
       ...(s.declaracion ? { declaracionDeConfianza: s.declaracion } : {}),
     })),
+    // El registro sellado completo (texto aceptado, IP, sellos y estado de la cadena).
+    declaracionesDeConfianza: declaraciones,
     tokens: tokens.map((t) => ({ nombre: t.nombre, creadoEn: t.creadoEn, estado: t.estado })),
   };
 }

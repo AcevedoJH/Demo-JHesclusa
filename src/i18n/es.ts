@@ -388,6 +388,14 @@ export const es = {
   accHost: "Servidor",
   accActive: "Vigente",
   accExport: "Exportar",
+  accDeclReason: "Motivo",
+  accDeclReasonAlta: "Alta del servidor",
+  accDeclReasonRecon: "Reconfirmación",
+  accDeclRevoked: "Revocada",
+  accDeclRevokedOn: "Servidor quitado el {fecha}",
+  accDeclExportAll: "Exportar todo el registro",
+  accDeclKept:
+    "El registro no se puede borrar ni modificar: si quitas un servidor, su declaración queda marcada como revocada. Al exportarlo incluye el texto exacto que aceptaste y los sellos que prueban que no se ha alterado.",
   accExportDeclToast: "Descargaría tus declaraciones en JSON",
   accData: "Mis datos",
   accDataDesc:

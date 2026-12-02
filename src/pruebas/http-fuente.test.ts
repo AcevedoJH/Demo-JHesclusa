@@ -548,6 +548,57 @@ describe("servidores", () => {
     expect(l[1]!.cuerpo).toEqual({ admin_token: "a".repeat(32) });
   });
 
+  it("mis declaraciones: lee el registro propio (con revocadas) y la exportación completa", async () => {
+    const f = fuente({
+      "GET /api/v1/trust-declarations": {
+        json: {
+          items: [
+            {
+              id: "d2",
+              sequence: 2,
+              server_id: "1",
+              server_name: "Notas",
+              host: "mcp.notas.com",
+              url: "https://mcp.notas.com/mcp",
+              text_version: "2026-12-02.1/es",
+              terms_version: "t",
+              confirmed_with: "password",
+              reason: "reconfirmacion",
+              accepted_at: AHORA,
+              revoked_at: null,
+            },
+            {
+              id: "d1",
+              sequence: 1,
+              server_id: "1",
+              server_name: "Notas",
+              host: "mcp.notas.com",
+              url: "https://mcp.notas.com/mcp",
+              text_version: "2026-12-02.1/es",
+              terms_version: "t",
+              confirmed_with: "password",
+              reason: "alta",
+              accepted_at: AHORA,
+              revoked_at: "2026-12-03T10:00:00Z",
+            },
+          ],
+          next_cursor: null,
+        },
+      },
+      "GET /api/v1/trust-declarations/export": { json: { chain_ok: true, declarations: [] } },
+    });
+    const d = await f.datos.servidores.declaraciones();
+    expect(d.map((x) => [x.secuencia, x.motivo, x.revocadaEn])).toEqual([
+      [2, "reconfirmacion", null],
+      [1, "alta", "2026-12-03T10:00:00Z"],
+    ]);
+    expect(d[0]).toMatchObject({ servidorNombre: "Notas", host: "mcp.notas.com" });
+    expect(await f.datos.servidores.exportarDeclaraciones()).toEqual({
+      chain_ok: true,
+      declarations: [],
+    });
+  });
+
   it("resumen de la cola: traduce los contadores", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/queue-summary": {

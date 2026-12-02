@@ -385,6 +385,14 @@ export const en: Record<ClaveTexto, string> = {
   accHost: "Server",
   accActive: "In force",
   accExport: "Export",
+  accDeclReason: "Reason",
+  accDeclReasonAlta: "Server added",
+  accDeclReasonRecon: "Reconfirmation",
+  accDeclRevoked: "Revoked",
+  accDeclRevokedOn: "Server removed on {fecha}",
+  accDeclExportAll: "Export the whole record",
+  accDeclKept:
+    "The record cannot be deleted or edited: if you remove a server, its declaration is marked as revoked. The export includes the exact text you accepted and the seals that prove it has not been tampered with.",
   accExportDeclToast: "It would download your declarations as JSON",
   accData: "My data",
   accDataDesc:

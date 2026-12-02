@@ -138,3 +138,19 @@ test("Ajustes es un menú desplegable con 4 páginas y las direcciones antiguas 
     await expect(page).toHaveURL(/\/settings\/account$/);
   }
 });
+
+test("mis declaraciones: se ven con su motivo y estado, y el registro se exporta entero", async ({
+  page,
+}) => {
+  await conSesion(page, "user");
+  await page.goto("/settings/privacy");
+  await expect(page.getByText("mcp.ejemplo.org")).toBeVisible();
+  await expect(page.getByText("Alta del servidor").first()).toBeVisible();
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar todo el registro" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toBe("mis-declaraciones-jhesclusa.json");
+  const texto = await (await import("node:fs/promises")).readFile(await descarga.path(), "utf8");
+  expect(JSON.parse(texto).declarations.length).toBeGreaterThan(0);
+});

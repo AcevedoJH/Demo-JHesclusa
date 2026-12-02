@@ -407,6 +407,27 @@ export interface DeclaracionConfianza {
   version: string;
 }
 
+/**
+ * Una declaración de confianza firmada (BE-6, 6.7): una por cada alta o reconfirmación. El registro es solo de añadir:
+ * si se quita el servidor, la declaración sigue y pasa a tener `revocadaEn`.
+ */
+export interface DeclaracionFirmada {
+  id: string;
+  /** Posición en el registro de la persona (1, 2, 3…). */
+  secuencia: number;
+  servidorId: string;
+  /** Nombre que tenía el servidor al firmar. */
+  servidorNombre: string;
+  host: string;
+  url: string;
+  /** `<versión>/<idioma>` del texto que se aceptó. */
+  textoVersion: string;
+  motivo: "alta" | "reconfirmacion";
+  aceptadaEn: string;
+  /** Cuándo se quitó el servidor (`null` = sigue en vigor). */
+  revocadaEn: string | null;
+}
+
 /** Un servidor MCP registrado en la cuenta. */
 export interface ServidorMcp {
   id: string;

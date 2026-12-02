@@ -14,8 +14,10 @@ import {
   comandoServidor,
   comandoTitular,
   comandoTokenInstagram,
+  comandoVerificarDeclaraciones,
   type EntornoCli,
 } from "../src/servidor/cli/comandos";
+import { claveSello } from "../src/servidor/confianza/sello";
 import { crearAuth } from "../src/servidor/auth/auth";
 import { iniciarBase } from "../src/servidor/bootstrap";
 
@@ -63,7 +65,8 @@ async function principal(): Promise<number> {
     a.comando !== "titular" &&
     a.comando !== "servidor" &&
     a.comando !== "restablecer-clave" &&
-    a.comando !== "token-instagram"
+    a.comando !== "token-instagram" &&
+    a.comando !== "verificar-declaraciones"
   ) {
     console.log(AYUDA);
     return a.comando === undefined ? 0 : 1;
@@ -84,11 +87,14 @@ async function principal(): Promise<number> {
           urlBase: base.config.APP_URL,
           permitirAltas: true,
         }),
+      claveSello: claveSello(secretoAuth),
       decir: (l) => console.log(l),
     };
     if (a.comando === "titular") await comandoTitular(entorno, a);
     else if (a.comando === "restablecer-clave") await comandoRestablecerClave(entorno, a);
     else if (a.comando === "token-instagram") await comandoTokenInstagram(entorno, a);
+    else if (a.comando === "verificar-declaraciones")
+      await comandoVerificarDeclaraciones(entorno, a);
     else await comandoServidor(entorno, a);
     return 0;
   } catch (e) {

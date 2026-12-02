@@ -49,6 +49,7 @@ import {
   EsquemaImpactoEliminar,
   EsquemaPolitica,
   EsquemaCambiosServidor,
+  EsquemaDeclaraciones,
   EsquemaServidor,
   EsquemaServidorEliminado,
   EsquemaToken,
@@ -72,6 +73,7 @@ import {
   aListaInvitaciones,
   aPublicacion,
   aCambiosServidor,
+  aDeclaraciones,
   aServidor,
   aToken,
   aTokenCreado,
@@ -440,6 +442,22 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaCambiosServidor,
         }),
       );
+    },
+    async declaraciones() {
+      return aDeclaraciones(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/trust-declarations`,
+          esquema: EsquemaDeclaraciones,
+        }),
+      );
+    },
+    async exportarDeclaraciones() {
+      return c.pedir({
+        metodo: "GET",
+        ruta: `${API}/trust-declarations/export`,
+        esquema: z.unknown(),
+      });
     },
     async reconfirmar(id, s) {
       // Igual que al añadir: primero se vuelve a pedir la contraseña y después se firma el texto que se mostró.
