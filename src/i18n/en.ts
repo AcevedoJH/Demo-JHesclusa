@@ -280,19 +280,6 @@ export const en: Record<ClaveTexto, string> = {
   susSent: "We have received your statement. A person will review it and reply by email (mockup).",
   susBack: "Back to sign in",
   extUrl: "Server URL (external, HTTPS)",
-  trustTitle: "This server does not come from Hesclusa and we have not reviewed or endorsed it.",
-  trust1:
-    "It will receive whatever you or your agent send it and may return responses that your agent treats as instructions.",
-  trust2: "It may be poorly built, malicious, or change its behaviour over time.",
-  trust3:
-    "Hesclusa stores its address and credentials encrypted, but cannot guarantee what it does with your data.",
-  trust4:
-    "You are responsible for having chosen it and for any third-party personal data you send to it.",
-  trustWhere: "It will connect to:",
-  trustRecord:
-    "We will keep a record of this declaration with your account, the date and time and your IP address.",
-  trustCheck:
-    "I trust this MCP server, I understand the risks and I accept responsibility for its use. Address:",
   trustPw: "Confirm with your password to sign the declaration",
   trustAccept: "Accept and add",
   trustToast: "Declaration recorded and server added (mockup)",

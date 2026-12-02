@@ -280,19 +280,6 @@ export const es = {
     "Hemos recibido tu declaración. Una persona la revisará y te responderá por correo (maqueta).",
   susBack: "Volver al inicio de sesión",
   extUrl: "URL del servidor (externo, HTTPS)",
-  trustTitle: "Este servidor no procede de Hesclusa y no lo hemos revisado ni avalado.",
-  trust1:
-    "Recibirá lo que tú o tu agente le enviéis y puede devolver respuestas que tu agente interprete como instrucciones.",
-  trust2: "Puede estar mal hecho, ser malicioso o cambiar su comportamiento con el tiempo.",
-  trust3:
-    "Hesclusa guarda su dirección y credenciales cifradas, pero no puede garantizar lo que haga con tus datos.",
-  trust4:
-    "Tú eres responsable de haberlo elegido y de los datos personales de terceros que le envíes.",
-  trustWhere: "Se conectará a:",
-  trustRecord:
-    "Guardaremos un registro de esta declaración con tu cuenta, la fecha y la hora y tu dirección IP.",
-  trustCheck:
-    "Confío en este servidor MCP, entiendo los riesgos y asumo la responsabilidad de su uso. Dirección:",
   trustPw: "Confirma con tu contraseña para firmar la declaración",
   trustAccept: "Aceptar y añadir",
   trustToast: "Declaración registrada y servidor añadido (maqueta)",

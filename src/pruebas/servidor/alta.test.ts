@@ -138,7 +138,7 @@ describe("POST /servers (servidor de la plataforma)", () => {
     const [f] = await filas();
     expect(f.tokenAdminCifrado).not.toContain(TOKEN_ADMIN_PRUEBA);
     expect(f.tokenMcpCifrado).not.toContain(TOKEN_MCP_PRUEBA);
-    expect(srv.boveda.descifrar(f.tokenAdminCifrado, `servidor:${f.id}:token_admin`)).toBe(
+    expect(srv.boveda.descifrar(f.tokenAdminCifrado ?? "", `servidor:${f.id}:token_admin`)).toBe(
       TOKEN_ADMIN_PRUEBA,
     );
     expect(f.tokenExternoEmitidoEn).toBe("2026-11-20");

@@ -136,7 +136,7 @@ describe("comando servidor", () => {
       tokenExternoEmitidoEn: "2026-11-01",
     });
     expect(fila.tokenAdminCifrado).not.toContain(TOKEN_ADMIN_PRUEBA);
-    expect(boveda.descifrar(fila.tokenAdminCifrado, `servidor:${fila.id}:token_admin`)).toBe(
+    expect(boveda.descifrar(fila.tokenAdminCifrado ?? "", `servidor:${fila.id}:token_admin`)).toBe(
       TOKEN_ADMIN_PRUEBA,
     );
     expect(dicho.join("\n")).not.toContain(TOKEN_ADMIN_PRUEBA);
@@ -157,7 +157,7 @@ describe("comando servidor", () => {
     const filas = await bd.select().from(servidoresMcp);
     expect(filas).toHaveLength(1);
     expect(
-      boveda.descifrar(filas[0].tokenAdminCifrado, `servidor:${filas[0].id}:token_admin`),
+      boveda.descifrar(filas[0].tokenAdminCifrado ?? "", `servidor:${filas[0].id}:token_admin`),
     ).toBe(nuevoToken);
   });
 

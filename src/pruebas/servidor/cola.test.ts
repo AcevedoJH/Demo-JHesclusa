@@ -110,7 +110,7 @@ describe("acceso y propiedad", () => {
   it("el ADMIN_TOKEN se guarda CIFRADO y nunca llega al navegador", async () => {
     const [fila] = await bd.select().from(servidoresMcp);
     expect(fila.tokenAdminCifrado).not.toContain(TOKEN_ADMIN_PRUEBA);
-    expect(fila.tokenAdminCifrado.startsWith("v1.")).toBe(true);
+    expect((fila.tokenAdminCifrado ?? "").startsWith("v1.")).toBe(true);
     mcp.anadir();
     const c = await entrar();
     const textos = [
@@ -128,7 +128,7 @@ describe("acceso y propiedad", () => {
   it("el valor cifrado de un servidor NO sirve en otro (está atado a su fila)", async () => {
     const [fila] = await bd.select().from(servidoresMcp);
     expect(() =>
-      srv.boveda.descifrar(fila.tokenAdminCifrado, "servidor:otro-id:token_admin"),
+      srv.boveda.descifrar(fila.tokenAdminCifrado ?? "", "servidor:otro-id:token_admin"),
     ).toThrow();
   });
 });

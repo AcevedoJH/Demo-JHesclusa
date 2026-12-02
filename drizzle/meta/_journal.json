@@ -64,6 +64,13 @@
       "when": 1796132407386,
       "tag": "0008_servidores_estado",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796222008610,
+      "tag": "0009_declaraciones_confianza",
+      "breakpoints": true
     }
   ]
 }

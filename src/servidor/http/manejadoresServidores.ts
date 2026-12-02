@@ -615,13 +615,16 @@ export async function servidorRotarCredenciales(
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (fila.origen !== "platform" || fila.tipo !== "approval-queue") throw noEncontrado();
+  if (!fila.urlAdmin || !fila.tokenAdminCifrado) throw noEncontrado();
+  const urlAdmin = fila.urlAdmin;
+  const tokenAdminCifrado = fila.tokenAdminCifrado;
   const c = await leerJson(req, Credenciales);
   if (c.mcp_token !== undefined && !fila.urlMcp) {
     throw validacion([{ field: "mcp_token", code: "invalid" }]);
   }
   // Los tokens vigentes que no se cambian sirven para comprobar que los dos siguen siendo distintos.
   const adminFinal =
-    c.admin_token ?? srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
+    c.admin_token ?? srv.boveda.descifrar(tokenAdminCifrado, contextoTokenAdmin(fila.id));
   const mcpFinal =
     c.mcp_token ??
     (fila.tokenMcpCifrado
@@ -638,7 +641,7 @@ export async function servidorRotarCredenciales(
 
   try {
     if (c.admin_token !== undefined)
-      await comprobarManifiesto(fila.urlAdmin, c.admin_token, srv.fetchMcp);
+      await comprobarManifiesto(urlAdmin, c.admin_token, srv.fetchMcp);
     if (c.mcp_token !== undefined && fila.urlMcp)
       await comprobarEndpointMcp(fila.urlMcp, c.mcp_token, srv.fetchMcp);
   } catch (e) {
