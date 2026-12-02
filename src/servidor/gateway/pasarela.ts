@@ -13,7 +13,7 @@ import type { Servidor } from "../http/contexto";
 import { ErrorHttp, respuestaError } from "../http/errores";
 import { registrarActividad } from "./actividad";
 import { autenticarGateway } from "./autenticar";
-import { LimitadorGateway } from "./limite";
+import { LimitadorGateway, MAX_PETICIONES_EXTERNOS_POR_PERSONA_Y_MINUTO } from "./limite";
 import { atenderMcp } from "./traductor";
 
 /** Un limitador por servidor de la aplicación (en memoria). Las pruebas lo sustituyen con `fijarLimitador`. */
@@ -26,6 +26,19 @@ function limitadorDe(srv: Servidor): LimitadorGateway {
   }
   return l;
 }
+/** Limitador por PERSONA para las llamadas a servidores externos (BE-6, 6.9). */
+const limitadoresExternos = new WeakMap<Servidor, LimitadorGateway>();
+function limitadorExternosDe(srv: Servidor): LimitadorGateway {
+  let l = limitadoresExternos.get(srv);
+  if (!l) {
+    l = new LimitadorGateway(MAX_PETICIONES_EXTERNOS_POR_PERSONA_Y_MINUTO);
+    limitadoresExternos.set(srv, l);
+  }
+  return l;
+}
+export function fijarLimitadorExternos(srv: Servidor, l: LimitadorGateway): void {
+  limitadoresExternos.set(srv, l);
+}
 export function fijarLimitador(srv: Servidor, l: LimitadorGateway): void {
   limitadores.set(srv, l);
 }
@@ -36,7 +49,11 @@ export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Pr
   try {
     const ctx = await autenticarGateway(req, srv, slug);
     // Límite de peticiones por token (T8): pasada la cuota, `429` con `Retry-After`, sin tocar el servidor MCP.
-    const cupo = limitadorDe(srv).intentar(ctx.token.id);
+    // Además, si es un servidor EXTERNO, tope por persona (suma de todos sus tokens y servidores externos).
+    let cupo = limitadorDe(srv).intentar(ctx.token.id);
+    if (cupo.permitido && ctx.servidor.origen === "external") {
+      cupo = limitadorExternosDe(srv).intentar(ctx.token.propietario);
+    }
     if (!cupo.permitido) {
       if (cupo.primeraVez) {
         await registrarActividad(srv.bd, {
