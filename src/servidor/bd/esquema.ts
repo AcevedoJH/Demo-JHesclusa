@@ -192,10 +192,13 @@ export const servidoresMcp = pgTable(
     /** `approval-queue` (tiene cola de aprobación) o `generic`. */
     tipo: text("tipo").notNull().default("approval-queue"),
     transporte: text("transporte").notNull().default("sse"),
-    /** Dirección INTERNA de la API de administración, p. ej. `http://mcp-instagram:3001`. Nunca sale al navegador. */
-    urlAdmin: text("url_admin").notNull(),
-    /** `ADMIN_TOKEN` del servidor, CIFRADO con la bóveda (el contexto ata el valor a esta fila). */
-    tokenAdminCifrado: text("token_admin_cifrado").notNull(),
+    /**
+     * Dirección INTERNA de la API de administración, p. ej. `http://mcp-instagram:3001`. Nunca sale al navegador.
+     * `null` en los servidores EXTERNOS (BE-6): no tienen API de administración.
+     */
+    urlAdmin: text("url_admin"),
+    /** `ADMIN_TOKEN` del servidor, CIFRADO con la bóveda (el contexto ata el valor a esta fila). `null` en los externos. */
+    tokenAdminCifrado: text("token_admin_cifrado"),
     /**
      * Dirección INTERNA del propio servidor MCP (la que usan los agentes), p. ej. `http://mcp-instagram:3000`.
      * La usa el GATEWAY para reenviar las llamadas de Claude Code. Vacía en servidores anteriores al gateway.
@@ -226,10 +229,65 @@ export const servidoresMcp = pgTable(
     versionServidor: text("version_servidor"),
     /** Sube con cada edición: concurrencia optimista (`If-Match`). */
     version: integer("version").notNull().default(1),
+    /** Solo externos (BE-6): host y dirección canónica a los que se confió (y a los que viaja el token). */
+    host: text("host"),
+    urlCanonica: text("url_canonica"),
+    /** Solo externos: huella SHA-256 de la lista de herramientas que se aceptó (nombre, descripción y esquema). */
+    huellaHerramientas: text("huella_herramientas"),
+    /** Solo externos: cambió la huella o la URL desde la última declaración → el gateway lo rechaza hasta reconfirmar. */
+    requiereReconfirmacion: boolean("requiere_reconfirmacion").notNull().default(false),
+    /** Solo externos: el titular lo desactivó para todos (BE-6, 6.8). Distinto de `conectado`, que decide la persona. */
+    desactivadoPorTitular: boolean("desactivado_por_titular").notNull().default(false),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug)],
 );
+
+/**
+ * Declaraciones de confianza (doc 12 §4, BE-6). Tabla de SOLO AÑADIR: un disparador de la base impide
+ * borrar y modificar; lo único que puede cambiar es `revocada_en` (una sola vez). NO tiene claves foráneas a
+ * propósito: el registro debe sobrevivir al servidor y a la cuenta. Cada fila lleva un sello HMAC que
+ * encadena con la anterior de la MISMA persona (`secuencia`, `sello_previo`): quitar o alterar una se nota.
+ */
+export const declaracionesConfianza = pgTable(
+  "declaraciones_confianza",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuario: text("usuario").notNull(),
+    /** Posición en la cadena de esa persona (1, 2, 3…). */
+    secuencia: integer("secuencia").notNull(),
+    servidorId: text("servidor_id").notNull(),
+    servidorNombre: text("servidor_nombre").notNull(),
+    urlCanonica: text("url_canonica").notNull(),
+    host: text("host").notNull(),
+    textoVersion: text("texto_version").notNull(),
+    textoSha256: text("texto_sha256").notNull(),
+    terminosVersion: text("terminos_version").notNull(),
+    /** `password` o `passkey` (cómo se reautenticó). */
+    confirmadoCon: text("confirmado_con").notNull(),
+    sesionId: text("sesion_id"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    aceptadaEn: timestamp("aceptada_en", { withTimezone: true }).notNull().defaultNow(),
+    huellaHerramientas: text("huella_herramientas"),
+    /** `alta` o `reconfirmacion`. */
+    motivo: text("motivo").notNull().default("alta"),
+    /** Cuándo se quitó el servidor. Único campo modificable, y solo de `null` a una fecha. */
+    revocadaEn: timestamp("revocada_en", { withTimezone: true }),
+    /** `record_hmac` de la fila anterior de esta persona (`""` en la primera). */
+    selloPrevio: text("sello_previo").notNull(),
+    recordHmac: text("record_hmac").notNull(),
+  },
+  (t) => [uniqueIndex("declaraciones_usuario_secuencia").on(t.usuario, t.secuencia)],
+);
+
+/** Hosts que el titular bloquea para todos (BE-6, 6.8): ni se pueden dar de alta ni se les llama. */
+export const hostsBloqueados = pgTable("hosts_bloqueados", {
+  host: text("host").primaryKey(),
+  motivo: text("motivo").notNull().default(""),
+  bloqueadoPor: text("bloqueado_por").notNull(),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * Tokens de gateway (doc 04, ADR-011): la credencial de Claude Code para llegar a los servidores a través del

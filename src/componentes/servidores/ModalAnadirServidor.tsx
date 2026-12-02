@@ -23,7 +23,8 @@ import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
-import { useTexto } from "@/i18n/proveedor";
+import { textoDeclaracion } from "@/contenido/declaracionConfianza";
+import { usePreferencias, useTexto } from "@/i18n/proveedor";
 import type { ClaveTexto } from "@/i18n/es";
 import { dominioDe } from "@/lib/urlServidor";
 
@@ -37,6 +38,9 @@ interface Props {
 /** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta y se limpia solo. */
 function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const t = useTexto();
+  const { idioma } = usePreferencias();
+  // El texto vigente de la declaración (versionado, una sola copia: src/contenido/declaracionConfianza.ts).
+  const decl = textoDeclaracion(idioma);
   const datos = useDatos();
   const avisar = useAviso();
   const [nombre, setNombre] = useState("");
@@ -109,23 +113,22 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
 
         {/* Aviso de seguridad: se muestra completo (no tras un enlace) antes de la declaración. */}
         <Alerta tipo="warn" style={{ margin: 0 }}>
-          <b>{t("trustTitle")}</b>
+          <b>{decl?.titulo}</b>
           <ul style={{ margin: "6px 0 0 18px", padding: 0 }}>
-            <li>{t("trust1")}</li>
-            <li>{t("trust2")}</li>
-            <li>{t("trust3")}</li>
-            <li>{t("trust4")}</li>
+            {decl?.puntos.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
           </ul>
           <p className="small" style={{ margin: "8px 0 0" }}>
-            {t("trustWhere")} <b className="mono">{host || "—"}</b>
+            {decl?.donde} <b className="mono">{host || "—"}</b>
           </p>
           <p className="small" style={{ margin: "6px 0 0" }}>
-            {t("trustRecord")}
+            {decl?.registro}
           </p>
         </Alerta>
 
         <Casilla checked={acepta} onChange={(e) => setAcepta(e.target.checked)}>
-          {t("trustCheck")} <b className="mono">{host || "—"}</b>
+          {decl?.casilla} <b className="mono">{host || "—"}</b>
         </Casilla>
         <Campo
           etiqueta={t("trustPw")}

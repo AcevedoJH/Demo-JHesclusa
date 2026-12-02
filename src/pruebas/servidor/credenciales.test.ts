@@ -68,9 +68,9 @@ describe("PUT /servers/:sid/credentials", () => {
     const despues = await fila();
     expect(despues.version).toBe(antes.version + 1);
     expect(despues.tokenAdminCifrado).not.toContain(NUEVO_ADMIN);
-    expect(srv.boveda.descifrar(despues.tokenAdminCifrado, contextoTokenAdmin(idServidor))).toBe(
-      NUEVO_ADMIN,
-    );
+    expect(
+      srv.boveda.descifrar(despues.tokenAdminCifrado ?? "", contextoTokenAdmin(idServidor)),
+    ).toBe(NUEVO_ADMIN);
     // El del MCP no se tocó.
     expect(despues.tokenMcpCifrado).toBe(antes.tokenMcpCifrado);
     const a = (await bd.select().from(auditoria)).find((f) => f.accion === "servidor.credenciales");

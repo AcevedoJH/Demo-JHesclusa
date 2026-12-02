@@ -70,6 +70,8 @@ export function clienteDe(
   srv: Pick<Servidor, "boveda" | "fetchMcp">,
   fila: FilaServidor,
 ): ClienteCola {
+  // Un servidor externo no tiene API de administración (ni cola): nunca debería llegar aquí.
+  if (!fila.urlAdmin || !fila.tokenAdminCifrado) throw noEncontrado();
   const token = srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
   return new ClienteCola({ urlBase: fila.urlAdmin.replace(/\/+$/, ""), token }, srv.fetchMcp);
 }
