@@ -6,7 +6,14 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
-import type { DeclaracionFirmada, EntradaActividad, HerramientaMcp, ServidorMcp } from "../tipos";
+import type {
+  DeclaracionFirmada,
+  EntradaActividad,
+  ExternoDePlataforma,
+  HerramientaMcp,
+  HostBloqueado,
+  ServidorMcp,
+} from "../tipos";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 import { LATENCIA_MS } from "./datosDemo";
@@ -167,6 +174,32 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     .sort((a, b) => a.declaracion!.aceptadaEn.localeCompare(b.declaracion!.aceptadaEn))
     .forEach((s) => firmar(s, "alta", s.declaracion!.aceptadaEn));
 
+  // Control del titular (BE-6, 6.8): los externos de otras personas y la lista de dominios bloqueados.
+  const externosAjenos: ExternoDePlataforma[] = [
+    {
+      id: "x-marta",
+      nombre: "Notas de Marta",
+      slug: "notas-de-marta",
+      host: "mcp.marta-notas.com",
+      propietarioCorreo: "marta@ejemplo.com",
+      conectado: true,
+      estado: "online",
+      herramientas: 4,
+      requiereReconfirmacion: false,
+      desactivadoPorTitular: false,
+      hostBloqueado: false,
+      creadoEn: iso(t0 - 6 * 86_400_000),
+    },
+  ];
+  let hostsBloqueados: HostBloqueado[] = [];
+  const bloqueadoPorLista = (host: string) =>
+    hostsBloqueados.some((b) => host === b.host || host.endsWith(`.${b.host}`));
+  /** Recalcula las marcas de bloqueo tras cambiar la lista. */
+  const reaplicarBloqueos = () => {
+    for (const s of servidores)
+      if (s.origen === "external") s.hostBloqueado = bloqueadoPorLista(s.declaracion?.host ?? "");
+    for (const x of externosAjenos) x.hostBloqueado = bloqueadoPorLista(x.host);
+  };
   /** Permisos por herramienta de cada servidor (`null` = todas). */
   const politicas = new Map<string, string[] | null>();
   /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
@@ -442,6 +475,61 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         quitadas: s.requiereReconfirmacion ? ["buscar"] : [],
         modificadas: s.requiereReconfirmacion ? ["leer_nota"] : [],
       };
+    },
+
+    async listarExternosDePlataforma() {
+      await esperar();
+      const propios: ExternoDePlataforma[] = servidores
+        .filter((x) => x.origen === "external")
+        .map((x) => ({
+          id: x.id,
+          nombre: x.nombre,
+          slug: x.slug,
+          host: x.declaracion?.host ?? "",
+          propietarioCorreo: "titular@ejemplo.com",
+          conectado: x.conectado,
+          estado: x.estado,
+          herramientas: x.herramientas,
+          requiereReconfirmacion: x.requiereReconfirmacion === true,
+          desactivadoPorTitular: x.desactivadoPorTitular === true,
+          hostBloqueado: x.hostBloqueado === true,
+          creadoEn: x.declaracion?.aceptadaEn ?? iso(t0),
+        }));
+      return structuredClone([...propios, ...externosAjenos]);
+    },
+
+    async desactivarExterno(id, desactivar) {
+      await esperar();
+      const propio = servidores.find((x) => x.id === id && x.origen === "external");
+      const ajeno = externosAjenos.find((x) => x.id === id);
+      if (!propio && !ajeno) throw new ErrorFuente("no_existe");
+      if (propio) propio.desactivadoPorTitular = desactivar;
+      if (ajeno) ajeno.desactivadoPorTitular = desactivar;
+    },
+
+    async listarHostsBloqueados() {
+      await esperar();
+      return structuredClone(hostsBloqueados);
+    },
+
+    async bloquearHost(host, motivo) {
+      await esperar();
+      const h = host.trim().toLowerCase().replace(/\.$/, "");
+      if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(h)) {
+        throw new ErrorFuente("validacion");
+      }
+      if (hostsBloqueados.some((b) => b.host === h)) throw new ErrorFuente("estado");
+      const nuevo = { host: h, motivo: motivo ?? "", creadoEn: reloj().toISOString() };
+      hostsBloqueados = [...hostsBloqueados, nuevo];
+      reaplicarBloqueos();
+      return structuredClone(nuevo);
+    },
+
+    async desbloquearHost(host) {
+      await esperar();
+      if (!hostsBloqueados.some((b) => b.host === host)) throw new ErrorFuente("no_existe");
+      hostsBloqueados = hostsBloqueados.filter((b) => b.host !== host);
+      reaplicarBloqueos();
     },
 
     async declaraciones() {

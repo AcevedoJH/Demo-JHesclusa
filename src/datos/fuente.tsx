@@ -8,6 +8,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type {
   CambiosServidor,
+  ExternoDePlataforma,
+  HostBloqueado,
   DeclaracionFirmada,
   AjustesUsuario,
   CodigoDosFactores,
@@ -206,6 +208,16 @@ export interface FuenteServidores {
    * la comprobación (`servidor_no_valido`, `url_no_permitida`) y `estado` si está desconectado.
    */
   revisarCambios(id: string): Promise<CambiosServidor>;
+  /** SOLO EL TITULAR (BE-6, 6.8): todos los servidores externos de la plataforma. */
+  listarExternosDePlataforma(): Promise<ExternoDePlataforma[]>;
+  /** SOLO EL TITULAR: desactiva o reactiva un externo para todos. Error: `no_existe`. */
+  desactivarExterno(id: string, desactivar: boolean, motivo?: string): Promise<void>;
+  /** SOLO EL TITULAR: dominios bloqueados. */
+  listarHostsBloqueados(): Promise<HostBloqueado[]>;
+  /** SOLO EL TITULAR: bloquea un dominio (y sus subdominios). Errores: `validacion` (no es un dominio), `estado` (ya estaba) y `limite`. */
+  bloquearHost(host: string, motivo?: string): Promise<HostBloqueado>;
+  /** SOLO EL TITULAR: quita un dominio de la lista. Error: `no_existe`. */
+  desbloquearHost(host: string): Promise<void>;
   /** Mis declaraciones de confianza (altas y reconfirmaciones), la más reciente primero, con las revocadas. */
   declaraciones(): Promise<DeclaracionFirmada[]>;
   /** Todo el registro propio listo para descargar: texto aceptado, IP, sellos y si la cadena está íntegra. */

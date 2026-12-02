@@ -50,6 +50,9 @@ import {
   EsquemaPolitica,
   EsquemaCambiosServidor,
   EsquemaDeclaraciones,
+  EsquemaExternos,
+  EsquemaHostBloqueado,
+  EsquemaHostsBloqueados,
   EsquemaServidor,
   EsquemaServidorEliminado,
   EsquemaToken,
@@ -74,6 +77,8 @@ import {
   aPublicacion,
   aCambiosServidor,
   aDeclaraciones,
+  aExternos,
+  aHostBloqueado,
   aServidor,
   aToken,
   aTokenCreado,
@@ -442,6 +447,48 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaCambiosServidor,
         }),
       );
+    },
+    async listarExternosDePlataforma() {
+      return aExternos(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/admin/external-servers`,
+          esquema: EsquemaExternos,
+        }),
+      );
+    },
+    async desactivarExterno(id, desactivar, motivo) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/admin/external-servers/${id}/${desactivar ? "disable" : "enable"}`,
+        cuerpo: motivo ? { reason: motivo } : {},
+        esquema: null,
+      });
+    },
+    async listarHostsBloqueados() {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/admin/blocked-hosts`,
+        esquema: EsquemaHostsBloqueados,
+      });
+      return r.items.map(aHostBloqueado);
+    },
+    async bloquearHost(host, motivo) {
+      return aHostBloqueado(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/blocked-hosts`,
+          cuerpo: { host, ...(motivo ? { reason: motivo } : {}) },
+          esquema: EsquemaHostBloqueado,
+        }),
+      );
+    },
+    async desbloquearHost(host) {
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/admin/blocked-hosts/${encodeURIComponent(host)}`,
+        esquema: null,
+      });
     },
     async declaraciones() {
       return aDeclaraciones(

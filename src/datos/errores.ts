@@ -4,6 +4,7 @@
  * Equivalencias con la API de administración (doc 05 y doc 26 §6):
  *   version → 412 · estado → 409 · validacion → 422 · fecha_proxima → 422 publish_at_too_soon
  *   no_existe → 404 · confianza → 422 trust_required · url_no_permitida → 422 ssrf_blocked / host_blocked
+ *   servidor_desactivado → 403 server_disabled (el titular lo desactivó para todos)
  *   servidor_no_valido → 422 server_check_failed (al dar de alta: no responde, rechaza su token o no es de cola;
  *     `detalle.campo` dice qué dato está mal y `detalle.motivo` por qué)
  *   medio_no_aceptado → 422 media_not_accepted (al aprobar, el archivo ya no cumple lo que Instagram acepta)
@@ -27,6 +28,7 @@ export type CodigoErrorFuente =
   | "no_existe"
   | "confianza"
   | "url_no_permitida"
+  | "servidor_desactivado"
   | "medio_no_aceptado"
   | "servidor_no_valido"
   | "sin_2fa"

@@ -28,7 +28,7 @@ import { contextoTokenMcp } from "./manejadoresCola";
 import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
-import { servidorAApi, servidorDeLaPersona } from "./manejadoresServidores";
+import { exigirUsable, servidorAApi, servidorDeLaPersona } from "./manejadoresServidores";
 
 /** Máximo de servidores externos por persona (cada uno es una superficie de riesgo; doc 12). */
 export const MAX_EXTERNOS_POR_PERSONA = 5;
@@ -259,6 +259,7 @@ async function externoDeLaPersona(srv: Servidor, idUsuario: string, sid: string)
     throw noEncontrado();
   }
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  await exigirUsable(srv, fila);
   return { ...fila, urlMcp: fila.urlMcp, tokenMcpCifrado: fila.tokenMcpCifrado, host: fila.host };
 }
 

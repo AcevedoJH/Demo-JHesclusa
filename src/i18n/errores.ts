@@ -13,6 +13,9 @@ export function claveDeError(err: unknown, porDefecto: ClaveTexto = "errGeneric"
       return "errGenSession";
     case "prohibido":
       return "errGenForbidden";
+    case "servidor_desactivado":
+    case "url_no_permitida":
+      return "errGenServerBlocked";
     case "sin_2fa":
       return "errGen2fa";
     case "no_existe":

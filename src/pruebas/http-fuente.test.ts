@@ -599,6 +599,65 @@ describe("servidores", () => {
     });
   });
 
+  it("control del titular: lista los externos de todos, desactiva y gestiona dominios bloqueados", async () => {
+    const f = fuente({
+      "GET /api/v1/admin/external-servers": {
+        json: {
+          items: [
+            {
+              id: "x1",
+              name: "Notas",
+              slug: "notas",
+              host: "mcp.notas.com",
+              owner_email: "marta@ejemplo.com",
+              connected: true,
+              status: "online",
+              tools_count: 3,
+              requires_reconfirmation: false,
+              disabled_by_owner: true,
+              host_blocked: false,
+              created_at: AHORA,
+            },
+          ],
+          next_cursor: null,
+        },
+      },
+      "POST /api/v1/admin/external-servers/x1/disable": {
+        json: { id: "x1", disabled_by_owner: true },
+      },
+      "POST /api/v1/admin/external-servers/x1/enable": {
+        json: { id: "x1", disabled_by_owner: false },
+      },
+      "GET /api/v1/admin/blocked-hosts": {
+        json: {
+          items: [{ host: "malo.com", reason: "spam", created_at: AHORA }],
+          next_cursor: null,
+        },
+      },
+      "POST /api/v1/admin/blocked-hosts": {
+        json: { host: "malo.com", reason: "spam", created_at: AHORA },
+      },
+      "DELETE /api/v1/admin/blocked-hosts/malo.com": { estado: 204 },
+    });
+    const [x] = await f.datos.servidores.listarExternosDePlataforma();
+    expect(x).toMatchObject({
+      propietarioCorreo: "marta@ejemplo.com",
+      desactivadoPorTitular: true,
+      hostBloqueado: false,
+    });
+    await f.datos.servidores.desactivarExterno("x1", true, "abuso");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ reason: "abuso" });
+    await f.datos.servidores.desactivarExterno("x1", false);
+    expect(f.llamadas.at(-1)!.url).toContain("/x1/enable");
+    expect(await f.datos.servidores.listarHostsBloqueados()).toEqual([
+      { host: "malo.com", motivo: "spam", creadoEn: AHORA },
+    ]);
+    await f.datos.servidores.bloquearHost("malo.com", "spam");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ host: "malo.com", reason: "spam" });
+    await f.datos.servidores.desbloquearHost("malo.com");
+    expect(f.llamadas.at(-1)!.metodo).toBe("DELETE");
+  });
+
   it("resumen de la cola: traduce los contadores", async () => {
     const f = fuente({
       "GET /api/v1/servers/1/queue-summary": {

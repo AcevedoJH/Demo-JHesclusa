@@ -22,6 +22,7 @@ import { ExploradorHerramientas } from "./ExploradorHerramientas";
 import { ModalAnadirMiServidor } from "./ModalAnadirMiServidor";
 import { ModalAnadirServidor } from "./ModalAnadirServidor";
 import { useSesion } from "@/datos/sesion";
+import { ControlExternos } from "./ControlExternos";
 import { useHace } from "./useHace";
 
 export function Servidores() {
@@ -174,7 +175,17 @@ export function Servidores() {
                     </Etiqueta>
                   )}
                   {/* Un externo que cambió lo que se firmó no se puede usar hasta reconfirmarlo (BE-6, 6.6). */}
-                  {s.requiereReconfirmacion && (
+                  {s.desactivadoPorTitular && (
+                    <div style={{ marginTop: 4 }}>
+                      <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
+                    </div>
+                  )}
+                  {s.hostBloqueado && (
+                    <div style={{ marginTop: 4 }}>
+                      <Etiqueta estado="rejected">{t("ctlBadgeBlocked")}</Etiqueta>
+                    </div>
+                  )}
+                  {s.requiereReconfirmacion && !s.desactivadoPorTitular && !s.hostBloqueado && (
                     <div style={{ marginTop: 4 }}>
                       <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
                     </div>
@@ -227,6 +238,8 @@ export function Servidores() {
         onCerrar={() => setModalMioAbierto(false)}
         onAnadido={(nuevo) => setServidores((lista) => [...(lista ?? []), nuevo])}
       />
+
+      {esTitular && <ControlExternos />}
     </section>
   );
 }

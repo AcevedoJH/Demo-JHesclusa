@@ -36,6 +36,8 @@ import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from ".
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
 import { servidorAnadirExterno } from "./manejadoresExternos";
 
+import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
+
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
 /** Categorías de servidor (ADR-029): lista cerrada, la misma que usa la interfaz. */
@@ -57,7 +59,7 @@ export async function servidorDeLaPersona(
 }
 
 /** Lo que ve el navegador de un servidor (nunca direcciones internas ni tokens). */
-export function servidorAApi(f: FilaServidor) {
+export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
   return {
     id: f.id,
     name: f.nombre,
@@ -74,7 +76,14 @@ export function servidorAApi(f: FilaServidor) {
     contract_version: f.versionContrato,
     version: f.version,
     // Solo externos: cambió lo que se firmó y hay que reconfirmar para volver a usarlo.
-    ...(f.origen === "external" ? { requires_reconfirmation: f.requiereReconfirmacion } : {}),
+    ...(f.origen === "external"
+      ? {
+          requires_reconfirmation: f.requiereReconfirmacion,
+          // El titular lo desactivó para todos, o su dominio está bloqueado (BE-6, 6.8): no se puede usar.
+          disabled_by_owner: f.desactivadoPorTitular,
+          host_blocked: hostBloqueado,
+        }
+      : {}),
     // Solo en servidores con cola: cuándo se emitió el token de Instagram y los días que le quedan (`null` = no se sabe).
     ...(f.tipo === "approval-queue"
       ? {
@@ -83,6 +92,16 @@ export function servidorAApi(f: FilaServidor) {
         }
       : {}),
   };
+}
+
+/**
+ * Un servidor externo desactivado por el titular, o en un dominio bloqueado, no se consulta (ni se comprueba, ni se
+ * explora, ni se reconecta, ni se reconfirma): `403` con el motivo. Quitarlo o desconectarlo sí se puede (BE-6, 6.8).
+ */
+export async function exigirUsable(srv: Servidor, f: FilaServidor): Promise<void> {
+  if (f.origen !== "external") return;
+  if (f.desactivadoPorTitular) throw new ErrorHttp(403, "server_disabled");
+  if (f.host && (await hostEstaBloqueado(srv.bd, f.host))) throw new ErrorHttp(403, "host_blocked");
 }
 
 /** `GET /servers`: los servidores de la persona. */
@@ -95,7 +114,10 @@ export async function servidoresListar(req: Request, srv: Servidor): Promise<Res
     .where(eq(servidoresMcp.propietario, a.idUsuario));
   const alDia = await Promise.all(filas.map((f) => conEstadoAlDia(srv, f)));
   alDia.sort((x, y) => x.nombre.localeCompare(y.nombre, "es") || x.slug.localeCompare(y.slug));
-  return json({ items: alDia.map(servidorAApi), next_cursor: null });
+  const bloqueados = await Promise.all(
+    alDia.map((f) => (f.host ? hostEstaBloqueado(srv.bd, f.host) : false)),
+  );
+  return json({ items: alDia.map((f, i) => servidorAApi(f, bloqueados[i])), next_cursor: null });
 }
 
 /** `GET /servers/:sid`: el detalle de un servidor, con su versión en `ETag`. */
@@ -106,7 +128,8 @@ export async function servidorObtener(
 ): Promise<Response> {
   const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
   const fila = await conEstadoAlDia(srv, await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? ""));
-  return json(servidorAApi(fila), 200, new Headers({ etag: `"${fila.version}"` }));
+  const bloqueado = fila.host ? await hostEstaBloqueado(srv.bd, fila.host) : false;
+  return json(servidorAApi(fila, bloqueado), 200, new Headers({ etag: `"${fila.version}"` }));
 }
 
 const Edicion = z
@@ -195,6 +218,7 @@ export async function servidorComprobar(
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  await exigirUsable(srv, fila);
   const ahora = Date.now();
   const muyReciente =
     fila.ultimaComprobacion !== null &&
@@ -238,6 +262,7 @@ export async function servidorHerramientas(
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  await exigirUsable(srv, fila);
   let lista;
   try {
     lista = await anunciarHerramientas(srv, fila);
@@ -306,6 +331,7 @@ export async function servidorConectar(
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (fila.conectado) return respuestaServidor(fila);
+  await exigirUsable(srv, fila);
   if (fila.tipo === "approval-queue" || fila.origen === "external") {
     // La comprobación ignora que esté desconectado (es justo lo que se quiere cambiar) y guarda su resultado.
     const prueba = await comprobarServidor(srv, { ...fila, conectado: true });

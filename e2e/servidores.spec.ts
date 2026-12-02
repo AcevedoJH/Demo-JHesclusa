@@ -338,3 +338,53 @@ test.describe("reconfirmar un servidor externo que cambió (BE-6, 6.6)", () => {
     await expect(page.getByText(/ha cambiado sus herramientas/)).toHaveCount(0);
   });
 });
+
+test.describe("control del titular sobre los externos (BE-6, 6.8)", () => {
+  test("el titular desactiva un servidor de otra persona y bloquea un dominio", async ({
+    page,
+  }) => {
+    await page.goto("/servers");
+    const region = page.getByRole("region", { name: "Servidores externos de todas las personas" });
+    await expect(region.getByText("marta@ejemplo.com")).toBeVisible();
+    await region.getByRole("button", { name: "Desactivar: Notas de Marta" }).click();
+    const modal = page.getByRole("dialog", { name: "Desactivar este servidor para todos" });
+    await expect(modal.getByRole("checkbox")).toHaveCount(0);
+    await modal.getByRole("button", { name: "Desactivar" }).click();
+    await expect(region.getByText("Desactivado por el titular")).toBeVisible();
+
+    await page.getByLabel("Dominio a bloquear").fill("ejemplo.org");
+    await page.getByRole("button", { name: "Bloquear dominio" }).click();
+    await expect(page.getByRole("region", { name: "Dominios bloqueados" })).toBeVisible();
+    // El servidor «Ejemplo genérico» (mcp.ejemplo.org) queda marcado en la lista.
+    await expect(
+      page.getByRole("row").filter({ hasText: "Ejemplo genérico" }).getByText("Dominio bloqueado"),
+    ).toBeVisible();
+
+    const r = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
+      [],
+    );
+  });
+
+  test("una persona normal no ve el control", async ({ page }) => {
+    await page.context().clearCookies();
+    await page.addInitScript(() =>
+      sessionStorage.setItem(
+        "jah-sesion-demo",
+        JSON.stringify({
+          correo: "usuario@ejemplo.com",
+          nombre: "Usuario",
+          rol: "user",
+          permisos: [],
+        }),
+      ),
+    );
+    await page.goto("/servers");
+    await expect(page.getByRole("heading", { name: "Servidores MCP" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Control de servidores externos" })).toHaveCount(
+      0,
+    );
+  });
+});

@@ -185,7 +185,13 @@ export function PaginaServidor({ id }: { id: string }) {
         /mcp/{s.slug}
       </p>
 
-      {s.requiereReconfirmacion && (
+      {(s.desactivadoPorTitular || s.hostBloqueado) && (
+        <Alerta tipo="err" style={{ marginBottom: 16 }}>
+          {t(s.desactivadoPorTitular ? "srvDisabledNote" : "srvHostBlockedNote")}
+        </Alerta>
+      )}
+
+      {s.requiereReconfirmacion && !s.desactivadoPorTitular && !s.hostBloqueado && (
         <Alerta tipo="warn" style={{ marginBottom: 16 }}>
           <p style={{ margin: "0 0 8px" }}>{t("reconfNote")}</p>
           <Boton variante="primary" onClick={() => setReconfirmando(true)}>

@@ -428,6 +428,31 @@ export interface DeclaracionFirmada {
   revocadaEn: string | null;
 }
 
+/** Un servidor externo visto por el titular (de cualquier persona). BE-6, 6.8. */
+export interface ExternoDePlataforma {
+  id: string;
+  nombre: string;
+  slug: string;
+  host: string;
+  propietarioCorreo: string;
+  conectado: boolean;
+  estado: "online" | "offline";
+  herramientas: number | null;
+  requiereReconfirmacion: boolean;
+  /** El titular lo desactivó para todos. */
+  desactivadoPorTitular: boolean;
+  /** Su dominio está en la lista de bloqueo. */
+  hostBloqueado: boolean;
+  creadoEn: string;
+}
+
+/** Un dominio bloqueado por el titular (también bloquea sus subdominios). */
+export interface HostBloqueado {
+  host: string;
+  motivo: string;
+  creadoEn: string;
+}
+
 /** Un servidor MCP registrado en la cuenta. */
 export interface ServidorMcp {
   id: string;
@@ -459,6 +484,10 @@ export interface ServidorMcp {
   declaracion?: DeclaracionConfianza;
   /** Solo los externos: cambió lo que se firmó (herramientas) y no se puede usar hasta reconfirmarlo (BE-6, 6.6). */
   requiereReconfirmacion?: boolean;
+  /** Solo externos: el titular lo desactivó para todos (no se puede usar). */
+  desactivadoPorTitular?: boolean;
+  /** Solo externos: su dominio está bloqueado por el titular (no se puede usar). */
+  hostBloqueado?: boolean;
 }
 
 /** Qué cambió un servidor externo desde que se firmó (solo NOMBRES de herramientas: lo demás es texto de un tercero). */
