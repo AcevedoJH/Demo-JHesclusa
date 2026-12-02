@@ -9,7 +9,10 @@ import {
   StreamableHTTPClientTransport,
   StreamableHTTPError,
 } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Servidor } from "../http/contexto";
 import { ErrorDestino } from "../seguridad/destinoExterno";
+import { crearFetchSeguro } from "../seguridad/fetchSeguro";
+import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
 import { huellaHerramientas, type HerramientaExterna } from "../confianza/huella";
 
 export const MAX_HERRAMIENTAS_EXTERNO = 100;
@@ -36,6 +39,50 @@ export class ErrorSonda extends Error {
     super(motivo);
     this.name = "ErrorSonda";
   }
+}
+
+/**
+ * El SDK abre, tras conectar, un canal `GET` para notificaciones del servidor. El panel no lo necesita (cada
+ * petición es independiente y no hay nada que escuchar) y un canal abierto de forma indefinida chocaría con los
+ * límites de inactividad: se contesta `405` en local, que el protocolo entiende como «este servidor no lo ofrece».
+ */
+export function sinCanalGet(f: typeof fetch): typeof fetch {
+  return (entrada, init) =>
+    (init?.method ?? "GET").toUpperCase() === "GET"
+      ? Promise.resolve(new Response(null, { status: 405 }))
+      : f(entrada, init);
+}
+
+/** El `fetch` con el que se habla con un servidor externo: el de las pruebas si lo hay; si no, el cliente seguro anclado a su host. */
+export function fetchDeExterno(
+  srv: Pick<Servidor, "bd" | "fetchExterno">,
+  host: string,
+): typeof fetch {
+  return (
+    srv.fetchExterno ??
+    crearFetchSeguro({ hostFijo: host, hostBloqueado: (h) => hostEstaBloqueado(srv.bd, h) })
+  );
+}
+
+/**
+ * Lo que un servidor externo anuncia en CADA `tools/list` se acota antes de pasárselo al agente: solo nombres con
+ * formato válido y sin repetir, un máximo de herramientas, descripciones y esquemas con tope. (El control de fondo
+ * contra cambios es la huella + reconfirmación; esto evita que una respuesta desmedida o malformada llegue al agente.)
+ */
+export function acotarListaExterna<
+  T extends { name: string; description?: string; inputSchema: unknown },
+>(tools: readonly T[]): T[] {
+  const vistos = new Set<string>();
+  const salida: T[] = [];
+  for (const t of tools) {
+    if (salida.length >= MAX_HERRAMIENTAS_EXTERNO) break;
+    if (typeof t.name !== "string" || !NOMBRE_VALIDO.test(t.name) || vistos.has(t.name)) continue;
+    vistos.add(t.name);
+    const esquema =
+      JSON.stringify(t.inputSchema ?? {}).length <= 50_000 ? t.inputSchema : { type: "object" };
+    salida.push({ ...t, description: (t.description ?? "").slice(0, 2_000), inputSchema: esquema });
+  }
+  return salida;
 }
 
 export interface ResultadoSonda {
@@ -78,7 +125,7 @@ export async function sondearExterno(
   const cliente = new Client({ name: "hesclusa-sonda", version: "1.0.0" }, { capabilities: {} });
   const transporte = new StreamableHTTPClientTransport(new URL(url), {
     requestInit: { headers: { authorization: `Bearer ${token}` } },
-    fetch: fetchSeguro,
+    fetch: sinCanalGet(fetchSeguro),
   });
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   const limite = new Promise<never>((_, rechazar) => {

@@ -34,6 +34,8 @@ export class McpExternoFalso {
   /** Paginación: lista de páginas; si no, una sola. */
   paginas: unknown[][] | null = null;
   llamadas: Array<{ url: string; metodo: string; autorizacion: string | null; rpc?: string }> = [];
+  /** Lo que recibió `tools/call` (nombre y argumentos). */
+  ejecuciones: Array<{ name: string; args: unknown }> = [];
 
   readonly fetch: typeof fetch = async (entrada, init) => {
     const url = String(entrada);
@@ -41,7 +43,11 @@ export class McpExternoFalso {
     const cab = new Headers(init?.headers);
     const cuerpo =
       typeof init?.body === "string"
-        ? (JSON.parse(init.body) as { id?: number; method?: string; params?: { cursor?: string } })
+        ? (JSON.parse(init.body) as {
+            id?: number;
+            method?: string;
+            params?: { cursor?: string; name?: string; arguments?: unknown };
+          })
         : undefined;
     this.llamadas.push({
       url,
@@ -88,6 +94,12 @@ export class McpExternoFalso {
         }
         return json({ tools: this.herramientas });
       }
+      case "tools/call":
+        this.ejecuciones.push({
+          name: String(cuerpo.params?.name),
+          args: cuerpo.params?.arguments,
+        });
+        return json({ content: [{ type: "text", text: `ejecutada: ${cuerpo.params?.name}` }] });
       default:
         return new Response(null, { status: 202 });
     }

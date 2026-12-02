@@ -6,8 +6,8 @@
  * Entre ambos reenvía dos cosas: «¿qué herramientas hay?» (`tools/list`) y «ejecuta esta» (`tools/call`).
  *
  * Qué NO hace (todavía): permisos por herramienta, registro de Actividad y límite de peticiones (paso 7.5).
- * Lo que devuelve el servidor se pasa tal cual (es un servidor del propio titular, origen `platform`); los
- * servidores externos (BE-6) necesitarán tratar las respuestas como no confiables.
+ * Lo que devuelve un servidor de la plataforma se pasa tal cual (es del propio titular). Un servidor EXTERNO (BE-6)
+ * se alcanza por Streamable HTTP a través del cliente seguro anti-SSRF y lo que anuncia se acota (no es de fiar).
  */
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -19,6 +19,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp } from "../http/errores";
+import { acotarListaExterna, fetchDeExterno } from "../mcp/sondaExterna";
 import { contextoTokenMcp } from "../http/manejadoresCola";
 import { registrarActividad, type EntradaActividad } from "./actividad";
 import type { ContextoGateway } from "./autenticar";
@@ -46,16 +47,21 @@ function destinoDe(srv: Servidor, ctx: ContextoGateway): DestinoUpstream {
 
 /** Lo mismo a partir de la fila del servidor (lo usa también el explorador de herramientas del panel). */
 export function destinoDeServidor(
-  srv: Pick<Servidor, "boveda">,
+  srv: Pick<Servidor, "boveda" | "bd" | "fetchExterno">,
   servidor: ContextoGateway["servidor"],
 ): DestinoUpstream {
   if (!servidor.urlMcp || !servidor.tokenMcpCifrado)
     throw new ErrorHttp(503, "server_not_configured");
-  return {
+  const base = {
     id: servidor.id,
     urlMcp: servidor.urlMcp,
     token: srv.boveda.descifrar(servidor.tokenMcpCifrado, contextoTokenMcp(servidor.id)),
   };
+  if (servidor.origen !== "external") return base;
+  // Un servidor EXTERNO se alcanza SOLO por el cliente seguro: DNS verificado en cada conexión, sin redirecciones,
+  // límites de tiempo y tamaño, y el token solo viaja a SU host.
+  if (!servidor.host) throw new ErrorHttp(503, "server_not_configured");
+  return { ...base, fetch: fetchDeExterno(srv, servidor.host) };
 }
 
 /**
@@ -92,8 +98,9 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
         idempotente: true,
       });
       await anotar({ accion: "tools/list", resultado: "ok", duracionMs: Date.now() - t0 });
-      // Lo que no está permitido ni se ve.
-      return { ...r, tools: filtrarHerramientas(politica, r.tools) };
+      // Lo que no está permitido ni se ve. De un servidor externo, además, se acota lo que anuncia (no es de fiar).
+      const anunciadas = ctx.servidor.origen === "external" ? acotarListaExterna(r.tools) : r.tools;
+      return { ...r, tools: filtrarHerramientas(politica, anunciadas) };
     } catch (e) {
       const error = aErrorMcp(e);
       await anotar({

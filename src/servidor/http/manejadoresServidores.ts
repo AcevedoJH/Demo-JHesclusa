@@ -200,7 +200,13 @@ export async function servidorComprobar(
   let actual = muyReciente ? fila : await comprobarServidor(srv, fila, ahora);
   // Si responde y tiene dirección MCP, aprovecha para refrescar cuántas herramientas anuncia (si falla, no pasa
   // nada: el estado ya consta y el recuento se refresca al abrir el explorador).
-  if (!muyReciente && actual.ultimoEstado === "online" && actual.urlMcp) {
+  // (Un externo ya cuenta sus herramientas al comprobarlo: no se le pide la lista dos veces.)
+  if (
+    !muyReciente &&
+    actual.ultimoEstado === "online" &&
+    actual.urlMcp &&
+    actual.origen !== "external"
+  ) {
     try {
       const n = (await anunciarHerramientas(srv, actual)).length;
       await srv.bd
@@ -298,7 +304,7 @@ export async function servidorConectar(
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
   if (fila.conectado) return respuestaServidor(fila);
-  if (fila.tipo === "approval-queue") {
+  if (fila.tipo === "approval-queue" || fila.origen === "external") {
     // La comprobación ignora que esté desconectado (es justo lo que se quiere cambiar) y guarda su resultado.
     const prueba = await comprobarServidor(srv, { ...fila, conectado: true });
     if (prueba.ultimoEstado !== "online") throw errorDelServidorDeOrigen();

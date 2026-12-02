@@ -13,6 +13,10 @@ export default defineConfig({
     globals: true,
     // Solo las pruebas de src/: las de e2e/ las ejecuta Playwright, no Vitest.
     include: ["src/**/*.test.{ts,tsx}"],
+    // Las pruebas del servidor levantan una base PostgreSQL (PGlite) con todas las migraciones: con muchos ficheros
+    // en paralelo el primer test de cada uno puede tardar más de 10 s en un ordenador cargado. No es un fallo.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
   resolve: {
     // Permite escribir "@/..." en las importaciones, igual que en la aplicación.

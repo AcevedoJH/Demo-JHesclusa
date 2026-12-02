@@ -12,6 +12,9 @@
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { sinCanalGet } from "../mcp/sondaExterna";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 
 export interface DestinoUpstream {
@@ -21,6 +24,11 @@ export interface DestinoUpstream {
   urlMcp: string;
   /** `MCP_AUTH_TOKEN` ya descifrado. */
   token: string;
+  /**
+   * Solo servidores EXTERNOS: el `fetch` seguro (anti-SSRF, anclado a su host) por el que se habla con ellos.
+   * Si está, la conexión es Streamable HTTP; si no, el SSE antiguo de los servidores de la plataforma.
+   */
+  fetch?: typeof fetch;
 }
 
 /** Tiempo máximo para abrir la conexión (SSE + `initialize`). */
@@ -56,17 +64,22 @@ export class PoolUpstream {
   protected abrir(d: DestinoUpstream, alCerrarse: () => void): Entrada {
     const base = d.urlMcp.replace(/\/+$/, "");
     const cabeceras = { authorization: `Bearer ${d.token}` };
-    const transporte = new SSEClientTransport(new URL(`${base}/sse`), {
-      requestInit: { headers: cabeceras },
-      // El canal de eventos (`GET /sse`) también lleva el token.
-      eventSourceInit: {
-        fetch: (url, init) =>
-          fetch(url, {
-            ...init,
-            headers: { ...Object.fromEntries(new Headers(init?.headers)), ...cabeceras },
-          }),
-      },
-    });
+    const transporte: Transport = d.fetch
+      ? new StreamableHTTPClientTransport(new URL(d.urlMcp), {
+          requestInit: { headers: cabeceras },
+          fetch: sinCanalGet(d.fetch),
+        })
+      : new SSEClientTransport(new URL(`${base}/sse`), {
+          requestInit: { headers: cabeceras },
+          // El canal de eventos (`GET /sse`) también lleva el token.
+          eventSourceInit: {
+            fetch: (url, init) =>
+              fetch(url, {
+                ...init,
+                headers: { ...Object.fromEntries(new Headers(init?.headers)), ...cabeceras },
+              }),
+          },
+        });
     const cliente = new Client(
       { name: "hesclusa-gateway", version: "0.1.0" },
       { capabilities: {} },
