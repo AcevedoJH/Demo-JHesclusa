@@ -116,6 +116,17 @@ export function DetallePublicacion({
   const [modalRechazo, setModalRechazo] = useState(false);
   const [modalPapelera, setModalPapelera] = useState(false);
   const [modalPublicarYa, setModalPublicarYa] = useState(false);
+  // Reprogramar una rechazada (p. ej. caducada): propone mañana a la misma hora, o la fecha que ya tenía si sigue en el futuro.
+  const [fechaReprog, setFechaReprog] = useState(() =>
+    isoAInputLocal(
+      new Date(
+        Math.max(
+          Date.parse(p.publicarEn),
+          Date.now() + 24 * 3_600_000 * (p.estado === "rejected" ? 1 : 0),
+        ),
+      ).toISOString(),
+    ),
+  );
   const [modalEliminar, setModalEliminar] = useState(false);
   const [motivo, setMotivo] = useState("");
 
@@ -271,6 +282,49 @@ export function DetallePublicacion({
         manejarError(err);
         avisar(t("publishNowPartial"));
       }
+    });
+
+  /** Reintenta una FALLIDA: vuelve a «pendiente de aprobación», sin el error (MCP-11). No publica nada. */
+  const reintentar = () =>
+    ejecutar(async () => {
+      const devuelta = await datos.bandeja.reintentar(p.id, versionBase);
+      reemplazar(devuelta);
+      onReiniciar();
+      onDevuelta(devuelta.id); // se muestra en «Pendientes» para revisarla y aprobarla
+      avisar(t("retryPostToast"));
+    });
+
+  /**
+   * Reprograma una rechazada (típicamente, una que caducó sin aprobarse) en un solo paso: la reabre, le pone la
+   * fecha nueva y, si se pide, la aprueba para la cola. Son llamadas que ya existen (`reopen`, `PATCH`, `approve`);
+   * si alguna falla a medias, queda en «pendiente de aprobación» (editable), nunca publicada sin una orden.
+   */
+  const reprogramar = (aCola: boolean) =>
+    ejecutar(async () => {
+      const iso = inputLocalAIso(fechaReprog);
+      if (!iso) return onAlerta({ tipo: "err", clave: "errDate" });
+      if (validarCambios(p.medio.tipo, { publicarEn: iso }).length > 0)
+        return onAlerta({ tipo: "err", clave: "errDateWindow" });
+      let actual = await datos.bandeja.reabrir(p.id, versionBase);
+      reemplazar(actual);
+      try {
+        actual = await datos.bandeja.editar(p.id, actual.version, { publicarEn: iso });
+        reemplazar(actual);
+        if (aCola) {
+          actual = await datos.bandeja.aprobar(p.id, actual.version, { ahora: false });
+          reemplazar(actual);
+        }
+      } catch (err) {
+        // Quedó «pendiente de aprobación» (editable): se enseña allí con el motivo del fallo.
+        onReiniciar();
+        onDevuelta(actual.id);
+        manejarError(err);
+        avisar(t("reprogPartial"));
+        return;
+      }
+      onReiniciar();
+      if (!aCola) onDevuelta(actual.id);
+      avisar(t(aCola ? "reprogQueueToast" : "reprogPendingToast"));
     });
 
   /** Vuelta atrás del rechazo: la publicación vuelve a «pendiente de aprobación», sin el motivo anterior. */
@@ -497,9 +551,40 @@ export function DetallePublicacion({
       {/* Rechazada (y fuera de la papelera): por si se rechazó sin querer, vuelve a «pendiente de aprobación». */}
       {p.estado === "rejected" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
+          <Campo
+            etiqueta={t("reprogDate")}
+            type="datetime-local"
+            value={fechaReprog}
+            onChange={(e) => setFechaReprog(e.target.value)}
+            ayuda={t("reprogHint")}
+          />
           <div className="actions">
-            <Boton variante="primary" onClick={reabrir} disabled={ocupado}>
+            <Boton onClick={reabrir} disabled={ocupado}>
               {t("reopen")}
+            </Boton>
+            <Boton alFinal onClick={() => reprogramar(false)} disabled={ocupado}>
+              {t("reprogToPending")}
+            </Boton>
+            <Boton
+              variante="primary"
+              onClick={() => reprogramar(true)}
+              disabled={ocupado || !medioValido}
+            >
+              {t("reprogToQueue")}
+            </Boton>
+          </div>
+        </div>
+      )}
+
+      {/* Fallida (y fuera de la papelera): una persona decide si se vuelve a intentar; nunca se repite sola. */}
+      {p.estado === "failed" && !p.enPapelera && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <Alerta tipo="warn" style={{ margin: "0 0 8px" }}>
+            {t("retryWarn")}
+          </Alerta>
+          <div className="actions">
+            <Boton variante="primary" onClick={reintentar} disabled={ocupado}>
+              {t("retry")}
             </Boton>
           </div>
         </div>

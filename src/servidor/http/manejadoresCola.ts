@@ -254,11 +254,12 @@ const SinDatos = z.object({}).strict();
 const ACCION_AUDITORIA = {
   unapprove: "publicacion.deshacer_aprobacion",
   reopen: "publicacion.reabrir",
+  retry: "publicacion.reintentar",
   trash: "publicacion.enviar_a_papelera",
   restore: "publicacion.restaurar",
 } as const;
 
-/** Fábrica de `unapprove` / `reopen` / `trash` / `restore`: solo llevan la versión. */
+/** Fábrica de `unapprove` / `reopen` / `retry` / `trash` / `restore`: solo llevan la versión. */
 function transicion(accion: keyof typeof ACCION_AUDITORIA) {
   return async (req: Request, srv: Servidor, p: Parametros): Promise<Response> => {
     const { a, fila, cliente } = await contexto(req, srv, p);
@@ -280,6 +281,11 @@ function transicion(accion: keyof typeof ACCION_AUDITORIA) {
 export const postDeshacerAprobacion = transicion("unapprove");
 /** `POST /servers/:sid/posts/:id/reopen` + `If-Match`: un rechazo vuelve a «pendiente de aprobación». */
 export const postReabrir = transicion("reopen");
+/**
+ * `POST /servers/:sid/posts/:id/retry` + `If-Match` (MCP-11, MCP v1.7.0): una publicación FALLIDA vuelve a «pendiente de
+ * aprobación». No publica nada: la persona comprueba en Instagram, corrige y aprueba.
+ */
+export const postReintentar = transicion("retry");
 export const postEnviarAPapelera = transicion("trash");
 export const postRestaurar = transicion("restore");
 

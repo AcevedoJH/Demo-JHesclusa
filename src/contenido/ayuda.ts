@@ -98,7 +98,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     cuerpo: {
       es: [
         "Lo que propone tu agente llega a la bandeja como «Pendiente de aprobación». Puedes corregir el texto, el texto alternativo y la fecha, y ver cómo quedará la publicación.",
-        "«Aprobar» la pasa a la cola: se publicará a su hora. «Aprobar y publicar ya» la publica en el siguiente ciclo (unos 15 segundos). Si ya está en la cola y no quieres esperar, «Publicar ya» la publica igual (pide confirmación). «Rechazar» pide un motivo, que tu agente podrá leer para corregir su propuesta.",
+        "«Aprobar» la pasa a la cola: se publicará a su hora. «Aprobar y publicar ya» la publica en el siguiente ciclo (unos 15 segundos). Si ya está en la cola y no quieres esperar, «Publicar ya» la publica igual (pide confirmación). «Rechazar» pide un motivo, que tu agente podrá leer para corregir su propuesta. En «Rechazadas» (también las que caducaron sin aprobarse) puedes reprogramarlas con una fecha nueva en un solo paso. «Fallidas» recoge las que dieron error al publicarse: comprueba en Instagram que no salieron y usa «Reintentar» para devolverlas a «Pendientes».",
         "Si otra persona o el agente cambia la publicación mientras la editas, el panel te avisa sin borrar lo que has escrito.",
         "¿Te has equivocado al aprobar? Mientras siga en cola puedes devolverla a «Pendiente de aprobación» con el botón de la propia publicación. Cuando ya se está publicando, no se puede deshacer.",
       ],

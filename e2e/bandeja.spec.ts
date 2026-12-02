@@ -145,6 +145,26 @@ test.describe("bandeja", () => {
     await expect(page.getByText(/Falta el logotipo/)).toBeVisible();
   });
 
+  test("reprogramar una rechazada en un paso la deja en la cola con fecha nueva; las fallidas tienen su pestaña", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Rechazar", exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
+    await modal.getByLabel(/Motivo/).fill("Caducada");
+    await modal.getByRole("button", { name: "Rechazar" }).click();
+    await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
+    await page.getByRole("tab", { name: "Rechazadas" }).click();
+    await page.getByRole("button", { name: /3 ejercicios/ }).click();
+    await expect(page.getByLabel("Nueva fecha de publicación")).toBeVisible();
+    await page.getByRole("button", { name: "Reprogramar y poner en cola" }).click();
+    await expect(page.getByText("Reprogramada y aprobada: pasa a la cola")).toBeVisible();
+    await page.getByRole("tab", { name: /^En cola/ }).click();
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
+    // Las fallidas no se mezclan con las rechazadas.
+    await page.getByRole("tab", { name: /^Fallidas/ }).click();
+    await expect(page.getByRole("button", { name: /3 ejercicios/ })).toHaveCount(0);
+  });
+
   test("rechazadas: pestaña propia, etiqueta en «Todas» y «Volver a pendiente» la devuelve a revisión", async ({
     page,
   }) => {

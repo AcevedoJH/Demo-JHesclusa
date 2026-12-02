@@ -135,6 +135,19 @@ export const es = {
     "No se pudo publicar ya: la publicación ha vuelto a «Pendientes de aprobación». Revísala y apruébala de nuevo.",
   undoToast: "Vuelve a estar pendiente de aprobación",
   reopen: "Volver a pendiente",
+  retryWarn:
+    "Antes de reintentar, comprueba en Instagram que NO llegó a publicarse (un fallo a veces es ambiguo). «Reintentar» no publica nada: la devuelve a «Pendientes de aprobación», sin el error, para que la revises y la apruebes.",
+  retryPostToast:
+    "Vuelve a estar pendiente de aprobación (se ha quitado el error). Revisa que no se publicara y apruébala de nuevo.",
+  reprogDate: "Nueva fecha de publicación",
+  reprogHint:
+    "Elige una fecha futura (con al menos 2 minutos de margen). La publicación vuelve a revisión con esa fecha; si la pones en cola, saldrá a esa hora.",
+  reprogToPending: "Reprogramar y volver a pendiente",
+  reprogToQueue: "Reprogramar y poner en cola",
+  reprogPendingToast: "Reprogramada: vuelve a estar pendiente de aprobación",
+  reprogQueueToast: "Reprogramada y aprobada: pasa a la cola",
+  reprogPartial:
+    "No se pudo completar: la publicación ha vuelto a «Pendientes de aprobación». Revísala y apruébala de nuevo.",
   reopenedToast: "Vuelve a estar pendiente de aprobación (se ha quitado el rechazo)",
   reasonReq: "El motivo es obligatorio",
   rejectedToast: "Rechazada. El agente verá el motivo.",
@@ -750,6 +763,8 @@ export const es = {
   emptyPublished: "Aún no hay publicaciones publicadas.",
   tabRejected: "Rechazadas",
   emptyRejected: "No hay publicaciones rechazadas.",
+  tabFailed: "Fallidas",
+  emptyFailed: "No hay publicaciones fallidas.",
   sendToTrash: "Enviar a la papelera",
   trashTitle: "Enviar a la papelera",
   trashText:

@@ -37,8 +37,9 @@ import { DetallePublicacion, type AlertaBandeja } from "./DetallePublicacion";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
 
-/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, rechazadas, todas (sin la papelera) y la papelera. */
-type Filtro = "pending_approval" | "pending" | "published" | "rejected" | "all" | "trash";
+/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, rechazadas, fallidas, todas (sin la papelera) y la papelera. */
+type Filtro =
+  "pending_approval" | "pending" | "published" | "rejected" | "failed" | "all" | "trash";
 
 /** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
 const AVISO_TOKEN_DIAS = 14;
@@ -61,6 +62,7 @@ const ESTADOS = [
   { valor: "pending", clave: "tabQueue" },
   { valor: "published", clave: "tabPublished" },
   { valor: "rejected", clave: "tabRejected" },
+  { valor: "failed", clave: "tabFailed" },
   { valor: "all", clave: "tabAll" },
   { valor: "trash", clave: "tabTrash" },
 ] as const satisfies readonly { valor: Filtro; clave: ClaveTexto }[];
@@ -346,7 +348,9 @@ export function Bandeja() {
                     ? t("emptyPublished")
                     : filtro === "rejected"
                       ? t("emptyRejected")
-                      : undefined
+                      : filtro === "failed"
+                        ? t("emptyFailed")
+                        : undefined
               }
             />
           </Tarjeta>
@@ -385,11 +389,12 @@ export function Bandeja() {
                 onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
                 onReiniciar={() => setReinicio((n) => n + 1)}
                 onRestaurada={(restaurada) => {
-                  // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas o todas (fallidas).
+                  // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas, fallidas o todas.
                   setFiltro(
                     restaurada.estado === "pending_approval" ||
                       restaurada.estado === "published" ||
-                      restaurada.estado === "rejected"
+                      restaurada.estado === "rejected" ||
+                      restaurada.estado === "failed"
                       ? restaurada.estado
                       : "all",
                   );

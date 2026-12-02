@@ -93,6 +93,11 @@ export interface FuenteBandeja {
    */
   reabrir(id: string, version: number): Promise<Publicacion>;
   /**
+   * REINTENTA un fallo: una publicación «failed» vuelve a «pending_approval» (sin el error) para que la persona
+   * decida de nuevo (MCP-11). NO publica nada. Solo vale desde «failed» y fuera de la papelera → si no, error «estado».
+   */
+  reintentar(id: string, version: number): Promise<Publicacion>;
+  /**
    * DESHACE una aprobación: una publicación aprobada y aún en cola ("pending") vuelve a
    * "pending_approval" para poder corregirla (MCP-06). Si ya se está publicando → error «estado».
    */

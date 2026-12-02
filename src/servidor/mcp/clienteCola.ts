@@ -266,10 +266,10 @@ export class ClienteCola {
     return this.leer(r, EsquemaJobMcp);
   }
 
-  /** `unapprove`, `reopen`, `trash` o `restore`: solo llevan la versión y el actor. */
+  /** `unapprove`, `reopen`, `retry`, `trash` o `restore`: solo llevan la versión y el actor. */
   async transicion(
     id: string,
-    accion: "unapprove" | "reopen" | "trash" | "restore",
+    accion: "unapprove" | "reopen" | "retry" | "trash" | "restore",
     version: number,
     actor: string,
   ) {

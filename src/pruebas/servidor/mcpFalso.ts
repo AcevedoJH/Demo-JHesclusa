@@ -239,9 +239,10 @@ export class McpFalso {
       return this.responder(res, 200, { deleted: antes - this.jobs.length });
     }
 
-    const m = /^\/admin\/jobs\/([^/]+)(?:\/(approve|reject|reopen|unapprove|trash|restore))?$/.exec(
-      ruta,
-    );
+    const m =
+      /^\/admin\/jobs\/([^/]+)(?:\/(approve|reject|reopen|retry|unapprove|trash|restore))?$/.exec(
+        ruta,
+      );
     if (!m) return this.responder(res, 404, { error: "not_found" });
     const job = this.jobs.find((j) => j.id === m[1]);
     if (!job) return this.responder(res, 404, { error: "not_found" });
@@ -336,6 +337,13 @@ export class McpFalso {
         return this.responder(res, 409, { error: "conflict", status: job.status });
       delete job.rejected_by;
       delete job.rejection_reason;
+      sube("pending_approval");
+      return this.conEtag(res, job);
+    }
+    if (metodo === "POST" && accion === "retry") {
+      if (job.status !== "failed" || job.trashed_at)
+        return this.responder(res, 409, { error: "conflict", status: job.status });
+      delete job.error;
       sube("pending_approval");
       return this.conEtag(res, job);
     }

@@ -527,6 +527,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     rechazar: (id, version, motivo) => accionPost(id, version, "reject", { reason: motivo }),
     deshacerAprobacion: (id, version) => accionPost(id, version, "unapprove"),
     reabrir: (id, version) => accionPost(id, version, "reopen"),
+    reintentar: (id, version) => accionPost(id, version, "retry"),
     enviarAPapelera: (id, version) => accionPost(id, version, "trash"),
     restaurar: (id, version) => accionPost(id, version, "restore"),
     async eliminarDefinitivamente(id, version) {
