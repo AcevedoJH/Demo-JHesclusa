@@ -25,7 +25,7 @@ export const MAX_ESQUEMA_CARACTERES = 50_000;
 
 /** Pide al servidor su lista de herramientas (sigue la paginación del protocolo, con tope) y la acota. */
 export async function anunciarHerramientas(
-  srv: Pick<Servidor, "boveda">,
+  srv: Pick<Servidor, "boveda" | "bd" | "fetchExterno">,
   fila: FilaServidor & { urlMcp: string | null },
   pool = poolDe(srv as Servidor),
 ): Promise<HerramientaAnunciada[]> {

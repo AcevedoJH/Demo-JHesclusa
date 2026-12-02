@@ -16,9 +16,8 @@ import { servidoresMcp, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { registrarDeclaracion } from "../confianza/sello";
 import { comprobarDeclaracion } from "../confianza/texto";
-import { sondearExterno, ErrorSonda } from "../mcp/sondaExterna";
+import { ErrorSonda, fetchDeExterno, sondearExterno } from "../mcp/sondaExterna";
 import { ErrorDestino, validarUrlExterna } from "../seguridad/destinoExterno";
-import { crearFetchSeguro } from "../seguridad/fetchSeguro";
 import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
 import { slugDe } from "@/lib/urlServidor";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
@@ -138,12 +137,7 @@ export async function servidorAnadirExterno(
   }
 
   // La sonda: una conexión real con límites. El cliente seguro está anclado a ESTE host (el token no viaja a otro).
-  const fetchExterno =
-    srv.fetchExterno ??
-    crearFetchSeguro({
-      hostFijo: destino.host,
-      hostBloqueado: (h) => hostEstaBloqueado(srv.bd, h),
-    });
+  const fetchExterno = fetchDeExterno(srv, destino.host);
   let sonda;
   try {
     sonda = await sondearExterno(destino.canonica, c.token, fetchExterno);

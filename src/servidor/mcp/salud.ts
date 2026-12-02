@@ -6,14 +6,15 @@
  *  - «Sin conexión» (`ultimo_estado = offline`) es lo que PASA: el servidor no responde.
  *  - «Desconectado» (`conectado = false`) es lo que DECIDE la persona (ADR-031): no se comprueba nunca.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import { servidoresMcp } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
-import { clienteDe } from "../http/manejadoresCola";
+import { clienteDe, contextoTokenMcp } from "../http/manejadoresCola";
+import { fetchDeExterno, sondearExterno } from "./sondaExterna";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
-export type DepsSalud = Pick<Servidor, "bd" | "boveda" | "fetchMcp">;
+export type DepsSalud = Pick<Servidor, "bd" | "boveda" | "fetchMcp" | "fetchExterno">;
 
 /** Pasado este tiempo, el estado guardado se considera viejo. También es el ritmo de la comprobación periódica. */
 export const VALIDEZ_ESTADO_MS = 5 * 60_000;
@@ -24,7 +25,38 @@ export const ESPERA_ENTRE_COMPROBACIONES_MS = 5_000;
 
 /** ¿Se puede (y tiene sentido) preguntarle algo a este servidor? */
 export const sePuedeComprobar = (f: FilaServidor): boolean =>
-  f.conectado && f.tipo === "approval-queue";
+  f.conectado &&
+  !f.desactivadoPorTitular &&
+  (f.tipo === "approval-queue" || f.origen === "external");
+
+/** Plazo de la comprobación de un servidor EXTERNO (una conexión MCP completa por internet). */
+export const PLAZO_COMPROBACION_EXTERNO_MS = 6_000;
+
+/** Un externo no tiene API de administración: se comprueba con una conexión MCP real (initialize + tools/list). */
+async function comprobarExterno(
+  deps: DepsSalud,
+  f: FilaServidor,
+  ahora: number,
+): Promise<Partial<FilaServidor>> {
+  try {
+    if (!f.urlMcp || !f.tokenMcpCifrado || !f.host) throw new Error("sin_direccion");
+    const token = deps.boveda.descifrar(f.tokenMcpCifrado, contextoTokenMcp(f.id));
+    const r = await sondearExterno(
+      f.urlMcp,
+      token,
+      fetchDeExterno(deps, f.host),
+      PLAZO_COMPROBACION_EXTERNO_MS,
+    );
+    return {
+      ultimoEstado: "online",
+      ultimaComprobacion: new Date(ahora),
+      herramientasN: r.herramientas.length,
+      versionServidor: (r.versionServidor ?? "").slice(0, 40) || null,
+    };
+  } catch {
+    return { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
+  }
+}
 
 /**
  * Pregunta AHORA al servidor (su manifiesto), guarda el resultado y devuelve la fila actualizada. Si cambia de
@@ -38,16 +70,20 @@ export async function comprobarServidor(
 ): Promise<FilaServidor> {
   if (!sePuedeComprobar(fila)) return fila;
   let cambios: Partial<FilaServidor>;
-  try {
-    const m = await clienteDe(deps, fila).manifiesto(PLAZO_COMPROBACION_MS);
-    cambios = {
-      ultimoEstado: "online",
-      ultimaComprobacion: new Date(ahora),
-      versionServidor: m.version.slice(0, 40),
-      versionContrato: m.contract_version.slice(0, 20),
-    };
-  } catch {
-    cambios = { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
+  if (fila.origen === "external") {
+    cambios = await comprobarExterno(deps, fila, ahora);
+  } else {
+    try {
+      const m = await clienteDe(deps, fila).manifiesto(PLAZO_COMPROBACION_MS);
+      cambios = {
+        ultimoEstado: "online",
+        ultimaComprobacion: new Date(ahora),
+        versionServidor: m.version.slice(0, 40),
+        versionContrato: m.contract_version.slice(0, 20),
+      };
+    } catch {
+      cambios = { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
+    }
   }
   await deps.bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, fila.id));
   const antes = fila.ultimoEstado;
@@ -83,7 +119,13 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
   const filas = await deps.bd
     .select()
     .from(servidoresMcp)
-    .where(and(eq(servidoresMcp.conectado, true), eq(servidoresMcp.tipo, "approval-queue")));
+    .where(
+      and(
+        eq(servidoresMcp.conectado, true),
+        eq(servidoresMcp.desactivadoPorTitular, false),
+        or(eq(servidoresMcp.tipo, "approval-queue"), eq(servidoresMcp.origen, "external")),
+      ),
+    );
   let hechos = 0;
   await Promise.all(
     filas.map(async (f) => {
