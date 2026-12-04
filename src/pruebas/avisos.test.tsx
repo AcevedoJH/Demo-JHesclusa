@@ -1,15 +1,15 @@
-// Buzón de avisos (BE-9, ADR-032): la lógica pura y la campana con su panel.
+// Buzón de avisos (BE-9, ADR-032): presentación, avisos de la demo, y la campana con su panel (incluido el tiempo real).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CampanaAvisos } from "@/componentes/avisos/CampanaAvisos";
 import { ProveedorAvisos } from "@/componentes/avisos/ProveedorAvisos";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
-import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
-import { ProveedorSecciones } from "@/componentes/panel/ProveedorSecciones";
-import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
+import { ProveedorDatos, type FuenteAvisos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
-import { contarSinVer, derivarAvisos, podarEstado, visibles, type OrigenAviso } from "@/lib/avisos";
+import { crearFuenteAvisosMock } from "@/datos/mock/avisos";
+import type { AvisoBuzon, EventoAvisos } from "@/datos/tipos";
+import { derivarAvisos, presentar } from "@/lib/avisos";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -18,31 +18,28 @@ vi.mock("next/navigation", () => ({
 
 const sinNada = { dosFactores: null, bandeja: null, secciones: null };
 
-describe("avisos: qué condiciones generan un aviso (lógica pura)", () => {
+describe("avisos de la demo: qué condiciones generan un aviso (lógica pura)", () => {
   it("lo que aún no se sabe no genera avisos", () => {
     expect(derivarAvisos(sinNada)).toEqual([]);
   });
 
-  it("2FA sin activar avisa una sola vez, con su acción; con 2FA no avisa", () => {
-    const sin = derivarAvisos({ ...sinNada, dosFactores: false });
-    expect(sin.map((a) => a.clave)).toEqual(["dos_factores"]);
-    expect(sin[0]?.accion?.ruta).toBe("/settings/account");
+  it("2FA sin activar avisa una sola vez; con 2FA no avisa", () => {
+    expect(derivarAvisos({ ...sinNada, dosFactores: false }).map((a) => a.clave)).toEqual([
+      "dos_factores",
+    ]);
     expect(derivarAvisos({ ...sinNada, dosFactores: true })).toEqual([]);
   });
 
   it("token: a 9 días avisa (ámbar), a 3 o menos es crítico, caducado lo dice claro y con 40 días no avisa", () => {
     const con = (dias: number | null, sinFecha = false) =>
-      derivarAvisos({
-        ...sinNada,
-        bandeja: { tokenCaducaEnDias: dias, tokenSinFecha: sinFecha },
-      });
+      derivarAvisos({ ...sinNada, bandeja: { tokenCaducaEnDias: dias, tokenSinFecha: sinFecha } });
     expect(con(9)[0]).toMatchObject({
       clave: "token_caducidad",
       severidad: "warn",
-      texto: "tokenAlertN",
+      datos: { days: 9 },
     });
     expect(con(3)[0]?.severidad).toBe("critical");
-    expect(con(0)[0]).toMatchObject({ severidad: "critical", texto: "tokenExpired" });
+    expect(con(0)[0]).toMatchObject({ severidad: "critical", datos: { days: 0 } });
     expect(con(40)).toEqual([]);
     expect(con(null, true).map((a) => a.clave)).toEqual(["token_sin_fecha"]);
   });
@@ -71,44 +68,34 @@ describe("avisos: qué condiciones generan un aviso (lógica pura)", () => {
   });
 });
 
-describe("avisos: visto, descartado y resuelto", () => {
-  const activos = derivarAvisos({ ...sinNada, dosFactores: false });
-
-  it("cuenta solo los que no están vistos ni descartados", () => {
-    expect(contarSinVer(activos, { vistos: [], descartados: [] })).toBe(1);
-    expect(contarSinVer(activos, { vistos: ["dos_factores"], descartados: [] })).toBe(0);
-    expect(visibles(activos, { vistos: [], descartados: ["dos_factores"] })).toEqual([]);
-  });
-
-  it("al resolverse una condición (y haber consultado su origen) se olvida lo recordado; si no se consultó, no", () => {
-    const estado = { vistos: ["dos_factores"], descartados: ["dos_factores"] };
-    const consultado = new Set<OrigenAviso>(["cuenta"]);
-    expect(podarEstado(estado, [], consultado)).toEqual({ vistos: [], descartados: [] });
-    expect(podarEstado(estado, [], new Set())).toEqual(estado);
-    expect(podarEstado(estado, activos, consultado)).toEqual(estado);
+describe("presentar: del tipo del aviso al texto y la acción", () => {
+  it("cada tipo tiene su texto, sus variables y, si procede, su acción", () => {
+    expect(presentar({ tipo: "two_factor_missing", datos: {} })).toMatchObject({
+      texto: "rec2fa",
+      accion: { ruta: "/settings/account" },
+    });
+    expect(presentar({ tipo: "instagram_token_expiring", datos: { days: 9 } })).toMatchObject({
+      texto: "tokenAlertN",
+      variables: { n: 9 },
+    });
+    expect(presentar({ tipo: "instagram_token_expiring", datos: { days: 0 } }).texto).toBe(
+      "tokenExpired",
+    );
+    expect(presentar({ tipo: "instagram_token_no_date", datos: {} }).texto).toBe("tokenNoDate");
+    expect(
+      presentar({ tipo: "server_offline", datos: { server_id: "x1", server_name: "Mi MCP" } }),
+    ).toMatchObject({
+      texto: "avServerOffline",
+      variables: { nombre: "Mi MCP" },
+      accion: { ruta: "/servers/x1" },
+    });
   });
 });
-
-function renderizar(f: FuenteDatos) {
-  return render(
-    <Proveedores>
-      <ProveedorDatos fuente={f}>
-        <ProveedorSecciones>
-          <ProveedorBandeja>
-            <ProveedorAvisos>
-              <CampanaAvisos />
-            </ProveedorAvisos>
-          </ProveedorBandeja>
-        </ProveedorSecciones>
-      </ProveedorDatos>
-    </Proveedores>,
-  );
-}
 
 /** Fuente de ejemplo con el token lejos de caducar y sin servidores caídos, para controlar qué avisos hay. */
 function fuenteLimpia(dosFactores: boolean) {
   const base = crearFuenteDatosMock(0);
-  return {
+  const f = {
     ...base,
     cuenta: {
       ...base.cuenta,
@@ -120,6 +107,48 @@ function fuenteLimpia(dosFactores: boolean) {
       avisos: async () => ({ tokenCaducaEnDias: 40, tokenSinFecha: false }),
     },
   } as FuenteDatos;
+  f.avisos = crearFuenteAvisosMock(() => f, 0);
+  return f;
+}
+
+describe("fuente de avisos de ejemplo", () => {
+  it("lista, marca vistos, descarta y olvida lo resuelto", async () => {
+    let dosFactores = false;
+    const base = fuenteLimpia(false);
+    const f: FuenteDatos = {
+      ...base,
+      cuenta: {
+        ...base.cuenta,
+        obtener: async () => ({ ...(await base.cuenta.obtener()), dosFactores }),
+      },
+    };
+    f.avisos = crearFuenteAvisosMock(() => f, 0);
+    const [a] = await f.avisos.listar();
+    expect(a).toMatchObject({ clave: "dos_factores", tipo: "two_factor_missing", visto: false });
+    await f.avisos.marcarVistos();
+    expect((await f.avisos.listar())[0]?.visto).toBe(true);
+    // Se resuelve sola…
+    dosFactores = true;
+    expect(await f.avisos.listar()).toEqual([]);
+    // …y si vuelve, avisa como nuevo (sin ver).
+    dosFactores = false;
+    expect((await f.avisos.listar())[0]?.visto).toBe(false);
+    // Descartar lo oculta mientras la condición siga igual.
+    await f.avisos.descartar("dos_factores");
+    expect(await f.avisos.listar()).toEqual([]);
+  });
+});
+
+function renderizar(f: FuenteDatos) {
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={f}>
+        <ProveedorAvisos>
+          <CampanaAvisos />
+        </ProveedorAvisos>
+      </ProveedorDatos>
+    </Proveedores>,
+  );
 }
 
 beforeEach(() => localStorage.clear());
@@ -138,25 +167,24 @@ describe("campana de avisos", () => {
     );
     // Visto: el nombre del botón ya no habla de «sin leer» y el aviso sigue en la lista.
     expect(screen.getByRole("button", { name: "Avisos" })).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem("jah-avisos") ?? "{}").vistos).toContain("dos_factores");
+    expect(within(panel).getByText(/verificación en dos pasos/)).toBeInTheDocument();
   });
 
-  it("descartar quita el aviso y no vuelve a aparecer al recargar", async () => {
-    const primera = renderizar(fuenteLimpia(false));
+  it("descartar quita el aviso y no vuelve al volver a montar la campana", async () => {
+    const f = fuenteLimpia(false);
+    const primera = renderizar(f);
     await userEvent.click(await screen.findByRole("button", { name: /Avisos/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
     expect(screen.getByText(/No tienes avisos/)).toBeInTheDocument();
     primera.unmount();
-    renderizar(fuenteLimpia(false));
+    renderizar(f);
     await userEvent.click(await screen.findByRole("button", { name: "Avisos" }));
     expect(screen.getByText(/No tienes avisos/)).toBeInTheDocument();
   });
 
   it("sin condiciones, la campana no tiene número y el panel dice que todo está en orden", async () => {
     renderizar(fuenteLimpia(true));
-    const campana = await screen.findByRole("button", { name: "Avisos" });
-    await waitFor(() => expect(campana).toBeEnabled());
-    await userEvent.click(campana);
+    await userEvent.click(await screen.findByRole("button", { name: "Avisos" }));
     expect(await screen.findByText(/No tienes avisos/)).toBeInTheDocument();
   });
 
@@ -167,5 +195,88 @@ describe("campana de avisos", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: "Avisos" })).toBeNull();
     expect(campana).toHaveFocus();
+  });
+});
+
+describe("campana de avisos en tiempo real", () => {
+  /** Fuente cuyo buzón está vacío y que deja «empujar» eventos como si llegaran por el canal del servidor. */
+  function fuenteConCanal() {
+    let oyente: ((e: EventoAvisos) => void) | null = null;
+    const base = crearFuenteDatosMock(0);
+    const marcarVistos = vi.fn(async () => undefined);
+    const descartar = vi.fn(async () => undefined);
+    const avisos: FuenteAvisos = {
+      listar: async () => [],
+      marcarVistos,
+      descartar,
+      suscribir: (o) => {
+        oyente = o;
+        return () => {
+          oyente = null;
+        };
+      },
+    };
+    const aviso = (extra: Partial<AvisoBuzon> = {}): AvisoBuzon => ({
+      id: "n1",
+      clave: "dos_factores",
+      tipo: "two_factor_missing",
+      severidad: "warn",
+      datos: {},
+      visto: false,
+      ...extra,
+    });
+    return {
+      f: { ...base, avisos } as FuenteDatos,
+      empujar: (e: EventoAvisos) => act(() => oyente?.(e)),
+      aviso,
+      marcarVistos,
+      descartar,
+    };
+  }
+
+  it("un aviso que llega, cambia o se resuelve se refleja al instante", async () => {
+    const { f, empujar, aviso } = fuenteConCanal();
+    renderizar(f);
+    await screen.findByRole("button", { name: "Avisos" });
+    await empujar({ tipo: "creado", aviso: aviso() });
+    expect(screen.getByRole("button", { name: "Avisos, 1 sin leer" })).toBeInTheDocument();
+    await empujar({
+      tipo: "creado",
+      aviso: aviso({
+        id: "n2",
+        clave: "token_caducidad",
+        tipo: "instagram_token_expiring",
+        datos: { days: 9 },
+      }),
+    });
+    expect(screen.getByRole("button", { name: "Avisos, 2 sin leer" })).toBeInTheDocument();
+    // Empeora: el mismo aviso cambia de gravedad.
+    await empujar({
+      tipo: "actualizado",
+      aviso: aviso({
+        id: "n2",
+        clave: "token_caducidad",
+        tipo: "instagram_token_expiring",
+        severidad: "critical",
+        datos: { days: 2 },
+      }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Avisos/ }));
+    const panel = await screen.findByRole("region", { name: "Avisos" });
+    expect(within(panel).getAllByRole("listitem")[0]).toHaveClass("critical");
+    // Se resuelve.
+    await empujar({ tipo: "resuelto", id: "n1" });
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("abrir el buzón avisa al servidor (visto) y descartar también", async () => {
+    const { f, empujar, aviso, marcarVistos, descartar } = fuenteConCanal();
+    renderizar(f);
+    await screen.findByRole("button", { name: "Avisos" });
+    await empujar({ tipo: "creado", aviso: aviso() });
+    await userEvent.click(screen.getByRole("button", { name: /Avisos/ }));
+    expect(marcarVistos).toHaveBeenCalledTimes(1);
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
+    expect(descartar).toHaveBeenCalledWith("n1");
   });
 });

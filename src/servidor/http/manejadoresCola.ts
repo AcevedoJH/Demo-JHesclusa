@@ -358,6 +358,12 @@ export async function eventos(req: Request, srv: Servidor): Promise<Response> {
       const bajas = filas.map((f) =>
         srv.eventos.suscribir(f.id, (e) => escribir(`event: ${e.nombre}\ndata: ${e.datos}\n\n`)),
       );
+      // Avisos del buzón (ADR-032): viajan por esta misma conexión, solo los de esta persona.
+      bajas.push(
+        srv.avisos.suscribir(a.idUsuario, (e) =>
+          escribir(`event: ${e.nombre}\ndata: ${e.datos}\n\n`),
+        ),
+      );
       // Un comentario cada 25 s mantiene viva la conexión a través del túnel y los proxies.
       const latido = setInterval(() => escribir(": latido\n\n"), 25_000);
       let cerrado = false;

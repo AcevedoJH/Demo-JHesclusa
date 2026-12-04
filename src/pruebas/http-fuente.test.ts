@@ -881,6 +881,110 @@ describe("bandeja", () => {
   });
 });
 
+describe("buzón de avisos (BE-9)", () => {
+  const aviso = (extra: object = {}) => ({
+    id: "n1",
+    key: "dos_factores",
+    type: "two_factor_missing",
+    severity: "warn",
+    data: {},
+    created_at: AHORA,
+    seen: false,
+    ...extra,
+  });
+
+  it("listar: pide GET /notices y devuelve los avisos con los tipos de la interfaz", async () => {
+    const f = fuente({
+      "GET /api/v1/notices": {
+        json: {
+          items: [
+            aviso(),
+            aviso({
+              id: "n2",
+              key: "servidor_offline:s1",
+              type: "server_offline",
+              data: { server_id: "s1", server_name: "Mi MCP" },
+              seen: true,
+            }),
+          ],
+          unseen: 1,
+        },
+      },
+    });
+    expect(await f.datos.avisos.listar()).toEqual([
+      {
+        id: "n1",
+        clave: "dos_factores",
+        tipo: "two_factor_missing",
+        severidad: "warn",
+        datos: {},
+        visto: false,
+      },
+      {
+        id: "n2",
+        clave: "servidor_offline:s1",
+        tipo: "server_offline",
+        severidad: "warn",
+        datos: { server_id: "s1", server_name: "Mi MCP" },
+        visto: true,
+      },
+    ]);
+  });
+
+  it("un aviso con un tipo desconocido se rechaza (la interfaz no pinta lo que no entiende)", async () => {
+    const f = fuente({
+      "GET /api/v1/notices": { json: { items: [aviso({ type: "inventado" })], unseen: 1 } },
+    });
+    await expect(f.datos.avisos.listar()).rejects.toMatchObject({ codigo: "respuesta_invalida" });
+  });
+
+  it("marcar vistos y descartar usan POST (con CSRF) en las rutas del contrato", async () => {
+    const f = fuente({
+      "POST /api/v1/notices/seen": { json: { marked: 2 } },
+      "POST /api/v1/notices/n1/dismiss": { json: { dismissed: true } },
+    });
+    await f.datos.avisos.marcarVistos();
+    await f.datos.avisos.descartar("n1");
+    const posts = f.llamadas.filter((l) => l.metodo === "POST");
+    expect(posts.map((l) => l.url)).toEqual(["/api/v1/notices/seen", "/api/v1/notices/n1/dismiss"]);
+    expect(posts.every((l) => l.cabeceras["X-CSRF-Token"] === "T")).toBe(true);
+  });
+
+  it("tiempo real: bandeja y avisos comparten UNA conexión, que se cierra al irse el último", () => {
+    const oyentes = new Map<string, (e: { data: string }) => void>();
+    const cerrar = vi.fn();
+    const crear = vi.fn((): EventSourceLike => ({
+      addEventListener: (t, o) => void oyentes.set(t, o),
+      close: cerrar,
+    }));
+    const { datos } = fuente({}, { crearEventSource: crear });
+    const avisos: string[] = [];
+    const pubs: string[] = [];
+    const pararAvisos = datos.avisos.suscribir((e) =>
+      avisos.push(e.tipo === "resuelto" ? `resuelto:${e.id}` : `${e.tipo}:${e.aviso.clave}`),
+    );
+    const pararBandeja = datos.bandeja.suscribir((e) => pubs.push(e.publicacion.id));
+    expect(crear).toHaveBeenCalledTimes(1);
+
+    oyentes.get("notice.created")!({ data: JSON.stringify({ notice: aviso() }) });
+    oyentes.get("notice.updated")!({
+      data: JSON.stringify({ notice: aviso({ severity: "critical" }) }),
+    });
+    oyentes.get("notice.resolved")!({ data: JSON.stringify({ id: "n1", key: "dos_factores" }) });
+    oyentes.get("notice.created")!({ data: "no es json" });
+    oyentes.get("notice.created")!({ data: JSON.stringify({ notice: { id: 1 } }) });
+    oyentes.get("job.created")!({ data: JSON.stringify({ job: post("p1") }) });
+    // Cada uno recibe solo lo suyo.
+    expect(avisos).toEqual(["creado:dos_factores", "actualizado:dos_factores", "resuelto:n1"]);
+    expect(pubs).toEqual(["p1"]);
+
+    pararAvisos();
+    expect(cerrar).not.toHaveBeenCalled(); // la bandeja sigue escuchando
+    pararBandeja();
+    expect(cerrar).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("tokens y catálogo", () => {
   const tk = {
     id: "t1",

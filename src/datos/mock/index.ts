@@ -8,6 +8,7 @@ import { esMayorDeEdad } from "@/lib/edad";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
 import type { FuenteAcceso, FuenteDatos } from "../fuente";
 import type { ResultadoRegistro, SolicitudRegistro, Usuario } from "../tipos";
+import { crearFuenteAvisosMock } from "./avisos";
 import { crearFuenteBandejaMock } from "./bandeja";
 import { crearFuenteCatalogoMock } from "./catalogo";
 import { crearFuenteAjustesMock } from "./ajustes";
@@ -187,7 +188,8 @@ export function crearFuenteDatosMock(
   latenciaMs: number = LATENCIA_MS,
   opciones: { externoCambiado?: boolean } = {},
 ): FuenteDatos {
-  return {
+  const fuente: FuenteDatos = {
+    avisos: undefined as unknown as FuenteDatos["avisos"],
     acceso: crearFuenteAccesoMock(latenciaMs),
     bandeja: crearFuenteBandejaMock({ latenciaMs }),
     servidores: crearFuenteServidoresMock({
@@ -204,6 +206,9 @@ export function crearFuenteDatosMock(
     contacto: crearFuenteContactoMock({ latenciaMs }),
     ajustes: crearFuenteAjustesMock({ latenciaMs }),
   };
+  // El buzón de avisos se deduce del resto de datos de ejemplo, así que se crea al final.
+  fuente.avisos = crearFuenteAvisosMock(() => fuente, latenciaMs);
+  return fuente;
 }
 
 /**

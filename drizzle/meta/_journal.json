@@ -85,6 +85,13 @@
       "when": 1796234624567,
       "tag": "0011_cuenta_suspendida",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796423452522,
+      "tag": "0012_avisos",
+      "breakpoints": true
     }
   ]
 }

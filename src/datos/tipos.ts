@@ -385,6 +385,30 @@ export interface AvisosBandeja {
 }
 
 /* ------------------------------------------------------------------ */
+/* Buzón de avisos (BE-9, ADR-032)                                     */
+/* ------------------------------------------------------------------ */
+
+/** Tipo estable del aviso: la interfaz elige el texto (y lo traduce) según este tipo; el servidor no manda frases. */
+export type TipoAviso =
+  "two_factor_missing" | "instagram_token_expiring" | "instagram_token_no_date" | "server_offline";
+
+/** Un aviso del buzón tal como lo ve la interfaz. `datos` solo lleva lo necesario para el texto (sin secretos). */
+export interface AvisoBuzon {
+  id: string;
+  /** Identificador de la condición (único por persona mientras esté activa). */
+  clave: string;
+  tipo: TipoAviso;
+  severidad: "info" | "warn" | "critical";
+  datos: Record<string, string | number>;
+  /** `true` si la persona ya abrió el buzón con este aviso dentro. */
+  visto: boolean;
+}
+
+/** Cambios en tiempo real del buzón (por el canal de eventos). */
+export type EventoAvisos =
+  { tipo: "creado" | "actualizado"; aviso: AvisoBuzon } | { tipo: "resuelto"; id: string };
+
+/* ------------------------------------------------------------------ */
 /* Servidores MCP, catálogo y tokens de gateway                        */
 /* ------------------------------------------------------------------ */
 

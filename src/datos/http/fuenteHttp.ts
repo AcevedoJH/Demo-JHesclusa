@@ -12,6 +12,7 @@ import { ErrorFuente } from "../errores";
 import type {
   FuenteAcceso,
   FuenteAjustes,
+  FuenteAvisos,
   FuenteBandeja,
   FuenteCatalogo,
   FuenteContacto,
@@ -36,6 +37,11 @@ import {
   EsquemaConfirmar2FA,
   EsquemaEstadisticas,
   EsquemaEstadoSuspendida,
+  EsquemaAvisoDescartado,
+  EsquemaAvisoResuelto,
+  EsquemaAvisos,
+  EsquemaAvisosVistos,
+  EsquemaEventoAviso,
   EsquemaEventoPost,
   EsquemaActividad,
   EsquemaResumenCola,
@@ -77,6 +83,7 @@ import {
   aInvitacionConCodigo,
   aListaInvitaciones,
   aPublicacion,
+  aAviso,
   aCambiosServidor,
   aDeclaraciones,
   aExternos,
@@ -112,11 +119,44 @@ const EVENTOS: EventoBandeja["tipo"][] = [
   "job.status_changed",
   "job.deleted",
 ];
+/** Eventos del buzón de avisos que viajan por el mismo canal. */
+const AVISOS_EVENTOS = ["notice.created", "notice.updated", "notice.resolved"];
 /** Tope de páginas que se siguen en una lista (evita bucles si el servidor devolviera siempre cursor). */
 const MAX_PAGINAS = 50;
 
 export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteDatos {
   const c = new ClienteApi(opciones);
+
+  /**
+   * CANAL DE TIEMPO REAL COMPARTIDO. La bandeja y el buzón de avisos escuchan la misma conexión SSE
+   * (`GET /api/v1/events`): se abre al llegar el primer oyente y se cierra al irse el último, así una pestaña
+   * nunca gasta más de una conexión (el servidor limita las conexiones por persona).
+   */
+  const oyentesCanal = new Set<(tipo: string, datos: string) => void>();
+  let canalAbierto: EventSourceLike | null = null;
+  function escucharCanal(tipos: string[], oyente: (tipo: string, datos: string) => void) {
+    const propio = (tipo: string, datos: string) => {
+      if (tipos.includes(tipo)) oyente(tipo, datos);
+    };
+    if (!canalAbierto) {
+      const abrir =
+        opciones.crearEventSource ??
+        ((url: string) => new EventSource(url) as unknown as EventSourceLike);
+      const canal = abrir(`${(opciones.baseUrl ?? "") + API}/events`);
+      for (const tipo of [...EVENTOS, ...AVISOS_EVENTOS]) {
+        canal.addEventListener(tipo, (e) => oyentesCanal.forEach((o) => o(tipo, e.data)));
+      }
+      canalAbierto = canal;
+    }
+    oyentesCanal.add(propio);
+    return () => {
+      oyentesCanal.delete(propio);
+      if (oyentesCanal.size === 0) {
+        canalAbierto?.close();
+        canalAbierto = null;
+      }
+    };
+  }
 
   /** Sigue el cursor hasta juntar todos los elementos de una lista paginada. */
   async function todos<T extends z.ZodType>(
@@ -666,24 +706,61 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
-    /** Tiempo real por SSE (`GET /api/v1/events`). Devuelve la función que cierra el canal. */
+    /** Tiempo real por SSE (`GET /api/v1/events`). Devuelve la función que deja de escuchar. */
     suscribir(oyente) {
-      const abrir =
-        opciones.crearEventSource ??
-        ((url: string) => new EventSource(url) as unknown as EventSourceLike);
-      const canal = abrir(`${(opciones.baseUrl ?? "") + API}/events`);
-      for (const tipo of EVENTOS) {
-        canal.addEventListener(tipo, (e) => {
-          try {
-            const r = EsquemaEventoPost.safeParse(JSON.parse(e.data));
-            // Un evento que no cumple el contrato se ignora (no se inventa nada).
-            if (r.success) oyente(aEventoBandeja(tipo, r.data));
-          } catch {
-            /* JSON roto: se ignora */
+      return escucharCanal(EVENTOS, (tipo, datos) => {
+        try {
+          const r = EsquemaEventoPost.safeParse(JSON.parse(datos));
+          // Un evento que no cumple el contrato se ignora (no se inventa nada).
+          if (r.success) oyente(aEventoBandeja(tipo as EventoBandeja["tipo"], r.data));
+        } catch {
+          /* JSON roto: se ignora */
+        }
+      });
+    },
+  };
+
+  /* ------------------------------ buzón de avisos (BE-9) ------------------------------ */
+  const avisos: FuenteAvisos = {
+    async listar() {
+      const r = await c.pedir({ metodo: "GET", ruta: `${API}/notices`, esquema: EsquemaAvisos });
+      return r.items.map(aAviso);
+    },
+    async marcarVistos() {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/notices/seen`,
+        esquema: EsquemaAvisosVistos,
+      });
+    },
+    async descartar(id) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/notices/${encodeURIComponent(id)}/dismiss`,
+        esquema: EsquemaAvisoDescartado,
+      });
+    },
+    /** Los avisos viajan por el MISMO canal que la bandeja (una sola conexión por pestaña). */
+    suscribir(oyente) {
+      return escucharCanal(AVISOS_EVENTOS, (tipo, datos) => {
+        try {
+          const json: unknown = JSON.parse(datos);
+          if (tipo === "notice.resolved") {
+            const r = EsquemaAvisoResuelto.safeParse(json);
+            if (r.success) oyente({ tipo: "resuelto", id: r.data.id });
+          } else {
+            const r = EsquemaEventoAviso.safeParse(json);
+            if (r.success) {
+              oyente({
+                tipo: tipo === "notice.created" ? "creado" : "actualizado",
+                aviso: aAviso(r.data.notice),
+              });
+            }
           }
-        });
-      }
-      return () => canal.close();
+        } catch {
+          /* JSON roto: se ignora */
+        }
+      });
     },
   };
 
@@ -956,6 +1033,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   };
 
   return {
+    avisos,
     acceso,
     bandeja,
     servidores,

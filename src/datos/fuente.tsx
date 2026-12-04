@@ -17,7 +17,9 @@ import type {
   CambiosAjustes,
   AcuseContacto,
   AcuseDenuncia,
+  AvisoBuzon,
   AvisosBandeja,
+  EventoAvisos,
   CambioRol,
   CategoriaServidor,
   CambiosPublicacion,
@@ -340,7 +342,20 @@ export interface FuenteAjustes {
 }
 
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
+/** Buzón de avisos (BE-9, ADR-032): la lista, «visto», «descartar» y el tiempo real. */
+export interface FuenteAvisos {
+  /** Los avisos activos y no descartados (lo más grave primero). Antes de contestar el servidor los pone al día. */
+  listar(): Promise<AvisoBuzon[]>;
+  /** Abrir el buzón: marca como vistos todos los avisos visibles. */
+  marcarVistos(): Promise<void>;
+  /** «Ya lo sé»: oculta el aviso mientras la condición siga activa. */
+  descartar(id: string): Promise<void>;
+  /** Cambios en tiempo real (por el mismo canal que la bandeja). Devuelve la función que deja de escuchar. */
+  suscribir(oyente: (evento: EventoAvisos) => void): () => void;
+}
+
 export interface FuenteDatos {
+  avisos: FuenteAvisos;
   ajustes: FuenteAjustes;
   acceso: FuenteAcceso;
   bandeja: FuenteBandeja;

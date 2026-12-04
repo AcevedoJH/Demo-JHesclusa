@@ -1,0 +1,281 @@
+/**
+ * BUZÓN DE AVISOS — la lógica del servidor (BE-9 v2, ADR-032).
+ *
+ * Cómo se piensa, en tres ideas:
+ *   1. Una CONDICIÓN es un hecho que conviene saber («no tienes 2FA», «el token de Instagram caduca en 9 días»,
+ *      «el servidor X no responde»). Se calculan SIEMPRE a partir del estado real (base de datos), nunca se
+ *      «recuerdan» aparte: así no pueden quedar desfasadas.
+ *   2. SINCRONIZAR compara las condiciones de ahora con los avisos que ya hay guardados:
+ *        - condición nueva            → se crea el aviso (una sola vez: no se duplica);
+ *        - condición que sigue        → se actualiza lo que cambió (p. ej. los días) y se deja tal cual lo demás;
+ *        - aviso cuya condición ya no se cumple → se marca RESUELTO (desaparece solo).
+ *   3. La persona solo hace dos cosas: marcar como VISTO (abrir el buzón) y DESCARTAR.
+ *
+ * Las condiciones se calculan con una función pura (`condicionesDe`): mismas entradas, mismas condiciones; por eso
+ * se prueba fácil y no toca la red ni la base de datos.
+ */
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { avisos, servidoresMcp, user } from "../bd/esquema";
+import type { Bd } from "../bd/tipos";
+import type { Servidor } from "../http/contexto";
+import { conEstadoAlDia } from "../mcp/salud";
+import { diasRestantesToken } from "../mcp/tokenExterno";
+
+export type SeveridadAviso = "info" | "warn" | "critical";
+
+/** Tipos estables: la interfaz elige el texto según el tipo (y lo traduce); el servidor no manda frases. */
+export type TipoAviso =
+  "two_factor_missing" | "instagram_token_expiring" | "instagram_token_no_date" | "server_offline";
+
+/** Días a partir de los cuales se avisa de la caducidad del token de Instagram, y cuándo pasa a crítico. */
+export const AVISO_TOKEN_DIAS = 14;
+export const AVISO_TOKEN_CRITICO_DIAS = 3;
+
+/** Una condición detectada ahora mismo. `datos` solo lleva lo imprescindible para redactar el texto (sin secretos). */
+export interface Condicion {
+  clave: string;
+  tipo: TipoAviso;
+  severidad: SeveridadAviso;
+  datos: Record<string, string | number>;
+}
+
+/** Lo mínimo que hace falta saber de cada servidor para decidir si genera avisos. */
+export interface ServidorParaAvisos {
+  id: string;
+  nombre: string;
+  tipo: string;
+  conectado: boolean;
+  desactivadoPorTitular: boolean;
+  ultimoEstado: string | null;
+  tokenExternoEmitidoEn: string | null;
+}
+
+export interface EntradaCondiciones {
+  dosFactores: boolean;
+  servidores: ServidorParaAvisos[];
+  ahora?: number;
+}
+
+/** Convierte el estado real de la cuenta en la lista de condiciones activas. Función PURA. */
+export function condicionesDe(e: EntradaCondiciones): Condicion[] {
+  const lista: Condicion[] = [];
+
+  // 1. Verificación en dos pasos sin activar (recomendación; no bloquea nada).
+  if (!e.dosFactores) {
+    lista.push({ clave: "dos_factores", tipo: "two_factor_missing", severidad: "warn", datos: {} });
+  }
+
+  // Un servidor desconectado por la persona (ADR-031) o desactivado por el titular no da avisos.
+  const vivos = e.servidores.filter((s) => s.conectado && !s.desactivadoPorTitular);
+
+  // 2. Token de Instagram: solo en servidores con cola de aprobación. Se avisa del MÁS próximo a caducar.
+  const colas = vivos.filter((s) => s.tipo === "approval-queue");
+  const dias = colas
+    .map((s) => diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora))
+    .filter((d): d is number => d !== null);
+  if (dias.length > 0) {
+    const minimo = Math.min(...dias);
+    if (minimo <= AVISO_TOKEN_DIAS) {
+      lista.push({
+        clave: "token_caducidad",
+        tipo: "instagram_token_expiring",
+        severidad: minimo <= AVISO_TOKEN_CRITICO_DIAS ? "critical" : "warn",
+        datos: { days: minimo },
+      });
+    }
+  }
+  // Sin fecha anotada no se puede avisar de la caducidad (el fallo sería silencioso): se avisa de eso.
+  if (colas.some((s) => diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora) === null)) {
+    lista.push({
+      clave: "token_sin_fecha",
+      tipo: "instagram_token_no_date",
+      severidad: "warn",
+      datos: {},
+    });
+  }
+
+  // 3. Servidor conectado que no responde: un aviso por servidor.
+  for (const s of vivos) {
+    if (s.ultimoEstado === "offline") {
+      lista.push({
+        clave: `servidor_offline:${s.id}`,
+        tipo: "server_offline",
+        severidad: "warn",
+        datos: { server_id: s.id, server_name: s.nombre },
+      });
+    }
+  }
+  return lista;
+}
+
+/** Lee el estado real de la persona y calcula sus condiciones (refresca la salud de los servidores vivos). */
+export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise<Condicion[]> {
+  const [persona] = await srv.bd
+    .select({ dosFactores: user.twoFactorEnabled })
+    .from(user)
+    .where(eq(user.id, idUsuario));
+  const filas = await srv.bd
+    .select()
+    .from(servidoresMcp)
+    .where(eq(servidoresMcp.propietario, idUsuario));
+  // Igual que `GET /sections`: solo se actualiza el estado de los que están vivos.
+  const alDia = await Promise.all(
+    filas.map((f) => (f.conectado && !f.desactivadoPorTitular ? conEstadoAlDia(srv, f) : f)),
+  );
+  return condicionesDe({
+    dosFactores: persona?.dosFactores ?? false,
+    servidores: alDia.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      tipo: f.tipo,
+      conectado: f.conectado,
+      desactivadoPorTitular: f.desactivadoPorTitular,
+      ultimoEstado: f.ultimoEstado,
+      tokenExternoEmitidoEn: f.tokenExternoEmitidoEn,
+    })),
+  });
+}
+
+export type FilaAviso = typeof avisos.$inferSelect;
+
+/** Qué cambió al sincronizar: sirve para avisar en tiempo real (SSE) solo de lo que de verdad cambió. */
+export interface CambiosAvisos {
+  creados: FilaAviso[];
+  actualizados: FilaAviso[];
+  resueltos: FilaAviso[];
+}
+
+const ORDEN_SEVERIDAD: Record<string, number> = { critical: 0, warn: 1, info: 2 };
+const mismosDatos = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Pone los avisos guardados al día con las condiciones de ahora (ver la explicación arriba). Va en una
+ * transacción para que dos peticiones a la vez no dupliquen nada; el índice único parcial de la tabla es la red
+ * de seguridad por si aun así se cruzaran.
+ */
+export async function sincronizar(
+  bd: Bd,
+  idUsuario: string,
+  condiciones: Condicion[],
+  ahora = new Date(),
+): Promise<CambiosAvisos> {
+  return bd.transaction(async (tx) => {
+    const activos = await tx
+      .select()
+      .from(avisos)
+      .where(and(eq(avisos.propietario, idUsuario), isNull(avisos.resueltoEn)));
+    const porClave = new Map(activos.map((a) => [a.clave, a]));
+    const cambios: CambiosAvisos = { creados: [], actualizados: [], resueltos: [] };
+
+    for (const c of condiciones) {
+      const existente = porClave.get(c.clave);
+      if (!existente) {
+        const [nuevo] = await tx
+          .insert(avisos)
+          .values({
+            propietario: idUsuario,
+            clave: c.clave,
+            tipo: c.tipo,
+            severidad: c.severidad,
+            datos: c.datos,
+          })
+          .returning();
+        if (nuevo) cambios.creados.push(nuevo);
+        continue;
+      }
+      const cambioSeveridad = existente.severidad !== c.severidad;
+      if (cambioSeveridad || !mismosDatos(existente.datos, c.datos)) {
+        // Si empeora (de «warn» a «critical») vuelve a contar como sin ver: merece que se note otra vez.
+        const empeora =
+          (ORDEN_SEVERIDAD[c.severidad] ?? 9) < (ORDEN_SEVERIDAD[existente.severidad] ?? 9);
+        const [act] = await tx
+          .update(avisos)
+          .set({
+            severidad: c.severidad,
+            datos: c.datos,
+            ...(empeora ? { vistoEn: null } : {}),
+          })
+          .where(eq(avisos.id, existente.id))
+          .returning();
+        if (act) cambios.actualizados.push(act);
+      }
+    }
+
+    // Lo que ya no se cumple se marca como resuelto (queda como historial, no se borra).
+    const vigentes = new Set(condiciones.map((c) => c.clave));
+    for (const a of activos) {
+      if (vigentes.has(a.clave)) continue;
+      const [res] = await tx
+        .update(avisos)
+        .set({ resueltoEn: ahora })
+        .where(eq(avisos.id, a.id))
+        .returning();
+      if (res) cambios.resueltos.push(res);
+    }
+    return cambios;
+  });
+}
+
+/** Los avisos que se muestran: activos y no descartados, lo más grave primero y, a igualdad, lo más reciente. */
+export async function listarVisibles(bd: Bd, idUsuario: string): Promise<FilaAviso[]> {
+  const filas = await bd
+    .select()
+    .from(avisos)
+    .where(
+      and(
+        eq(avisos.propietario, idUsuario),
+        isNull(avisos.resueltoEn),
+        isNull(avisos.descartadoEn),
+      ),
+    )
+    .orderBy(desc(avisos.creadoEn));
+  return filas.sort(
+    (a, b) => (ORDEN_SEVERIDAD[a.severidad] ?? 9) - (ORDEN_SEVERIDAD[b.severidad] ?? 9),
+  );
+}
+
+/** Abrir el buzón: marca como vistos todos los avisos visibles que aún no lo estaban. Devuelve cuántos. */
+export async function marcarVistos(bd: Bd, idUsuario: string, ahora = new Date()): Promise<number> {
+  const r = await bd
+    .update(avisos)
+    .set({ vistoEn: ahora })
+    .where(
+      and(
+        eq(avisos.propietario, idUsuario),
+        isNull(avisos.resueltoEn),
+        isNull(avisos.descartadoEn),
+        isNull(avisos.vistoEn),
+      ),
+    )
+    .returning({ id: avisos.id });
+  return r.length;
+}
+
+/** Descartar un aviso de la persona. Devuelve `false` si no existe, no es suyo o ya no está activo. */
+export async function descartar(
+  bd: Bd,
+  idUsuario: string,
+  id: string,
+  ahora = new Date(),
+): Promise<boolean> {
+  const r = await bd
+    .update(avisos)
+    .set({ descartadoEn: ahora, vistoEn: ahora })
+    .where(and(eq(avisos.id, id), eq(avisos.propietario, idUsuario), isNull(avisos.resueltoEn)))
+    .returning({ id: avisos.id });
+  return r.length > 0;
+}
+
+/** Cómo se ve un aviso desde el navegador (sin `propietario` ni campos internos). */
+export function aRegistroAviso(f: FilaAviso) {
+  return {
+    id: f.id,
+    key: f.clave,
+    type: f.tipo,
+    severity: f.severidad,
+    data: f.datos,
+    created_at: f.creadoEn.toISOString(),
+    seen: f.vistoEn !== null,
+  };
+}

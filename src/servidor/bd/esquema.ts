@@ -360,3 +360,42 @@ export const actividadGateway = pgTable(
   },
   (t) => [index("actividad_gateway_servidor_cuando").on(t.propietario, t.servidor, t.cuando, t.id)],
 );
+
+/**
+ * BUZÓN DE AVISOS (BE-9 v2, ADR-032). Una fila por CONDICIÓN y persona (p. ej. «2FA sin activar»), no por cada vez
+ * que se detecta: así no se duplica. La condición se resuelve SOLA al dejar de cumplirse (`resuelto_en`); si vuelve
+ * a darse más tarde nace una fila nueva (la anterior queda como historial). El índice único parcial lo garantiza
+ * en la propia base de datos: no puede haber dos filas ACTIVAS con la misma `clave` para la misma persona.
+ *
+ * `datos` lleva solo lo imprescindible para redactar el texto (días que quedan, nombre del servidor…): NUNCA
+ * secretos, tokens ni contenido de publicaciones.
+ */
+export const avisos = pgTable(
+  "avisos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propietario: text("propietario")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Identificador de la condición: `dos_factores`, `token_caducidad`, `token_sin_fecha`, `servidor_offline:<id>`. */
+    clave: text("clave").notNull(),
+    /** Tipo estable para que la interfaz elija el texto: `two_factor_missing`, `instagram_token_expiring`… */
+    tipo: text("tipo").notNull(),
+    /** `info` | `warn` | `critical` (solo `critical` podrá ser franja). */
+    severidad: text("severidad").notNull(),
+    datos: jsonb("datos").$type<Record<string, string | number>>().notNull().default({}),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    /** Cuándo abrió la persona el buzón con este aviso dentro (el numerito y el destello paran). */
+    vistoEn: timestamp("visto_en", { withTimezone: true }),
+    /** «Ya lo sé»: no vuelve a mostrarse mientras la condición siga activa. */
+    descartadoEn: timestamp("descartado_en", { withTimezone: true }),
+    /** La condición dejó de cumplirse. */
+    resueltoEn: timestamp("resuelto_en", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("avisos_activo_unico")
+      .on(t.propietario, t.clave)
+      .where(sql`${t.resueltoEn} is null`),
+    index("avisos_propietario").on(t.propietario),
+  ],
+);

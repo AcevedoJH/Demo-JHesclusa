@@ -9,6 +9,7 @@ import { sembrarTitular } from "@/servidor/auth/siembra";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
 import { user } from "@/servidor/bd/esquema";
 import { resolverDestinoEventos } from "@/servidor/http/manejadoresCola";
+import { EmisorAvisos } from "@/servidor/avisos/emisor";
 import { ConcentradorEventos } from "@/servidor/mcp/concentradorEventos";
 import { Boveda } from "@/servidor/secretos/boveda";
 import { generarClave } from "@/servidor/secretos/cifrado";
@@ -63,6 +64,7 @@ export async function crearServidorPrueba() {
     boveda,
     // Reconexión casi inmediata (en producción espera 1 s, 2 s, 4 s…) para que las pruebas sean rápidas.
     eventos: undefined as unknown as ConcentradorEventos,
+    avisos: new EmisorAvisos(),
   };
   srv.eventos = new ConcentradorEventos(
     (id) => resolverDestinoEventos(srv, id),
