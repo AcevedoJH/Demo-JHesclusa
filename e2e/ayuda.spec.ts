@@ -52,7 +52,7 @@ test("contacto: preguntas frecuentes a la izquierda, formulario a la derecha y b
   const faq = page.getByRole("heading", { level: 2, name: "Preguntas frecuentes" });
   const formulario = page.getByRole("heading", { level: 1, name: "Contactar con soporte" });
   expect((await faq.boundingBox())!.x).toBeLessThan((await formulario.boundingBox())!.x);
-  await page.getByRole("link", { name: /Volver a Hesclusa/ }).click();
+  await page.getByRole("link", { name: /Volver a JHesclusa/ }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -60,7 +60,7 @@ test("el pie lleva «Preguntas frecuentes», que se ven sin cuenta", async ({ pa
   await page.goto("/login");
   await page.getByRole("link", { name: "Preguntas frecuentes" }).click();
   await expect(page).toHaveURL(/\/faq$/);
-  await page.getByRole("button", { name: /¿Qué es Hesclusa\?/ }).click();
+  await page.getByRole("button", { name: /¿Qué es JHesclusa\?/ }).click();
   await expect(page.getByText(/Un panel para conectar y supervisar/)).toBeVisible();
 });
 

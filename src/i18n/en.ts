@@ -9,7 +9,7 @@ import type { ClaveTexto } from "./es";
 
 /** El inglés debe tener exactamente las mismas claves que el español. */
 export const en: Record<ClaveTexto, string> = {
-  docTitle: "Hesclusa — Mockup",
+  docTitle: "JHesclusa — Mockup",
   loginTitle: "Sign in",
   loginSub: "Private access. Registration is by invitation only.",
   email: "Email",
@@ -221,13 +221,13 @@ export const en: Record<ClaveTexto, string> = {
   footPriv: "Privacy policy",
   footCookies: "Cookie policy",
   footTerms: "Terms of use",
-  footCopy: "© 2026 Hesclusa. All rights reserved.",
+  footCopy: "© 2026 JHesclusa. All rights reserved.",
   footMarks:
-    "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. Hesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
-  legalToast: "It will link to Hesclusa’s own legal page (mockup)",
+    "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. JHesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
+  legalToast: "It will link to JHesclusa’s own legal page (mockup)",
   ccTitle: "Connect Claude Code",
   ccDesc:
-    "Claude Code uses your own Claude subscription. Hesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
+    "Claude Code uses your own Claude subscription. JHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
   ccStep1: "Create a gateway token (above) and copy it.",
   ccStep2: "Run this command in your terminal, replacing <TOKEN>:",
   ccStepAccess:
@@ -440,7 +440,7 @@ export const en: Record<ClaveTexto, string> = {
   footReports: "Reports",
   repTitle: "Report illegal content",
   repIntro:
-    "If you have seen content on Hesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
+    "If you have seen content on JHesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
   repContent: "What content is it?",
   repContentHint: "Describe it briefly.",
   repWhere: "Where is it? (exact link or identifier)",
@@ -491,7 +491,7 @@ export const en: Record<ClaveTexto, string> = {
   conLimit: "You have sent several messages in a row. Please wait a while before sending another.",
   conTrap: "Website (leave empty)",
   conNoSecrets: "For your safety, do not write passwords or tokens here.",
-  backToApp: "Back to Hesclusa",
+  backToApp: "Back to JHesclusa",
   footFaq: "FAQ",
   faqTitle: "Frequently asked questions",
   faqIntro: "Your question may already be answered here. If not, write to us.",
@@ -506,6 +506,8 @@ export const en: Record<ClaveTexto, string> = {
   lgBack: "Back",
   lgUpdated: "Last updated: pending publication",
   lgLaws: "Cited rules:",
+  lgIndex: "Contents of this page",
+  lgToIndex: "Back to contents",
   r_logo: "The image does not follow the brand guide: the logo is missing.",
   r_format: "Meta rejected the video: unsupported format.",
   feSoon: "This screen is built in phase {fase} of the plan.",
@@ -832,7 +834,7 @@ export const en: Record<ClaveTexto, string> = {
   extErrPort: "Only ports 443 and 8443 are accepted.",
   extErrPrivate: "That domain points to a private or internal network and cannot be used.",
   extErrDns: "That domain was not found. Check that it is spelled correctly.",
-  extErrBlocked: "This server has been blocked by the Hesclusa owner.",
+  extErrBlocked: "This server has been blocked by the JHesclusa owner.",
   extErrInvalidUrl: "The address is not valid.",
   extErrRedirect: "The server redirects to another address, which is not followed for security.",
   extErrToken: "The server rejected the token. Check that it is correct and has permission.",

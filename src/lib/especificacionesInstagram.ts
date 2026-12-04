@@ -1,7 +1,7 @@
 /**
- * Especificaciones de publicación de Instagram y política de Hesclusa (doc 34).
+ * Especificaciones de publicación de Instagram y política de JHesclusa (doc 34).
  *
- * Hesclusa envía las publicaciones a Instagram A SU HORA: si Instagram las rechaza, no se publican. Por eso
+ * JHesclusa envía las publicaciones a Instagram A SU HORA: si Instagram las rechaza, no se publican. Por eso
  * el panel no deja aprobar nada que Instagram no aceptaría. Aquí solo se puede comprobar lo que se ve sin
  * descargar el archivo (tipo y dirección del medio); el panel NO descarga medios (doc 02). El archivo real
  * (JPEG de verdad, peso, dimensiones, duración, códecs) lo inspecciona el servidor MCP al proponer (MCP-10).

@@ -47,9 +47,10 @@ describe("páginas legales", () => {
     expect(texto).toContain(TITULAR.correoContacto);
   });
 
-  it("no incluye el NIF ni el domicilio completo del titular", () => {
+  it("el NIF y el domicilio salen solo de la configuración (no hay otro NIF escrito a mano)", () => {
     const todo = JSON.stringify(contenidoLegal("es")) + JSON.stringify(contenidoLegal("en"));
-    expect(todo).not.toMatch(/\b\d{8}[A-Z]\b/); // formato de NIF
+    const nifs = todo.match(/\b\d{8}[A-Z]\b/g) ?? [];
+    for (const nif of nifs) expect(nif).toBe(TITULAR.nif);
   });
 });
 

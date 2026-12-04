@@ -6,7 +6,7 @@
  * Los valores con «{x}» son huecos que rellena la función t() (p. ej. {n}).
  */
 export const es = {
-  docTitle: "Hesclusa — Maqueta",
+  docTitle: "JHesclusa — Maqueta",
   loginTitle: "Iniciar sesión",
   loginSub: "Acceso privado. El registro es solo por invitación.",
   email: "Correo electrónico",
@@ -219,13 +219,13 @@ export const es = {
   footPriv: "Política de privacidad",
   footCookies: "Política de cookies",
   footTerms: "Términos de uso",
-  footCopy: "© 2026 Hesclusa. Todos los derechos reservados.",
+  footCopy: "© 2026 JHesclusa. Todos los derechos reservados.",
   footMarks:
-    "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. Hesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
-  legalToast: "Enlazará a la página legal propia de Hesclusa (maqueta)",
+    "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. JHesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
+  legalToast: "Enlazará a la página legal propia de JHesclusa (maqueta)",
   ccTitle: "Conectar Claude Code",
   ccDesc:
-    "Claude Code usa tu propia suscripción de Claude. Hesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
+    "Claude Code usa tu propia suscripción de Claude. JHesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
   ccStep1: "Crea un token de gateway (arriba) y cópialo.",
   ccStep2: "Ejecuta este comando en tu terminal, sustituyendo <TOKEN>:",
   ccStepAccess:
@@ -443,7 +443,7 @@ export const es = {
   footReports: "Denuncias",
   repTitle: "Notificar contenido ilícito",
   repIntro:
-    "Si has visto en Hesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida.",
+    "Si has visto en JHesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida.",
   repContent: "¿Qué contenido es?",
   repContentHint: "Descríbelo brevemente.",
   repWhere: "¿Dónde está? (enlace o identificador exacto)",
@@ -492,7 +492,7 @@ export const es = {
   conLimit: "Has enviado varios mensajes seguidos. Espera un rato antes de enviar otro.",
   conTrap: "Web (déjalo vacío)",
   conNoSecrets: "Por tu seguridad, no escribas aquí contraseñas ni tokens.",
-  backToApp: "Volver a Hesclusa",
+  backToApp: "Volver a JHesclusa",
   footFaq: "Preguntas frecuentes",
   faqTitle: "Preguntas frecuentes",
   faqIntro: "Quizá tu duda ya tiene respuesta aquí. Si no, escríbenos.",
@@ -507,6 +507,8 @@ export const es = {
   lgBack: "Volver",
   lgUpdated: "Última actualización: pendiente de publicación",
   lgLaws: "Normas citadas:",
+  lgIndex: "Índice de esta página",
+  lgToIndex: "Volver al índice",
   r_logo: "La imagen no cumple la guía de marca: falta el logotipo.",
   r_format: "Meta rechazó el vídeo: formato no admitido.",
   feSoon: "Esta pantalla se construye en la fase {fase} del plan.",
@@ -837,7 +839,7 @@ export const es = {
   extErrPort: "Solo se admiten los puertos 443 y 8443.",
   extErrPrivate: "Ese dominio apunta a una red privada o interna, y no se puede usar.",
   extErrDns: "No se encontró ese dominio. Revisa que esté bien escrito.",
-  extErrBlocked: "Este servidor está bloqueado por el titular de Hesclusa.",
+  extErrBlocked: "Este servidor está bloqueado por el titular de JHesclusa.",
   extErrInvalidUrl: "La dirección no es válida.",
   extErrRedirect: "El servidor redirige a otra dirección, y no se sigue por seguridad.",
   extErrToken: "El servidor rechazó el token. Revisa que sea el correcto y que tenga permiso.",

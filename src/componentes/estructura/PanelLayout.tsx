@@ -56,7 +56,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
 
   // El título de la pestaña del navegador sigue a la pantalla actual.
   useEffect(() => {
-    document.title = titulo ? `${titulo} · Hesclusa` : "Hesclusa";
+    document.title = titulo ? `${titulo} · JHesclusa` : "JHesclusa";
   }, [titulo]);
 
   // La cabecera (menú + título) queda fija arriba en móvil y tableta; su altura la usan las barras que se

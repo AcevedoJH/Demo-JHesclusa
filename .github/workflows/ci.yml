@@ -1,5 +1,5 @@
 # =============================================================================
-# CI y publicación de la imagen del panel de Hesclusa (GitHub Actions)
+# CI y publicación de la imagen del panel de JHesclusa (GitHub Actions)
 #
 # Qué hace, en cada push a `main`:
 #   1) calidad  → comprueba tipos, lint y las pruebas unitarias.
