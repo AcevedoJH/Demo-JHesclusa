@@ -29,7 +29,7 @@ function renderizar(fuente: FuenteDatos = crearFuenteDatosMock(0)) {
 async function enviarClave(usuario: ReturnType<typeof userEvent.setup>, correo: string) {
   await usuario.type(await screen.findByLabelText("Correo electrónico"), correo);
   await usuario.type(screen.getByLabelText("Contraseña"), "una-clave-larga-1");
-  await usuario.click(screen.getByRole("button", { name: "Entrar" }));
+  await usuario.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 }
 
 beforeEach(() => {
@@ -109,7 +109,7 @@ describe("acceso", () => {
     renderizar();
     await usuario.type(await screen.findByLabelText("Correo electrónico"), "no-es-correo");
     await usuario.type(screen.getByLabelText("Contraseña"), "x");
-    await usuario.click(screen.getByRole("button", { name: "Entrar" }));
+    await usuario.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Correo o contraseña incorrectos");
   });
 });

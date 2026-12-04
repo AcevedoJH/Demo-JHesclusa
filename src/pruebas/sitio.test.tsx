@@ -38,7 +38,10 @@ describe("portada", () => {
       "href",
       "/aprender",
     );
-    expect(within(nav).getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
+    expect(within(nav).getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
     // Mientras no exista la dirección de la demo no es un enlace.
     expect(within(nav).queryByRole("link", { name: /Demo/ })).not.toBeInTheDocument();
     expect(within(nav).getByText(/Próximamente/)).toBeInTheDocument();

@@ -4,19 +4,15 @@
 import Link from "next/link";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
-import { Marca } from "@/componentes/estructura/Marca";
-import { PieLegal } from "@/componentes/estructura/PieLegal";
+import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { PreguntasFrecuentes } from "@/componentes/estructura/PreguntasFrecuentes";
-import { Preferencias } from "@/componentes/estructura/Preferencias";
 import { useTexto } from "@/i18n/proveedor";
 
 export function PaginaFaq() {
   const t = useTexto();
   return (
-    <main className="login-wrap">
-      <Preferencias className="prefs-floating" />
-      <Tarjeta className="login legal">
-        <Marca />
+    <MarcoPublico>
+      <Tarjeta relleno className="legal">
         <h1>{t("faqTitle")}</h1>
         <p className="muted">{t("faqIntro")}</p>
         <PreguntasFrecuentes nivel={2} />
@@ -27,7 +23,6 @@ export function PaginaFaq() {
           <BotonVolver />
         </p>
       </Tarjeta>
-      <PieLegal />
-    </main>
+    </MarcoPublico>
   );
 }

@@ -191,7 +191,7 @@ export const ETIQUETAS_CABECERA = {
   aprender: { es: "Aprender", en: "Learn" },
   demo: { es: "Demo", en: "Demo" },
   demoPronto: { es: "Próximamente", en: "Coming soon" },
-  entrar: { es: "Entrar", en: "Sign in" },
+  entrar: { es: "Iniciar sesión", en: "Sign in" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
   abrirMenu: { es: "Abrir el menú", en: "Open the menu" },
   cerrarMenu: { es: "Cerrar el menú", en: "Close the menu" },

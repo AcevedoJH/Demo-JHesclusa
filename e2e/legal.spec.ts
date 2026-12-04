@@ -11,10 +11,13 @@ const PAGINAS = [
 
 test.describe("páginas legales", () => {
   for (const { ruta, titulo } of PAGINAS) {
-    test(`${ruta}: título, aviso de borrador y normas con enlace oficial`, async ({ page }) => {
+    test(`${ruta}: título (sin aviso de borrador) y normas con enlace oficial`, async ({
+      page,
+    }) => {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
-      await expect(page.getByText(/Borrador: texto de ejemplo/)).toBeVisible();
+      // Ya no hay cartel de «borrador» (decisión del titular, 2026-12-04).
+      await expect(page.getByText(/Borrador: texto de ejemplo|Draft: sample text/)).toHaveCount(0);
       // Cada norma citada es un enlace directo a BOE o EUR-Lex.
       const enlaces = page.locator("a[target=_blank]");
       expect(await enlaces.count()).toBeGreaterThan(0);

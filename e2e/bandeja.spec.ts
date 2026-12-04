@@ -14,7 +14,7 @@ test.describe("acceso al panel", () => {
     await page.goto("/login");
     await page.getByLabel("Correo electrónico").fill("titular@ejemplo.com");
     await page.getByLabel("Contraseña").fill("lo-que-sea");
-    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page).toHaveURL(/\/inbox$/);
     await expect(page.getByRole("heading", { level: 1, name: "Redes sociales" })).toBeVisible();
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
@@ -27,7 +27,7 @@ test.describe("acceso al panel", () => {
     await page.goto("/login");
     await page.getByLabel("Correo electrónico").fill("no-es-un-correo");
     await page.getByLabel("Contraseña").fill("x");
-    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page.locator(".alert.err")).toContainText("Correo o contraseña incorrectos");
   });
 });

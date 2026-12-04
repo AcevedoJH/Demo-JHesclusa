@@ -18,9 +18,7 @@ import { Campo } from "@/componentes/ui/Campo";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
-import { Marca } from "@/componentes/estructura/Marca";
-import { PieLegal } from "@/componentes/estructura/PieLegal";
-import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { AcuseDenuncia } from "@/datos/tipos";
@@ -101,10 +99,8 @@ export function PaginaDenuncias() {
   }
 
   return (
-    <main className="login-wrap">
-      <Preferencias className="prefs-floating" />
-      <Tarjeta className="login legal">
-        <Marca />
+    <MarcoPublico>
+      <Tarjeta relleno className="legal">
         <h1>{t("repTitle")}</h1>
         {acuse ? (
           <>
@@ -226,7 +222,6 @@ export function PaginaDenuncias() {
           <BotonVolver />
         </p>
       </Tarjeta>
-      <PieLegal />
-    </main>
+    </MarcoPublico>
   );
 }

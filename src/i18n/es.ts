@@ -11,8 +11,9 @@ export const es = {
   loginSub: "Acceso privado. El registro es solo por invitación.",
   email: "Correo electrónico",
   password: "Contraseña",
-  enter: "Entrar",
-  passkeyLogin: "Entrar con passkey",
+  enter: "Iniciar sesión",
+  passkeyLogin: "Iniciar sesión con passkey",
+  goHome: "Ir a la portada",
   navigation: "Navegación",
   openMenu: "Abrir menú",
   closeMenu: "Cerrar menú",
@@ -499,6 +500,7 @@ export const es = {
   faqTitle: "Preguntas frecuentes",
   faqIntro: "Quizá tu duda ya tiene respuesta aquí. Si no, escríbenos.",
   conFaqTitle: "Preguntas frecuentes",
+  faqMore: "Ver más preguntas →",
   conAcceptPre: "He leído y acepto la",
   conAcceptAnd: "y los",
   conAcceptPrivacy: "Política de privacidad",
@@ -516,8 +518,6 @@ export const es = {
   r_logo: "La imagen no cumple la guía de marca: falta el logotipo.",
   r_format: "Meta rechazó el vídeo: formato no admitido.",
   feSoon: "Esta pantalla se construye en la fase {fase} del plan.",
-  lgDraft:
-    "Borrador: texto de ejemplo para ver la estructura. No es el texto legal definitivo; se redactará y revisará antes de publicar.",
   regTermsA: "He leído y acepto los ",
   regTermsC: " y la ",
   regTermsD:

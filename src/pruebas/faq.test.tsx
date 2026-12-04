@@ -1,6 +1,6 @@
 // Pruebas de la página pública de preguntas frecuentes.
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PaginaFaq } from "@/componentes/estructura/PaginaFaq";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
@@ -26,7 +26,8 @@ describe("Preguntas frecuentes", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Preguntas frecuentes" }),
     ).toBeInTheDocument();
-    const botones = screen.getAllByRole("button", { expanded: false });
+    // Solo los del contenido: la cabecera del sitio tiene además su propio botón de menú (móvil).
+    const botones = within(screen.getByRole("main")).getAllByRole("button", { expanded: false });
     expect(botones).toHaveLength(PREGUNTAS_FRECUENTES.length);
     expect(screen.getByRole("link", { name: "Contactar con soporte" })).toHaveAttribute(
       "href",

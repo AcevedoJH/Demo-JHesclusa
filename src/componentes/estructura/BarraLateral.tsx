@@ -177,7 +177,7 @@ export function BarraLateral({
       id="barra-lateral"
     >
       <div className="sidebar-head">
-        <Marca />
+        <Marca enlace />
         {/* Doble flecha: contrae el menú; con el menú colapsado, lo vuelve a abrir. */}
         <button
           type="button"
