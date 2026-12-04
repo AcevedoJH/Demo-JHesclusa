@@ -24,6 +24,7 @@ import type {
   HerramientaMcp,
   PaginaActividad,
   ResumenCola,
+  SeccionServidores,
   Invitacion,
   InvitacionConCodigo,
   ListaInvitaciones,
@@ -135,6 +136,7 @@ export const EsquemaPost = z.object({
   publish_at: FechaHora,
   created_by: Texto,
   server_name: Texto.default(""),
+  server_id: Texto.optional(),
   request: z.object({
     media_type: z.enum(["IMAGE", "REELS", "STORIES"]),
     media_url: Texto,
@@ -186,6 +188,7 @@ export const aPublicacion = (d: Post): Publicacion => ({
   publicarEn: d.publish_at,
   creadaPor: d.created_by,
   servidor: d.server_name,
+  ...(d.server_id ? { servidorId: d.server_id } : {}),
   medio: { tipo: d.request.media_type, url: d.request.media_url },
   ...(d.media_check !== undefined
     ? {
@@ -434,6 +437,40 @@ export const aResumenCola = (d: z.infer<typeof EsquemaResumenCola>): ResumenCola
   papelera: d.trashed,
   proximaPublicacion: d.next_publish_at,
 });
+
+export const EsquemaSecciones = z.object({
+  items: z.array(
+    z.object({
+      category: z.enum(CATEGORIAS_SERVIDOR),
+      pending_approval: z.number().int().nullable(),
+      servers: z.array(
+        z.object({
+          id: Texto,
+          name: Texto,
+          slug: Texto,
+          origin: z.enum(["platform", "external"]),
+          type: z.enum(["approval-queue", "generic"]),
+          status: z.enum(["online", "offline"]),
+          pending_approval: z.number().int().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export const aSecciones = (d: z.infer<typeof EsquemaSecciones>): SeccionServidores[] =>
+  d.items.map((s) => ({
+    categoria: s.category,
+    pendientes: s.pending_approval,
+    servidores: s.servers.map((x) => ({
+      id: x.id,
+      nombre: x.name,
+      slug: x.slug,
+      origen: x.origin,
+      tipo: x.type,
+      estado: x.status,
+      pendientes: x.pending_approval,
+    })),
+  }));
 
 export const EsquemaImpactoEliminar = z.object({
   pending_approval: z.number().int().nullable(),

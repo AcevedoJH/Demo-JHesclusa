@@ -4,6 +4,7 @@
  * «Añadir mi servidor»: da de alta un servidor MCP PROPIO de la plataforma (solo la persona titular, con 2FA y su
  * contraseña de nuevo). El servidor comprueba que responde ANTES de guardarlo y cifra direcciones y tokens.
  */
+import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useState, type FormEvent } from "react";
 import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -29,6 +30,7 @@ interface Props {
 function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const t = useTexto();
   const datos = useDatos();
+  const recargarSecciones = useRecargarSecciones();
   const avisar = useAviso();
   const [nombre, setNombre] = useState("");
   const [urlAdmin, setUrlAdmin] = useState("");
@@ -67,6 +69,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
         clave,
       });
       avisar(t("mineOk"));
+      recargarSecciones();
       onAnadido(s);
       onCerrar();
     } catch (err) {

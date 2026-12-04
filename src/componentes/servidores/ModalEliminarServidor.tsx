@@ -4,6 +4,7 @@
  * Eliminar un servidor (ADR-031): irreversible, con DOS confirmaciones que no se pueden desactivar:
  * 1) lo que se vería afectado (publicaciones pendientes, tokens revocados o recortados) y 2) escribir el nombre exacto.
  */
+import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useEffect, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
@@ -26,6 +27,7 @@ interface Props {
 function Contenido({ servidor, onCerrar, onEliminado }: Omit<Props, "abierto">) {
   const t = useTexto();
   const datos = useDatos();
+  const recargarSecciones = useRecargarSecciones();
   const [impacto, setImpacto] = useState<ImpactoEliminarServidor | null>(null);
   const [errorImpacto, setErrorImpacto] = useState<unknown>(null);
   const [intento, setIntento] = useState(0);
@@ -50,6 +52,7 @@ function Contenido({ servidor, onCerrar, onEliminado }: Omit<Props, "abierto">) 
     setError(null);
     try {
       await datos.servidores.eliminar(servidor.id, nombre);
+      recargarSecciones();
       onEliminado();
     } catch (err) {
       setError(err);

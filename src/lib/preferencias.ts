@@ -20,6 +20,12 @@ export const CLAVE_MENU = "jah-menu";
 /** Grupo «Ajustes» del menú: «open» o «closed» si la persona lo plegó o desplegó a mano; sin valor, sigue a la pantalla. */
 export const CLAVE_GRUPO_AJUSTES = "jah-grupo-ajustes";
 
+/**
+ * Último servidor elegido en el selector de cada sección (ADR-030). Se guarda en el navegador, uno por categoría
+ * (por ejemplo «jah-servidor-social»); si ese servidor ya no existe, la sección vuelve al primero.
+ */
+export const claveServidorElegido = (categoria: string): string => `jah-servidor-${categoria}`;
+
 /** Lee un valor del almacenamiento; devuelve null si no existe o no se puede leer. */
 export function leerAlmacen(clave: string): string | null {
   try {

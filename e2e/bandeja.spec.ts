@@ -16,9 +16,7 @@ test.describe("acceso al panel", () => {
     await page.getByLabel("Contraseña").fill("lo-que-sea");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/inbox$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Bandeja de aprobación" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Redes sociales" })).toBeVisible();
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/inbox");
@@ -277,11 +275,25 @@ test.describe("estructura del panel", () => {
     await expect(page.locator("#contenido")).toBeFocused();
   });
 
+  test("el menú tiene una sección por categoría con servidores conectados y la bandeja lleva el selector de servidor (BE-8)", async ({
+    page,
+  }) => {
+    await conSesion(page);
+    await page.goto("/inbox");
+    const menu = page.getByRole("navigation", { name: "Navegación" });
+    // «Bandeja» se llama «Redes sociales»; el servidor externo de ejemplo es de la categoría «Otros».
+    await expect(menu.getByRole("link", { name: /Redes sociales/ })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Otros" })).toBeVisible();
+    // Con un solo servidor de la categoría, su nombre sale como título fijo (sin desplegable).
+    await expect(page.getByTestId("servidor-unico")).toHaveText("Instagram RecuperaFit");
+    await expect(page.getByRole("combobox", { name: "Servidor" })).toHaveCount(0);
+  });
+
   test("el idioma elegido se mantiene en el panel", async ({ page }) => {
     await conSesion(page);
     await page.goto("/inbox");
     await page.getByRole("radio", { name: "English" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Approval inbox" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Social media" })).toBeVisible();
     await page.getByRole("link", { name: "History" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
   });

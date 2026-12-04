@@ -6,6 +6,7 @@ import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { SelectorServidor } from "./SelectorServidor";
 import { useBandeja } from "./ProveedorBandeja";
 
 export function Historial() {
@@ -22,36 +23,39 @@ export function Historial() {
   if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   return (
-    <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_history")}>
-      <table>
-        <thead>
-          <tr>
-            <th>{t("colPost")}</th>
-            <th>{t("colServer")}</th>
-            <th>{t("colStatus")}</th>
-            <th>{t("colDate")}</th>
-            <th>{t("colDetail")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {publicaciones
-            .filter((p) => !p.enPapelera)
-            .map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <b>{p.texto?.split("\n")[0] || `(${p.medio.tipo})`}</b>
-                  <div className="muted small mono">{p.id}</div>
-                </td>
-                <td>{p.servidor}</td>
-                <td>
-                  <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
-                </td>
-                <td className="muted">{formatearFechaHora(p.publicarEn, idioma)}</td>
-                <td className="muted small">{p.rechazoMotivo ?? p.error ?? "—"}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </Tarjeta>
+    <>
+      <SelectorServidor categoria="social" />
+      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_history")}>
+        <table>
+          <thead>
+            <tr>
+              <th>{t("colPost")}</th>
+              <th>{t("colServer")}</th>
+              <th>{t("colStatus")}</th>
+              <th>{t("colDate")}</th>
+              <th>{t("colDetail")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {publicaciones
+              .filter((p) => !p.enPapelera)
+              .map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <b>{p.texto?.split("\n")[0] || `(${p.medio.tipo})`}</b>
+                    <div className="muted small mono">{p.id}</div>
+                  </td>
+                  <td>{p.servidor}</td>
+                  <td>
+                    <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
+                  </td>
+                  <td className="muted">{formatearFechaHora(p.publicarEn, idioma)}</td>
+                  <td className="muted small">{p.rechazoMotivo ?? p.error ?? "—"}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </Tarjeta>
+    </>
   );
 }

@@ -19,6 +19,7 @@ import {
   IconoUsuarios,
 } from "@/componentes/ui/Iconos";
 import type { Usuario } from "@/datos/tipos";
+import { CATEGORIAS_SERVIDOR, type CategoriaServidor } from "@/lib/categoriasServidor";
 import { cumple, type Requisito } from "@/lib/permisos";
 
 export interface ElementoMenu {
@@ -127,6 +128,33 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
   },
 ];
 
+/**
+ * Menú general calculado a partir de las secciones (BE-8, ADR-029/030).
+ *   - «Redes sociales» (la antigua «Bandeja», `/inbox`) solo aparece si hay un servidor conectado de esa categoría.
+ *   - Cada otra categoría con servidores conectados (Correo, Calendario…) añade su propia sección, justo después.
+ * Sin secciones cargadas (`null`: pruebas o primera carga) se devuelve el menú fijo de siempre.
+ */
+export function menuGeneralPara(categorias: readonly CategoriaServidor[] | null): EntradaMenu[] {
+  if (categorias === null) return [...MENU_GENERAL];
+  const resultado: EntradaMenu[] = [];
+  for (const entrada of MENU_GENERAL) {
+    if (!esGrupo(entrada) && entrada.ruta === "/inbox") {
+      if (categorias.includes("social")) resultado.push(entrada);
+      // Las secciones de las demás categorías van justo detrás de «Redes sociales», en el orden fijo.
+      for (const categoria of categorias) {
+        if (categoria === "social") continue;
+        resultado.push({
+          ruta: `/section/${categoria}`,
+          icono: IconoServidor,
+          texto: `cat_${categoria}`,
+          titulo: `cat_${categoria}`,
+        });
+      }
+    } else resultado.push(entrada);
+  }
+  return resultado;
+}
+
 /** Elementos de administración que esta persona puede ver. */
 export function menuAdminPara(usuario: Usuario): ElementoMenu[] {
   return MENU_ADMIN.filter((e) => !e.requiere || cumple(usuario, e.requiere));
@@ -147,7 +175,14 @@ export function elementoDeRuta(ruta: string): ElementoMenu | undefined {
     ...MENU_GENERAL.flatMap((e) => (esGrupo(e) ? e.hijos : [e])),
     ...MENU_ADMIN,
   ];
-  return planas.find((e) => ruta === e.ruta || ruta.startsWith(`${e.ruta}/`));
+  const fija = planas.find((e) => ruta === e.ruta || ruta.startsWith(`${e.ruta}/`));
+  if (fija) return fija;
+  // Las secciones de categoría (`/section/correo`…) no están en el menú fijo: se reconocen por su ruta.
+  const m = /^\/section\/([a-z]+)$/.exec(ruta);
+  const categoria = CATEGORIAS_SERVIDOR.find((c) => c === m?.[1]);
+  return categoria
+    ? { ruta, icono: IconoServidor, texto: `cat_${categoria}`, titulo: `cat_${categoria}` }
+    : undefined;
 }
 
 /** ¿Es esta ruta una de las pantallas del grupo? (para marcarlo y abrirlo) */

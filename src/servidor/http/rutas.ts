@@ -8,6 +8,7 @@ import * as control from "./manejadoresControlExternos";
 import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
 import * as gateway from "./manejadoresGateway";
+import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
 import type { Manejador } from "./enrutador";
@@ -26,6 +27,7 @@ export const RUTAS = {
   "GET /me/settings": m.ajustesObtener,
   "PUT /me/settings": m.ajustesGuardar,
   "POST /auth/reauth": m.reautenticar,
+  "GET /sections": secciones.seccionesListar,
   "GET /servers": servidores.servidoresListar,
   "POST /servers": servidores.servidorAnadir,
   "GET /servers/:sid": servidores.servidorObtener,
