@@ -63,12 +63,30 @@ describe("Denuncias (página pública)", () => {
     expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
   });
 
+  it("sin marcar «he leído y acepto» no se envía y se avisa (la casilla nunca viene marcada)", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    expect(screen.getByRole("checkbox", { name: /He leído y acepto/ })).not.toBeChecked();
+    await rellenarConDatos(usuario);
+    await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("has leído y aceptas");
+    expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
+    // Los enlaces van a nuestras páginas, no a Google; y el aviso de reCAPTCHA no enlaza a Google.
+    const casilla = screen.getByRole("checkbox", { name: /He leído y acepto/ }).closest(".check")!;
+    const enlaces = Array.from(casilla.querySelectorAll("a")).map((x) => x.getAttribute("href"));
+    expect(enlaces).toEqual(["/legal/privacidad", "/legal/terminos"]);
+    expect(screen.getByTestId("aviso-recaptcha")).toHaveTextContent("protegido por reCAPTCHA");
+    expect(screen.getByTestId("aviso-recaptcha").querySelector("a")).toBeNull();
+  });
+
   it("un correo mal escrito se avisa", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await rellenar(usuario);
     await usuario.type(screen.getByLabelText("Tu nombre"), "Ana Pérez");
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: /He leído y acepto/ }));
     await usuario.type(screen.getByLabelText("Tu correo"), "no-es-correo");
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("El correo no es válido");
@@ -79,6 +97,7 @@ describe("Denuncias (página pública)", () => {
     renderizar();
     await rellenar(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: /He leído y acepto/ }));
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("tu nombre y tu correo");
     expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
@@ -96,6 +115,7 @@ describe("Denuncias (página pública)", () => {
     renderizar();
     await rellenarConDatos(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: /He leído y acepto/ }));
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(
       await screen.findByText(/Te enviaremos el acuse de recibo y la decisión/),
@@ -111,11 +131,13 @@ describe("Denuncias (página pública)", () => {
     for (let n = 0; n < 5; n++) {
       await rellenarConDatos(usuario);
       await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+      await usuario.click(screen.getByRole("checkbox", { name: /He leído y acepto/ }));
       await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
       await usuario.click(await screen.findByRole("button", { name: "Enviar otra notificación" }));
     }
     await rellenarConDatos(usuario);
     await usuario.click(screen.getByRole("checkbox", { name: /Declaro de buena fe/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: /He leído y acepto/ }));
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Espera un rato");
   }, 20_000);

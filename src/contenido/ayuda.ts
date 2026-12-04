@@ -282,12 +282,12 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "Cada detección del sistema suspende la cuenta de forma temporal y espera tu revisión: nada se bloquea de forma definitiva sin que una persona lo decida. Los casos críticos tienen un plazo de 24 horas y el resto de 3 días hábiles.",
+        "Cada detección del sistema suspende la cuenta de forma temporal y espera tu revisión: nada se bloquea de forma definitiva sin que una persona lo decida. Revisa primero los casos críticos y el resto sin demora indebida; los textos legales no prometen un plazo fijo a los usuarios.",
         "Con cada caso ves la regla que saltó, los avisos que ya tiene la cuenta, un extracto mínimo del contenido y la declaración de la persona, si la envió. Puedes marcarlo como falso positivo (se reactiva sin aviso), reactivar con aviso o bloquear la cuenta. La motivación es obligatoria y se comunica a la persona afectada.",
         "Al tercer aviso la cuenta debe bloquearse: la opción de reactivar con aviso deja de estar disponible.",
       ],
       en: [
-        "Every detection by the system temporarily suspends the account and waits for your review: nothing is permanently blocked unless a person decides it. Critical cases have a 24-hour deadline and the rest 3 working days.",
+        "Every detection by the system temporarily suspends the account and waits for your review: nothing is permanently blocked unless a person decides it. Review critical cases first and the rest without undue delay; the legal texts do not promise users a fixed deadline.",
         "With each case you see the rule that triggered, the warnings the account already has, a minimal excerpt of the content and the person’s statement, if they sent one. You can mark it as a false positive (reactivated with no warning), reactivate with a warning or block the account. The reason is mandatory and is communicated to the person concerned.",
         "At the third warning the account must be blocked: the option to reactivate with a warning is no longer available.",
       ],

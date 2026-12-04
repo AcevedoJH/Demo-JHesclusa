@@ -112,4 +112,94 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
       texto: { es: "Ir al formulario de denuncias", en: "Go to the reporting form" },
     },
   },
+  {
+    id: "gratis",
+    pregunta: {
+      es: "¿Cuesta algo? ¿Quién está detrás?",
+      en: "Does it cost anything? Who is behind it?",
+    },
+    respuesta: {
+      es: "No cuesta nada ni hay planes de pago. Es un proyecto personal, sin ánimo de lucro, de una persona física (sus datos están en el aviso legal) y se sigue desarrollando.",
+      en: "It costs nothing and there are no paid plans. It is a personal, non-profit project run by an individual (their details are in the legal notice) and it continues to be developed.",
+    },
+    enlace: {
+      ruta: "/legal/aviso",
+      texto: { es: "Aviso legal", en: "Legal notice" },
+    },
+  },
+  {
+    id: "edad",
+    pregunta: {
+      es: "¿Puedo usarlo si soy menor de 18 años?",
+      en: "Can I use it if I am under 18?",
+    },
+    respuesta: {
+      es: "No. JHesclusa es solo para mayores de 18 años: al registrarte declaras tu fecha de nacimiento. Si descubrimos que una cuenta es de una persona menor, se da de baja y se borran sus datos.",
+      en: "No. JHesclusa is only for people aged 18 or over: when you register you state your date of birth. If we find that an account belongs to a minor, it is closed and its data is deleted.",
+    },
+    enlace: {
+      ruta: "/legal/terminos",
+      texto: { es: "Términos de uso", en: "Terms of use" },
+    },
+  },
+  {
+    id: "aprobar-instagram",
+    pregunta: {
+      es: "¿Por qué el panel no me deja aprobar una publicación?",
+      en: "Why won’t the panel let me approve a post?",
+    },
+    respuesta: {
+      es: "Porque Instagram solo publica lo que cumple sus requisitos técnicos (formato, tamaño, duración, dirección de los archivos, límites de texto). El panel te dice qué falta para no enviar algo que Instagram rechazaría. El detalle está en los términos de uso.",
+      en: "Because Instagram only publishes what meets its technical requirements (format, size, length, file address, text limits). The panel tells you what is missing so as not to send something Instagram would reject. The detail is in the terms of use.",
+    },
+    enlace: {
+      ruta: "/legal/terminos",
+      texto: { es: "Términos de uso", en: "Terms of use" },
+    },
+  },
+  {
+    id: "suspension",
+    pregunta: {
+      es: "¿Por qué pueden suspender mi cuenta y cómo reclamo?",
+      en: "Why could my account be suspended and how do I complain?",
+    },
+    respuesta: {
+      es: "Si el sistema detecta contenido que no está permitido, bloquea ese contenido y suspende la cuenta de forma temporal hasta que una persona revise el caso. Siempre te decimos qué ha pasado y puedes dar tu versión y reclamar, incluso con la cuenta suspendida. Nada se bloquea de forma definitiva sin revisión humana.",
+      en: "If the system detects content that is not allowed, it blocks that content and temporarily suspends the account until a person reviews the case. We always tell you what happened and you can give your side and complain, even with the account suspended. Nothing is permanently blocked without a human review.",
+    },
+    enlace: {
+      ruta: "/legal/terminos",
+      texto: { es: "Términos de uso", en: "Terms of use" },
+    },
+  },
+  {
+    id: "cookies",
+    pregunta: {
+      es: "¿Usáis cookies de seguimiento o publicidad?",
+      en: "Do you use tracking or advertising cookies?",
+    },
+    respuesta: {
+      es: "No. Solo usamos cookies y almacenamiento técnicos (sesión, seguridad y tus preferencias), por eso no hay un banner de aceptación. En los formularios de contacto y de denuncias se usa reCAPTCHA para evitar el spam.",
+      en: "No. We only use technical cookies and storage (session, security and your preferences), which is why there is no acceptance banner. The contact and reporting forms use reCAPTCHA to prevent spam.",
+    },
+    enlace: {
+      ruta: "/legal/cookies",
+      texto: { es: "Política de cookies", en: "Cookie policy" },
+    },
+  },
+  {
+    id: "accesibilidad",
+    pregunta: {
+      es: "¿Es accesible?",
+      en: "Is it accessible?",
+    },
+    respuesta: {
+      es: "Nuestro objetivo es cumplir WCAG 2.2 nivel AA: se usa con teclado, respeta el contraste y la preferencia de reducir movimiento, y tiene tema claro y oscuro. Si encuentras una barrera, cuéntanoslo.",
+      en: "Our goal is to meet WCAG 2.2 level AA: it works with the keyboard, respects contrast and the reduced-motion preference, and has light and dark themes. If you find a barrier, tell us.",
+    },
+    enlace: {
+      ruta: "/legal/accesibilidad",
+      texto: { es: "Declaración de accesibilidad", en: "Accessibility statement" },
+    },
+  },
 ];

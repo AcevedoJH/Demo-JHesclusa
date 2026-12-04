@@ -14,6 +14,7 @@ test("sin sesión: se llega desde el pie de página y se envía una denuncia con
   await page.getByLabel(/¿Dónde está\?/).fill("https://ejemplo.org/p/1");
   await page.getByLabel("¿Por qué crees que es ilícito?").fill("Publica un DNI sin consentimiento");
   await page.getByRole("checkbox", { name: /Declaro de buena fe/ }).check();
+  await page.getByRole("checkbox", { name: /He leído y acepto/ }).check();
   // Sin nombre ni correo no se envía (DSA art. 16.2.c)…
   await page.getByRole("button", { name: "Enviar notificación" }).click();
   await expect(page.locator(".alert.err")).toContainText("tu nombre y tu correo");

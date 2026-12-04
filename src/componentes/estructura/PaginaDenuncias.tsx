@@ -40,6 +40,8 @@ export function PaginaDenuncias() {
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [buenaFe, setBuenaFe] = useState(false);
+  // Casilla «he leído y acepto» (nunca premarcada).
+  const [acepta, setAcepta] = useState(false);
   // Único caso en el que nombre y correo son opcionales (DSA art. 16.2.c).
   const [abusoInfantil, setAbusoInfantil] = useState(false);
   const [trampa, setTrampa] = useState("");
@@ -59,6 +61,7 @@ export function PaginaDenuncias() {
     // Nombre y correo son obligatorios salvo en los avisos de abuso sexual infantil.
     if (!abusoInfantil && (!nombre.trim() || !correo.trim())) return setError("repMissing");
     if (correo.trim() !== "" && !correoValido(correo)) return setError("repEmailBad");
+    if (!acepta) return setError("repNeedAccept");
     setError(null);
     setEnviando(true);
     try {
@@ -93,6 +96,7 @@ export function PaginaDenuncias() {
     setCorreo("");
     setBuenaFe(false);
     setAbusoInfantil(false);
+    setAcepta(false);
     setAcuse(null);
   }
 
@@ -168,6 +172,19 @@ export function PaginaDenuncias() {
                 {t("repGoodFaith")}
               </Casilla>
 
+              {/* «He leído y acepto»: nunca premarcada; los enlaces se abren en otra pestaña para no perder lo escrito. */}
+              <Casilla checked={acepta} onChange={(e) => setAcepta(e.target.checked)}>
+                {t("conAcceptPre")}{" "}
+                <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer">
+                  {t("conAcceptPrivacy")}
+                </a>{" "}
+                {t("conAcceptAnd")}{" "}
+                <a href="/legal/terminos" target="_blank" rel="noopener noreferrer">
+                  {t("conAcceptTerms")}
+                </a>
+                .
+              </Casilla>
+
               {/* Campo trampa anti-spam: fuera de pantalla y sin foco. Una persona no lo rellena; un robot sí. */}
               <div
                 aria-hidden="true"
@@ -193,6 +210,10 @@ export function PaginaDenuncias() {
 
               {error && <Alerta tipo="err">{t(error)}</Alerta>}
               <p className="muted small">{t("repMisuse")}</p>
+              {/* reCAPTCHA invisible: solo el aviso de texto, sin enlaces a Google (desde el 2-4-2026 ya no se piden; doc 06 y doc 10). */}
+              <p className="muted small" data-testid="aviso-recaptcha">
+                {t("conRecaptcha")}
+              </p>
             </div>
             <div className="actions" style={{ border: 0, marginTop: 12 }}>
               <Boton variante="primary" type="submit" alFinal disabled={enviando}>
