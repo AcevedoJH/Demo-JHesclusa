@@ -13,14 +13,15 @@ import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import {
   esGrupo,
-  MENU_GENERAL,
   menuAdminPara,
+  menuGeneralPara,
   rutaEnGrupo,
   type ElementoMenu,
   type GrupoMenu,
 } from "@/componentes/estructura/navegacion";
 import { useModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { useBandeja } from "@/componentes/panel/ProveedorBandeja";
+import { useSeccionesOpcional } from "@/componentes/panel/ProveedorSecciones";
 import type { RolUsuario, Usuario } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { CLAVE_GRUPO_AJUSTES, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
@@ -57,9 +58,23 @@ export function BarraLateral({
   const t = useTexto();
   const ruta = usePathname();
   const { publicaciones } = useBandeja();
-  const pendientes = publicaciones.filter(
+  const secciones = useSeccionesOpcional();
+  // Menú según las secciones (solo categorías con servidores conectados). Sin proveedor, el menú de siempre.
+  const menuGeneral = menuGeneralPara(
+    secciones && !secciones.cargando ? secciones.secciones.map((s) => s.categoria) : null,
+  );
+  // Contador de «Redes sociales»: lo pendiente en el servidor que se está viendo (esto se actualiza al instante
+  // con los eventos en tiempo real) más lo que dicen las secciones de los OTROS servidores de la categoría.
+  const vistos = publicaciones.filter(
     (p) => p.estado === "pending_approval" && !p.enPapelera,
   ).length;
+  const elegido = secciones?.elegido("social") ?? null;
+  const deOtros =
+    secciones?.secciones
+      .find((s) => s.categoria === "social")
+      ?.servidores.filter((s) => s.id !== elegido?.id)
+      .reduce((suma, s) => suma + (s.pendientes ?? 0), 0) ?? 0;
+  const pendientes = vistos + deOtros;
   const { abiertos: casosAbiertos } = useModeracion();
 
   // Solo se muestran las pantallas de administración que esta persona puede usar.
@@ -76,7 +91,7 @@ export function BarraLateral({
   const [rutaVista, setRutaVista] = useState(ruta);
   if (ruta !== rutaVista) {
     setRutaVista(ruta);
-    if (manual === false && MENU_GENERAL.some((e) => esGrupo(e) && rutaEnGrupo(e, ruta))) {
+    if (manual === false && menuGeneral.some((e) => esGrupo(e) && rutaEnGrupo(e, ruta))) {
       setManual(null);
     }
   }
@@ -187,7 +202,7 @@ export function BarraLateral({
         </button>
       </div>
       <nav className="nav" aria-label={t("navigation")}>
-        {MENU_GENERAL.map((e) => (esGrupo(e) ? grupo(e) : elemento(e)))}
+        {menuGeneral.map((e) => (esGrupo(e) ? grupo(e) : elemento(e)))}
         {menuAdmin.length > 0 && (
           <>
             <div className="muted small nav-grupo">

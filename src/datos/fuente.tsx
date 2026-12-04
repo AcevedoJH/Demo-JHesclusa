@@ -30,6 +30,7 @@ import type {
   HerramientaMcp,
   PaginaActividad,
   ResumenCola,
+  SeccionServidores,
   SolicitudRotarCredenciales,
   ImpactoEliminarServidor,
   InicioDosFactores,
@@ -123,6 +124,11 @@ export interface FuenteBandeja {
   /** Elimina para siempre todo lo que hay en la papelera; devuelve cuántas publicaciones eran. */
   vaciarPapelera(): Promise<number>;
   avisos(): Promise<AvisosBandeja>;
+  /**
+   * Elige el servidor con cola cuya bandeja se muestra (selector de servidor, ADR-030). Todas las operaciones
+   * siguientes (listar, editar, aprobar…) van a ese servidor. Es síncrono: solo recuerda el id.
+   */
+  usarServidor(id: string): void;
   /** Se suscribe a los cambios en tiempo real. Devuelve la función para cancelar. */
   suscribir(oyente: (evento: EventoBandeja) => void): () => void;
   /** Solo la fuente de ejemplo: acciones para probar casos difíciles en el modo demo. */
@@ -137,6 +143,8 @@ export interface FuenteBandeja {
 /** Servidores MCP registrados: lista, herramientas, comprobación de salud y alta de servidores externos. */
 export interface FuenteServidores {
   listar(): Promise<ServidorMcp[]>;
+  /** Secciones del menú por categoría (BE-8): solo con servidores conectados, con selector y contadores. */
+  secciones(): Promise<SeccionServidores[]>;
   /** Un servidor por id (con su versión, para editarlo). */
   obtener(id: string): Promise<ServidorMcp>;
   /**

@@ -14,6 +14,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSeccionesOpcional } from "@/componentes/panel/ProveedorSecciones";
 import { useDatos } from "@/datos/fuente";
 import type { AvisosBandeja, Publicacion } from "@/datos/tipos";
 
@@ -43,6 +44,14 @@ function fusionar(lista: Publicacion[], nueva: Publicacion): Publicacion[] {
 
 export function ProveedorBandeja({ children }: { children: ReactNode }) {
   const datos = useDatos();
+  // Servidor elegido en el selector de «Redes sociales» (ADR-030). Si no hay proveedor de secciones (pruebas o
+  // pantallas sin menú), la bandeja funciona como antes, con el servidor que decida la fuente de datos.
+  const secciones = useSeccionesOpcional();
+  const idServidor = secciones?.elegido("social")?.id ?? null;
+  const recargarSecciones = secciones?.recargar;
+  // Hasta que no se sabe qué servidor es (primera carga de las secciones) no se pide nada: así no se carga
+  // la bandeja de un servidor para cambiarla enseguida por otra.
+  const esperandoSecciones = secciones !== null && secciones.cargando;
   const [publicaciones, setPublicaciones] = useState<Publicacion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<unknown>(false);
@@ -50,9 +59,12 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
   // Cada vez que cambia este número, se vuelve a cargar la lista.
   const [recarga, setRecarga] = useState(0);
 
-  // Carga (y recarga) de la lista y de los avisos.
+  // Carga (y recarga) de la lista y de los avisos. Al cambiar de servidor en el selector se vacía la lista
+  // (para no enseñar un momento las publicaciones del anterior) y se carga la del nuevo.
   useEffect(() => {
+    if (esperandoSecciones) return;
     let activo = true;
+    if (idServidor) datos.bandeja.usarServidor(idServidor);
     Promise.all([datos.bandeja.listar(), datos.bandeja.avisos()])
       .then(([lista, av]) => {
         if (!activo) return;
@@ -69,19 +81,34 @@ export function ProveedorBandeja({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, [datos, recarga]);
+  }, [datos, recarga, idServidor, esperandoSecciones]);
 
-  // Tiempo real: cada evento actualiza la lista sin recargarla entera.
+  // Al cambiar de servidor la lista anterior deja de valer: se vacía mientras llega la nueva.
+  const [servidorVisto, setServidorVisto] = useState(idServidor);
+  if (idServidor !== servidorVisto) {
+    setServidorVisto(idServidor);
+    setPublicaciones([]);
+    setCargando(true);
+  }
+
+  // Tiempo real: cada evento actualiza la lista sin recargarla entera. El canal trae los eventos de TODOS los
+  // servidores con cola; aquí solo se aplican los del servidor elegido, y los demás solo refrescan los contadores
+  // del menú (que son los de las otras colas).
   useEffect(
     () =>
-      datos.bandeja.suscribir((evento) =>
+      datos.bandeja.suscribir((evento) => {
+        const de = evento.publicacion.servidorId;
+        if (idServidor && de && de !== idServidor) {
+          recargarSecciones?.();
+          return;
+        }
         setPublicaciones((lista) =>
           evento.tipo === "job.deleted"
             ? lista.filter((p) => p.id !== evento.publicacion.id)
             : fusionar(lista, evento.publicacion),
-        ),
-      ),
-    [datos],
+        );
+      }),
+    [datos, idServidor, recargarSecciones],
   );
 
   const recargar = useCallback(() => {

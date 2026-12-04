@@ -10,6 +10,7 @@
  *   - el botón de aceptar está desactivado hasta cumplirlo todo.
  * El servidor guarda un registro de esa declaración (usuario, dirección, texto, IP, fecha).
  */
+import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { claveDeError } from "@/i18n/errores";
 import { claveErrorAltaExterna } from "@/lib/erroresAltaExterna";
 import { useState, type FormEvent } from "react";
@@ -40,6 +41,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const t = useTexto();
   const { idioma } = usePreferencias();
   const datos = useDatos();
+  const recargarSecciones = useRecargarSecciones();
   const avisar = useAviso();
   const [nombre, setNombre] = useState("");
   const [url, setUrl] = useState("");
@@ -68,6 +70,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
         confianza: { aceptada: acepta, clave, idioma },
       });
       avisar(t("trustOk"));
+      recargarSecciones();
       onAnadido(servidor);
       onCerrar();
     } catch (err) {

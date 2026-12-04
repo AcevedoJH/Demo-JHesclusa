@@ -5,6 +5,7 @@
  * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
  * «Actividad», «Bandeja» (si el servidor tiene cola) y «Ajustes», y los botones de conectar, desconectar y eliminar.
  */
+import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -37,6 +38,7 @@ const ID_BASE = "srv";
 export function PaginaServidor({ id }: { id: string }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
+  const recargarSecciones = useRecargarSecciones();
   const avisar = useAviso();
   const { hace, refrescar } = useHace();
   // null = cargando; "no_existe" = no hay (o no es suyo).
@@ -94,6 +96,7 @@ export function PaginaServidor({ id }: { id: string }) {
           conectar ? await datos.servidores.conectar(id) : await datos.servidores.desconectar(id),
         );
         refrescar();
+        recargarSecciones();
         avisar(t(conectar ? "srvConnectedToast" : "srvDisconnectedToast"));
       } catch (err) {
         avisar(t(claveDeError(err)));
@@ -101,7 +104,7 @@ export function PaginaServidor({ id }: { id: string }) {
         setCambiando(false);
       }
     },
-    [datos, id, avisar, refrescar, t],
+    [datos, id, avisar, refrescar, recargarSecciones, t],
   );
 
   const volver = (

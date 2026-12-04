@@ -4,6 +4,7 @@
  * Pestaña «Ajustes» de un servidor (BE-5, paso 5.8): nombre y categoría, fecha de emisión del token de Instagram
  * (sin terminal) y cambio de las credenciales cifradas (solo la persona titular, con su contraseña de nuevo).
  */
+import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -33,6 +34,7 @@ const mostrar = (f: Fallo, t: ReturnType<typeof useTexto>) =>
 export function AjustesServidor({ servidor, onCambio }: Props) {
   const t = useTexto();
   const datos = useDatos();
+  const recargarSecciones = useRecargarSecciones();
   const avisar = useAviso();
   const { sesion } = useSesion();
   const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
@@ -65,6 +67,8 @@ export function AjustesServidor({ servidor, onCambio }: Props) {
     setGuardando(true);
     try {
       const nuevo = await datos.servidores.editar(servidor.id, servidor.version, cambios);
+      // Cambiar la categoría mueve el servidor de sección: el menú debe enterarse.
+      recargarSecciones();
       onCambio(nuevo);
       avisar(t(aviso));
       alTerminar?.();

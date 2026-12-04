@@ -39,6 +39,7 @@ import {
   EsquemaEventoPost,
   EsquemaActividad,
   EsquemaResumenCola,
+  EsquemaSecciones,
   EsquemaHerramientas,
   EsquemaInicio2FA,
   EsquemaLogin,
@@ -70,6 +71,7 @@ import {
   aEventoBandeja,
   aActividad,
   aResumenCola,
+  aSecciones,
   aHerramienta,
   aInvitacion,
   aInvitacionConCodigo,
@@ -421,6 +423,11 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         }),
       );
     },
+    async secciones() {
+      return aSecciones(
+        await c.pedir({ metodo: "GET", ruta: `${API}/sections`, esquema: EsquemaSecciones }),
+      );
+    },
     async resumenCola(id) {
       return aResumenCola(
         await c.pedir({
@@ -589,6 +596,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     );
 
   const bandeja: FuenteBandeja = {
+    usarServidor(id) {
+      servidorBandeja = id;
+    },
     async listar() {
       const base = await ruta();
       // La papelera se pide aparte (por defecto el servidor no la incluye).

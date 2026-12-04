@@ -335,6 +335,11 @@ export interface Publicacion {
   creadaPor: string;
   /** Nombre del servidor MCP de origen (columna del historial). */
   servidor: string;
+  /**
+   * Identificador del servidor MCP de origen. Sirve para saber a qué servidor pertenece cada publicación
+   * (los nombres se pueden repetir). Opcional: en datos de ejemplo antiguos puede faltar (BE-8).
+   */
+  servidorId?: string;
   medio: { tipo: TipoMedio; url: string };
   /** Inspección del archivo hecha por el servidor al proponer (ausente en propuestas antiguas). */
   comprobacionMedio?: ComprobacionMedio;
@@ -528,6 +533,24 @@ export interface EntradaActividad {
 export interface PaginaActividad {
   items: EntradaActividad[];
   siguiente: string | null;
+}
+/** Un servidor dentro de su sección del menú (selector de servidor, ADR-030). */
+export interface ServidorDeSeccion {
+  id: string;
+  nombre: string;
+  slug: string;
+  origen: OrigenServidor;
+  tipo: TipoServidor;
+  estado: "online" | "offline";
+  /** Publicaciones pendientes de aprobar (solo servidores con cola); `null` = no se sabe o no aplica. */
+  pendientes: number | null;
+}
+/** Una sección de uso diario del menú (BE-8): existe solo si hay servidores conectados de esa categoría. */
+export interface SeccionServidores {
+  categoria: CategoriaServidor;
+  /** Suma de pendientes de la categoría; `null` si ningún servidor de ella tiene contador. */
+  pendientes: number | null;
+  servidores: ServidorDeSeccion[];
 }
 /** Contadores de la cola de aprobación de UN servidor (pestaña «Bandeja»). */
 export interface ResumenCola {

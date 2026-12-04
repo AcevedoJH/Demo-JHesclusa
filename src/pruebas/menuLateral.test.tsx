@@ -51,7 +51,7 @@ describe("menú lateral colapsable", () => {
     expect(container.querySelector(".app")).toHaveClass("menu-colapsado");
     expect(localStorage.getItem("jah-menu")).toBe("collapsed");
     // Cada enlace sigue teniendo su nombre accesible aunque no se vea el texto.
-    expect(screen.getByRole("link", { name: /Bandeja/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Redes sociales/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ayuda" })).toBeInTheDocument();
     // Con el menú colapsado, la flecha pasa a «Abrir el menú».
     const fijar = screen.getByRole("button", { name: "Abrir el menú" });

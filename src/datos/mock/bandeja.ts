@@ -12,6 +12,8 @@ import { LATENCIA_MS } from "./datosDemo";
 
 /** Nombre del servidor de ejemplo (el único del mock). */
 const SERVIDOR = "Instagram RecuperaFit";
+/** Identificador de ese servidor en los datos de ejemplo de servidores (`mock/servidores.ts`). */
+const SERVIDOR_ID = "s-instagram";
 
 /** Persona que realiza las acciones en el mock (en el servidor real la define la sesión). */
 const ACTOR = "Titular";
@@ -62,6 +64,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 + 4 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "IMAGE", url: "https://cdn.ejemplo.com/media/j-8f2a.jpg" },
       comprobacionMedio: comprobacionOk({ width: 1080, height: 1350, aspect: 0.8, size_mb: 1.2 }),
       texto:
@@ -79,6 +82,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 + 5 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "REELS", url: "https://cdn.ejemplo.com/media/j-7c11.mp4" },
       comprobacionMedio: comprobacionOk(
         {
@@ -106,6 +110,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 + 6 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "IMAGE", url: "https://cdn.ejemplo.com/media/j-5b90.jpg" },
       texto:
         "Descanso activo: por qué es tan importante para tu recuperación.\n\n#descanso #recuperacion #salud",
@@ -130,6 +135,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 + 20 * HORA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "IMAGE", url: "https://cdn.ejemplo.com/media/j-3a77.jpg" },
       texto:
         "Estiramientos de cadera para trabajadores de oficina.\n\n#oficina #estiramientos #cadera",
@@ -147,6 +153,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 - 4 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "IMAGE", url: "https://cdn.ejemplo.com/media/j-1d04.jpg" },
       texto: "Mitos sobre el dolor lumbar que debes olvidar.\n\n#lumbar #espalda",
       aprobadaPor: ACTOR,
@@ -162,6 +169,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 - 5 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "STORIES", url: "https://cdn.ejemplo.com/media/j-0c52.jpg" },
       rechazadaPor: ACTOR,
       rechazoMotivo: "La imagen no cumple la guía de marca: falta el logotipo.",
@@ -177,6 +185,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       publicarEn: iso(t0 - 6 * DIA),
       creadaPor: "agent",
       servidor: SERVIDOR,
+      servidorId: SERVIDOR_ID,
       medio: { tipo: "REELS", url: "https://cdn.ejemplo.com/media/j-0b33.mp4" },
       texto: "Reel de prueba",
       aprobadaPor: ACTOR,
@@ -216,6 +225,8 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
   };
 
   return {
+    // La bandeja de ejemplo tiene un solo servidor: elegir otro no cambia nada (existe por el contrato).
+    usarServidor() {},
     async listar() {
       await esperar();
       return structuredClone(
@@ -446,6 +457,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
           publicarEn: iso(ahora + 3 * DIA),
           creadaPor: "agent",
           servidor: SERVIDOR,
+          servidorId: SERVIDOR_ID,
           medio: { tipo: "IMAGE", url: `https://cdn.ejemplo.com/media/nueva-${n}.jpg` },
           comprobacionMedio: comprobacionOk({
             width: 1080,

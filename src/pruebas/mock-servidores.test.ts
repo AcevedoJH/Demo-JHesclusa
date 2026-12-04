@@ -60,6 +60,19 @@ describe("servidores de ejemplo", () => {
     await expect(f.resumenCola("s-ejemplo")).rejects.toMatchObject({ codigo: "no_existe" });
   });
 
+  it("secciones: una por categoría con servidores conectados, con su contador (BE-8)", async () => {
+    const f = servidores();
+    const antes = await f.secciones();
+    expect(antes[0]).toMatchObject({ categoria: "social", pendientes: 2 });
+    expect(antes[0]?.servidores[0]).toMatchObject({ id: "s-instagram", pendientes: 2 });
+    // El externo de ejemplo es de la categoría «otros» y no tiene cola: sin contador.
+    const otros = antes.find((x) => x.categoria === "otros");
+    expect(otros?.pendientes).toBeNull();
+    // Desconectar el único de «social» hace desaparecer su sección.
+    await f.desconectar("s-instagram");
+    expect((await f.secciones()).some((x) => x.categoria === "social")).toBe(false);
+  });
+
   it("lista el de la plataforma (con herramientas) y el externo (caído, con su declaración)", async () => {
     const lista = await servidores().listar();
     expect(lista.map((s) => [s.origen, s.estado])).toEqual([

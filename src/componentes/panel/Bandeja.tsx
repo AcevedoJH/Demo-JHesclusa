@@ -5,6 +5,7 @@
  * (Maqueta «Bandeja».) Las publicaciones las propone el agente; aquí una persona las revisa,
  * las edita si hace falta y las aprueba o rechaza. Nada se publica sin esta aprobación.
  */
+import { SelectorServidor } from "@/componentes/panel/SelectorServidor";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -209,6 +210,8 @@ export function Bandeja() {
 
   return (
     <section>
+      {/* Selector de servidor (ADR-030): decide de qué servidor es todo lo que se ve debajo. */}
+      <SelectorServidor categoria="social" />
       {/* Se anuncia a los lectores de pantalla cuando cambia el número de pendientes. */}
       <p className="sr-only" role="status">
         {t("liveCount", { n: pendientes })}

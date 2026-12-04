@@ -684,6 +684,51 @@ describe("servidores", () => {
   });
 });
 
+describe("secciones (BE-8)", () => {
+  it("pasa la respuesta de /sections a secciones con sus servidores y contadores", async () => {
+    const f = fuente({
+      "GET /api/v1/sections": {
+        json: {
+          items: [
+            {
+              category: "social",
+              pending_approval: 3,
+              servers: [
+                {
+                  id: "a",
+                  name: "Instagram A",
+                  slug: "instagram-a",
+                  origin: "platform",
+                  type: "approval-queue",
+                  status: "online",
+                  pending_approval: 3,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    expect(await f.datos.servidores.secciones()).toEqual([
+      {
+        categoria: "social",
+        pendientes: 3,
+        servidores: [
+          {
+            id: "a",
+            nombre: "Instagram A",
+            slug: "instagram-a",
+            origen: "platform",
+            tipo: "approval-queue",
+            estado: "online",
+            pendientes: 3,
+          },
+        ],
+      },
+    ]);
+  });
+});
+
 describe("bandeja", () => {
   const rutasBase = {
     "GET /api/v1/servers": { json: { items: [servidor("g"), servidor("q", "approval-queue")] } },

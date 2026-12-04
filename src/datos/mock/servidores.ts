@@ -12,6 +12,7 @@ import type {
   ExternoDePlataforma,
   HerramientaMcp,
   HostBloqueado,
+  SeccionServidores,
   ServidorMcp,
 } from "../tipos";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
@@ -215,6 +216,33 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async listar() {
       await esperar();
       return structuredClone(servidores);
+    },
+
+    async secciones() {
+      await esperar();
+      const secciones: SeccionServidores[] = [];
+      for (const categoria of CATEGORIAS_SERVIDOR) {
+        const delaCategoria = servidores.filter((s) => s.categoria === categoria && s.conectado);
+        if (delaCategoria.length === 0) continue;
+        const lista = [...delaCategoria].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+        const servidoresSeccion = lista.map((s) => ({
+          id: s.id,
+          nombre: s.nombre,
+          slug: s.slug,
+          origen: s.origen,
+          tipo: s.tipo,
+          estado: s.estado,
+          // Igual que `resumenCola`: el ejemplo tiene 2 pendientes por servidor con cola.
+          pendientes: s.tipo === "approval-queue" && s.estado === "online" ? 2 : null,
+        }));
+        const conocidos = servidoresSeccion.map((s) => s.pendientes).filter((n) => n !== null);
+        secciones.push({
+          categoria,
+          pendientes: conocidos.length ? conocidos.reduce((a, b) => a + b, 0) : null,
+          servidores: servidoresSeccion,
+        });
+      }
+      return secciones;
     },
 
     async obtener(id) {

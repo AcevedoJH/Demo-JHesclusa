@@ -1124,3 +1124,11 @@ p a.btn {
     grid-template-columns: 1fr;
   }
 }
+
+/* Selector de servidor de una sección (ADR-030): arriba del todo, con poco espacio propio. */
+.selector-servidor {
+  margin: 0 0 16px;
+}
+.selector-servidor.field {
+  max-width: 360px;
+}
