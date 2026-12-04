@@ -19,6 +19,7 @@ import { useAvisosPanel } from "@/componentes/avisos/ProveedorAvisos";
 import { IconoAviso, IconoCampana, IconoCerrar } from "@/componentes/ui/Iconos";
 import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { usePreferencias } from "@/i18n/proveedor";
+import { presentar } from "@/lib/avisos";
 
 export function CampanaAvisos() {
   const { t } = usePreferencias();
@@ -95,39 +96,38 @@ export function CampanaAvisos() {
             <p className="muted campana-vacio">{t("avEmpty")}</p>
           ) : (
             <ul className="campana-lista">
-              {avisos.map((a) => (
-                <li
-                  key={a.clave}
-                  className={`aviso-item ${a.severidad}${esNuevo(a.clave) ? " nuevo" : ""}`}
-                >
-                  <span className="aviso-icono" aria-hidden="true">
-                    <IconoAviso />
-                  </span>
-                  <div>
-                    <p>
-                      <TextoNegrita texto={t(a.texto, a.variables)} />
-                    </p>
-                    <div className="aviso-acciones">
-                      {a.accion && (
-                        <Link
-                          href={a.accion.ruta}
-                          className="btn small"
-                          onClick={() => setAbierto(false)}
-                        >
-                          {t(a.accion.texto)}
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        className="btn small"
-                        onClick={() => descartar(a.clave)}
-                      >
-                        {t("avDismiss")}
-                      </button>
+              {avisos.map((a) => {
+                const p = presentar(a);
+                return (
+                  <li
+                    key={a.id}
+                    className={`aviso-item ${a.severidad}${esNuevo(a.id) ? " nuevo" : ""}`}
+                  >
+                    <span className="aviso-icono" aria-hidden="true">
+                      <IconoAviso />
+                    </span>
+                    <div>
+                      <p>
+                        <TextoNegrita texto={t(p.texto, p.variables)} />
+                      </p>
+                      <div className="aviso-acciones">
+                        {p.accion && (
+                          <Link
+                            href={p.accion.ruta}
+                            className="btn small"
+                            onClick={() => setAbierto(false)}
+                          >
+                            {t(p.accion.texto)}
+                          </Link>
+                        )}
+                        <button type="button" className="btn small" onClick={() => descartar(a.id)}>
+                          {t("avDismiss")}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

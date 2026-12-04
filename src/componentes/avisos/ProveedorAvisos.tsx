@@ -1,19 +1,18 @@
 "use client";
 
 /**
- * Proveedor del buzón de avisos (BE-9, ADR-032). Reúne lo que la interfaz ya sabe —si la cuenta tiene 2FA, lo
- * que dice la bandeja del token de Instagram y qué servidores no responden—, lo convierte en avisos con la
- * lógica de `lib/avisos.ts` y lleva la cuenta de cuáles están vistos o descartados.
+ * Proveedor del buzón de avisos (BE-9, ADR-032). Ya NO decide qué avisos hay: eso lo hace el servidor (o, en la
+ * demo, la fuente de ejemplo). Este proveedor solo:
+ *   1. pide la lista (`avisos.listar()`) al entrar, al cambiar de pantalla y al volver a la pestaña;
+ *   2. escucha el tiempo real (`avisos.suscribir`): un aviso nuevo, cambiado o resuelto se refleja al instante;
+ *   3. lleva la cuenta de cuáles están sin ver y gestiona «abrir el buzón» (marcar vistos) y «descartar»;
+ *   4. enciende el destello de la campana unos segundos cuando llega algo sin ver.
  *
- * Qué ofrece al resto de la pantalla:
- *   - `avisos`: la lista visible (sin los descartados).
- *   - `sinVer`: cuántos no se han visto (el numerito rojo de la campana).
- *   - `marcarVistos()`: se llama al abrir la campana.
- *   - `descartar(clave)`: «ya lo sé, no me lo recuerdes» (mientras la condición siga igual).
- *   - `destello`: `true` unos segundos cuando llega un aviso nuevo (y como recordatorio cada pocos minutos).
+ * «Optimista»: al marcar vistos o descartar, la pantalla se actualiza YA y la petición va detrás (si falla, se
+ * vuelve a pedir la lista para quedar como el servidor).
  *
- * Importante: el destello es CORTO y se apaga solo (accesibilidad, WCAG 2.2.2: nada que se mueva más de 5 s
- * sin poder pararlo). Con «reducir movimiento» el CSS ni siquiera lo anima.
+ * El destello es CORTO y se apaga solo (accesibilidad, WCAG 2.2.2: nada que se mueva más de 5 s sin poder
+ * pararlo). Con «reducir movimiento» el CSS ni siquiera lo anima.
  */
 import {
   createContext,
@@ -25,33 +24,31 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
-import { useBandeja } from "@/componentes/panel/ProveedorBandeja";
-import { useSeccionesOpcional } from "@/componentes/panel/ProveedorSecciones";
 import { useDatos } from "@/datos/fuente";
-import {
-  contarSinVer,
-  derivarAvisos,
-  guardarEstadoAvisos,
-  leerEstadoAvisos,
-  podarEstado,
-  visibles,
-  type Aviso,
-  type EstadoAvisos,
-  type OrigenAviso,
-} from "@/lib/avisos";
+import type { AvisoBuzon, EventoAvisos } from "@/datos/tipos";
 
 /** Cuánto dura el destello y cada cuánto se repite como recordatorio mientras haya avisos sin ver. */
 const DURACION_DESTELLO_MS = 4000;
 const RECORDATORIO_MS = 5 * 60_000;
+const ORDEN = { critical: 0, warn: 1, info: 2 } as const;
+
+const ordenar = (l: AvisoBuzon[]) => [...l].sort((a, b) => ORDEN[a.severidad] - ORDEN[b.severidad]);
+
+/** Aplica un cambio de tiempo real a la lista (creado/actualizado: sustituye o añade; resuelto: quita). */
+function aplicar(lista: AvisoBuzon[], e: EventoAvisos): AvisoBuzon[] {
+  if (e.tipo === "resuelto") return lista.filter((a) => a.id !== e.id);
+  const resto = lista.filter((a) => a.id !== e.aviso.id);
+  return ordenar([...resto, e.aviso]);
+}
 
 interface ValorAvisos {
-  avisos: Aviso[];
+  avisos: AvisoBuzon[];
   sinVer: number;
   destello: boolean;
-  /** `true` si el aviso se acaba de ver por primera vez (para resaltarlo dentro de la lista). */
-  esNuevo(clave: string): boolean;
+  /** `true` si el aviso estaba sin ver al abrir el buzón (se resalta mientras el panel siga abierto). */
+  esNuevo(id: string): boolean;
   marcarVistos(): void;
-  descartar(clave: string): void;
+  descartar(id: string): void;
 }
 
 const ContextoAvisos = createContext<ValorAvisos | null>(null);
@@ -59,58 +56,36 @@ const ContextoAvisos = createContext<ValorAvisos | null>(null);
 export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const datos = useDatos();
   const ruta = usePathname();
-  const { avisos: deLaBandeja } = useBandeja();
-  const secciones = useSeccionesOpcional();
+  const [avisos, setAvisos] = useState<AvisoBuzon[]>([]);
 
-  // 1) ¿Tiene la cuenta 2FA? Se vuelve a mirar al cambiar de pantalla, así el aviso desaparece solo al activarlo.
-  const [dosFactores, setDosFactores] = useState<boolean | null>(null);
+  // 1) Pedir la lista: al entrar, al cambiar de pantalla (así se nota enseguida que activaste el 2FA, etc.) y
+  //    al volver a la pestaña.
+  const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let activo = true;
-    datos.cuenta
-      .obtener()
-      .then((c) => activo && setDosFactores(c.dosFactores))
-      .catch(() => activo && setDosFactores(null));
+    datos.avisos
+      .listar()
+      .then((l) => activo && setAvisos(ordenar(l)))
+      .catch(() => undefined); // sin buzón no pasa nada grave: la campana queda como estaba
     return () => {
       activo = false;
     };
-  }, [datos, ruta]);
-
-  // 2) Lo recordado en este navegador (vistos / descartados). Se lee una sola vez al montar: este proveedor solo
-  //    existe con la sesión abierta (en el navegador), así que no hay problema con el renderizado en servidor.
-  const [estado, setEstado] = useState<EstadoAvisos>(leerEstadoAvisos);
-
-  // Cada cambio se guarda (guardar es hablar con un sistema externo —el almacenamiento—, justo para lo que sirve un efecto).
+  }, [datos, ruta, recarga]);
   useEffect(() => {
-    guardarEstadoAvisos(estado);
-  }, [estado]);
+    const alVolver = () => {
+      if (document.visibilityState === "visible") setRecarga((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, []);
 
-  // 3) Avisos activos = lo que se deduce de lo que sabemos ahora mismo.
-  const seccionesListas = secciones && !secciones.cargando ? secciones.secciones : null;
-  const activos = useMemo(
-    () => derivarAvisos({ dosFactores, bandeja: deLaBandeja, secciones: seccionesListas }),
-    [dosFactores, deLaBandeja, seccionesListas],
-  );
+  // 2) Tiempo real.
+  useEffect(() => datos.avisos.suscribir((e) => setAvisos((l) => aplicar(l, e))), [datos]);
 
-  // 4) Si una condición se resolvió, se olvida lo recordado de ella (si vuelve, avisará como nuevo). Se corrige
-  //    «al pintar» (patrón de React para ajustar estado derivado) en vez de en un efecto: así no hay un pintado
-  //    intermedio con datos viejos.
-  const consultados = new Set<OrigenAviso>();
-  if (dosFactores !== null) consultados.add("cuenta");
-  if (deLaBandeja !== null) consultados.add("token");
-  if (seccionesListas !== null) consultados.add("servidor");
-  const podado = podarEstado(estado, activos, consultados);
-  if (
-    podado.vistos.length !== estado.vistos.length ||
-    podado.descartados.length !== estado.descartados.length
-  ) {
-    setEstado(podado);
-  }
+  const sinVer = avisos.filter((a) => !a.visto).length;
 
-  const lista = useMemo(() => visibles(activos, estado), [activos, estado]);
-  const sinVer = contarSinVer(activos, estado);
-
-  // 5) Destello acotado: al aparecer avisos nuevos (el número sube) y como recordatorio cada pocos minutos.
-  //    Se enciende aquí (al pintar, comparando con el número anterior) y se APAGA solo con un temporizador.
+  // 3) Destello acotado: se enciende al subir el número de avisos sin ver (comparando «al pintar», sin efectos)
+  //    y se APAGA solo con un temporizador; además, un recordatorio cada pocos minutos.
   const [destello, setDestello] = useState(false);
   const [anterior, setAnterior] = useState(0);
   if (sinVer !== anterior) {
@@ -128,34 +103,35 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [sinVer]);
 
-  // Claves que estaban sin ver cuando se abrió la campana: se resaltan mientras la lista siga abierta.
+  // Ids que estaban sin ver cuando se abrió la campana: se resaltan mientras la lista siga abierta.
   const [nuevosAlAbrir, setNuevosAlAbrir] = useState<string[]>([]);
 
   const marcarVistos = useCallback(() => {
-    const pendientes = lista.filter((a) => !estado.vistos.includes(a.clave)).map((a) => a.clave);
-    setNuevosAlAbrir(pendientes);
-    if (pendientes.length === 0) return;
-    setEstado({ ...estado, vistos: [...estado.vistos, ...pendientes] });
+    setNuevosAlAbrir(avisos.filter((a) => !a.visto).map((a) => a.id));
+    if (avisos.every((a) => a.visto)) return;
+    setAvisos((l) => l.map((a) => ({ ...a, visto: true })));
     setDestello(false);
-  }, [lista, estado]);
+    datos.avisos.marcarVistos().catch(() => setRecarga((n) => n + 1));
+  }, [avisos, datos]);
 
   const descartar = useCallback(
-    (clave: string) => {
-      setEstado({ ...estado, descartados: [...estado.descartados, clave] });
+    (id: string) => {
+      setAvisos((l) => l.filter((a) => a.id !== id));
+      datos.avisos.descartar(id).catch(() => setRecarga((n) => n + 1));
     },
-    [estado],
+    [datos],
   );
 
   const valor = useMemo<ValorAvisos>(
     () => ({
-      avisos: lista,
+      avisos,
       sinVer,
       destello,
-      esNuevo: (clave) => nuevosAlAbrir.includes(clave),
+      esNuevo: (id) => nuevosAlAbrir.includes(id),
       marcarVistos,
       descartar,
     }),
-    [lista, sinVer, destello, nuevosAlAbrir, marcarVistos, descartar],
+    [avisos, sinVer, destello, nuevosAlAbrir, marcarVistos, descartar],
   );
   return <ContextoAvisos.Provider value={valor}>{children}</ContextoAvisos.Provider>;
 }

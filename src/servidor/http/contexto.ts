@@ -7,6 +7,7 @@ import type { Auth } from "../auth/auth";
 import type { Bd } from "../bd/tipos";
 import type { Configuracion } from "../configuracion";
 import type { ConcentradorEventos } from "../mcp/concentradorEventos";
+import type { EmisorAvisos } from "../avisos/emisor";
 import type { Boveda } from "../secretos/boveda";
 import {
   METODOS_QUE_MODIFICAN,
@@ -32,6 +33,8 @@ export interface Servidor {
   boveda: Boveda;
   /** Reparte los eventos en tiempo real de los servidores MCP a quien está viendo la bandeja. */
   eventos: ConcentradorEventos;
+  /** Reparte en tiempo real los avisos del buzón (ADR-032) a quien tiene abierta la conexión de eventos. */
+  avisos: EmisorAvisos;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
   /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */

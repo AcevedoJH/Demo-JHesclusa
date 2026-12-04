@@ -3,6 +3,7 @@
  * y las pruebas usan esta misma tabla, así no puede haber una ruta sin probar ni al revés.
  */
 import * as m from "./manejadores";
+import * as avisos from "./manejadoresAvisos";
 import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as declaraciones from "./manejadoresDeclaraciones";
@@ -28,6 +29,9 @@ export const RUTAS = {
   "PUT /me/settings": m.ajustesGuardar,
   "POST /auth/reauth": m.reautenticar,
   "GET /sections": secciones.seccionesListar,
+  "GET /notices": avisos.avisosListar,
+  "POST /notices/seen": avisos.avisosMarcarVistos,
+  "POST /notices/:id/dismiss": avisos.avisoDescartar,
   "GET /servers": servidores.servidoresListar,
   "POST /servers": servidores.servidorAnadir,
   "GET /servers/:sid": servidores.servidorObtener,

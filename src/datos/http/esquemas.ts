@@ -16,6 +16,7 @@ import type {
   AcuseContacto,
   AcuseDenuncia,
   AjustesUsuario,
+  AvisoBuzon,
   AvisosBandeja,
   CasoModeracion,
   DiasPapelera,
@@ -716,3 +717,35 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     desconectarServidor: d.confirmations.disconnect_server,
   },
 });
+
+/* ---- Buzón de avisos (BE-9): GET /notices y los eventos notice.* ---- */
+export const EsquemaAviso = z.object({
+  id: Texto,
+  key: Texto,
+  type: z.enum([
+    "two_factor_missing",
+    "instagram_token_expiring",
+    "instagram_token_no_date",
+    "server_offline",
+  ]),
+  severity: z.enum(["info", "warn", "critical"]),
+  data: z.record(z.string(), z.union([z.string(), z.number()])),
+  created_at: Texto,
+  seen: z.boolean(),
+});
+export const EsquemaAvisos = z.object({ items: z.array(EsquemaAviso), unseen: z.number().int() });
+export const aAviso = (d: z.infer<typeof EsquemaAviso>): AvisoBuzon => ({
+  id: d.id,
+  clave: d.key,
+  tipo: d.type,
+  severidad: d.severity,
+  datos: d.data,
+  visto: d.seen,
+});
+/** Cuerpo de `notice.created` y `notice.updated`. */
+export const EsquemaEventoAviso = z.object({ notice: EsquemaAviso });
+/** Cuerpo de `notice.resolved`. */
+export const EsquemaAvisoResuelto = z.object({ id: Texto, key: Texto });
+/** Respuestas de `POST /notices/seen` y `POST /notices/:id/dismiss` (no hace falta leerlas, solo validarlas). */
+export const EsquemaAvisosVistos = z.object({ marked: z.number().int() });
+export const EsquemaAvisoDescartado = z.object({ dismissed: z.boolean() });
