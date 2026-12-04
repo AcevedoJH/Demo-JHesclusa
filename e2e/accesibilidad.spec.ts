@@ -12,6 +12,7 @@ const PANTALLAS = [
   "/legal/privacidad",
   "/legal/cookies",
   "/legal/terminos",
+  "/legal/accesibilidad",
   "/legal/denuncias",
   "/no-existe",
 ];

@@ -6,6 +6,7 @@ const PAGINAS = [
   { ruta: "/legal/privacidad", titulo: "Política de privacidad" },
   { ruta: "/legal/cookies", titulo: "Política de cookies" },
   { ruta: "/legal/terminos", titulo: "Términos de uso" },
+  { ruta: "/legal/accesibilidad", titulo: "Declaración de accesibilidad" },
 ];
 
 test.describe("páginas legales", () => {
@@ -39,11 +40,14 @@ test.describe("páginas legales", () => {
     ).toBeVisible();
   });
 
-  test("el aviso legal muestra al titular y no el NIF", async ({ page }) => {
+  test("el aviso legal muestra la identidad completa del titular (LSSI art. 10)", async ({
+    page,
+  }) => {
     await page.goto("/legal/aviso");
     await expect(page.getByText(/Javier Acevedo Herrera/)).toBeVisible();
-    await expect(page.getByText(/contacto@acevedojavier\.dev/)).toBeVisible();
-    await expect(page.locator("body")).not.toContainText(/\b\d{8}[A-Z]\b/);
+    await expect(page.getByText(/NIF: 12345678Z/)).toBeVisible();
+    await expect(page.getByText(/Ejemplo, 47/)).toBeVisible();
+    await expect(page.getByText(/contacto@acevedojavier\.dev/).first()).toBeVisible();
   });
 
   test("cambia de idioma y se mantiene", async ({ page }) => {
