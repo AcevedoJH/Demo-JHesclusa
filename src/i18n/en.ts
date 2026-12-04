@@ -221,6 +221,7 @@ export const en: Record<ClaveTexto, string> = {
   footPriv: "Privacy policy",
   footCookies: "Cookie policy",
   footTerms: "Terms of use",
+  footAccess: "Accessibility",
   footCopy: "© 2026 JHesclusa. All rights reserved.",
   footMarks:
     "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. JHesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",

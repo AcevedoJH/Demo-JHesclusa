@@ -11,6 +11,7 @@ const PUBLICAS = [
   "/legal/privacidad",
   "/legal/cookies",
   "/legal/terminos",
+  "/legal/accesibilidad",
   "/legal/denuncias",
   "/contact",
   "/faq",

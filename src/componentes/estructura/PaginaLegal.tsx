@@ -5,6 +5,7 @@
  * contenido/legal.ts en el idioma elegido y convierte cada norma citada en un enlace
  * directo al texto oficial (regla del titular; doc 10 §15).
  */
+import Link from "next/link";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
@@ -19,6 +20,25 @@ import { usePreferencias } from "@/i18n/proveedor";
  * Convierte el texto de una sección en párrafos y listas. Formato (solo texto, nunca HTML):
  * los párrafos se separan con una línea en blanco y las líneas que empiezan por «• » forman una lista.
  */
+/** Convierte `[texto](/ruta)` en enlaces internos dentro de un párrafo o elemento de lista. */
+function Enlazado({ texto }: { texto: string }) {
+  const partes = texto.split(/(\[[^\]]+\]\(\/[^)\s]*\))/g);
+  return (
+    <>
+      {partes.map((parte, i) => {
+        const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(parte);
+        return m ? (
+          <Link key={i} href={m[2]}>
+            {m[1]}
+          </Link>
+        ) : (
+          parte
+        );
+      })}
+    </>
+  );
+}
+
 function TextoLegal({ texto }: { texto: string }) {
   return (
     <>
@@ -28,12 +48,18 @@ function TextoLegal({ texto }: { texto: string }) {
           return (
             <ul key={i}>
               {lineas.map((l, j) => (
-                <li key={j}>{l.slice(2)}</li>
+                <li key={j}>
+                  <Enlazado texto={l.slice(2)} />
+                </li>
               ))}
             </ul>
           );
         }
-        return <p key={i}>{bloque}</p>;
+        return (
+          <p key={i}>
+            <Enlazado texto={bloque} />
+          </p>
+        );
       })}
     </>
   );

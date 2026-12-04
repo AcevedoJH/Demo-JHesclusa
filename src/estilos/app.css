@@ -385,7 +385,9 @@ html {
     scroll-behavior: auto;
   }
 }
-.legal .normas a {
+.legal .normas a,
+.legal section p a,
+.legal section li a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

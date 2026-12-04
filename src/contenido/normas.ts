@@ -41,6 +41,10 @@ export const NORMAS = {
     nombre: "Acta Europea de Accesibilidad (Directiva (UE) 2019/882)",
     url: "https://eur-lex.europa.eu/eli/dir/2019/882/oj/spa",
   },
+  ley11_2023: {
+    nombre: "Ley 11/2023, de 8 de mayo (accesibilidad de productos y servicios)",
+    url: "https://www.boe.es/eli/es/l/2023/05/08/11",
+  },
   trlgdcu: {
     nombre: "TRLGDCU (Real Decreto Legislativo 1/2007)",
     url: "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
