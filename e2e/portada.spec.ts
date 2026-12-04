@@ -1,0 +1,53 @@
+// Portada y sitio público (doc 35): la raíz ya no redirige al acceso.
+import { expect, test } from "@playwright/test";
+
+test.describe("portada", () => {
+  test("la raíz muestra la portada y «Entrar» lleva al acceso real", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Tu agente propone. Tú decides." }),
+    ).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Navegación principal" })
+      .getByRole("link", { name: "Entrar" })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("el menú lleva a la documentación y a los tutoriales; la demo aún no es un enlace", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Navegación principal" });
+    await expect(nav.getByText(/Próximamente/)).toBeVisible();
+    await expect(nav.getByRole("link", { name: /Demo/ })).toHaveCount(0);
+    await nav.getByRole("link", { name: "Documentación" }).click();
+    await expect(page).toHaveURL(/\/docs$/);
+    await page.getByRole("main").getByRole("link", { name: "Qué es JHesclusa" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Qué es JHesclusa" })).toBeVisible();
+    await page.goto("/aprender");
+    await page.getByRole("main").getByRole("link", { name: "Conectar Claude Code" }).click();
+    await expect(page).toHaveURL(/\/aprender\/conectar-claude-code$/);
+  });
+
+  test("cambia de idioma y no hace ninguna petición a otros orígenes", async ({ page }) => {
+    const externas: string[] = [];
+    page.on("request", (r) => {
+      const url = new URL(r.url());
+      if (!["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http"))
+        externas.push(r.url());
+    });
+    await page.goto("/");
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your agent proposes. You decide." }),
+    ).toBeVisible();
+    expect(externas).toEqual([]);
+  });
+
+  test("las rutas de docs y tutoriales desconocidas no rompen la página", async ({ page }) => {
+    await page.goto("/docs/no-existe");
+    await expect(page.getByText(/No hemos encontrado/)).toBeVisible();
+  });
+});

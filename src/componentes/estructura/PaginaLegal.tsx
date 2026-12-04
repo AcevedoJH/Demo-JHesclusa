@@ -5,7 +5,6 @@
  * contenido/legal.ts en el idioma elegido y convierte cada norma citada en un enlace
  * directo al texto oficial (regla del titular; doc 10 §15).
  */
-import Link from "next/link";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
@@ -14,56 +13,8 @@ import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import { NORMAS } from "@/contenido/normas";
 import { contenidoLegal, type ClaveLegal } from "@/contenido/legal";
+import { TextoRico } from "@/componentes/estructura/TextoRico";
 import { usePreferencias } from "@/i18n/proveedor";
-
-/**
- * Convierte el texto de una sección en párrafos y listas. Formato (solo texto, nunca HTML):
- * los párrafos se separan con una línea en blanco y las líneas que empiezan por «• » forman una lista.
- */
-/** Convierte `[texto](/ruta)` en enlaces internos dentro de un párrafo o elemento de lista. */
-function Enlazado({ texto }: { texto: string }) {
-  const partes = texto.split(/(\[[^\]]+\]\(\/[^)\s]*\))/g);
-  return (
-    <>
-      {partes.map((parte, i) => {
-        const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(parte);
-        return m ? (
-          <Link key={i} href={m[2]} className="legal-enlace">
-            {m[1]}
-          </Link>
-        ) : (
-          parte
-        );
-      })}
-    </>
-  );
-}
-
-function TextoLegal({ texto }: { texto: string }) {
-  return (
-    <>
-      {texto.split("\n\n").map((bloque, i) => {
-        const lineas = bloque.split("\n");
-        if (lineas.every((l) => l.startsWith("• "))) {
-          return (
-            <ul key={i}>
-              {lineas.map((l, j) => (
-                <li key={j}>
-                  <Enlazado texto={l.slice(2)} />
-                </li>
-              ))}
-            </ul>
-          );
-        }
-        return (
-          <p key={i}>
-            <Enlazado texto={bloque} />
-          </p>
-        );
-      })}
-    </>
-  );
-}
 
 export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
   const { idioma, t } = usePreferencias();
@@ -98,7 +49,7 @@ export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
             aria-labelledby={`seccion-${i + 1}-titulo`}
           >
             <h2 id={`seccion-${i + 1}-titulo`}>{seccion.titulo}</h2>
-            <TextoLegal texto={seccion.texto} />
+            <TextoRico texto={seccion.texto} />
             {seccion.normas.length > 0 && (
               <p className="small muted normas">
                 {t("lgLaws")}{" "}

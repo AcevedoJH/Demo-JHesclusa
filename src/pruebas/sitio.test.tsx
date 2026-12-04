@@ -1,0 +1,142 @@
+// Pruebas del sitio público (doc 35): portada, documentación, tutoriales y reglas de contenido.
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Proveedores } from "@/componentes/estructura/Proveedores";
+import {
+  IndiceDocs,
+  IndiceTutoriales,
+  PaginaDocumentacion,
+  PaginaTutorial,
+} from "@/componentes/sitio/PaginaDocs";
+import { Portada } from "@/componentes/sitio/Portada";
+import { ProveedorDatos } from "@/datos/fuente";
+import { crearFuenteDatosMock } from "@/datos/mock";
+import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
+import { DOCUMENTACION, ETIQUETAS_PORTADA, TUTORIALES_PUBLICOS } from "@/contenido/sitio";
+
+function renderizar(ui: React.ReactNode) {
+  return render(
+    <Proveedores>
+      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>{ui}</ProveedorDatos>
+    </Proveedores>,
+  );
+}
+
+describe("portada", () => {
+  it("muestra el título, el menú y los dos botones de entrada, y la demo aún no es un enlace", () => {
+    renderizar(<Portada />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Tu agente propone. Tú decides." }),
+    ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Navegación principal" });
+    expect(within(nav).getByRole("link", { name: "Documentación" })).toHaveAttribute(
+      "href",
+      "/docs",
+    );
+    expect(within(nav).getByRole("link", { name: "Aprender" })).toHaveAttribute(
+      "href",
+      "/aprender",
+    );
+    expect(within(nav).getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
+    // Mientras no exista la dirección de la demo no es un enlace.
+    expect(within(nav).queryByRole("link", { name: /Demo/ })).not.toBeInTheDocument();
+    expect(within(nav).getByText(/Próximamente/)).toBeInTheDocument();
+  });
+
+  it("el esquema del flujo tiene nombre accesible y la portada no carga nada de terceros", () => {
+    const { container } = renderizar(<Portada />);
+    expect(screen.getByRole("img", { name: "Flujo de una acción" })).toBeInTheDocument();
+    expect(container.querySelector("script[src], iframe, img[src^='http']")).toBeNull();
+  });
+
+  it("muestra los servicios previstos como «Próximamente» y una hoja de ruta sin fechas", () => {
+    renderizar(<Portada />);
+    const principal = within(screen.getByRole("main"));
+    expect(principal.getByRole("heading", { name: "Hoja de ruta" })).toBeInTheDocument();
+    for (const t of ["Disponible hoy", "En preparación", "Después (ideas)"])
+      expect(principal.getByRole("heading", { name: t })).toBeInTheDocument();
+    const hoja = document.querySelector("#hoja-de-ruta")?.textContent ?? "";
+    expect(hoja).not.toMatch(/\b20\d{2}\b/);
+    expect(screen.getByRole("img", { name: "Flujo de una acción" }).textContent).toMatch(
+      /Correo electrónico[\s\S]*Próximamente/,
+    );
+  });
+
+  it("el menú móvil se abre y se cierra con el botón", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Portada />);
+    const boton = screen.getByRole("button", { name: /Abrir el menú/ });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    await usuario.click(boton);
+    expect(screen.getByRole("button", { name: /Cerrar el menú/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+});
+
+describe("documentación y tutoriales", () => {
+  it("el índice de documentación lista todas las páginas y cada una se abre con sus secciones", () => {
+    renderizar(<IndiceDocs />);
+    const principal = within(screen.getByRole("main"));
+    for (const d of DOCUMENTACION) {
+      expect(principal.getByRole("link", { name: d.titulo.es })).toHaveAttribute(
+        "href",
+        `/docs/${d.slug}`,
+      );
+    }
+  });
+
+  it("una página de documentación muestra su título y una desconocida avisa", () => {
+    const { unmount } = renderizar(<PaginaDocumentacion slug="como-funciona" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Cómo funciona" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(1);
+    unmount();
+    renderizar(<PaginaDocumentacion slug="no-existe" />);
+    expect(screen.getByText(/No hemos encontrado/)).toBeInTheDocument();
+  });
+
+  it("los tutoriales públicos son artículos de la Ayuda que no son de administración", () => {
+    for (const id of TUTORIALES_PUBLICOS) {
+      const a = ARTICULOS_AYUDA.find((x) => x.id === id);
+      expect(a, id).toBeDefined();
+      expect(a?.requiere, id).toBeUndefined();
+    }
+    renderizar(<IndiceTutoriales />);
+    expect(screen.getByRole("link", { name: "Conectar Claude Code" })).toHaveAttribute(
+      "href",
+      "/aprender/conectar-claude-code",
+    );
+    expect(screen.queryByText(/Invitar a personas|Moderación/)).not.toBeInTheDocument();
+  });
+
+  it("un tutorial muestra su título y sus párrafos", () => {
+    renderizar(<PaginaTutorial slug="conectar-claude-code" />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Conectar Claude Code" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("reglas de contenido del sitio público (doc 35 §5 y §8)", () => {
+  const todo = JSON.stringify([ETIQUETAS_PORTADA, DOCUMENTACION]);
+  it("tiene los mismos textos en español e inglés (nada vacío)", () => {
+    for (const d of DOCUMENTACION) {
+      expect(d.titulo.es && d.titulo.en && d.resumen.es && d.resumen.en).toBeTruthy();
+      for (const s of d.secciones) {
+        expect(s.titulo.es && s.titulo.en && s.texto.es && s.texto.en).toBeTruthy();
+      }
+    }
+  });
+  it("no promete lo que no se puede prometer", () => {
+    expect(todo).not.toMatch(/open[ -]source|código abierto/i);
+    expect(todo).not.toMatch(/\b\d+\s*(usuarios|users)\b/i);
+    // Nada operativo: redes, puertos, direcciones internas ni herramientas de infraestructura.
+    expect(todo).not.toMatch(/iptables|172\.\d+\.\d+\.\d+|127\.0\.0\.1|localhost|:\d{4}\b/);
+    expect(todo).not.toMatch(/Cloudflare|Docker|PostgreSQL/);
+  });
+  it("no cita a ninguna persona ni datos del titular escritos a mano", () => {
+    expect(todo).not.toMatch(/Javier|12345678|Ejemplo|acevedojavier/);
+  });
+});

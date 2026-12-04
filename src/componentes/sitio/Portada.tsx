@@ -1,0 +1,155 @@
+"use client";
+
+/**
+ * Portada (`/`, doc 35): lo primero que ve cualquier visitante. Cabecera, héroe, cómo funciona,
+ * qué incluye, principios y cierre. Todo el texto sale de `contenido/sitio.ts` (ES/EN).
+ */
+import Link from "next/link";
+import { PieLegal } from "@/componentes/estructura/PieLegal";
+import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
+import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
+import { ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
+import { useSesion } from "@/datos/sesion";
+import { usePreferencias } from "@/i18n/proveedor";
+
+export function Portada() {
+  const { idioma: i } = usePreferencias();
+  const { sesion } = useSesion();
+  const autenticado = sesion.estado === "autenticado";
+  return (
+    <div className="sitio">
+      <CabeceraSitio />
+      <main id="contenido" tabIndex={-1}>
+        <section className="sitio-heroe" aria-labelledby="heroe-titulo">
+          <p className="sitio-etiqueta">{P.estado[i]}</p>
+          <h1 id="heroe-titulo">{P.titulo[i]}</h1>
+          <p className="sitio-lead">{P.subtitulo[i]}</p>
+          <div className="sitio-acciones">
+            <Link href={autenticado ? "/inbox" : "/login"} className="btn primary lg">
+              {autenticado
+                ? i === "es"
+                  ? "Ir al panel"
+                  : "Go to the panel"
+                : i === "es"
+                  ? "Entrar"
+                  : "Sign in"}
+            </Link>
+            <Link href="/#como-funciona" className="btn lg">
+              {P.pasosTitulo[i]}
+            </Link>
+          </div>
+          <DiagramaFlujo
+            titulo={i === "es" ? "Flujo de una acción" : "Flow of an action"}
+            descripcion={
+              i === "es"
+                ? "Tu agente de IA usa un servidor MCP, que propone la acción a JHesclusa. Tú la revisas, la editas, la programas y la apruebas. Solo entonces el servidor MCP la envía al servicio de destino: hoy Instagram; correo electrónico y más servicios, próximamente."
+                : "Your AI agent uses an MCP server, which proposes the action to JHesclusa. You review, edit, schedule and approve it. Only then does the MCP server send it to the target service: today Instagram; email and more services, coming soon."
+            }
+            agente={i === "es" ? "Tu agente de IA" : "Your AI agent"}
+            servidor={i === "es" ? "Servidor MCP" : "MCP server"}
+            panel="JHesclusa"
+            panelDetalle={
+              i === "es"
+                ? "Revisas, editas, programas y apruebas"
+                : "Review, edit, schedule, approve"
+            }
+            propone={i === "es" ? "propone" : "proposes"}
+            aprobado={i === "es" ? "aprobado" : "approved"}
+            servicios={P.servicios.map((x) => ({
+              nombre: x.nombre[i],
+              pronto: x.pronto ? (i === "es" ? "Próximamente" : "Coming soon") : "",
+            }))}
+            pie={
+              i === "es"
+                ? "Sin tu aprobación, no sale nada"
+                : "Without your approval, nothing goes out"
+            }
+          />
+        </section>
+
+        <section id="como-funciona" className="sitio-seccion" aria-labelledby="pasos-titulo">
+          <h2 id="pasos-titulo">{P.pasosTitulo[i]}</h2>
+          <ol className="sitio-pasos">
+            {P.pasos.map((p) => (
+              <li key={p.titulo.es}>
+                <h3>{p.titulo[i]}</h3>
+                <p>{p.texto[i]}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="sitio-seccion" aria-labelledby="servicios-titulo">
+          <h2 id="servicios-titulo">{P.serviciosTitulo[i]}</h2>
+          <p>{P.serviciosTexto[i]}</p>
+        </section>
+
+        <section className="sitio-seccion" aria-labelledby="funciones-titulo">
+          <h2 id="funciones-titulo">{P.funcionesTitulo[i]}</h2>
+          <ul className="sitio-rejilla">
+            {P.funciones.map((f) => (
+              <li key={f.titulo.es}>
+                <h3>{f.titulo[i]}</h3>
+                <p>{f.texto[i]}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="hoja-de-ruta" className="sitio-seccion" aria-labelledby="hoja-titulo">
+          <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
+          <p>{P.hojaIntro[i]}</p>
+          <div className="sitio-hoja">
+            {P.hoja.map((c) => (
+              <article key={c.id} className={`sitio-hoja-col ${c.id}`}>
+                <h3>{c.titulo[i]}</h3>
+                <ul>
+                  {c.items.map((it) => (
+                    <li key={it.es}>{it[i]}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+          <p className="muted small">{P.hojaNota[i]}</p>
+        </section>
+
+        <section className="sitio-seccion" aria-labelledby="confianza-titulo">
+          <h2 id="confianza-titulo">{P.confianzaTitulo[i]}</h2>
+          <ul className="sitio-principios">
+            {P.confianza.map((c) => (
+              <li key={c.es}>{c[i]}</li>
+            ))}
+          </ul>
+          <p>
+            <Link href="/docs/seguridad-y-privacidad">
+              {i === "es"
+                ? "Seguridad y privacidad, con detalle"
+                : "Security and privacy, in detail"}
+            </Link>
+          </p>
+        </section>
+
+        <section className="sitio-seccion sitio-fin" aria-labelledby="fin-titulo">
+          <h2 id="fin-titulo">{P.finTitulo[i]}</h2>
+          <p>{P.finTexto[i]}</p>
+          <div className="sitio-acciones">
+            <Link href={autenticado ? "/inbox" : "/login"} className="btn primary lg">
+              {autenticado
+                ? i === "es"
+                  ? "Ir al panel"
+                  : "Go to the panel"
+                : i === "es"
+                  ? "Entrar"
+                  : "Sign in"}
+            </Link>
+            <Link href="/docs" className="btn lg">
+              {i === "es" ? "Documentación" : "Documentation"}
+            </Link>
+          </div>
+        </section>
+      </main>
+      <PieLegal />
+    </div>
+  );
+}
