@@ -503,6 +503,8 @@ export const es = {
   conAcceptAnd: "y los",
   conAcceptPrivacy: "Política de privacidad",
   conAcceptTerms: "Términos de uso",
+  repNeedAccept:
+    "Para enviar el aviso debes marcar que has leído y aceptas la política de privacidad y los términos de uso.",
   conNeedAccept:
     "Para enviar el mensaje debes marcar que has leído y aceptas la política de privacidad y los términos de uso.",
   conRecaptcha: "Este sitio está protegido por reCAPTCHA.",

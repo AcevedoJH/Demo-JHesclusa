@@ -502,6 +502,8 @@ export const en: Record<ClaveTexto, string> = {
   conAcceptAnd: "and the",
   conAcceptPrivacy: "Privacy policy",
   conAcceptTerms: "Terms of use",
+  repNeedAccept:
+    "To send the notice you must tick that you have read and accept the privacy policy and the terms of use.",
   conNeedAccept:
     "To send the message you must tick that you have read and accept the privacy policy and the terms of use.",
   conRecaptcha: "This site is protected by reCAPTCHA.",
