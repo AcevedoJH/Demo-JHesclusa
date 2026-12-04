@@ -47,9 +47,16 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await expect(page.getByText("Servidor de prueba")).toBeVisible();
 });
 
-test("sin 2FA: aviso recomendándolo y no deja añadir un servidor externo", async ({ page }) => {
+test("sin 2FA: el buzón de avisos lo recomienda y no deja añadir un servidor externo", async ({
+  page,
+}) => {
   await page.goto("/servers");
-  await expect(page.getByText(/activa la verificación en dos pasos/)).toBeVisible();
+  // La recomendación ya no es una franja: vive en el buzón de avisos (ADR-032).
+  await page.getByRole("button", { name: /^Avisos/ }).click();
+  await expect(
+    page.getByRole("region", { name: "Avisos" }).getByText(/activa la verificación en dos pasos/),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "+ Añadir servidor" }).click();
   const modal = page.getByRole("dialog", { name: "Añadir servidor MCP" });
   await expect(modal.getByText(/debes activar antes la verificación en dos pasos/)).toBeVisible();

@@ -544,6 +544,13 @@ export const es = {
     "No consta la fecha de emisión del token de Instagram, así que <b>no se puede avisar de su caducidad</b> (dura unos 60 días). Anótala con el comando «token-instagram» (guía de despliegue).",
   tokenExpired:
     "El token de Instagram <b>ha caducado o caduca hoy</b>: las publicaciones fallarán. Renuévalo desde Meta, actualízalo en el servidor y anota la fecha nueva.",
+  avBell: "Avisos",
+  avBellUnread: "Avisos, {n} sin leer",
+  avTitle: "Avisos",
+  avEmpty: "No tienes avisos. Todo en orden.",
+  avDismiss: "Descartar",
+  avServerOffline: "El servidor <b>{nombre}</b> no responde ahora mismo.",
+  avServerOpen: "Ver servidor",
   selServidor: "Servidor",
   selSinConexion: "sin conexión",
   selPendientes: "{n} pendientes",

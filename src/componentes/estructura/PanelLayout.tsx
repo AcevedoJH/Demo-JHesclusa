@@ -13,7 +13,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoCerrar, IconoMenu } from "@/componentes/ui/Iconos";
-import { AvisoDosFactores } from "@/componentes/estructura/AvisoDosFactores";
+import { CampanaAvisos } from "@/componentes/avisos/CampanaAvisos";
+import { ProveedorAvisos } from "@/componentes/avisos/ProveedorAvisos";
 import { BarraLateral } from "@/componentes/estructura/BarraLateral";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegacion";
@@ -105,53 +106,58 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <ProveedorSecciones>
       <ProveedorBandeja>
-        <ProveedorModeracion activo={cumple(sesion.usuario, "moderation")}>
-          <a className="skip-link" href="#contenido">
-            {t("skipLink")}
-          </a>
-          <div className={`app ${colapsado ? "menu-colapsado" : ""}`.trim()}>
-            <BarraLateral
-              abierta={menuAbierto}
-              colapsado={colapsado}
-              onAlternarColapso={alternarColapso}
-              usuario={sesion.usuario}
-              onCerrarSesion={salir}
-              onCerrarMenu={() => setMenuAbiertoEn(null)}
-            />
-            {/* Velo oscuro tras el cajón (solo móvil): pulsar fuera del panel lo cierra. */}
-            {menuAbierto && (
-              <div
-                className="menu-velo"
-                aria-hidden="true"
-                onClick={() => setMenuAbiertoEn(null)}
+        <ProveedorAvisos>
+          <ProveedorModeracion activo={cumple(sesion.usuario, "moderation")}>
+            <a className="skip-link" href="#contenido">
+              {t("skipLink")}
+            </a>
+            <div className={`app ${colapsado ? "menu-colapsado" : ""}`.trim()}>
+              <BarraLateral
+                abierta={menuAbierto}
+                colapsado={colapsado}
+                onAlternarColapso={alternarColapso}
+                usuario={sesion.usuario}
+                onCerrarSesion={salir}
+                onCerrarMenu={() => setMenuAbiertoEn(null)}
               />
-            )}
-            <main className="main" id="contenido" tabIndex={-1}>
-              <div className="topbar" ref={cabecera}>
-                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <Boton
-                    pequeno
-                    className="menu-btn"
-                    aria-label={t(menuAbierto ? "closeMenu" : "openMenu")}
-                    aria-expanded={menuAbierto}
-                    aria-controls="barra-lateral"
-                    onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
-                  >
-                    {/* La hamburguesa se convierte en una X mientras el menú está abierto. */}
-                    {menuAbierto ? <IconoCerrar /> : <IconoMenu />}
-                  </Boton>
-                  <h1>{titulo}</h1>
+              {/* Velo oscuro tras el cajón (solo móvil): pulsar fuera del panel lo cierra. */}
+              {menuAbierto && (
+                <div
+                  className="menu-velo"
+                  aria-hidden="true"
+                  onClick={() => setMenuAbiertoEn(null)}
+                />
+              )}
+              <main className="main" id="contenido" tabIndex={-1}>
+                <div className="topbar" ref={cabecera}>
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <Boton
+                      pequeno
+                      className="menu-btn"
+                      aria-label={t(menuAbierto ? "closeMenu" : "openMenu")}
+                      aria-expanded={menuAbierto}
+                      aria-controls="barra-lateral"
+                      onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
+                    >
+                      {/* La hamburguesa se convierte en una X mientras el menú está abierto. */}
+                      {menuAbierto ? <IconoCerrar /> : <IconoMenu />}
+                    </Boton>
+                    <h1>{titulo}</h1>
+                  </div>
+                  <div className="topbar-derecha">
+                    <span className="muted small">
+                      {t("tz")} <b>{ZONA}</b>
+                    </span>
+                    {/* Buzón de avisos (ADR-032): sustituye a las franjas amarillas. */}
+                    <CampanaAvisos />
+                  </div>
                 </div>
-                <div className="muted small">
-                  {t("tz")} <b>{ZONA}</b>
-                </div>
-              </div>
-              <AvisoDosFactores />
-              {children}
-              <PieLegal />
-            </main>
-          </div>
-        </ProveedorModeracion>
+                {children}
+                <PieLegal />
+              </main>
+            </div>
+          </ProveedorModeracion>
+        </ProveedorAvisos>
       </ProveedorBandeja>
     </ProveedorSecciones>
   );

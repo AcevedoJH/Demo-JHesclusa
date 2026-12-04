@@ -114,6 +114,32 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     enlace: { ruta: "/inbox", texto: { es: "Ir a la bandeja", en: "Go to the inbox" } },
   },
   {
+    id: "varios-servidores",
+    titulo: {
+      es: "Varios servidores de la misma categoría",
+      en: "Several servers in the same category",
+    },
+    resumen: {
+      es: "El menú tiene una sección por categoría y arriba eliges con qué servidor trabajas.",
+      en: "The menu has one section per category and at the top you choose which server to work with.",
+    },
+    cuerpo: {
+      es: [
+        "Cada servidor MCP conectado pertenece a una categoría (redes sociales, correo, notas…). El menú lateral muestra una sección por cada categoría que tenga al menos un servidor conectado; «Redes sociales» es la de Instagram.",
+        "Se trabaja con un servidor a la vez. Si la categoría tiene uno solo, verás su nombre arriba. Si tiene varios, verás un desplegable «Servidor» con los pendientes de cada uno (y «sin conexión» si alguno no responde). El panel recuerda en este navegador cuál elegiste.",
+        "Para cambiar la categoría de un servidor, abre su página en «Servidores MCP» → «Ajustes».",
+      ],
+      en: [
+        "Each connected MCP server belongs to a category (social media, email, notes…). The side menu shows one section for each category that has at least one connected server; “Social media” is the Instagram one.",
+        "You work with one server at a time. If the category has just one, you will see its name at the top. If it has several, you will see a “Server” drop-down with the pending items of each (and “offline” if one does not respond). The panel remembers in this browser which one you chose.",
+        "To change a server’s category, open its page under “MCP servers” → “Settings”.",
+      ],
+    },
+    palabras:
+      "servidor servidores categoria seccion selector desplegable redes sociales correo notas menu server category section selector dropdown",
+    enlace: { ruta: "/servers", texto: { es: "Ir a Servidores MCP", en: "Go to MCP servers" } },
+  },
+  {
     id: "servidores-mcp",
     titulo: {
       es: "Servidores MCP y la declaración de confianza",
