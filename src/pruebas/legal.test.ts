@@ -78,7 +78,7 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
         expect(texto(clave), `${clave} ${idioma}`).not.toMatch(/Apple/);
       }
       // La base jurídica de la política de privacidad debe estar a la vista.
-      expect(texto("privacidad")).toMatch(/6\.1\.b/);
+      expect(texto("privacidad")).toMatch(/6\.1\.b|6\(1\)\(b\)/);
     }
   });
 });

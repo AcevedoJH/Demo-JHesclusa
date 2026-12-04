@@ -37,7 +37,7 @@ export function contenidoLegal(idioma: Idioma): Record<ClaveLegal, ContenidoLega
   return idioma === "en" ? EN : ES;
 }
 
-const { nombre, nif, municipio, direccion, correoContacto } = TITULAR;
+const { nombre, nif, direccion, correoContacto } = TITULAR;
 
 const ES: Record<ClaveLegal, ContenidoLegal> = {
   aviso: {
@@ -137,7 +137,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Servicios de terceros que tú eliges",
         texto:
-          "• Servidores MCP externos: son de otras personas o empresas. Lo que tú o tu agente les enviéis lo tratan ellos con su propia política; no son encargados nuestros. Por eso, antes de añadirlos, firmas una declaración de confianza.\n• Instagram (Meta): tu servidor MCP publica en tu cuenta de Instagram con las credenciales que tú le das. JHesclusa no las ve ni las guarda. Meta es un responsable independiente.\n• Claude (Anthropic): usas Claude Code con tu propia suscripción. JHesclusa solo recibe las llamadas que Claude Code hace a nuestra pasarela y nunca recibe, pide ni guarda tus credenciales de Anthropic. Anthropic es un responsable independiente de lo que escribas en Claude.\n\nHesclusa no está afiliada, patrocinada ni respaldada por Meta, Instagram, Anthropic ni Claude, cuyos nombres son marcas de sus titulares y se usan solo para describir con qué funciona.",
+          "• Servidores MCP externos: son de otras personas o empresas. Lo que tú o tu agente les enviéis lo tratan ellos con su propia política; no son encargados nuestros. Por eso, antes de añadirlos, firmas una declaración de confianza.\n• Instagram (Meta): tu servidor MCP publica en tu cuenta de Instagram con las credenciales que tú le das. JHesclusa no las ve ni las guarda. Meta es un responsable independiente.\n• Claude (Anthropic): usas Claude Code con tu propia suscripción. JHesclusa solo recibe las llamadas que Claude Code hace a nuestra pasarela y nunca recibe, pide ni guarda tus credenciales de Anthropic. Anthropic es un responsable independiente de lo que escribas en Claude.\n\nJHesclusa no está afiliada, patrocinada ni respaldada por Meta, Instagram, Anthropic ni Claude, cuyos nombres son marcas de sus titulares y se usan solo para describir con qué funciona.",
         normas: [],
       },
       {
@@ -188,7 +188,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Cookies y almacenamiento local",
         texto:
-          "Solo usamos una cookie técnica de sesión y guardamos en tu navegador tus preferencias de tema e idioma. No hay cookies de analítica ni de publicidad. El detalle está en la política de cookies.",
+          "Solo usamos cookies y almacenamiento técnicos: las cookies de sesión y de seguridad necesarias para que la cuenta funcione y las preferencias de la interfaz (tema, idioma, menú y orden de la bandeja) guardadas en tu propio navegador. No hay cookies de analítica ni de publicidad. El detalle, con los nombres y la duración, está en la [política de cookies](/legal/cookies).",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -420,20 +420,63 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
     secciones: [
       {
         titulo: "Service owner",
-        texto: `${nombre}, natural person. Municipality: ${municipio}. Contact: ${correoContacto}.`,
+        texto:
+          "In compliance with article 10 of Law 34/2002 (LSSI-CE), you are informed that this service, JHesclusa, is owned by:\n\n• Owner: " +
+          nombre +
+          ", an individual.\n• Tax ID (NIF): " +
+          nif +
+          ".\n• Address: " +
+          direccion +
+          ".\n• Contact email: " +
+          correoContacto +
+          ".\n\nThe owner is not a company and is not registered in any commercial register, and carries out no economic activity with this service: it is free and non-profit.",
         normas: ["lssi"],
       },
       {
-        titulo: "Purpose and access",
+        titulo: "Purpose of the service",
         texto:
-          "Panel to connect MCP servers and review, before publishing, content proposed by an AI agent. Access is by invitation only.",
+          "JHesclusa is a panel for connecting an artificial intelligence agent through MCP servers, reviewing and approving the Instagram posts that the agent proposes, and scheduling their delivery. It is a personal project of the owner, independent of Meta, Instagram, Anthropic and Claude. Its detailed operation is in the [terms of use](/legal/terminos).",
         normas: [],
       },
       {
-        titulo: "Intellectual property",
+        titulo: "Conditions of access and use",
         texto:
-          "The code and design belong to the owner. Third-party trademarks are used descriptively only and imply no affiliation.",
-        normas: ["trlpi"],
+          "Registration is by invitation only and exclusively for people aged 18 or over. Accessing and using the service gives the status of user and implies acceptance of the [terms of use](/legal/terminos) and the [privacy policy](/legal/privacidad). The user agrees to use the service in accordance with the law, good faith and those terms, and not to use it for unlawful purposes.",
+        normas: ["lssi", "condicionesGenerales"],
+      },
+      {
+        titulo: "Intellectual and industrial property",
+        texto:
+          "The code, design, texts, logo and the JHesclusa mark belong to the owner, who reserves all rights. The fact that the code is visible, if it ever were, grants no licence to copy, modify, distribute or exploit it. The marks and names of third parties (Meta, Instagram, Anthropic, Claude, Google, Microsoft, GitHub, Cloudflare and others) belong to their owners and are cited only descriptively, without implying affiliation or endorsement.\n\nThe content the user manages remains theirs (see the [terms of use](/legal/terminos)). If you believe something in the service infringes your rights, write to us at " +
+          correoContacto +
+          " or use the [reporting](/legal/denuncias) form.",
+        normas: ["trlpi", "marcas"],
+      },
+      {
+        titulo: "Exclusion of warranties and liability",
+        texto:
+          "The service is offered “as is” and on a best-effort basis, with no guarantee of uninterrupted availability or absence of errors, and depends in part on third parties (Instagram, infrastructure providers) that the owner does not control. To the extent the law allows, the owner is not liable for damages arising from interruptions, from content approved by users, from external MCP servers or from decisions of third parties. None of this limits the rights the law gives consumers or liability that cannot be excluded. The detail is in the [terms of use](/legal/terminos).",
+        normas: ["trlgdcu"],
+      },
+      {
+        titulo: "Links to third parties",
+        texto:
+          "The service may link to third-party pages (for example, the cited rules or the services of Google, Microsoft, GitHub or Meta). The owner does not control those sites or answer for their content or policies; review their conditions before using them.",
+        normas: ["lssi"],
+      },
+      {
+        titulo: "Data protection and cookies",
+        texto:
+          "The processing of personal data is explained in the [privacy policy](/legal/privacidad) and the use of cookies and local storage in the [cookie policy](/legal/cookies).",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Governing law and jurisdiction",
+        texto:
+          "This notice and the use of the service are governed by Spanish law. If you are a consumer, you keep the rights the law gives you, including the right to go to the courts that correspond to you by your domicile. For any question or complaint, please write to us first at " +
+          correoContacto +
+          ".",
+        normas: ["trlgdcu"],
       },
     ],
   },
@@ -441,39 +484,112 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
     titulo: "Privacy policy",
     secciones: [
       {
-        titulo: "Controller and contact",
-        texto: `The owner named in the legal notice. You can exercise your rights by writing to ${correoContacto}.`,
+        titulo: "Who is responsible",
+        texto:
+          "The controller of your personal data is " +
+          nombre +
+          ", an individual, with tax ID (NIF) " +
+          nif +
+          " and address at " +
+          direccion +
+          ". You can write to " +
+          correoContacto +
+          ": it is the contact point for exercising your rights and for any question about this policy.\n\nThere is no data protection officer, because the rules do not require one at this scale.\n\nThis policy covers JHesclusa (the panel, its gateway with your agent and the public pages of this site). It does not cover the owner’s personal portfolio or the services of other companies that you can connect or use alongside JHesclusa (Instagram, Claude, external MCP servers, your sign-in provider): each has its own policy, and below we explain what each of them sees.",
         normas: ["rgpd", "lopdgdd"],
       },
       {
-        titulo: "What data we process and why",
+        titulo: "The essentials, in a few words",
         texto:
-          "Account and access, security, age verification (declared date of birth), content moderation and trust declarations. The content of posts is not stored.",
+          "• JHesclusa is a free panel, only for people aged 18 or over, with which you review and approve what your AI agent proposes to publish.\n• We do not store the content of your posts: it lives on your own MCP server and the panel only shows it while you review it.\n• We neither ask for nor store your Instagram or Meta credentials, nor your Anthropic (Claude) credentials. Your agent’s calls reach the panel with a JHesclusa key of its own, of which we keep only a fingerprint.\n• We use no analytics or advertising, we do not sell your data and we do not use it to train AI models.\n• We store only what is needed for the account to work, to be secure and for us to be able to show that we comply with the law. Below is the detail, item by item.",
+        normas: [],
+      },
+      {
+        titulo: "What data we process, why, on what basis and for how long",
+        texto:
+          "Account data is necessary to provide you with the service: without it we cannot create the account. We do not process any data on the basis of your consent; if we ever did, we would ask for it separately and you could withdraw it whenever you wished.\n\n• Account and access: your email, your name, your role, your password (stored only as an irreversible fingerprint) and your two-step verification data. They are used to create and manage your account. Basis: performance of the service you request (GDPR, art. 6(1)(b)). Period: while the account is active and 30 days more.\n• Sessions and security: your session identifier, your IP address, the browser you use, access dates and failed attempts. They are used to protect your account and detect abuse. Basis: legitimate interest in the security of the service (art. 6(1)(f)). Period: sessions, until you close them and 30 days more; access and security logs, 90 days.\n• Account activity log: which important action was taken (for example, creating a token or approving a post), when, on which server and from which IP. It is used for traceability and security. Basis: legitimate interest and security obligation (art. 32). Period: 12 months.\n• MCP servers you connect: their name, address, type and status, and the credentials you give us to call them (stored encrypted). They are used to provide you with the service. Basis: performance of the service (art. 6(1)(b)). Period: while the server remains connected to your account.\n• Your agent’s access keys (tokens): we store only a fingerprint of the token, never its value. Of its use we store which tool was called, when, with what result and how long it took; never the contents or the arguments. Basis: performance of the service and security (art. 6(1)(b) and 6(1)(f)). Period: the token, until you revoke it and 30 days more; the activity, 90 days.\n• Post trash: the reference to what you send to the trash, so that you can recover it if it was a mistake. Basis: performance of the service (art. 6(1)(b)). Period: 30 days by default; you can change it up to a maximum of 90. After that it is permanently deleted.\n• Trust declaration for an external server: who signed it, for which server, which version of the text, your IP, your browser and the date, with a seal that prevents tampering. It is used to prove that you chose and trusted a third-party server. Basis: legitimate interest in proving your decision and in defending possible claims (art. 6(1)(f)). Period: while your account exists and, afterwards, for as long as liability could be claimed.\n• Age: the date of birth you declare, the date and time, the version of the text accepted and your IP. We do not ask for or store identity documents. It is used to check the minimum age of 18 and keep a record of your declaration. Basis: legitimate interest and defence of claims (art. 6(1)(f)). Period: while your account exists and, afterwards, for as long as liability could be claimed.\n• Moderation: your account status, the warnings you have received (from 0 to 3), the version and date of the [terms of use](/legal/terminos) you accepted, reports and appeals, and moderation events (a fingerprint of the content and, only if serious, a minimal extract). It is used to apply the rules with safeguards and to prove that we acted diligently. Basis: legitimate interest and compliance with legal obligations (art. 6(1)(f) and 6(1)(c)). Period: the status and warnings, while the account exists; moderation events, 12 months.\n• Contact and reports: your email, the subject and the message you send us. They are used only to reply to you. Basis: legitimate interest in handling your enquiry and, for reports, legal obligation (art. 6(1)(f) and 6(1)(c)). Period: as long as needed to assist you and, afterwards, blocked for the periods in which liability could be claimed.\n• Backups: an encrypted copy of the database, to be able to recover the service after a failure. Basis: legitimate interest in the continuity of the service (art. 6(1)(f)). Period: they are rotated in stages and last at most about 95 days.\n• Interface preferences (theme and language): they are stored in your own browser, not on our servers.",
         normas: ["rgpd"],
       },
       {
         titulo: "Signing in with Google, Microsoft or GitHub",
         texto:
-          "You can sign in with your Google, Microsoft or GitHub account, as long as you have an invitation (registration is still by invitation only and the account’s email must be the one on the invitation). When you choose a provider, it identifies you and sends us only your user identifier at that provider, your name and your verified email: we do not receive your password, we do not access your contacts, files or repositories, and we do not keep the permissions the provider hands us after sign-in. We use that data only to create and manage your account and for the security of the service. Legal basis: performance of the service you request (GDPR, art. 6.1.b) and legitimate interest in security (art. 6.1.f). The provider is an independent controller of the processing of your account with it and may process data outside the EU under its own terms and privacy policy, which we do not control. If you prefer not to use a provider, you can sign in with email, password and two-step verification.",
+          "You can sign in with your Google, Microsoft or GitHub account, as long as you have an invitation (registration is still by invitation only and the email of that account must be the one in the invitation). When you choose a provider, it identifies you and tells us only your user ID with that provider, your name and your verified email: we do not receive your password, we do not access your contacts, files or repositories, and we do not keep the permissions the provider gives us after sign-in. We use that data only to create and manage your account and for the security of the service. Legal basis: performance of the service you request (GDPR, art. 6(1)(b)) and legitimate interest in security (art. 6(1)(f)). The provider is an independent controller of the processing of your account with it and may process data outside the EU under its own conditions and privacy policy, which we do not control. If you prefer not to use a provider, you can sign in with email, password and two-step verification.",
         normas: ["rgpd"],
       },
       {
         titulo: "Contact and reporting forms, and abuse protection (reCAPTCHA)",
         texto:
-          "If you write to us, we process your email, the subject and the message only to reply to you; if you use the reporting form, the details of the notice you give (see “Reports from third parties” in the terms of use). To protect ourselves from spam and abuse, both forms use reCAPTCHA, a Google service that analyses device and browsing signals to tell people from bots. We are the controller of that processing and Google acts as processor, for the purpose of security and fraud and abuse prevention. Basis: legitimate interest in the security of the service (GDPR, art. 6(1)(f)).",
+          "If you write to us, we process your email, the subject and the message only to reply to you; if you use the reporting form, the details of the notice you give (see “[Reports from third parties](/legal/terminos)” in the terms of use). To protect ourselves from spam and abuse, both forms use reCAPTCHA, a Google service that analyses device and browsing signals to tell people from bots. We are the controller of that processing and Google acts as processor, for the purpose of security and fraud and abuse prevention. Basis: legitimate interest in the security of the service (GDPR, art. 6(1)(f)).",
         normas: ["rgpd"],
       },
       {
-        titulo: "Automated decisions",
+        titulo: "Your posts and other people’s data",
         texto:
-          "The system may temporarily suspend an account when it detects prohibited content; a person always reviews the case before any block.",
+          "What your agent proposes and you publish is your content and your responsibility. If other people’s data appears in your texts or images, you decide how it is processed and you must have a legal basis for it. With regard to that content, JHesclusa acts only as a technical intermediary, on your behalf and following your instructions (processor, with the obligations of article 28 GDPR set out in the [Terms of use](/legal/terminos)). We do not use that content for any other purpose.\n\nDo not send health data or other specially protected data of third parties unless you have a valid legal basis to do so.",
         normas: ["rgpd"],
       },
       {
-        titulo: "Your rights and complaints",
+        titulo: "Third-party services you choose",
         texto:
-          "Access, rectification, erasure, restriction, portability and objection; and the right to complain to the Spanish Data Protection Agency.",
+          "• External MCP servers: they belong to other people or companies. What you or your agent send them is processed by them under their own policy; they are not our processors. That is why, before adding them, you sign a trust declaration.\n• Instagram (Meta): your MCP server publishes to your Instagram account with the credentials you give it. JHesclusa neither sees nor stores them. Meta is an independent controller.\n• Claude (Anthropic): you use Claude Code with your own subscription. JHesclusa only receives the calls that Claude Code makes to our gateway and never receives, requests or stores your Anthropic credentials. Anthropic is an independent controller of what you write in Claude.\n\nJHesclusa is not affiliated with, sponsored by or endorsed by Meta, Instagram, Anthropic or Claude, whose names are trademarks of their owners and are used only to describe what it works with.",
+        normas: [],
+      },
+      {
+        titulo: "Who else has access to your data",
+        texto:
+          "• Cloudflare: provides the access tunnel, DNS and access control, and hosts the secrets guardian and the encrypted backups. Because encryption terminates on its network, it can see the traffic that passes through it. It acts as our processor.\n• Our server: the panel and its database run on a server belonging to the owner, in Spain.\n• Email provider: it will send invitations, notices and password recovery emails. It acts as our processor, under the contract required by article 28 GDPR.\n• Sign-in providers (Google, Microsoft, GitHub) and reCAPTCHA: explained in their own sections.\n\nWe do not sell or transfer your data to anyone for commercial purposes. We disclose it to an authority only when a rule obliges us to.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Transfers outside the European Union",
+        texto:
+          "Some of the providers mentioned (Cloudflare, Google, Microsoft, GitHub) may process data in the United States or other countries. When that happens, the transfer relies on the safeguards of Chapter V GDPR: an adequacy decision (the EU–US Data Privacy Framework, for companies that have joined it) or the European Commission’s standard contractual clauses. You can ask us for more information at the contact email.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Automated decisions and moderation",
+        texto:
+          "To protect the service and third parties, content in transit is analysed automatically. If the system detects content that is not allowed, it can temporarily suspend your account automatically. No account is permanently blocked without a person reviewing the case first, and you are always told what happened, why and how to complain.\n\nYou have the right to have a person intervene, to express your point of view and to challenge the decision, by writing to " +
+          correoContacto +
+          " or through the complaints form. Warnings and moderation criteria are explained in the Terms of use.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Minimum age",
+        texto:
+          "JHesclusa is only for people aged 18 or over. It is not aimed at minors and we do not knowingly process their data. That is why you declare your date of birth when you register. If we discover that an account belongs to a person under 18, we block it and delete their data, except what must be kept to defend against claims.",
+        normas: ["lopdgdd"],
+      },
+      {
+        titulo: "How we protect your data",
+        texto:
+          "• The credentials of your servers are stored encrypted, and passwords and tokens only as irreversible fingerprints.\n• Communications are encrypted, the server has no ports open to the Internet and the panel reaches the Internet only through a filtered network that prevents it from reaching internal networks.\n• We require two-step verification, limit access attempts and requests, and log what matters without storing secrets.\n• Backups are encrypted.\n\nIf there were a security breach affecting you, we would report it to the Spanish Data Protection Agency within 72 hours where there is a risk to you, and we would notify you directly if the risk were high.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Deleting your account and your data",
+        texto:
+          "You can ask for your account to be deleted from the panel itself. It has a 14-day grace period in which you can cancel it. After that period your data is deleted. It also disappears from backups as they rotate (up to about 95 days). We keep, blocked, only what is strictly necessary to comply with a legal obligation or defend against claims, and only for as long as liability could be claimed.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Your rights and how to exercise them",
+        texto:
+          "You have the right to:\n\n• Access your data and obtain a copy (you can download your account data in JSON format from the panel).\n• Rectify it if it is inaccurate.\n• Request its erasure.\n• Restrict its processing in the cases provided by law.\n• Object to processing based on our legitimate interest.\n• Receive it in a structured, commonly used format (portability).\n• Not be subject to decisions based solely on automated processing that significantly affect you, without human intervention.\n\nTo exercise them, write to " +
+          correoContacto +
+          " from your account’s address. We will reply within one month at most, extendable by two more months if the request is complex, and we will not charge you anything. If we have reasonable doubts about who you are, we may ask you to prove it.\n\nIf you believe we have not handled your rights properly, you can complain to the Spanish Data Protection Agency (www.aepd.es).",
         normas: ["rgpd", "lopdgdd"],
+      },
+      {
+        titulo: "Cookies and local storage",
+        texto:
+          "We only use technical cookies and storage: the session and security cookies needed for the account to work and the interface preferences (theme, language, menu and inbox order) stored in your own browser. There are no analytics or advertising cookies. The detail, with names and durations, is in the [cookie policy](/legal/cookies).",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Changes to this policy",
+        texto:
+          "If we change something that affects you significantly, we will tell you in advance in the panel or by email. The date of the last update appears at the top of this page.",
+        normas: [],
       },
     ],
   },
@@ -481,28 +597,60 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
     titulo: "Cookie policy",
     secciones: [
       {
-        titulo: "What we use",
+        titulo: "What they are and who uses them",
         texto:
-          "A technical session cookie and interface preferences (theme and language) stored in your browser. There is no analytics or advertising.",
-        normas: ["lssi"],
+          "A cookie is a small file that a site stores in your browser; local storage (localStorage) serves a similar function. This policy explains which ones JHesclusa uses, what for and how long they last. The controller is the service owner (details in the [legal notice](/legal/aviso)); the processing of personal data is explained in the [privacy policy](/legal/privacidad).\n\nJHesclusa only uses technical cookies and storage, necessary to provide the service you request or to remember your preferences. We do not use analytics, advertising or tracking cookies, and we do not share data with advertising networks.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Cookies set by JHesclusa",
+        texto:
+          "• Session: keeps you identified after signing in (and after two-step verification, if you have it enabled). It is HttpOnly, SameSite=Lax and, in production, travels only over HTTPS. The session lasts 7 days and is renewed while you use it; it is removed when you sign out.\n• CSRF security (jah-csrf, with the __Host- prefix in production): protects forms against attacks from other websites. It is created when the panel loads and contains no personal information.\n\nThey are “strictly necessary” cookies: without them we could not provide the service or protect you.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Preferences stored in your browser",
+        texto:
+          "To remember how you prefer to use the panel, we store in your browser’s local storage some values that only your own browser reads and that are not sent to our servers:\n\n• Theme (jah-theme): light, dark or the system’s.\n• Language (jah-lang).\n• Side menu (jah-menu) and the “Settings” group collapsed or expanded (jah-grupo-ajustes).\n• Order of the posts inbox (jah-orden-bandeja).\n\nYou store them yourself when you choose the option, they contain no personal data and they remain until you delete them. Since they are preferences you expressly request, they do not require consent.",
+        normas: ["lssi", "eprivacy"],
       },
       {
         titulo: "reCAPTCHA (contact and reporting forms only)",
         texto:
-          "Only on the contact and reporting pages, reCAPTCHA (Google) is loaded; it sets the technical cookie _GRECAPTCHA for its risk analysis, for security and abuse-prevention purposes; Google describes it as necessary. Loading it may use the www.google.com domain. You can delete it from your browser.",
+          "Only on the contact and reporting pages is reCAPTCHA (Google) loaded, to tell people from bots and prevent abuse of the forms. It sets the technical cookie _GRECAPTCHA, which Google uses in its risk analysis, and may load resources from the www.google.com domain. Its purpose is security and abuse prevention, and Google describes it as necessary for that purpose.\n\nWe are the controller of that processing and Google acts as processor, and your browser will send it data such as your IP. This is explained in the [privacy policy](/legal/privacidad). reCAPTCHA is not loaded anywhere else in JHesclusa, and on those two forms a notice appears saying so.",
         normas: ["lssi", "eprivacy"],
       },
       {
         titulo: "Signing in with a provider (Google, Microsoft or GitHub)",
         texto:
-          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On JHesclusa we only keep our own technical session cookie.",
+          "When you press a provider’s button you leave for a moment to its page to identify yourself. The cookies that page uses are set by the provider, not by us, and are governed by its cookie policy. In JHesclusa we only store our own technical session and security cookies.",
         normas: ["lssi", "eprivacy"],
       },
       {
-        titulo: "How to manage them",
+        titulo: "Infrastructure cookies (Cloudflare)",
         texto:
-          "From your browser settings. Being technical, they need no consent, but we inform you about them.",
+          "The service is published through Cloudflare, which protects access and filters malicious traffic. While access to the site is protected with Cloudflare Access, it may set a technical authentication cookie (CF_Authorization) and other security cookies. They are necessary to protect the service and are set by Cloudflare.",
         normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Why we do not ask you to accept them",
+        texto:
+          "The rules (art. 22(2) LSSI-CE) require consent for cookies, except those strictly necessary to provide a service you have requested or for communication between your browser and the server. All the ones we use fall under that exception, so we do not show an acceptance banner. If one day we added cookies that are not strictly necessary (for example, analytics), we would ask for your consent first, with the option to reject them as easily as to accept them, and we would update this policy.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "How to manage or delete them",
+        texto:
+          "You can block, view and delete cookies and local storage from your browser settings (usually under “Privacy and security”). If you block the technical ones, you will not be able to sign in or use the panel, and your preferences will be lost. If you delete the site data, you will have to sign in again.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Changes to this policy",
+        texto:
+          "If the cookies or storage we use change, we will update this policy before the change reaches production. For any question, write to " +
+          correoContacto +
+          ".",
+        normas: ["lssi"],
       },
     ],
   },
@@ -510,16 +658,18 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
     titulo: "Terms of use",
     secciones: [
       {
-        titulo: "Minimum age and account",
+        titulo: "What JHesclusa is and who can use it",
         texto:
-          "Only people aged 18 or over. You declare your date of birth and that it is true; it is kept as evidence of your declaration.",
-        normas: [],
+          "These terms govern the use of JHesclusa, a service that lets a person prepare Instagram posts (with the help of an artificial intelligence agent, such as Claude, connected through MCP), review and approve them themselves, and schedule their publication. It is provided by " +
+          nombre +
+          " (details in the [legal notice](/legal/aviso)). By registering or using the service you accept these terms and the [privacy policy](/legal/privacidad).\n\n• Access is by invitation only and the service is free. There are no paid plans and you will not be charged anything.\n• It is a personal, non-profit project of the owner, intended to grow and last over time: it continues to be developed and improved.\n• If you do not agree with these terms, do not use the service.",
+        normas: ["condicionesGenerales", "trlgdcu"],
       },
       {
-        titulo: "Prohibited content and consequences",
+        titulo: "Minimum age and account",
         texto:
-          "Content in transit is analysed automatically. If prohibited content is detected, the account is temporarily suspended pending human review; after the third notice it is blocked.",
-        normas: ["lssi", "dsa"],
+          "Only people aged 18 or over may use JHesclusa. When you register you state your date of birth and declare that you are at least 18 and that this information is true. We keep that declaration (declared date of birth, date and time, version of the texts and IP) as a record, so that it can be proved if necessary. We do not ask you for an identity document.\n\n• If we discover that you are a minor, we will close your account and delete your data, except the minimum the law requires us to keep.\n• You must give truthful data and keep it up to date. One person, one account; do not transfer or share your access.\n• You are responsible for safeguarding your password, your two-step verification and the tokens you generate. If you think someone knows them, revoke them or change your password immediately and let us know.\n• You can close your account whenever you want from your account; there is a 14-day grace period in which you can change your mind (see the [privacy policy](/legal/privacidad)). Accounts with no access for 12 months are closed, with prior notice at 11.",
+        normas: ["rgpd"],
       },
       {
         titulo: "Signing in with a provider’s account",
@@ -528,16 +678,36 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: [],
       },
       {
+        titulo: "What you do and what JHesclusa does",
+        texto:
+          "JHesclusa is a tool: nothing is published on Instagram unless you approve it. An AI agent (or you yourself) proposes posts, you review them in the panel and, only if you approve them, they are scheduled and sent to Instagram at the time indicated.\n\n• You are solely responsible for the content you approve and publish: you must have the rights and legal bases to use it (images, videos, music, texts, other people’s data) and comply with the law and the rules of Instagram and Meta.\n• If the content is generated or manipulated with artificial intelligence and the law or Instagram require it to be disclosed, you must disclose it. JHesclusa does not label content for you.\n• You must identify commercial collaborations and affiliate links as advertising rules require.\n• Do not enter health data, data about minors or data about third parties without a legal basis that allows it.\n• Do not use the service to publish on accounts that are not yours or that you are not authorised to manage.",
+        normas: ["publicidad", "ia", "rgpd"],
+      },
+      {
+        titulo: "Acceptable use and prohibited content",
+        texto:
+          "It is forbidden to use JHesclusa for:\n\n• Unlawful content: child sexual abuse, terrorism, threats, incitement to violence or hatred, scams or impersonation (phishing), and any other content contrary to the law.\n• Infringing third-party rights (intellectual property, trademarks, image, privacy or data protection) or the rules of Instagram and Meta.\n• Spam, misleading advertising, unidentified affiliate promotion or volume abuse.\n• Trying to bypass the service’s controls, accessing other accounts’ data, overloading the infrastructure or running security tests without written permission.\n• Reselling access or using it for an activity other than the one intended.\n\nIf you think we have detected something by mistake, you can complain (see “Moderation, suspension and closure”).",
+        normas: ["lssi", "dsa", "competenciaDesleal", "trlpi", "marcas"],
+      },
+      {
+        titulo: "Moderation, suspension and closure",
+        texto:
+          "To enforce these terms, the service automatically analyses the content that passes through it in order to detect what is prohibited (we explain the general logic, not the detail of the rules, so that they cannot be evaded). No serious decision is taken solely by an automated system: every detection is reviewed by a person, the owner.\n\n• If content that is not allowed is detected, that content is blocked and your account is temporarily suspended until a human review. We tell you with the same message and by email: “Account temporarily suspended for possible breach of the terms of use. A person will review the case.”\n• While the suspension lasts you cannot use the panel, your tokens stop working and pending posts are paused; your data is kept for the review.\n• A person carries out the review without undue delay; the time depends on workload and the complexity of each case, and may vary. You can give your side from the suspension screen itself; in the meantime, the account stays suspended.\n• If it was a mistake or your explanation is valid, the account is reactivated. If there was a breach, it is reactivated with a warning: at the first and second, a warning only; after the third, the account is blocked. Warnings expire after 12 months.\n• Minor infringements (spam, unidentified affiliate promotion, volume abuse) block the content and issue a warning, without suspending the account.\n• In the case of a critical infringement we may block the account directly after the review, keep the minimum evidence and report it to the authorities where appropriate.\n• With each decision we tell you the facts, the category applied, whether it was detected automatically and how to complain.\n\nComplaint: you can complain against any suspension, block or removal of content by writing to " +
+          correoContacto +
+          " or through the form available even if your account is suspended. We reply with reasons and without undue delay. If we uphold the complaint, we reactivate the account and withdraw the warning. This does not limit your right to go to the courts or to the data protection authority.\n\nWe may also suspend or close your account if the service is permanently discontinued or the account is inactive. In case of breach, there is no refund or compensation, even though the service is free.",
+        normas: ["dsa", "rgpd"],
+      },
+      {
         titulo: "Public forms",
         texto:
-          "The contact form and the reporting form are protected against spam (both use Google reCAPTCHA). By using them you accept the processing described in the privacy policy and agree not to send passwords, tokens or bad-faith reports.",
-        normas: [],
+          "The contact form and the reporting form are protected against spam (both use Google reCAPTCHA). By using them you accept the processing described in the [privacy policy](/legal/privacidad) and agree not to send passwords, tokens or bad-faith reports.",
+        normas: ["rgpd"],
       },
       {
         titulo: "External MCP servers",
         texto:
-          "We neither control nor endorse them. You add them at your own responsibility and after signing a trust declaration.",
-        normas: [],
+          "Besides JHesclusa’s own server, you can connect third-party MCP servers. We do not control them, we do not endorse them and we are not responsible for what they do with the data you send them.\n\n• You add them at your own responsibility and only after signing a trust declaration, which is recorded.\n• You may not register servers that you have no right to use or that pursue unlawful purposes.\n• External servers are independent recipients: they are not our sub-processors.\n• We may disable or block an external server, and suspend the account, if it poses a risk to the service or to other people.",
+        normas: ["rgpd"],
       },
       {
         titulo: "Content requirements for Instagram",
@@ -546,10 +716,50 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: [],
       },
       {
-        titulo: "Reports and complaints",
+        titulo: "Your data and the content you manage",
         texto:
-          "You can report illegal content and complain against a suspension through the channels indicated.",
+          "Your posts and your files are yours. JHesclusa does not store the content of posts beyond what is necessary to schedule and publish them (see the [privacy policy](/legal/privacidad)), and only asks you for a limited, free, non-exclusive licence to process it for that purpose.\n\nWith regard to the personal data you include in your posts or that belongs to other people, you decide the purposes and means, and we process it on your behalf as processor (art. 28 GDPR), on the terms described in the [privacy policy](/legal/privacidad). If you need a written data processing agreement, ask for it at " +
+          correoContacto +
+          ".",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Third parties: Instagram, Meta and Anthropic",
+        texto:
+          "JHesclusa is independent. It is not affiliated with, sponsored by or endorsed by Meta, Instagram, Anthropic or Claude; those marks belong to their owners and are cited only to describe compatibility. You use Instagram under Meta’s conditions and your AI agent under those of its provider: they are your responsibility.\n\nJHesclusa does not act as an intermediary for your AI-provider credentials, and you must not enter in it keys or tokens for other services beyond what the application provides for.",
+        normas: [],
+      },
+      {
+        titulo: "Availability and changes to the service",
+        texto:
+          "The service is offered “as is” and on a best-effort basis: it may have interruptions, errors or changes, and may depend on third parties (Instagram, infrastructure providers) whose decisions we do not control. We may modify, limit or close the service; if we close it, we will give you reasonable notice so that you can recover your data.\n\nIf Instagram changes its rules, blocks a post or rejects it for other reasons, we do not guarantee that it will be published.",
+        normas: ["condicionesGenerales"],
+      },
+      {
+        titulo: "Liability",
+        texto:
+          "To the extent permitted by law, the owner is not liable for indirect damages, loss of profits, data or reputation, nor for what happens because of the content you approve, because of the action of an AI agent or an external server, or because of the failure of Instagram or other third parties. None of this limits liability that the law does not allow to be excluded (for example, for wilful misconduct or gross negligence).\n\nYou are liable to the owner for damages and third-party claims arising from your breach of these terms or from your content, to the extent the law allows.",
+        normas: ["trlgdcu"],
+      },
+      {
+        titulo: "Intellectual property",
+        texto:
+          "The code, design, texts and the JHesclusa mark belong to its owner; all rights reserved. The fact that the code may be visible does not give you a licence to copy, modify or redistribute it. Third-party marks belong to their owners.",
+        normas: ["trlpi", "marcas"],
+      },
+      {
+        titulo: "Reports from third parties",
+        texto:
+          "Anyone can notify content they consider unlawful through the public reporting form, without needing an account. State what the content is, where it is and why it is unlawful, with your name and email (except in cases of child sexual abuse, where they are optional) and a statement of good faith. We acknowledge receipt and act without undue delay, and we tell you the decision. Repeated bad-faith reports may be ignored.",
         normas: ["dsa"],
+      },
+      {
+        titulo: "Changes to these terms, governing law and contact",
+        texto:
+          "We may change these terms. If the change is substantial we will notify you in advance and ask you to accept it again; if you do not accept it, you can close your account.\n\nSpanish law applies. If you are a consumer, you keep the rights the law gives you, including the right to go to the courts that correspond to you. Before going to them, write to us at " +
+          correoContacto +
+          " and we will try to resolve it.",
+        normas: ["trlgdcu"],
       },
     ],
   },

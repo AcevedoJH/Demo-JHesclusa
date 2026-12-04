@@ -385,11 +385,21 @@ html {
     scroll-behavior: auto;
   }
 }
-.legal .normas a,
-.legal section p a,
-.legal section li a {
+.legal .normas a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Enlaces dentro de los textos legales: color del texto y subrayado (no molestan al leer); al pasar el ratón o enfocar, color de acento. */
+.legal a.legal-enlace {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s;
+}
+.legal a.legal-enlace:hover,
+.legal a.legal-enlace:focus-visible {
+  color: var(--accent);
 }
 
 /* Enlace dentro de una alerta: toma el color de la alerta (el de acento no contrasta sobre su fondo), en negrita y subrayado. */

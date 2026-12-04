@@ -28,7 +28,7 @@ function Enlazado({ texto }: { texto: string }) {
       {partes.map((parte, i) => {
         const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(parte);
         return m ? (
-          <Link key={i} href={m[2]}>
+          <Link key={i} href={m[2]} className="legal-enlace">
             {m[1]}
           </Link>
         ) : (
