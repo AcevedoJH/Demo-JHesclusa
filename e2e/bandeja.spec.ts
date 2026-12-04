@@ -43,7 +43,6 @@ test.describe("bandeja", () => {
     await expect(page.locator(".list .item")).toHaveCount(3);
     await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (3)");
     await expect(page.getByRole("group", { name: "Vista previa" })).toBeVisible();
-    await expect(page.getByText(/caduca en/)).toContainText("9 días");
   });
 
   test("el detalle muestra lo que el servidor midió del archivo (MCP-10)", async ({ page }) => {

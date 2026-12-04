@@ -15,11 +15,9 @@ import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Modal } from "@/componentes/ui/Modal";
 import { Boton } from "@/componentes/ui/Boton";
-import { IconoAviso } from "@/componentes/ui/Iconos";
 import { Pestanas } from "@/componentes/ui/Pestanas";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { IconoAmpliar, IconoReducir } from "@/componentes/ui/Iconos";
-import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { MODO_DEMO } from "@/configuracion/demo";
 import { useDatos } from "@/datos/fuente";
 import type { Publicacion } from "@/datos/tipos";
@@ -42,10 +40,6 @@ import { useBandeja } from "./ProveedorBandeja";
 type Filtro =
   "pending_approval" | "pending" | "published" | "rejected" | "failed" | "all" | "trash";
 
-/** Días por debajo de los cuales se avisa de que el token de Instagram está a punto de caducar. */
-const AVISO_TOKEN_DIAS = 14;
-/** Por debajo de estos días el aviso pasa a rojo. */
-const AVISO_TOKEN_URGENTE_DIAS = 3;
 /** Texto de cada orden. */
 const CLAVE_ORDEN = {
   auto: "sortAuto",
@@ -71,7 +65,7 @@ const ESTADOS = [
 export function Bandeja() {
   const t = useTexto();
   const datos = useDatos();
-  const { publicaciones, cargando, error, avisos, recargar, quitar } = useBandeja();
+  const { publicaciones, cargando, error, recargar, quitar } = useBandeja();
   const avisar = useAviso();
   const [filtro, setFiltro] = useState<Filtro>("pending_approval");
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
@@ -206,7 +200,6 @@ export function Bandeja() {
   if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   const alertaVisible = alerta && seleccionada && alerta.paraId === seleccionada.id ? alerta : null;
-  const dias = avisos?.tokenCaducaEnDias;
 
   return (
     <section>
@@ -216,24 +209,6 @@ export function Bandeja() {
       <p className="sr-only" role="status">
         {t("liveCount", { n: pendientes })}
       </p>
-
-      {/* Token de Instagram: sin fecha anotada (no se puede avisar), caducado o a punto de caducar. */}
-      {avisos?.tokenSinFecha && (
-        <Alerta tipo="warn">
-          <span className="icono" aria-hidden="true" style={{ display: "inline-block" }}>
-            <IconoAviso />
-          </span>
-          <TextoNegrita texto={t("tokenNoDate")} />
-        </Alerta>
-      )}
-      {dias != null && dias <= AVISO_TOKEN_DIAS && (
-        <Alerta tipo={dias <= AVISO_TOKEN_URGENTE_DIAS ? "err" : "warn"}>
-          <span className="icono" aria-hidden="true" style={{ display: "inline-block" }}>
-            <IconoAviso />
-          </span>
-          <TextoNegrita texto={t(dias === 0 ? "tokenExpired" : "tokenAlertN", { n: dias })} />
-        </Alerta>
-      )}
 
       <Pestanas<Filtro>
         etiqueta={t("title_inbox")}

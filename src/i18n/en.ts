@@ -542,6 +542,13 @@ export const en: Record<ClaveTexto, string> = {
     "The Instagram token’s issue date is not recorded, so <b>we cannot warn you before it expires</b> (it lasts about 60 days). Record it with the “token-instagram” command (deployment guide).",
   tokenExpired:
     "The Instagram token <b>has expired or expires today</b>: posts will fail. Renew it in Meta, update it on the server and record the new date.",
+  avBell: "Notices",
+  avBellUnread: "Notices, {n} unread",
+  avTitle: "Notices",
+  avEmpty: "You have no notices. All good.",
+  avDismiss: "Dismiss",
+  avServerOffline: "The server <b>{nombre}</b> is not responding right now.",
+  avServerOpen: "View server",
   selServidor: "Server",
   selSinConexion: "offline",
   selPendientes: "{n} pending",
