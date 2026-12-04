@@ -29,12 +29,14 @@ test.describe("páginas legales", () => {
     page,
   }) => {
     await page.goto("/legal/terminos");
-    const seccion = page.getByText("Requisitos del contenido para Instagram");
+    const seccion = page.getByRole("heading", { name: "Requisitos del contenido para Instagram" });
     await expect(seccion).toBeVisible();
     await expect(page.getByText(/máximo 8 MB/).first()).toBeVisible();
     await expect(page.getByText(/Google Drive, Dropbox/).first()).toBeVisible();
     await page.getByRole("radio", { name: "English" }).click();
-    await expect(page.getByText("Content requirements for Instagram")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Content requirements for Instagram" }),
+    ).toBeVisible();
   });
 
   test("el aviso legal muestra al titular y no el NIF", async ({ page }) => {

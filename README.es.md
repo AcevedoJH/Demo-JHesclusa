@@ -1,4 +1,4 @@
-# Hesclusa
+# JHesclusa
 
 [🇬🇧 English (por defecto)](README.md) · 🇪🇸 Español
 
@@ -51,7 +51,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - [x] **Ayuda y soporte** (extra tras FE-5)
   - [x] Sección de Ayuda con buscador (por palabra clave, temas según permisos) y página de contacto con soporte
   - [x] Campos secretos (tokens, claves de firma) con botón «Ver» que se vuelve a ocultar a los 3 segundos
-  - [x] Contacto con preguntas frecuentes a la izquierda y formulario a la derecha (casilla de aceptación, aviso de reCAPTCHA v3), página pública de preguntas frecuentes y botones «Volver a Hesclusa»
+  - [x] Contacto con preguntas frecuentes a la izquierda y formulario a la derecha (casilla de aceptación, aviso de reCAPTCHA v3), página pública de preguntas frecuentes y botones «Volver a JHesclusa»
   - [x] Menú lateral colapsable (doble flecha: solo iconos y el contenido ocupa todo el ancho; no se abre al pasar el ratón)
   - [x] Pestañas de la bandeja Pendientes · En cola · Publicadas · Todas · Papelera; enviar a la papelera (con confirmación), restaurar, eliminar definitivamente y vaciar la papelera (MCP-07 ya está en el servidor, v1.3.0; falta conectar el panel al servidor real)
   - [x] Las herramientas de varios servidores pueden estar abiertas a la vez, cada una con su botón de cerrar

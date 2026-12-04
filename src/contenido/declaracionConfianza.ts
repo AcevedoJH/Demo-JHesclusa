@@ -63,6 +63,37 @@ export const VERSIONES_DECLARACION: readonly VersionDeclaracion[] = [
         "I trust this MCP server, I understand the risks and I accept responsibility for its use. Address:",
     },
   },
+  {
+    version: "2026-12-04.1",
+    es: {
+      titulo: "Este servidor no procede de JHesclusa y no lo hemos revisado ni avalado.",
+      puntos: [
+        "Recibirá lo que tú o tu agente le enviéis y puede devolver respuestas que tu agente interprete como instrucciones.",
+        "Puede estar mal hecho, ser malicioso o cambiar su comportamiento con el tiempo.",
+        "JHesclusa guarda su dirección y credenciales cifradas, pero no puede garantizar lo que haga con tus datos.",
+        "Tú eres responsable de haberlo elegido, de tener derecho a usarlo y de los datos personales de terceros que le envíes.",
+      ],
+      donde: "Se conectará a:",
+      registro:
+        "Guardaremos un registro de esta declaración con tu cuenta, la fecha y la hora y tu dirección IP.",
+      casilla:
+        "Confío en este servidor MCP, entiendo los riesgos y asumo la responsabilidad de su uso. Dirección:",
+    },
+    en: {
+      titulo: "This server does not come from JHesclusa and we have not reviewed or endorsed it.",
+      puntos: [
+        "It will receive whatever you or your agent send it, and it may return replies that your agent treats as instructions.",
+        "It may be poorly built, malicious, or change its behaviour over time.",
+        "JHesclusa stores its address and credentials encrypted, but cannot guarantee what it does with your data.",
+        "You are responsible for having chosen it, for having the right to use it, and for any third-party personal data you send it.",
+      ],
+      donde: "It will connect to:",
+      registro:
+        "We will keep a record of this declaration with your account, the date and time, and your IP address.",
+      casilla:
+        "I trust this MCP server, I understand the risks and I accept responsibility for its use. Address:",
+    },
+  },
 ];
 
 export const VERSION_ACTUAL_DECLARACION =

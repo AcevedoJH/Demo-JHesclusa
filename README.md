@@ -1,4 +1,4 @@
-# Hesclusa
+# JHesclusa
 
 🇬🇧 English (default) · [🇪🇸 Español](README.es.md)
 
@@ -50,7 +50,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [x] **Help and support** (extra after FE-5)
   - [x] Searchable Help section (keyword search, topics by permission) and Support contact page
   - [x] Secret fields (tokens, signing keys) with a "Show" button that hides them again after 3 seconds
-  - [x] Contact page with FAQ on the left and the form on the right (accept-terms checkbox, reCAPTCHA v3 notice), public FAQ page, "Back to Hesclusa" buttons
+  - [x] Contact page with FAQ on the left and the form on the right (accept-terms checkbox, reCAPTCHA v3 notice), public FAQ page, "Back to JHesclusa" buttons
   - [x] Collapsible side menu (double arrow: icons only and the content takes the full width; it does not open on hover)
   - [x] Inbox tabs Pending · Queued · Published · All · Trash; send to the trash (with confirmation), restore, delete forever and empty the trash (MCP-07 is now in the server, v1.3.0; the panel still has to be connected to the real server)
   - [x] Tool lists of several servers can be open at once, each with its close button

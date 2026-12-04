@@ -6,7 +6,7 @@
 export const MAX_PETICIONES_POR_MINUTO = 120;
 /**
  * Tope de peticiones POR PERSONA hacia servidores EXTERNOS (BE-6, 6.9), sumando todos sus tokens y servidores: un
- * agente descontrolado no puede usar a Hesclusa como lanzadera contra un tercero, ni multiplicar el tope por token
+ * agente descontrolado no puede usar a JHesclusa como lanzadera contra un tercero, ni multiplicar el tope por token
  * creando más tokens.
  */
 export const MAX_PETICIONES_EXTERNOS_POR_PERSONA_Y_MINUTO = 60;

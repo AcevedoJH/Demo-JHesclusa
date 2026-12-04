@@ -32,7 +32,7 @@ describe("Preguntas frecuentes", () => {
       "href",
       "/contact",
     );
-    expect(screen.getByRole("link", { name: /Volver a Hesclusa/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute(
       "href",
       "/login",
     );

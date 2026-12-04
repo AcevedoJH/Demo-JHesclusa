@@ -1,5 +1,5 @@
 # ============================================================================
-# Imagen del PANEL de Hesclusa (Next.js + servidor). Tres etapas:
+# Imagen del PANEL de JHesclusa (Next.js + servidor). Tres etapas:
 #   1) deps    → instala las dependencias a partir del package-lock (reproducible).
 #   2) build   → compila el panel CON LA API REAL y comprueba que la fuente de datos de ejemplo no se ha
 #                colado en el paquete del navegador (aceptaría cualquier contraseña: no debe llegar a

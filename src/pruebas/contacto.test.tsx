@@ -93,9 +93,9 @@ describe("Contacto", () => {
     expect(screen.queryByTestId("referencia-contacto")).not.toBeInTheDocument();
   });
 
-  it("lleva un botón para volver a Hesclusa (al acceso si no hay sesión)", () => {
+  it("lleva un botón para volver a JHesclusa (al acceso si no hay sesión)", () => {
     renderizar();
-    expect(screen.getByRole("link", { name: /Volver a Hesclusa/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute(
       "href",
       "/login",
     );

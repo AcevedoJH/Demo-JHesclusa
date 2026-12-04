@@ -31,7 +31,7 @@ export function contenidoLegal(idioma: Idioma): Record<ClaveLegal, ContenidoLega
   return idioma === "en" ? EN : ES;
 }
 
-const { nombre, municipio, correoContacto } = TITULAR;
+const { nombre, nif, municipio, direccion, correoContacto } = TITULAR;
 
 const ES: Record<ClaveLegal, ContenidoLegal> = {
   aviso: {
@@ -60,14 +60,20 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
     titulo: "Política de privacidad",
     secciones: [
       {
-        titulo: "Responsable y contacto",
-        texto: `El titular indicado en el aviso legal. Puedes ejercer tus derechos escribiendo a ${correoContacto}.`,
+        titulo: "Quién es el responsable",
+        texto: `El responsable del tratamiento de tus datos personales es ${nombre}, persona física, con NIF ${nif} y domicilio en ${direccion}. Puedes escribirle a ${correoContacto}: es el punto de contacto para ejercer tus derechos y para cualquier duda sobre esta política.\n\nNo hay delegado de protección de datos, porque la normativa no lo exige a esta escala.\n\nEsta política cubre JHesclusa (el panel, su pasarela con tu agente y las páginas públicas de este sitio). No cubre el portafolio personal del titular ni los servicios de otras empresas que puedes conectar o usar junto a JHesclusa (Instagram, Claude, servidores MCP externos, tu proveedor de acceso): cada uno tiene su propia política, y más abajo te explicamos qué ve cada uno.`,
         normas: ["rgpd", "lopdgdd"],
       },
       {
-        titulo: "Qué datos tratamos y para qué",
+        titulo: "Lo esencial, en pocas palabras",
         texto:
-          "Cuenta y acceso, seguridad, verificación de edad (fecha de nacimiento declarada), moderación de contenido y declaraciones de confianza. No se guarda el contenido de las publicaciones.",
+          "• JHesclusa es un panel gratuito, solo para mayores de 18 años, con el que revisas y apruebas lo que tu agente de IA propone publicar.\n• No guardamos el contenido de tus publicaciones: vive en tu propio servidor MCP y el panel solo lo muestra mientras lo revisas.\n• No pedimos ni guardamos tus credenciales de Instagram o Meta ni de Anthropic (Claude). Las llamadas de tu agente llegan al panel con una clave propia de JHesclusa, de la que solo conservamos una huella.\n• No usamos analítica ni publicidad, no vendemos tus datos y no los empleamos para entrenar modelos de IA.\n• Guardamos solo lo necesario para que la cuenta funcione, sea segura y podamos demostrar que cumplimos la ley. Abajo tienes el detalle, dato por dato.",
+        normas: [],
+      },
+      {
+        titulo: "Qué datos tratamos, para qué, con qué base y cuánto tiempo",
+        texto:
+          "Los datos de cuenta son necesarios para darte el servicio: sin ellos no podemos crearla. No tratamos ningún dato basándonos en tu consentimiento; si algún día lo hiciéramos, te lo pediríamos aparte y podrías retirarlo cuando quisieras.\n\n• Cuenta y acceso: tu correo, tu nombre, tu rol, tu contraseña (guardada solo como una huella irreversible) y los datos de la verificación en dos pasos. Sirven para crear y gestionar tu cuenta. Base: ejecución del servicio que solicitas (RGPD, art. 6.1.b). Plazo: mientras la cuenta esté activa y 30 días más.\n• Sesiones y seguridad: el identificador de tu sesión, tu dirección IP, el navegador que usas, las fechas de acceso y los intentos fallidos. Sirven para proteger tu cuenta y detectar abusos. Base: interés legítimo en la seguridad del servicio (art. 6.1.f). Plazo: las sesiones, hasta que la cierres y 30 días más; los registros de acceso y seguridad, 90 días.\n• Registro de actividad de la cuenta: qué acción importante se hizo (por ejemplo, crear un token o aprobar una publicación), cuándo, sobre qué servidor y desde qué IP. Sirve para trazabilidad y seguridad. Base: interés legítimo y obligación de seguridad (art. 32). Plazo: 12 meses.\n• Servidores MCP que conectas: su nombre, dirección, tipo y estado, y las credenciales que nos das para llamarlos (guardadas cifradas). Sirven para prestarte el servicio. Base: ejecución del servicio (art. 6.1.b). Plazo: mientras el servidor siga conectado a tu cuenta.\n• Claves de acceso de tu agente (tokens): solo guardamos una huella del token, nunca su valor. Del uso guardamos qué herramienta se llamó, cuándo, con qué resultado y cuánto tardó; nunca los contenidos ni los argumentos. Base: ejecución del servicio y seguridad (art. 6.1.b y 6.1.f). Plazo: el token, hasta que lo revoques y 30 días más; la actividad, 90 días.\n• Papelera de publicaciones: la referencia de lo que envías a la papelera, para que puedas recuperarlo si fue un error. Base: ejecución del servicio (art. 6.1.b). Plazo: 30 días por defecto; puedes cambiarlo hasta un máximo de 90. Después se borra de forma definitiva.\n• Declaración de confianza de un servidor externo: quién la firmó, sobre qué servidor, qué versión del texto, tu IP, tu navegador y la fecha, con un sello que evita que se altere. Sirve para acreditar que elegiste y confiaste en un servidor de terceros. Base: interés legítimo en acreditar tu decisión y en defender posibles reclamaciones (art. 6.1.f). Plazo: mientras exista tu cuenta y, después, el tiempo en que podrían exigirse responsabilidades.\n• Edad: la fecha de nacimiento que declaras, la fecha y hora, la versión del texto aceptado y tu IP. No pedimos ni guardamos documentos de identidad. Sirve para comprobar el mínimo de 18 años y conservar la constancia de tu declaración. Base: interés legítimo y defensa de reclamaciones (art. 6.1.f). Plazo: mientras exista tu cuenta y, después, el tiempo en que podrían exigirse responsabilidades.\n• Moderación: el estado de tu cuenta, los avisos que hayas recibido (de 0 a 3), la versión y fecha de los términos que aceptaste, las denuncias y apelaciones, y los eventos de moderación (una huella del contenido y, solo si es grave, un extracto mínimo). Sirve para aplicar las normas con garantías y acreditar que actuamos con diligencia. Base: interés legítimo y cumplimiento de obligaciones legales (art. 6.1.f y 6.1.c). Plazo: el estado y los avisos, mientras exista la cuenta; los eventos de moderación, 12 meses.\n• Contacto y denuncias: tu correo, el asunto y el mensaje que nos envías. Sirven solo para responderte. Base: interés legítimo en atender tu consulta y, en las denuncias, obligación legal (art. 6.1.f y 6.1.c). Plazo: el necesario para atenderte y, después, bloqueado durante los plazos en que podrían exigirse responsabilidades.\n• Copias de seguridad: una copia cifrada de la base de datos, para poder recuperar el servicio ante un fallo. Base: interés legítimo en la continuidad del servicio (art. 6.1.f). Plazo: se rotan de forma escalonada y duran como máximo unos 95 días.\n• Preferencias de interfaz (tema e idioma): se guardan en tu propio navegador, no en nuestros servidores.",
         normas: ["rgpd"],
       },
       {
@@ -83,16 +89,73 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
-        titulo: "Decisiones automatizadas",
+        titulo: "Tus publicaciones y los datos de otras personas",
         texto:
-          "El sistema puede suspender temporalmente una cuenta al detectar contenido no permitido; siempre revisa el caso una persona antes de cualquier bloqueo.",
+          "Lo que tu agente propone y tú publicas es tu contenido y es responsabilidad tuya. Si en tus textos o imágenes aparecen datos de otras personas, eres tú quien decide cómo se tratan y quien debe contar con una base legal para ello. Respecto a ese contenido, JHesclusa solo actúa como intermediario técnico, por tu cuenta y siguiendo tus instrucciones (encargado del tratamiento, con las obligaciones del artículo 28 del RGPD que se recogen en los Términos de uso). No usamos ese contenido para ningún otro fin.\n\nNo envíes datos de salud ni otros datos especialmente protegidos de terceras personas si no tienes una base legal válida para hacerlo.",
         normas: ["rgpd"],
       },
       {
-        titulo: "Tus derechos y reclamaciones",
+        titulo: "Servicios de terceros que tú eliges",
         texto:
-          "Acceso, rectificación, supresión, limitación, portabilidad y oposición; y derecho a reclamar ante la Agencia Española de Protección de Datos.",
+          "• Servidores MCP externos: son de otras personas o empresas. Lo que tú o tu agente les enviéis lo tratan ellos con su propia política; no son encargados nuestros. Por eso, antes de añadirlos, firmas una declaración de confianza.\n• Instagram (Meta): tu servidor MCP publica en tu cuenta de Instagram con las credenciales que tú le das. JHesclusa no las ve ni las guarda. Meta es un responsable independiente.\n• Claude (Anthropic): usas Claude Code con tu propia suscripción. JHesclusa solo recibe las llamadas que Claude Code hace a nuestra pasarela y nunca recibe, pide ni guarda tus credenciales de Anthropic. Anthropic es un responsable independiente de lo que escribas en Claude.\n\nHesclusa no está afiliada, patrocinada ni respaldada por Meta, Instagram, Anthropic ni Claude, cuyos nombres son marcas de sus titulares y se usan solo para describir con qué funciona.",
+        normas: [],
+      },
+      {
+        titulo: "Quién más accede a tus datos",
+        texto:
+          "• Cloudflare: nos da el túnel de acceso, el DNS y el control de acceso, y aloja el guardián de secretos y las copias de seguridad cifradas. Como termina el cifrado en su red, puede ver el tráfico que pasa por ella. Actúa como encargado nuestro.\n• Nuestro servidor: el panel y su base de datos funcionan en un servidor del propio titular, en España.\n• Proveedor de correo electrónico: enviará las invitaciones, los avisos y los correos de recuperación de contraseña. Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Proveedores de acceso (Google, Microsoft, GitHub) y reCAPTCHA: se explican en sus secciones.\n\nNo vendemos ni cedemos tus datos a nadie con fines comerciales. Solo los comunicamos a una autoridad cuando una norma nos obliga a ello.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Transferencias fuera de la Unión Europea",
+        texto:
+          "Algunos de los proveedores citados (Cloudflare, Google, Microsoft, GitHub) pueden tratar datos en Estados Unidos u otros países. Cuando ocurre, la transferencia se ampara en las garantías del capítulo V del RGPD: una decisión de adecuación (el Marco de Privacidad de Datos UE–EE. UU., para las empresas que están adheridas) o las cláusulas contractuales tipo de la Comisión Europea. Puedes pedirnos más información en el correo de contacto.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Decisiones automatizadas y moderación",
+        texto:
+          "Para proteger el servicio y a terceros, el contenido en tránsito se analiza de forma automática. Si el sistema detecta contenido no permitido, puede suspender tu cuenta de forma temporal de manera automática. Ninguna cuenta se bloquea de forma definitiva sin que una persona revise antes el caso, y siempre se te informa de qué ha pasado, por qué y cómo reclamar.\n\nTienes derecho a que una persona intervenga, a expresar tu punto de vista y a impugnar la decisión, escribiendo a " +
+          correoContacto +
+          " o por el formulario de reclamaciones. Los avisos y los criterios de moderación se explican en los Términos de uso.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Edad mínima",
+        texto:
+          "JHesclusa es solo para mayores de 18 años. No está dirigida a menores y no tratamos de forma consciente datos suyos. Por eso, al registrarte declaras tu fecha de nacimiento. Si descubrimos que una cuenta pertenece a una persona menor de 18 años, la bloqueamos y borramos sus datos, salvo los que haya que conservar para defendernos de reclamaciones.",
+        normas: ["lopdgdd"],
+      },
+      {
+        titulo: "Cómo protegemos tus datos",
+        texto:
+          "• Las credenciales de tus servidores se guardan cifradas, y las contraseñas y los tokens solo como huellas irreversibles.\n• Las comunicaciones van cifradas, el servidor no tiene puertos abiertos hacia Internet y el panel solo sale a Internet por una red filtrada que le impide alcanzar redes internas.\n• Exigimos verificación en dos pasos, limitamos los intentos de acceso y las peticiones, y registramos lo importante sin guardar secretos.\n• Las copias de seguridad van cifradas.\n\nSi hubiera una brecha de seguridad que te afectara, la comunicaríamos a la Agencia Española de Protección de Datos en un máximo de 72 horas cuando haya riesgo para ti y te avisaríamos directamente si el riesgo fuera alto.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Borrar tu cuenta y tus datos",
+        texto:
+          "Puedes pedir el borrado de tu cuenta desde el propio panel. Tiene 14 días de gracia, en los que puedes cancelarlo. Pasado ese plazo se borran tus datos. Desaparecen también de las copias de seguridad al rotarse (hasta unos 95 días). Solo conservamos, bloqueado, lo estrictamente necesario para cumplir una obligación legal o defendernos de reclamaciones, y solo durante el tiempo en que podrían exigirse responsabilidades.",
+        normas: ["rgpd"],
+      },
+      {
+        titulo: "Tus derechos y cómo ejercerlos",
+        texto:
+          "Tienes derecho a:\n\n• Acceder a tus datos y obtener una copia (puedes descargar los datos de tu cuenta en formato JSON desde el panel).\n• Rectificarlos si son inexactos.\n• Pedir su supresión.\n• Limitar su tratamiento en los casos que prevé la ley.\n• Oponerte al tratamiento basado en nuestro interés legítimo.\n• Recibirlos en un formato estructurado y de uso común (portabilidad).\n• No ser objeto de decisiones basadas únicamente en tratamientos automatizados que te afecten significativamente, sin intervención humana.\n\n" +
+          `Para ejercerlos, escribe a ${correoContacto} desde la dirección de tu cuenta. Responderemos en un máximo de un mes, ampliable en dos meses más si la solicitud es compleja, y no te cobraremos nada. Si tenemos dudas razonables sobre quién eres, podremos pedirte que lo acredites.\n\nSi crees que no hemos atendido bien tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).`,
         normas: ["rgpd", "lopdgdd"],
+      },
+      {
+        titulo: "Cookies y almacenamiento local",
+        texto:
+          "Solo usamos una cookie técnica de sesión y guardamos en tu navegador tus preferencias de tema e idioma. No hay cookies de analítica ni de publicidad. El detalle está en la política de cookies.",
+        normas: ["lssi", "eprivacy"],
+      },
+      {
+        titulo: "Cambios en esta política",
+        texto:
+          "Si cambiamos algo que te afecte de forma significativa, te lo diremos con antelación en el panel o por correo. La fecha de la última actualización figura al principio de esta página.",
+        normas: [],
       },
     ],
   },
@@ -114,7 +177,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Entrar con un proveedor (Google, Microsoft o GitHub)",
         texto:
-          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En Hesclusa solo guardamos nuestra cookie técnica de sesión.",
+          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En JHesclusa solo guardamos nuestra cookie técnica de sesión.",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -161,7 +224,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Requisitos del contenido para Instagram",
         texto:
-          "Hesclusa envía tus publicaciones a Instagram a la hora programada, y Instagram solo las publica si cumplen sus requisitos técnicos. Por eso el panel no te deja aprobar contenido que Instagram no aceptaría. Resumen según la documentación de Meta, revisada el 1 de diciembre de 2026 (puede cambiar): FOTOS: solo JPEG, máximo 8 MB, relación de aspecto entre 4:5 y 1,91:1. REELS (vídeo): MP4 o MOV, códec H.264 o HEVC, de 3 segundos a 15 minutos, máximo 300 MB, de 23 a 60 fotogramas por segundo; se recomienda 9:16. STORIES: foto JPEG (máximo 8 MB) o vídeo MP4/MOV de 3 a 60 segundos y máximo 100 MB; no admiten texto, texto alternativo ni enlaces. TEXTO: máximo 2200 caracteres, 30 hashtags y 20 menciones; el texto alternativo (máximo 1000 caracteres) solo vale en fotos. LÍMITE: Instagram permite como máximo 50 publicaciones por cuenta cada 24 horas. DÓNDE ALOJAR LOS ARCHIVOS: en una dirección pública de internet que empiece por https://, que lleve directamente al archivo (terminada en .jpg, .jpeg, .mp4 o .mov), con solo caracteres ASCII, sin usuario ni contraseña, sin redirecciones y accesible hasta que Instagram lo descargue. No se admiten enlaces de Google Drive, Dropbox, OneDrive, WeTransfer o similares, ni direcciones internas o privadas. Hesclusa no garantiza que Instagram publique si cambia sus reglas o rechaza el contenido por otros motivos (normas de la comunidad, música con derechos de autor, etc.).",
+          "JHesclusa envía tus publicaciones a Instagram a la hora programada, y Instagram solo las publica si cumplen sus requisitos técnicos. Por eso el panel no te deja aprobar contenido que Instagram no aceptaría. Resumen según la documentación de Meta, revisada el 1 de diciembre de 2026 (puede cambiar): FOTOS: solo JPEG, máximo 8 MB, relación de aspecto entre 4:5 y 1,91:1. REELS (vídeo): MP4 o MOV, códec H.264 o HEVC, de 3 segundos a 15 minutos, máximo 300 MB, de 23 a 60 fotogramas por segundo; se recomienda 9:16. STORIES: foto JPEG (máximo 8 MB) o vídeo MP4/MOV de 3 a 60 segundos y máximo 100 MB; no admiten texto, texto alternativo ni enlaces. TEXTO: máximo 2200 caracteres, 30 hashtags y 20 menciones; el texto alternativo (máximo 1000 caracteres) solo vale en fotos. LÍMITE: Instagram permite como máximo 50 publicaciones por cuenta cada 24 horas. DÓNDE ALOJAR LOS ARCHIVOS: en una dirección pública de internet que empiece por https://, que lleve directamente al archivo (terminada en .jpg, .jpeg, .mp4 o .mov), con solo caracteres ASCII, sin usuario ni contraseña, sin redirecciones y accesible hasta que Instagram lo descargue. No se admiten enlaces de Google Drive, Dropbox, OneDrive, WeTransfer o similares, ni direcciones internas o privadas. JHesclusa no garantiza que Instagram publique si cambia sus reglas o rechaza el contenido por otros motivos (normas de la comunidad, música con derechos de autor, etc.).",
         normas: [],
       },
       {
@@ -255,7 +318,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Signing in with a provider (Google, Microsoft or GitHub)",
         texto:
-          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On Hesclusa we only keep our own technical session cookie.",
+          "When you press a provider’s button you briefly leave for its page to identify yourself. Any cookies that page uses are set by the provider, not by us, and follow its cookie policy. On JHesclusa we only keep our own technical session cookie.",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -302,7 +365,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Content requirements for Instagram",
         texto:
-          "Hesclusa sends your posts to Instagram at the scheduled time, and Instagram only publishes them if they meet its technical requirements. That is why the panel does not let you approve content Instagram would not accept. Summary based on Meta’s documentation, reviewed on 1 December 2026 (it may change): PHOTOS: JPEG only, up to 8 MB, aspect ratio between 4:5 and 1.91:1. REELS (video): MP4 or MOV, H.264 or HEVC codec, from 3 seconds to 15 minutes, up to 300 MB, 23 to 60 frames per second; 9:16 is recommended. STORIES: JPEG photo (up to 8 MB) or MP4/MOV video of 3 to 60 seconds and up to 100 MB; they do not support text, alt text or links. TEXT: up to 2200 characters, 30 hashtags and 20 mentions; alt text (up to 1000 characters) only applies to photos. LIMIT: Instagram allows at most 50 posts per account every 24 hours. WHERE TO HOST FILES: at a public internet address starting with https://, pointing directly to the file (ending in .jpg, .jpeg, .mp4 or .mov), with ASCII characters only, no username or password, no redirects, and available until Instagram downloads it. Links from Google Drive, Dropbox, OneDrive, WeTransfer or similar, and internal or private addresses, are not accepted. Hesclusa does not guarantee that Instagram will publish if it changes its rules or rejects the content for other reasons (community guidelines, copyrighted music, etc.).",
+          "JHesclusa sends your posts to Instagram at the scheduled time, and Instagram only publishes them if they meet its technical requirements. That is why the panel does not let you approve content Instagram would not accept. Summary based on Meta’s documentation, reviewed on 1 December 2026 (it may change): PHOTOS: JPEG only, up to 8 MB, aspect ratio between 4:5 and 1.91:1. REELS (video): MP4 or MOV, H.264 or HEVC codec, from 3 seconds to 15 minutes, up to 300 MB, 23 to 60 frames per second; 9:16 is recommended. STORIES: JPEG photo (up to 8 MB) or MP4/MOV video of 3 to 60 seconds and up to 100 MB; they do not support text, alt text or links. TEXT: up to 2200 characters, 30 hashtags and 20 mentions; alt text (up to 1000 characters) only applies to photos. LIMIT: Instagram allows at most 50 posts per account every 24 hours. WHERE TO HOST FILES: at a public internet address starting with https://, pointing directly to the file (ending in .jpg, .jpeg, .mp4 or .mov), with ASCII characters only, no username or password, no redirects, and available until Instagram downloads it. Links from Google Drive, Dropbox, OneDrive, WeTransfer or similar, and internal or private addresses, are not accepted. JHesclusa does not guarantee that Instagram will publish if it changes its rules or rejects the content for other reasons (community guidelines, copyrighted music, etc.).",
         normas: [],
       },
       {

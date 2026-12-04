@@ -19,6 +19,11 @@ const CONGELADAS: Record<string, { es: string; en: string }> = {
     es: "487ee9739b2ec1d652ab2578589ea5ee23ffbe013ee114e9cee3f64f5f15e0c6",
     en: "bdb6b9611c9d14dc0063b0cf708569501eb6d63eac87f685f829886c75df3ab0",
   },
+  // Corrige el nombre de la marca (JHesclusa); la versión anterior queda congelada, sin editar.
+  "2026-12-04.1": {
+    es: "842bee44a8565ee913d952d07efdc94e0915a6bb032f64bad7b2e27a0cde7fc5",
+    en: "0ca5909891bc0486cba770a2cc3ca50ed03b699cdd632784b5caf4c24390d226",
+  },
 };
 
 describe("texto de la declaración", () => {

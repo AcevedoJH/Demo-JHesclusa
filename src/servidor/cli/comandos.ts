@@ -288,7 +288,7 @@ export async function comandoVerificarDeclaraciones(e: EntornoCli, a: Argumentos
   throw new Error(`La cadena de declaraciones NO es íntegra (${r.problemas.length} problema/s).`);
 }
 
-export const AYUDA = `Administración de Hesclusa
+export const AYUDA = `Administración de JHesclusa
 
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]

@@ -114,7 +114,7 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
           });
           throw new McpError(
             ErrorCode.InvalidRequest,
-            "El servidor cambió sus herramientas: reconfírmalo en el panel de Hesclusa",
+            "El servidor cambió sus herramientas: reconfírmalo en el panel de JHesclusa",
           );
         }
       }

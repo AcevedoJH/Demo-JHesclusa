@@ -262,7 +262,7 @@ describe("Servidores", () => {
     it("muestra el aviso completo y el botón de aceptar desactivado hasta cumplirlo todo", async () => {
       const usuario = userEvent.setup();
       const f = await abrir(usuario);
-      expect(f.modal).toHaveTextContent("no procede de Hesclusa");
+      expect(f.modal).toHaveTextContent("no procede de JHesclusa");
       expect(f.modal).toHaveTextContent("Tú eres responsable");
       expect(f.casilla).not.toBeChecked(); // nunca premarcada
       expect(f.aceptar).toBeDisabled();

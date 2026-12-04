@@ -70,7 +70,7 @@ export function crearAuth({ bd, secreto, urlBase, permitirAltas = false }: Opcio
     },
     plugins: [
       twoFactor({
-        issuer: "Hesclusa",
+        issuer: "JHesclusa",
         totpOptions: { digits: 6, period: 30 },
         backupCodeOptions: { amount: 10, length: 10 },
       }),
