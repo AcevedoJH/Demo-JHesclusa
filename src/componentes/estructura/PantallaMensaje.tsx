@@ -22,7 +22,7 @@ export function PantallaMensaje({ titulo, texto, acciones }: Props) {
     <main className="login-wrap">
       <Preferencias className="prefs-floating" />
       <Tarjeta className="login">
-        <Marca />
+        <Marca enlace />
         <h1 className="login-titulo">{titulo}</h1>
         <p className="muted small login-sub">{texto}</p>
         {acciones && <div className="login-enlace small">{acciones}</div>}

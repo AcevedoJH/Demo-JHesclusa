@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("portada", () => {
-  test("la raíz muestra la portada y «Entrar» lleva al acceso real", async ({ page }) => {
+  test("la raíz muestra la portada y «Iniciar sesión» lleva al acceso real", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/$/);
     await expect(
@@ -10,7 +10,7 @@ test.describe("portada", () => {
     ).toBeVisible();
     await page
       .getByRole("navigation", { name: "Navegación principal" })
-      .getByRole("link", { name: "Entrar" })
+      .getByRole("link", { name: "Iniciar sesión" })
       .click();
     await expect(page).toHaveURL(/\/login$/);
   });

@@ -10,17 +10,25 @@ import { IconoDesplegar } from "@/componentes/ui/Iconos";
 import { PREGUNTAS_FRECUENTES } from "@/contenido/faq";
 import { usePreferencias } from "@/i18n/proveedor";
 
-export function PreguntasFrecuentes({ nivel = 3 }: { nivel?: 2 | 3 }) {
+export function PreguntasFrecuentes({
+  nivel = 3,
+  limite,
+}: {
+  nivel?: 2 | 3;
+  /** Si se indica, solo se muestran las primeras `limite` preguntas y al final un enlace «Ver más» a /faq. */
+  limite?: number;
+}) {
   // Encabezado de cada pregunta: h3 si la lista va bajo un h2 (contacto) o h2 si va bajo el h1 (página de FAQ).
   const Encabezado = nivel === 2 ? "h2" : "h3";
-  const { idioma } = usePreferencias();
+  const { idioma, t } = usePreferencias();
+  const visibles = limite ? PREGUNTAS_FRECUENTES.slice(0, limite) : PREGUNTAS_FRECUENTES;
   const [abiertas, setAbiertas] = useState<string[]>([]);
   const alternar = (id: string) =>
     setAbiertas((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   return (
     <div className="faq-lista">
-      {PREGUNTAS_FRECUENTES.map((p) => {
+      {visibles.map((p) => {
         const abierta = abiertas.includes(p.id);
         return (
           <div key={p.id} className="faq-item">
@@ -43,6 +51,12 @@ export function PreguntasFrecuentes({ nivel = 3 }: { nivel?: 2 | 3 }) {
           </div>
         );
       })}
+      {/* Con límite, la última línea lleva a la página completa de preguntas frecuentes. */}
+      {limite && PREGUNTAS_FRECUENTES.length > limite && (
+        <Link href="/faq" className="faq-mas">
+          {t("faqMore")}
+        </Link>
+      )}
     </div>
   );
 }

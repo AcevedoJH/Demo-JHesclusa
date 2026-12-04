@@ -71,7 +71,7 @@ export function CuentaSuspendida() {
     <main className="login-wrap">
       <Preferencias className="prefs-floating" />
       <Tarjeta className="login wide" aria-busy={aviso === null}>
-        <Marca />
+        <Marca enlace />
         {aviso === null ? (
           <p className="muted small login-sub">{t("cargando")}</p>
         ) : (

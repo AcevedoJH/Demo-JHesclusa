@@ -102,7 +102,7 @@ export default function PaginaLogin() {
       <Tarjeta className="login">
         {pideCodigo ? (
           <form onSubmit={alEnviarCodigo} noValidate>
-            <Marca />
+            <Marca enlace />
             <h1 className="login-titulo">{t("login2faTitle")}</h1>
             <p className="muted small login-sub">
               {t(conRecuperacion ? "login2faRecovery" : "login2faHint")}
@@ -140,7 +140,7 @@ export default function PaginaLogin() {
           </form>
         ) : (
           <form onSubmit={alEnviar} noValidate>
-            <Marca />
+            <Marca enlace />
             <h1 className="login-titulo">{t("loginTitle")}</h1>
             <p className="muted small login-sub">{t("loginSub")}</p>
             {error && <Alerta tipo="err">{t(error)}</Alerta>}

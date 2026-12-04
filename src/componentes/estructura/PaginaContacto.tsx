@@ -16,10 +16,8 @@ import { Campo } from "@/componentes/ui/Campo";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
-import { Marca } from "@/componentes/estructura/Marca";
 import { PreguntasFrecuentes } from "@/componentes/estructura/PreguntasFrecuentes";
-import { PieLegal } from "@/componentes/estructura/PieLegal";
-import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { AcuseContacto, TipoContacto } from "@/datos/tipos";
@@ -73,15 +71,13 @@ export function PaginaContacto() {
   }
 
   return (
-    <main className="login-wrap">
-      <Preferencias className="prefs-floating" />
+    <MarcoPublico ancho>
       <div className="contacto-pagina">
-        <Marca />
         <div className="contacto-grid">
           {/* Izquierda: preguntas frecuentes, por si la respuesta ya está y no hace falta escribir. */}
           <Tarjeta relleno>
             <h2>{t("conFaqTitle")}</h2>
-            <PreguntasFrecuentes />
+            <PreguntasFrecuentes limite={6} />
           </Tarjeta>
 
           {/* Derecha: el formulario. */}
@@ -205,7 +201,6 @@ export function PaginaContacto() {
           <BotonVolver />
         </p>
       </div>
-      <PieLegal />
-    </main>
+    </MarcoPublico>
   );
 }

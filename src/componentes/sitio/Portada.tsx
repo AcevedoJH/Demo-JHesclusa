@@ -12,12 +12,27 @@ import { ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
 import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
 
+/**
+ * Destello que sigue al ratón: al mover el puntero sobre una tarjeta, guardamos su posición relativa en las
+ * variables CSS `--mx` y `--my`; el CSS (`.sitio-pasos li::after`, etc.) pinta un resplandor en ese punto.
+ * Se delega en el contenedor para no poner un manejador en cada tarjeta.
+ */
+function seguirRaton(e: React.PointerEvent<HTMLElement>) {
+  const tarjeta = (e.target as HTMLElement).closest<HTMLElement>(
+    ".sitio-pasos li, .sitio-rejilla li, .sitio-hoja-col",
+  );
+  if (!tarjeta) return;
+  const r = tarjeta.getBoundingClientRect();
+  tarjeta.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  tarjeta.style.setProperty("--my", `${e.clientY - r.top}px`);
+}
+
 export function Portada() {
   const { idioma: i } = usePreferencias();
   const { sesion } = useSesion();
   const autenticado = sesion.estado === "autenticado";
   return (
-    <div className="sitio">
+    <div className="sitio" onPointerMove={seguirRaton}>
       <CabeceraSitio />
       <main id="contenido" tabIndex={-1}>
         <section className="sitio-heroe" aria-labelledby="heroe-titulo">
@@ -31,7 +46,7 @@ export function Portada() {
                   ? "Ir al panel"
                   : "Go to the panel"
                 : i === "es"
-                  ? "Entrar"
+                  ? "Iniciar sesión"
                   : "Sign in"}
             </Link>
             <Link href="/#como-funciona" className="btn lg">
@@ -99,18 +114,25 @@ export function Portada() {
         <section id="hoja-de-ruta" className="sitio-seccion" aria-labelledby="hoja-titulo">
           <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
           <p>{P.hojaIntro[i]}</p>
-          <div className="sitio-hoja">
+          {/*
+            Línea de tiempo en zigzag: una «columna vertebral» con un nodo por fase y las tarjetas alternando
+            izquierda/derecha. Lo hecho está encendido; lo que está en preparación, a medias; lo futuro, apagado.
+          */}
+          <ol className="sitio-linea">
             {P.hoja.map((c) => (
-              <article key={c.id} className={`sitio-hoja-col ${c.id}`}>
-                <h3>{c.titulo[i]}</h3>
-                <ul>
-                  {c.items.map((it) => (
-                    <li key={it.es}>{it[i]}</li>
-                  ))}
-                </ul>
-              </article>
+              <li key={c.id} className={`fase ${c.id}`}>
+                <span className="nodo" aria-hidden="true" />
+                <article className="sitio-hoja-col">
+                  <h3>{c.titulo[i]}</h3>
+                  <ul>
+                    {c.items.map((it) => (
+                      <li key={it.es}>{it[i]}</li>
+                    ))}
+                  </ul>
+                </article>
+              </li>
             ))}
-          </div>
+          </ol>
           <p className="muted small">{P.hojaNota[i]}</p>
         </section>
 
@@ -140,7 +162,7 @@ export function Portada() {
                   ? "Ir al panel"
                   : "Go to the panel"
                 : i === "es"
-                  ? "Entrar"
+                  ? "Iniciar sesión"
                   : "Sign in"}
             </Link>
             <Link href="/docs" className="btn lg">

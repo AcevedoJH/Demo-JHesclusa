@@ -5,9 +5,8 @@
  * de la Ayuda que no son de administración (una sola copia del texto).
  */
 import Link from "next/link";
-import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
-import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
+import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
 import { DOCUMENTACION, ETIQUETAS_SECCIONES as S, TUTORIALES_PUBLICOS } from "@/contenido/sitio";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -16,17 +15,7 @@ const TUTORIALES = TUTORIALES_PUBLICOS.map((id) => ARTICULOS_AYUDA.find((a) => a
   (a): a is NonNullable<typeof a> => !!a && !a.requiere,
 );
 
-function Marco({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="sitio">
-      <CabeceraSitio />
-      <main id="contenido" tabIndex={-1} className="sitio-pagina legal">
-        {children}
-      </main>
-      <PieLegal />
-    </div>
-  );
-}
+const Marco = MarcoPublico;
 
 export function IndiceDocs() {
   const { idioma: i } = usePreferencias();

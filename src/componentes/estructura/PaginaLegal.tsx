@@ -5,12 +5,9 @@
  * contenido/legal.ts en el idioma elegido y convierte cada norma citada en un enlace
  * directo al texto oficial (regla del titular; doc 10 §15).
  */
-import { Alerta } from "@/componentes/ui/Alerta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
-import { Marca } from "@/componentes/estructura/Marca";
-import { PieLegal } from "@/componentes/estructura/PieLegal";
-import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { NORMAS } from "@/contenido/normas";
 import { contenidoLegal, type ClaveLegal } from "@/contenido/legal";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
@@ -23,11 +20,8 @@ export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
   const conIndice = pagina.secciones.length > 4;
 
   return (
-    <main className="login-wrap">
-      <Preferencias className="prefs-floating" />
-      <Tarjeta className="login legal">
-        <Marca />
-        <Alerta tipo="warn">{t("lgDraft")}</Alerta>
+    <MarcoPublico>
+      <Tarjeta relleno className="legal">
         <h1>{pagina.titulo}</h1>
         <p className="muted small">{t("lgUpdated")}</p>
         {conIndice && (
@@ -74,7 +68,6 @@ export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
           <BotonVolver />
         </p>
       </Tarjeta>
-      <PieLegal />
-    </main>
+    </MarcoPublico>
   );
 }

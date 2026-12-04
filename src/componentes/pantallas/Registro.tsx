@@ -132,7 +132,7 @@ export function Registro() {
       <Preferencias className="prefs-floating" />
       <Tarjeta className="login wide">
         <form onSubmit={alEnviar} noValidate>
-          <Marca />
+          <Marca enlace />
           <h1 className="login-titulo">{t("regTitle")}</h1>
           <p className="muted small login-sub">{t("regSub")}</p>
 
