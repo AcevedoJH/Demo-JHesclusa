@@ -1047,11 +1047,24 @@ p a.btn {
   color: var(--accent);
 }
 
-/* Fondo ambiental del sitio público: degradados y rejilla sutil (sin imagen). Si se añade una imagen
-   generada con IA, se pone en --sitio-imagen y queda por debajo, con velo para no restar legibilidad. */
+/* Fondo del sitio público: ilustración generada con IA (public/fondo-claro.webp y fondo-oscuro.webp), abstracta
+   y sin texto. Va por detrás del contenido, a baja opacidad y con los bordes difuminados, de modo que no resta
+   legibilidad ni toca menús ni tarjetas (las tarjetas son opacas). Si no carga, queda el degradado de fondo. */
 .sitio {
   position: relative;
   isolation: isolate;
+  --sitio-imagen: url("/fondo-claro.webp");
+  --sitio-imagen-opacidad: 0.75;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .sitio {
+    --sitio-imagen: url("/fondo-oscuro.webp");
+    --sitio-imagen-opacidad: 0.9;
+  }
+}
+[data-theme="dark"] .sitio {
+  --sitio-imagen: url("/fondo-oscuro.webp");
+  --sitio-imagen-opacidad: 0.9;
 }
 .sitio::before {
   content: "";
@@ -1061,22 +1074,20 @@ p a.btn {
   z-index: -1;
   pointer-events: none;
   background:
+    var(--sitio-imagen) center 260px / max(100%, 1100px) auto no-repeat,
     radial-gradient(
       ellipse 60% 50% at 15% 0%,
-      color-mix(in srgb, var(--accent) 22%, transparent),
+      color-mix(in srgb, var(--accent) 16%, transparent),
       transparent 70%
     ),
     radial-gradient(
       ellipse 50% 45% at 90% 10%,
-      color-mix(in srgb, #9b6bff 16%, transparent),
+      color-mix(in srgb, #9b6bff 12%, transparent),
       transparent 70%
-    ),
-    linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 /
-      56px 56px,
-    linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px)
-      0 0 / 56px 56px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    );
+  opacity: var(--sitio-imagen-opacidad);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70%, transparent);
 }
 /* Hoja de ruta: tres columnas con una marca de estado en el borde superior. */
 .sitio-hoja {
