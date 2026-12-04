@@ -6,6 +6,7 @@
  * se firma SIEMPRE el mismo texto, en el idioma en que se está viendo.
  */
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { textoDeclaracion } from "@/contenido/declaracionConfianza";
@@ -21,7 +22,7 @@ interface Props {
 }
 
 export function AvisoDeclaracion({ host, acepta, onCambioAcepta, children }: Props) {
-  const { idioma } = usePreferencias();
+  const { idioma, t } = usePreferencias();
   const decl = textoDeclaracion(idioma);
   return (
     <>
@@ -38,6 +39,17 @@ export function AvisoDeclaracion({ host, acepta, onCambioAcepta, children }: Pro
         </p>
         <p className="small" style={{ margin: "6px 0 0" }}>
           {decl?.registro}
+        </p>
+        {/* Navegación, no parte del texto firmado: se abre en otra pestaña para no perder el formulario. */}
+        <p className="small" style={{ margin: "6px 0 0" }}>
+          {t("decMore")}{" "}
+          <Link href="/legal/terminos" target="_blank">
+            {t("footTerms")}
+          </Link>
+          {" · "}
+          <Link href="/legal/privacidad" target="_blank">
+            {t("footPriv")}
+          </Link>
         </p>
       </Alerta>
       <Casilla checked={acepta} onChange={(e) => onCambioAcepta(e.target.checked)}>

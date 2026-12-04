@@ -94,6 +94,39 @@ export const VERSIONES_DECLARACION: readonly VersionDeclaracion[] = [
         "I trust this MCP server, I understand the risks and I accept responsibility for its use. Address:",
     },
   },
+  {
+    version: "2026-12-04.2",
+    es: {
+      titulo: "Este servidor no procede de JHesclusa y no lo hemos revisado ni avalado.",
+      puntos: [
+        "Recibirá lo que tú o tu agente le enviéis y puede devolver respuestas que tu agente interprete como instrucciones.",
+        "Puede estar mal hecho, ser malicioso o cambiar su comportamiento con el tiempo.",
+        "JHesclusa guarda su dirección y credenciales cifradas, pero no puede garantizar lo que haga con tus datos.",
+        "No es un encargado nuestro: lo que le envíes lo trata él con su propia política. Podemos desactivarlo o bloquearlo, y suspender tu cuenta, si supone un riesgo para el servicio o para otras personas.",
+        "Tú eres responsable de haberlo elegido, de tener derecho a usarlo y de los datos personales de terceros que le envíes.",
+      ],
+      donde: "Se conectará a:",
+      registro:
+        "Guardaremos un registro de esta declaración: tu cuenta, el servidor, la versión de este texto y de los términos de uso, la fecha y la hora, tu dirección IP y tu navegador. Se conserva mientras exista tu cuenta y el tiempo en que podrían exigirse responsabilidades.",
+      casilla:
+        "Confío en este servidor MCP, entiendo los riesgos y asumo la responsabilidad de su uso. Dirección:",
+    },
+    en: {
+      titulo: "This server does not come from JHesclusa and we have not reviewed or endorsed it.",
+      puntos: [
+        "It will receive whatever you or your agent send it, and it may return replies that your agent treats as instructions.",
+        "It may be poorly built, malicious, or change its behaviour over time.",
+        "JHesclusa stores its address and credentials encrypted, but cannot guarantee what it does with your data.",
+        "It is not our processor: whatever you send it is handled under its own policy. We may disable or block it, and suspend your account, if it poses a risk to the service or to other people.",
+        "You are responsible for having chosen it, for having the right to use it, and for any third-party personal data you send it.",
+      ],
+      donde: "It will connect to:",
+      registro:
+        "We will keep a record of this declaration: your account, the server, the version of this text and of the terms of use, the date and time, your IP address and your browser. It is kept while your account exists and for as long as liability could be claimed.",
+      casilla:
+        "I trust this MCP server, I understand the risks and I accept responsibility for its use. Address:",
+    },
+  },
 ];
 
 export const VERSION_ACTUAL_DECLARACION =

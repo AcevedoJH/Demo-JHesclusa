@@ -220,6 +220,7 @@ export const es = {
   footCookies: "Política de cookies",
   footTerms: "Términos de uso",
   footAccess: "Accesibilidad",
+  decMore: "Más información:",
   footCopy: "© 2026 JHesclusa. Todos los derechos reservados.",
   footMarks:
     "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. JHesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
