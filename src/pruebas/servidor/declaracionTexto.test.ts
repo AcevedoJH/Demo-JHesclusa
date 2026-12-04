@@ -24,6 +24,11 @@ const CONGELADAS: Record<string, { es: string; en: string }> = {
     es: "842bee44a8565ee913d952d07efdc94e0915a6bb032f64bad7b2e27a0cde7fc5",
     en: "0ca5909891bc0486cba770a2cc3ca50ed03b699cdd632784b5caf4c24390d226",
   },
+  // Texto al día con las páginas legales: no es encargado, podemos bloquearlo, qué se registra y cuánto se conserva.
+  "2026-12-04.2": {
+    es: "daab532631843f82d45e16941eeb6bc27f2a5a7dd889b3c601f3a3b017564105",
+    en: "e6996fae62dbd35205255520842f106de10410bd84b102618bfacaee46fa9fac",
+  },
 };
 
 describe("texto de la declaración", () => {
