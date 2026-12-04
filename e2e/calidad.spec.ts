@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const PUBLICAS = [
+  "/",
+  "/docs",
+  "/docs/como-funciona",
+  "/aprender",
+  "/aprender/conectar-claude-code",
   "/login",
   "/register?i=demo-token",
   "/suspended?aviso=1",

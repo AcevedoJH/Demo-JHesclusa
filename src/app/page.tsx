@@ -1,6 +1,6 @@
-/** La raíz («/») lleva al acceso. Cuando exista la sesión, irá a la bandeja si ya hay una abierta. */
-import { redirect } from "next/navigation";
+/** La raíz («/») es la portada pública (doc 35). El acceso real está en «/login». */
+import { Portada } from "@/componentes/sitio/Portada";
 
 export default function Inicio() {
-  redirect("/login");
+  return <Portada />;
 }

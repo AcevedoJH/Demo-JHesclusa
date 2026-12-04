@@ -4,6 +4,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
 
 const PANTALLAS = [
+  "/",
+  "/docs",
+  "/docs/como-funciona",
+  "/aprender",
+  "/aprender/conectar-claude-code",
   "/login",
   "/register?i=demo-token",
   "/suspended?aviso=1",
