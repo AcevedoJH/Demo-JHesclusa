@@ -71,35 +71,39 @@ el doc 25; las fases del proyecto siguen el doc 07.
 > Última actualización: 2026-12-02. **Hito 1 cerrado: desplegado y verificado en el servidor del titular** (panel en `jhesclusa.acevedojavier.dev`, detrás de Cloudflare Access; 2FA activado; MCP de Instagram registrado). Lo que falta, en orden, está marcado abajo; el detalle de cada bloque está en el doc 32.
 
 **Hito 1 — Panel real del titular**
+
 - [x] **BE-1 — Base y cifrado** (PostgreSQL + Drizzle, cifrado de sobre AES-256-GCM, auditoría de solo añadir)
 - [ ] **BE-2 — Acceso y cuenta** (parcial)
   - [x] Contraseña argon2id, registro cerrado, 2FA con códigos de recuperación, CSRF, límite de intentos, errores RFC 9457
   - [ ] Cambio de correo (necesita correo → BE-11) · baja de la cuenta · passkeys reales · lista y cierre de **una** sesión · exportar mis datos · reautenticación reciente
 - [x] **BE-3 — Bandeja real contra el MCP** (14 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
   - [x] Pestaña «Rechazadas» y botón «Volver a pendiente» (reabrir un rechazo; MCP v1.4.0, MCP-08)
-- [x] **BE-4 — Despliegue del hito 1** *(hito 1 cerrado el 2026-12-02)*
+- [x] **BE-4 — Despliegue del hito 1** _(hito 1 cerrado el 2026-12-02)_
   - [x] Guía ejecutada: imagen publicada por GitHub Actions en GHCR, panel y base de datos levantados, titular creado, 2FA activado, MCP registrado con el script, MCP unido a `mcp_internal` (MCP-02, parte 1), Cloudflare Access (Google) y túnel
   - [x] **`REQUIRE_APPROVAL=true` en el MCP** y agente (Claude Code) conectado por el gateway: lo que propone llega a la bandeja pendiente de aprobar
   - [x] Comando de emergencia `restablecer-clave` (contraseña del titular, con `--quitar-2fa` opcional) y aviso de caducidad del token de Instagram con comando `token-instagram` para anotar la fecha
   - [ ] **Primera publicación real** (miércoles 2/12/2026 09:30): comprobar `published` y que se ve en Instagram · retirar la publicación de puertos del MCP (MCP-02, parte 2)
 
-**Hito 2 — Servidores y gateway** *(siguiente)*
-- [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — *en curso*
+**Hito 2 — Servidores y gateway** _(siguiente)_
+
+- [ ] **BE-7 — Gateway MCP** (Claude Code pasa por el panel) — _en curso_
   - [x] 7.1 Modelo y alta: dirección y token del MCP (cifrado), comprobados al registrar
   - [x] 7.2 Tokens de gateway (crear con 2FA, valor una sola vez, alcance por servidor, revocar, máximo 20 activos)
   - [x] 7.3 La puerta `/mcp/<slug>` (valida el token, el alcance y anota el último uso)
   - [x] 7.4 Traductor Streamable HTTP ⇄ SSE (SDK oficial, sin sesión, una conexión compartida por servidor, reintentos seguros)
-  - [x] 7.5 Permisos por herramienta (lista blanca por servidor), actividad del agente (solo metadatos, 90 días) y límite de 120 peticiones/minuto por token. *La interfaz de herramientas y de actividad llega con BE-5.*
+  - [x] 7.5 Permisos por herramienta (lista blanca por servidor), actividad del agente (solo metadatos, 90 días) y límite de 120 peticiones/minuto por token. _La interfaz de herramientas y de actividad llega con BE-5._
   - [x] 7.6 Token de servicio de Cloudflare Access solo para `/mcp/*` (verificado)
   - [x] 7.7 «Conectar Claude Code»: comando real en la interfaz; prueba de punta a punta con la suscripción hecha
-- [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica *(hoy el alta se hace con el script `sembrar`)*
+- [ ] **BE-5 — Servidores MCP completo**: alta desde la interfaz, categoría, conectar / desconectar / eliminar, explorador real, salud periódica _(hoy el alta se hace con el script `sembrar`)_
 - [ ] **BE-6 — Servidores externos y declaración de confianza** (doc 12). Hecho en código: cliente anti-SSRF, cadena de declaraciones firmadas, reconfirmación si cambian las herramientas, registro personal + exportación, controles del titular (desactivar servidor / bloquear host / cuentas suspendidas), tope por persona (60 pet./min) y scripts de aislamiento de la salida (`despliegue/aplicar-aislamiento.sh`, `verificar-aislamiento.sh`). **Pendiente (operación del titular, no es código): aplicar y verificar el aislamiento de red en el servidor (doc 08) antes de invitar a nadie**; queda el paso 6.10 (cierre + revisión de textos legales)
 - [ ] **BE-8 — Categorías y secciones** · [ ] **BE-9 — Buzón de avisos** · [ ] **BE-10 — Catálogo de servidores de la plataforma**
 
 **Hito 3 — Beta cerrada por invitación**
+
 - [ ] BE-11 correo transaccional · BE-12 invitaciones y registro · BE-13 usuarios, roles y delegados · BE-14 ciclo de vida de cuentas · BE-15 acceso con proveedores · BE-16 moderación · BE-17 contacto y denuncias · BE-18 cuotas y aislamiento · BE-19 papelera automática · BE-20 cumplimiento técnico
 
 **Hito 4 — Operación y endurecimiento**
+
 - [ ] BE-21 guardián de secretos (Worker) · BE-22 copias en R2 · BE-23 observabilidad · BE-25 seguridad final · BE-26 rendimiento
 - [ ] **BE-24 — CI/CD** (parcial)
   - [x] Workflow de GitHub Actions: tipos, lint y pruebas; construcción y publicación de la imagen en GHCR; conservar solo las 3 últimas versiones
@@ -109,7 +113,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 
 - [x] **Fase 0 — Planificación y maqueta** (falta la revisión final del titular)
 - [x] **Fase 1 — Aprobación en el MCP y API de administración** (desplegada con GitLab CI/CD; `REQUIRE_APPROVAL=true` activo; MCP v1.6.0 con inspección de medios)
-- [ ] **Fase 2 — Base del panel** (login real, base de datos, CI, imagen endurecida) — *en curso: ver «Backend»*
+- [ ] **Fase 2 — Base del panel** (login real, base de datos, CI, imagen endurecida) — _en curso: ver «Backend»_
 - [ ] **Fase 3 — Bandeja de aprobación con el servidor MCP real**
 - [ ] **Fase 4 — Gestión de servidores MCP**
 - [ ] **Fase 5 — Gateway MCP** (Claude Code pasa por el panel)
@@ -134,9 +138,9 @@ docker compose ps            # 3) comprueba que los dos servicios están «healt
 curl -s http://127.0.0.1:3100/api/healthz     # 4) debe responder {"ok":true}
 ```
 
-- **Cuándo:** tras ver en GitHub → *Actions* que el trabajo «Construir y publicar la imagen» salió en verde. Si el workflow falló, **no hay imagen nueva** y el servidor sigue con la anterior.
+- **Cuándo:** tras ver en GitHub → _Actions_ que el trabajo «Construir y publicar la imagen» salió en verde. Si el workflow falló, **no hay imagen nueva** y el servidor sigue con la anterior.
 - **Qué versión corre:** `docker inspect jhesclusa-panel --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'` muestra el commit; compáralo con el de GitHub. (Si sale vacío: `docker compose images`.)
-- **Volver atrás:** en `~/jhesclusa/.env` pon `PANEL_VERSION=sha-xxxxxxx` (una etiqueta anterior, visible en GitHub → *Packages*) y ejecuta `docker compose up -d`. **Ojo:** las migraciones de la base de datos solo avanzan; si la versión nueva cambió la base de datos, restaura antes la copia de seguridad.
+- **Volver atrás:** en `~/jhesclusa/.env` pon `PANEL_VERSION=sha-xxxxxxx` (una etiqueta anterior, visible en GitHub → _Packages_) y ejecuta `docker compose up -d`. **Ojo:** las migraciones de la base de datos solo avanzan; si la versión nueva cambió la base de datos, restaura antes la copia de seguridad.
 - **El MCP de Instagram es distinto:** se despliega **solo** con GitLab CI/CD en cada `push` a `main` (ADR-035). El panel, no.
 - **Por qué no es automático:** una actualización automática desplegaría en producción cualquier imagen que llegue a GHCR, y las migraciones no se pueden deshacer. Mantener este paso manual es una barrera de seguridad (si alguien tomara tu cuenta de GitHub, no llegaría solo a tu servidor). Detalle y alternativas: doc 08 de la carpeta de planificación.
 

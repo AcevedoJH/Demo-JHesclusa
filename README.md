@@ -70,35 +70,39 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 > Last updated: 2026-12-02. **Milestone 1 is closed: deployed and verified on the owner's server** (panel at `jhesclusa.acevedojavier.dev`, behind Cloudflare Access; 2FA on; Instagram MCP registered). What is missing, in order, is ticked below; each block is detailed in doc 32.
 
 **Milestone 1 — Owner's real panel**
+
 - [x] **BE-1 — Database and encryption** (PostgreSQL + Drizzle, AES-256-GCM envelope encryption, append-only audit)
 - [ ] **BE-2 — Sign-in and account** (partial)
   - [x] argon2id passwords, closed registration, 2FA with recovery codes, CSRF, attempt limits, RFC 9457 errors
   - [ ] Email change (needs mail → BE-11) · account deletion · real passkeys · list/close **one** session · export my data · recent re-authentication
 - [x] **BE-3 — Real inbox against the MCP** (14 routes; one SSE connection per server; 2FA required; content-free audit)
   - [x] “Rejected” tab and “Move back to pending” button (reopen a rejection; MCP v1.4.0, MCP-08)
-- [x] **BE-4 — Milestone 1 deployment** *(milestone 1 closed on 2026-12-02)*
+- [x] **BE-4 — Milestone 1 deployment** _(milestone 1 closed on 2026-12-02)_
   - [x] Guide executed: image published by GitHub Actions to GHCR, panel and database up, owner created, 2FA on, MCP registered with the script, MCP joined to `mcp_internal` (MCP-02, part 1), Cloudflare Access (Google) and tunnel
   - [x] **`REQUIRE_APPROVAL=true` on the MCP** and the agent (Claude Code) connected through the gateway: what it proposes lands in the inbox pending approval
   - [x] Emergency command `restablecer-clave` (owner password, optional `--quitar-2fa`) and Instagram token expiry notice with the `token-instagram` command to record the issue date
   - [ ] **First real publication** (Wednesday 2/12/2026 09:30): check `published` and that it shows on Instagram · stop publishing the MCP's ports (MCP-02, part 2)
 
-**Milestone 2 — Servers and gateway** *(next)*
-- [ ] **BE-7 — MCP gateway** (Claude Code goes through the panel) — *in progress*
+**Milestone 2 — Servers and gateway** _(next)_
+
+- [ ] **BE-7 — MCP gateway** (Claude Code goes through the panel) — _in progress_
   - [x] 7.1 Model and registration: the MCP's address and token (encrypted), checked when registering
   - [x] 7.2 Gateway tokens (create with 2FA, value shown once, per-server scope, revoke, max 20 active)
   - [x] 7.3 The `/mcp/<slug>` door (checks the token, scope and records last use)
   - [x] 7.4 Streamable HTTP ⇄ SSE translator (official SDK, sessionless, one shared connection per server, safe retries)
-  - [x] 7.5 Per-tool permissions (allow-list per server), agent activity (metadata only, 90 days) and a 120 requests/minute limit per token. *The tools and activity screens arrive with BE-5.*
+  - [x] 7.5 Per-tool permissions (allow-list per server), agent activity (metadata only, 90 days) and a 120 requests/minute limit per token. _The tools and activity screens arrive with BE-5._
   - [x] 7.6 Cloudflare Access service token for `/mcp/*` only (verified)
   - [x] 7.7 “Connect Claude Code”: real command in the UI; end-to-end test with the subscription done
-- [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health *(today a server is added with the `sembrar` script)*
+- [ ] **BE-5 — Full MCP server management**: add from the UI, category, connect / disconnect / delete, real tool explorer, periodic health _(today a server is added with the `sembrar` script)_
 - [ ] **BE-6 — External servers and trust declaration** (doc 12). Done in code: anti-SSRF client, signed declaration chain, re-confirmation on tool changes, personal registry + export, owner controls (disable server / block host / suspended accounts), per-person limit (60 req/min) and egress-isolation scripts (`despliegue/aplicar-aislamiento.sh`, `verificar-aislamiento.sh`). **Pending (operator, not code): apply and verify the network isolation on the server (doc 08) before inviting anyone**; step 6.10 (closing + legal text review) remains
 - [ ] **BE-8 — Categories and sections** · [ ] **BE-9 — Notice inbox** · [ ] **BE-10 — Platform server catalog**
 
 **Milestone 3 — Invitation-only beta**
+
 - [ ] BE-11 transactional mail · BE-12 invitations and registration · BE-13 users, roles and delegates · BE-14 account lifecycle · BE-15 sign-in providers · BE-16 moderation · BE-17 contact and reports · BE-18 quotas and isolation · BE-19 automatic trash · BE-20 technical compliance
 
 **Milestone 4 — Operations and hardening**
+
 - [ ] BE-21 secrets guardian (Worker) · BE-22 R2 backups · BE-23 observability · BE-25 final security · BE-26 performance
 - [ ] **BE-24 — CI/CD** (partial)
   - [x] GitHub Actions workflow: types, lint and tests; image build and publish to GHCR; keep only the last 3 versions
@@ -108,7 +112,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 
 - [x] **Phase 0 — Planning and mock-up** (owner's final review pending)
 - [x] **Phase 1 — MCP approval and admin API** (deployed with GitLab CI/CD; `REQUIRE_APPROVAL=true` active; MCP v1.6.0 with media inspection)
-- [ ] **Phase 2 — Panel base** (real login, database, CI, hardened image) — *in progress: see “Backend”*
+- [ ] **Phase 2 — Panel base** (real login, database, CI, hardened image) — _in progress: see “Backend”_
 - [ ] **Phase 3 — Approval inbox with the real MCP server**
 - [ ] **Phase 4 — MCP server management**
 - [ ] **Phase 5 — MCP gateway** (Claude Code goes through the panel)
@@ -133,9 +137,9 @@ docker compose ps            # 3) check both services are "healthy"
 curl -s http://127.0.0.1:3100/api/healthz     # 4) must answer {"ok":true}
 ```
 
-- **When:** after GitHub → *Actions* shows the "Build and publish the image" job green. If the workflow failed there is **no new image** and the server keeps the previous one.
+- **When:** after GitHub → _Actions_ shows the "Build and publish the image" job green. If the workflow failed there is **no new image** and the server keeps the previous one.
 - **Which version is running:** `docker inspect jhesclusa-panel --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'` prints the commit; compare it with GitHub. (If empty: `docker compose images`.)
-- **Roll back:** set `PANEL_VERSION=sha-xxxxxxx` (an older tag, visible in GitHub → *Packages*) in `~/jhesclusa/.env` and run `docker compose up -d`. **Careful:** database migrations only move forward; if the new version changed the database, restore the backup first.
+- **Roll back:** set `PANEL_VERSION=sha-xxxxxxx` (an older tag, visible in GitHub → _Packages_) in `~/jhesclusa/.env` and run `docker compose up -d`. **Careful:** database migrations only move forward; if the new version changed the database, restore the backup first.
 - **The Instagram MCP is different:** it deploys **by itself** with GitLab CI/CD on every push to `main` (ADR-035). The panel does not.
 - **Why it is not automatic:** an automatic update would deploy to production any image that reaches GHCR, and migrations cannot be undone. Keeping this step manual is a safety gate. Details and alternatives: doc 08 in the planning folder.
 
