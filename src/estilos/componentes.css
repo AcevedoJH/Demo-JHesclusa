@@ -856,6 +856,24 @@ tr:last-child td {
   .main .topbar > .muted {
     display: none;
   }
+  /* Una sola línea: título (que se recorta con «…» si no cabe) a la izquierda y campana a la derecha. */
+  .main .topbar {
+    flex-wrap: nowrap;
+  }
+  .main .topbar > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .main .topbar h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* La zona horaria ya no se ve aquí: solo queda la campana, al extremo derecho. */
+  .topbar-derecha > .muted {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pk-chev {

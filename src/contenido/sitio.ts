@@ -193,8 +193,8 @@ export const ETIQUETAS_CABECERA = {
   demoPronto: { es: "Próximamente", en: "Coming soon" },
   entrar: { es: "Iniciar sesión", en: "Sign in" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
-  abrirMenu: { es: "Abrir el menú", en: "Open the menu" },
-  cerrarMenu: { es: "Cerrar el menú", en: "Close the menu" },
+  abrirMenu: { es: "Menú", en: "Menu" },
+  cerrarMenu: { es: "Cerrar", en: "Close" },
   irAContenido: { es: "Saltar al contenido", en: "Skip to content" },
   volverInicio: { es: "Ir a la portada", en: "Go to the home page" },
 } as const;

@@ -213,7 +213,8 @@ export function BarraLateral({
         )}
       </nav>
       <div className="spacer" />
-      <div className="solo-expandido">
+      {/* Tema e idioma, siempre visibles (también en el cajón móvil), justo encima de la cuenta. */}
+      <div className="solo-expandido prefs-menu">
         <Preferencias variante="completo" />
       </div>
       <div className="userbox">
