@@ -4,6 +4,8 @@
  * Selectores de TEMA e IDIOMA. Dos presentaciones, como en la maqueta:
  *  - «compacto»: los dos selectores en una fila (esquina de las pantallas de acceso).
  *  - «completo»: cada selector con su rótulo (barra lateral de la aplicación).
+ *  - «tema» / «idioma»: un solo selector (cabecera del sitio público en móvil: el idioma queda a la vista
+ *    y el tema va dentro del menú desplegado).
  */
 import { usePreferencias } from "@/i18n/proveedor";
 import { SelectorSegmentado } from "@/componentes/ui/SelectorSegmentado";
@@ -11,7 +13,7 @@ import { IconoLuna, IconoSistema, IconoSol } from "@/componentes/ui/Iconos";
 import type { Idioma, Tema } from "@/lib/preferencias";
 
 interface Props {
-  variante?: "compacto" | "completo";
+  variante?: "compacto" | "completo" | "tema" | "idioma";
   /** Clases extra, p. ej. «prefs-floating» para colocarlo en la esquina. */
   className?: string;
 }
@@ -43,6 +45,9 @@ export function Preferencias({ variante = "compacto", className = "" }: Props) {
       ]}
     />
   );
+
+  if (variante === "tema") return <div className={`prefs ${className}`}>{selectorTema}</div>;
+  if (variante === "idioma") return <div className={`prefs ${className}`}>{selectorIdioma}</div>;
 
   if (variante === "completo") {
     return (

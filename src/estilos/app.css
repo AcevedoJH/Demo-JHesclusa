@@ -144,6 +144,11 @@
   align-items: stretch;
   margin-bottom: 12px;
 }
+/* Tema e idioma: bloque propio, separado del menú y pegado a la cuenta de la persona. */
+.prefs-menu {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
 .prefs-floating {
   position: absolute;
   top: 12px;
@@ -844,8 +849,24 @@ p a.btn {
   margin-left: 0;
 }
 @media (max-width: 800px) {
+  /* Una sola línea: marca · idioma (visible) · «Menú». El tema va dentro del menú desplegado. */
+  .sitio-cabecera-in {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sitio-marca {
+    margin-right: auto;
+  }
   .sitio-menu-boton {
     display: inline-block;
+    margin-left: 0;
+    order: 2;
+  }
+  .sitio-prefs {
+    order: 1;
+  }
+  .sitio-nav .prefs {
+    margin-top: 4px;
   }
   .sitio-nav {
     display: none;
@@ -859,9 +880,6 @@ p a.btn {
   }
   .sitio-nav.abierto {
     display: flex;
-  }
-  .sitio-prefs {
-    order: 2;
   }
 }
 .sitio main {
@@ -1599,6 +1617,9 @@ a.faq-mas {
   display: flex;
   align-items: center;
   gap: 12px;
+  /* Siempre pegado al extremo derecho, aunque la cabecera salte de línea. */
+  margin-left: auto;
+  flex: none;
 }
 .campana {
   position: relative;

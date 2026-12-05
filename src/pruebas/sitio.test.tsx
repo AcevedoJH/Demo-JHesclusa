@@ -69,10 +69,10 @@ describe("portada", () => {
   it("el menú móvil se abre y se cierra con el botón", async () => {
     const usuario = userEvent.setup();
     renderizar(<Portada />);
-    const boton = screen.getByRole("button", { name: /Abrir el menú/ });
+    const boton = screen.getByRole("button", { name: /Menú/ });
     expect(boton).toHaveAttribute("aria-expanded", "false");
     await usuario.click(boton);
-    expect(screen.getByRole("button", { name: /Cerrar el menú/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

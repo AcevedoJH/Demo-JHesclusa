@@ -69,8 +69,11 @@ export function CabeceraSitio() {
           <Link href={autenticado ? "/inbox" : "/login"} className="btn primary" onClick={cerrar}>
             {autenticado ? E.irAlPanel[idioma] : E.entrar[idioma]}
           </Link>
+          {/* El tema vive dentro del menú: en móvil sale al desplegarlo; en escritorio queda en la fila. */}
+          <Preferencias variante="tema" />
         </nav>
-        <Preferencias className="sitio-prefs" />
+        {/* El idioma siempre a la vista, también en móvil (junto al botón «Menú»). */}
+        <Preferencias variante="idioma" className="sitio-prefs" />
       </div>
     </header>
   );
