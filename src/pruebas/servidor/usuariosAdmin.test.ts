@@ -100,6 +100,7 @@ describe("listado", () => {
         "joined_at",
         "last_seen_at",
         "name",
+        "pending_evasion_signals",
         "role",
         "status",
         "two_factor_enabled",
