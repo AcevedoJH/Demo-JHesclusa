@@ -28,6 +28,13 @@ export class McpMultiusoFalso {
   readonly peticiones: PeticionVista[] = [];
   /** Respuesta forzada para la siguiente petición (para probar errores). */
   forzar: { status: number; cuerpo?: unknown; cabeceras?: Record<string, string> } | undefined;
+  /**
+   * `true`: cada alta crea un perfil NUEVO con id propio y solo existen los dados de alta (borrar o rotar uno que no
+   * existe da 404), como el MCP real. `false` (por defecto): siempre `PERFIL_A`, para las pruebas del cliente.
+   */
+  perfilesUnicos = false;
+  readonly perfilesVivos = new Set<string>();
+  private contador = 0;
   /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
   readonly modulos = new Map<
     string,
@@ -112,20 +119,44 @@ export class McpMultiusoFalso {
       return;
     }
     if (ruta === "/profiles" && req.method === "POST") {
-      this.json(res, 201, { profile_id: PERFIL_A, token: "mpm_token_de_agente_de_prueba" });
+      if (!this.perfilesUnicos) {
+        this.json(res, 201, { profile_id: PERFIL_A, token: "mpm_token_de_agente_de_prueba" });
+        return;
+      }
+      this.contador += 1;
+      const id = `prf_${String(this.contador).padStart(22, "X")}`;
+      this.perfilesVivos.add(id);
+      this.json(res, 201, {
+        profile_id: id,
+        token: `mpm_agente_${this.contador}_${"t".repeat(30)}`,
+      });
       return;
     }
     const m = /^\/profiles\/([^/]+)(\/rotate-token)?$/.exec(ruta);
     if (m) {
+      if (this.perfilesUnicos && !this.perfilesVivos.has(m[1] ?? "")) {
+        this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
+        return;
+      }
       if (m[2] && req.method === "POST") {
         this.json(res, 200, { profile_id: m[1], token: "mpm_token_nuevo" });
         return;
       }
       if (!m[2] && req.method === "DELETE") {
+        this.perfilesVivos.delete(m[1] ?? "");
         res.writeHead(204);
         res.end();
         return;
       }
+    }
+    // Como el MCP real: las rutas de un perfil que no existe dan 404 (tras comprobar el token).
+    if (
+      this.perfilesUnicos &&
+      vista.perfil !== undefined &&
+      !this.perfilesVivos.has(vista.perfil)
+    ) {
+      this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
+      return;
     }
     if (ruta === "/modules" && req.method === "GET") {
       this.json(res, 200, {

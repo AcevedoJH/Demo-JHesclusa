@@ -25,6 +25,7 @@ import {
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
 import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import { slugDe } from "@/lib/urlServidor";
+import { darDeBajaPerfilMultiuso } from "../mcp/servidorMultiuso";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
@@ -413,7 +414,7 @@ const Eliminacion = z.object({ confirm_name: z.string().trim().min(1).max(120) }
  * escribir su nombre exacto (segunda confirmación). Se borran la conexión y las credenciales cifradas; se conservan la
  * auditoría y el historial de Actividad; los tokens de gateway con alcance SOLO a este servidor se REVOCAN y a los que
  * tenían varios se les quita este; los de alcance «todos» siguen. No se toca nada del servidor MCP (sus publicaciones
- * y datos siguen allí).
+ * y datos siguen allí), SALVO en un servidor multiuso: ahí se da de baja antes su perfil en el MCP (6.2c).
  */
 export async function servidorEliminar(
   req: Request,
@@ -426,6 +427,9 @@ export async function servidorEliminar(
   if (confirm_name !== fila.nombre) {
     throw validacion([{ field: "confirm_name", code: "mismatch" }]);
   }
+  // Servidor MULTIUSO: primero se da de baja su perfil en el MCP (credenciales y colas incluidas). Si el MCP no contesta
+  // (502), NO se borra nada aquí: quedarían credenciales y datos de la persona vivos allí sin dueño.
+  await darDeBajaPerfilMultiuso(srv, fila);
   const afectados = await tokensConEsteServidor(srv, a.idUsuario, fila.id);
   const ahora = new Date();
   let revocados = 0;
