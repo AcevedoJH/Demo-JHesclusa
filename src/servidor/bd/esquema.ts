@@ -89,6 +89,11 @@ export const user = pgTable(
     /** Avisos vigentes (0–3, doc 11 §5.4). Cada aviso caduca a los 12 meses del último: ver `ultimoAvisoEn`. */
     avisosN: integer("avisos_n").notNull().default(0),
     ultimoAvisoEn: timestamp("ultimo_aviso_en", { withTimezone: true }),
+    /**
+     * Baja pedida por la propia persona (BE-14 b1, doc 20 §3.8): fecha en que se purgará la cuenta si no la cancela
+     * (14 días de gracia). `null` = sin baja pedida. Una suspensión o un bloqueo la cancelan.
+     */
+    bajaProgramadaEn: timestamp("baja_programada_en", { withTimezone: true }),
   },
   (t) => [
     check("user_estado_valido", sql`${t.estado} in ('active', 'suspended', 'blocked')`),

@@ -804,6 +804,8 @@ export const en: Record<ClaveTexto, string> = {
   tfaOffTitle: "Turn off two-step verification",
   tfaOffText: "Your account will be protected by the password only. Confirm with your password.",
   tfaOffDone: "Two-step verification turned off",
+  delPenalty:
+    "You cannot delete your account from here because it has or has had a penalty. Write to us through the contact form and we will handle it within one month at most.",
   delPwWrong: "The password is not correct; the deletion was not scheduled.",
   accSessionCurrent: "this session",
   demoConflict: "Simulate a change by someone else",

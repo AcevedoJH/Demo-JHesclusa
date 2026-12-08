@@ -40,6 +40,7 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   invitation_locked: "invitacion_bloqueada",
   underage: "menor",
   already_registered: "ya_registrado",
+  deletion_blocked_by_penalty: "baja_no_disponible",
   email_blocked: "correo_bloqueado",
   invitation_exists: "invitacion_existente",
   trust_required: "confianza",

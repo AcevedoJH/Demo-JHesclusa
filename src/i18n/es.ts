@@ -807,6 +807,8 @@ export const es = {
   tfaOffTitle: "Desactivar la verificación en dos pasos",
   tfaOffText: "Tu cuenta quedará protegida solo por la contraseña. Confirma con tu contraseña.",
   tfaOffDone: "Verificación en dos pasos desactivada",
+  delPenalty:
+    "No puedes darte de baja desde aquí porque tu cuenta tiene o ha tenido una penalización. Escríbenos por el formulario de contacto y lo atenderemos como máximo en un mes.",
   delPwWrong: "La contraseña no es correcta; no se ha programado la baja.",
   accSessionCurrent: "esta sesión",
   demoConflict: "Simular un cambio de otra persona",

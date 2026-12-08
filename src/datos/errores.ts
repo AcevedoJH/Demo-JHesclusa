@@ -15,6 +15,7 @@
  *   cuenta_suspendida → 403 account_suspended · contenido_bloqueado → 422 content_blocked
  *   ya_registrado / correo_bloqueado / invitacion_existente → 409 already_registered / email_blocked /
  *     invitation_exists (solo al invitar: el titular sí puede saber por qué)
+ *   baja_no_disponible → 409 deletion_blocked_by_penalty (quien tiene o tuvo una penalización no se da de baja solo)
  *   invitacion_invalida / menor → 422 invalid_invitation / underage (solo el registro)
  *   red → no se pudo conectar · servidor → 5xx (incl. upstream_error) · respuesta_invalida → el servidor
  *   respondió con una forma que no cumple el contrato (Zod)
@@ -45,6 +46,7 @@ export type CodigoErrorFuente =
   | "invitacion_bloqueada"
   | "menor"
   | "ya_registrado"
+  | "baja_no_disponible"
   | "correo_bloqueado"
   | "invitacion_existente"
   | "red"

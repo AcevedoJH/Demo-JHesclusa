@@ -444,7 +444,12 @@ function FormularioBorrar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
         avisar(t("delToast"));
         onCerrar();
       },
-      (err) => (err.codigo === "clave" ? "delPwWrong" : claveDeError(err)),
+      (err) =>
+        err.codigo === "clave"
+          ? "delPwWrong"
+          : err.codigo === "baja_no_disponible"
+            ? "delPenalty"
+            : claveDeError(err),
     );
   }
 

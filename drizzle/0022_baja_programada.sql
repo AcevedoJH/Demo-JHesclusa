@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "baja_programada_en" timestamp with time zone;
