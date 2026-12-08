@@ -12,6 +12,8 @@ import { servidoresMcp, user } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
 import { clienteDe, contextoTokenMcp } from "../http/manejadoresCola";
 import { marcarSiCambio } from "../confianza/reconfirmacion";
+import { clienteDelServicio, obtenerServicioMcpPorId } from "./servicioMcp";
+import { TIPO_MULTIUSO } from "./servidorMultiuso";
 import { fetchDeExterno, sondearExterno } from "./sondaExterna";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
@@ -28,7 +30,7 @@ export const ESPERA_ENTRE_COMPROBACIONES_MS = 5_000;
 export const sePuedeComprobar = (f: FilaServidor): boolean =>
   f.conectado &&
   !f.desactivadoPorTitular &&
-  (f.tipo === "approval-queue" || f.origen === "external");
+  (f.tipo === "approval-queue" || f.tipo === TIPO_MULTIUSO || f.origen === "external");
 
 /** Plazo de la comprobación de un servidor EXTERNO (una conexión MCP completa por internet). */
 export const PLAZO_COMPROBACION_EXTERNO_MS = 6_000;
@@ -63,6 +65,26 @@ async function comprobarExterno(
 }
 
 /**
+ * Un servidor multiuso no tiene manifiesto propio: «responde» si el MCP contesta a la credencial de servicio y su
+ * perfil existe (se le pide lo que tiene activado: es barato y no devuelve secretos).
+ */
+async function comprobarMultiuso(
+  deps: DepsSalud,
+  f: FilaServidor,
+  ahora: number,
+): Promise<Partial<FilaServidor>> {
+  try {
+    if (!f.servicioId || !f.perfilMcp) throw new Error("sin_perfil");
+    const servicio = await obtenerServicioMcpPorId(deps.bd, f.servicioId);
+    if (!servicio) throw new Error("sin_servicio");
+    await clienteDelServicio(deps.boveda, servicio, deps.fetchMcp).modulosActivos(f.perfilMcp);
+    return { ultimoEstado: "online", ultimaComprobacion: new Date(ahora) };
+  } catch {
+    return { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
+  }
+}
+
+/**
  * Pregunta AHORA al servidor (su manifiesto), guarda el resultado y devuelve la fila actualizada. Si cambia de
  * «en línea» a «sin conexión» (o al revés) lo deja en la auditoría (solo ese cambio: sin ruido). Lo desconectado
  * o sin API de administración se devuelve tal cual.
@@ -76,6 +98,8 @@ export async function comprobarServidor(
   let cambios: Partial<FilaServidor>;
   if (fila.origen === "external") {
     cambios = await comprobarExterno(deps, fila, ahora);
+  } else if (fila.tipo === TIPO_MULTIUSO) {
+    cambios = await comprobarMultiuso(deps, fila, ahora);
   } else {
     try {
       const m = await clienteDe(deps, fila).manifiesto(PLAZO_COMPROBACION_MS);
@@ -127,7 +151,11 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
       and(
         eq(servidoresMcp.conectado, true),
         eq(servidoresMcp.desactivadoPorTitular, false),
-        or(eq(servidoresMcp.tipo, "approval-queue"), eq(servidoresMcp.origen, "external")),
+        or(
+          eq(servidoresMcp.tipo, "approval-queue"),
+          eq(servidoresMcp.tipo, TIPO_MULTIUSO),
+          eq(servidoresMcp.origen, "external"),
+        ),
       ),
     );
   // Una cuenta suspendida no genera tráfico hacia servidores de terceros (BE-6, 6.8).

@@ -93,6 +93,12 @@ export async function obtenerServicioMcp(bd: Bd, slug: string): Promise<FilaServ
   return fila ?? null;
 }
 
+/** El servicio con ese id (el que guarda un servidor multiuso en `servicio_id`), o `null`. */
+export async function obtenerServicioMcpPorId(bd: Bd, id: string): Promise<FilaServicioMcp | null> {
+  const [fila] = await bd.select().from(serviciosMcp).where(eq(serviciosMcp.id, id));
+  return fila ?? null;
+}
+
 /** El cliente del servicio, con el secreto maestro descifrado justo ahora (no se guarda en ningún sitio). */
 export function clienteDelServicio(
   boveda: Boveda,

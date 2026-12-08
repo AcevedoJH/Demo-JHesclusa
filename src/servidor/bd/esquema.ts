@@ -280,9 +280,27 @@ export const servidoresMcp = pgTable(
     requiereReconfirmacion: boolean("requiere_reconfirmacion").notNull().default(false),
     /** Solo externos: el titular lo desactivó para todos (BE-6, 6.8). Distinto de `conectado`, que decide la persona. */
     desactivadoPorTitular: boolean("desactivado_por_titular").notNull().default(false),
+    /**
+     * Solo servidores MULTIUSO (`tipo = 'multipurpose'`, F6 · 6.2c): el servicio donde viven (`servicios_mcp`, que
+     * guarda la credencial de servicio) y el id de su PERFIL dentro del MCP. Un servidor del panel = un perfil del MCP.
+     * `restrict`: no se puede borrar un servicio con servidores vivos.
+     */
+    servicioId: uuid("servicio_id").references(() => serviciosMcp.id, { onDelete: "restrict" }),
+    perfilMcp: text("perfil_mcp"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug)],
+  (t) => [
+    uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug),
+    // El NOMBRE de un servidor multiuso es único por persona SIN distinguir mayúsculas (así «Tienda» y «tienda» no se
+    // confunden en el desplegable). Solo para los multiuso: no toca a los servidores que ya existían.
+    uniqueIndex("servidores_mcp_multiuso_nombre")
+      .on(t.propietario, sql`lower(${t.nombre})`)
+      .where(sql`${t.tipo} = 'multipurpose'`),
+    // Un perfil del MCP pertenece a un solo servidor del panel.
+    uniqueIndex("servidores_mcp_perfil_mcp")
+      .on(t.servicioId, t.perfilMcp)
+      .where(sql`${t.perfilMcp} is not null`),
+  ],
 );
 
 /**
