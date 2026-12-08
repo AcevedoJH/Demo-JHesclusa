@@ -198,6 +198,14 @@ export async function usuarioObtener(
       to_status: m.estadoNuevo,
       warnings: m.avisosN,
       created_at: m.creadaEn.toISOString(),
+      // Evidencia que no se purga a los 12 meses (null si no está marcada).
+      retention: m.conservarMotivo
+        ? {
+            reason: m.conservarMotivo,
+            note: m.conservarNota,
+            since: m.conservarEn?.toISOString() ?? null,
+          }
+        : null,
     })),
   });
 }
