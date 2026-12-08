@@ -10,6 +10,7 @@ import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
 import * as medidas from "./manejadoresMedidas";
+import * as formularios from "./manejadoresFormularios";
 import * as retencion from "./manejadoresRetencion";
 import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
@@ -72,6 +73,8 @@ export const RUTAS = {
   "GET /admin/users": usuarios.usuariosListar,
   "GET /admin/users/:id": usuarios.usuarioObtener,
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
+  "POST /contact": formularios.contactoEnviar,
+  "POST /abuse-reports": formularios.denunciaEnviar,
   "PUT /admin/measures/:id/retention": retencion.medidaConservar,
   "DELETE /admin/measures/:id/retention": retencion.medidaSoltar,
   "POST /admin/users/:id/suspend": medidas.cuentaSuspender,

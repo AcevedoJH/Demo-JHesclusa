@@ -682,3 +682,67 @@ export const senalesEvasion = pgTable(
     check("senales_motivo_valido", sql`${t.motivo} in ('register', 'login')`),
   ],
 );
+
+/* ------------------------------------------------------------------ */
+/* Formularios públicos (BE-17, doc 11 §8)                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Mensajes del formulario de contacto (público, con o sin cuenta). Sin clave foránea: quien escribe puede no tener
+ * cuenta. NO se guarda la IP. Se conservan 12 meses (propuesta provisional del doc 10, pendiente de asesor).
+ */
+export const mensajesContacto = pgTable(
+  "contact_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** `SOP-XXXXXX`: el acuse que recibe la persona para citarlo. */
+    referencia: text("referencia").notNull().unique(),
+    tipo: text("tipo").notNull(),
+    asunto: text("asunto").notNull(),
+    mensaje: text("mensaje").notNull(),
+    correo: text("correo").notNull(),
+    estado: text("estado").notNull().default("received"),
+    recibidaEn: timestamp("recibida_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("contacto_tipo_valido", sql`${t.tipo} in ('doubt', 'problem', 'suggestion')`),
+    check("contacto_estado_valido", sql`${t.estado} in ('received', 'answered', 'archived')`),
+    index("contact_messages_por_fecha").on(t.recibidaEn),
+  ],
+);
+
+/**
+ * Denuncias de contenido ilícito (DSA art. 16): quien avisa puede no tener cuenta. Nombre y correo son obligatorios
+ * salvo en abuso sexual infantil (art. 16.2.c). NO se guarda la IP. `estado` recorre recibida → en revisión →
+ * resuelta o rechazada; las abiertas y las de abuso sexual infantil no se purgan solas (12 meses para el resto).
+ */
+export const denuncias = pgTable(
+  "abuse_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** `DEN-XXXXXX`. */
+    referencia: text("referencia").notNull().unique(),
+    contenido: text("contenido").notNull(),
+    ubicacion: text("ubicacion").notNull(),
+    motivo: text("motivo").notNull(),
+    nombre: text("nombre"),
+    correo: text("correo"),
+    buenaFe: boolean("buena_fe").notNull(),
+    abusoInfantil: boolean("abuso_infantil").notNull().default(false),
+    estado: text("estado").notNull().default("received"),
+    recibidaEn: timestamp("recibida_en", { withTimezone: true }).notNull().defaultNow(),
+    decididaEn: timestamp("decidida_en", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "denuncias_estado_valido",
+      sql`${t.estado} in ('received', 'under_review', 'resolved', 'rejected')`,
+    ),
+    check("denuncias_buena_fe", sql`${t.buenaFe} = true`),
+    check(
+      "denuncias_identidad",
+      sql`${t.abusoInfantil} or (${t.nombre} is not null and ${t.correo} is not null)`,
+    ),
+    index("abuse_reports_por_fecha").on(t.recibidaEn),
+  ],
+);

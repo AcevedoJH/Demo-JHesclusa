@@ -6,6 +6,7 @@
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
 import { EnviadorSinProveedor } from "./correo/enviador";
+import { LimiteEnvios, VerificadorCaptchaAbierto } from "./formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
@@ -16,6 +17,7 @@ import { ConcentradorEventos } from "./mcp/concentradorEventos";
 import { resolverDestinoEventos } from "./http/manejadoresCola";
 import { EmisorAvisos, sincronizarSuscritos } from "./avisos/emisor";
 import { purgarBajasVencidas } from "./cuentas/purga";
+import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
@@ -41,6 +43,8 @@ async function crear(): Promise<Servidor> {
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
     correo: new EnviadorSinProveedor(),
+    captcha: new VerificadorCaptchaAbierto(),
+    limiteFormularios: new LimiteEnvios(),
   };
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
@@ -51,6 +55,7 @@ async function crear(): Promise<Servidor> {
   programarPeriodica(() => purgarBajasVencidas(servidor), 60 * 60_000, 40_000);
   // Historial de medidas: a los 12 meses de levantada la sanción (una vez al día basta).
   programarPeriodica(() => purgarHistorialAntiguo(servidor), 24 * 60 * 60_000, 50_000);
+  programarPeriodica(() => purgarFormulariosAntiguos(servidor), 24 * 60 * 60_000, 60_000);
   return servidor;
 }
 
