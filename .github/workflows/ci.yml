@@ -37,7 +37,7 @@ env:
 
 jobs:
   calidad:
-    name: Calidad (tipos, lint y pruebas)
+    name: Calidad (tipos y lint)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -63,14 +63,39 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Los tiempos largos evitan fallos falsos cuando la máquina va justa (las pruebas arrancan una base
-      # de datos PGlite por fichero).
+  # Las pruebas son lo más lento (≈ 1500, cada fichero arranca su base PGlite): se reparten en 4 trozos que
+  # corren a la vez, cada uno con su propio límite. Así ninguno se acerca a los 20 minutos aunque la máquina
+  # de GitHub sea mucho más lenta que la local.
+  pruebas:
+    name: Pruebas unitarias (trozo ${{ matrix.trozo }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        trozo: [1, 2, 3, 4]
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias (reproducible, desde el package-lock)
+        run: npm ci --ignore-scripts
+
+      # Los tiempos largos evitan fallos falsos cuando la máquina va justa.
       - name: Pruebas unitarias
-        run: npx vitest run --hookTimeout=60000 --testTimeout=30000
+        run: npx vitest run --shard=${{ matrix.trozo }}/4 --hookTimeout=60000 --testTimeout=30000
 
   imagen:
     name: Construir y publicar la imagen (GHCR)
-    needs: calidad
+    needs: [calidad, pruebas]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
