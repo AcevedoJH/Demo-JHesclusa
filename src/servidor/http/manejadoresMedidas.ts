@@ -16,6 +16,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { olvidarReautenticacion, reautenticadaReciente } from "../auth/reautenticacion";
 import { anotar } from "../auditoria";
+import { componerAvisoMedida, type DatosAvisoMedida } from "../correo/avisoMedida";
 import { correosBloqueados, medidasCuenta, servidoresMcp, session, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { revocarDeclaraciones } from "../confianza/sello";
@@ -257,7 +258,16 @@ async function aplicar(
     }
   }
   if (tipo === "delete") return json({ id, deleted: true, measure_id: idMedida });
+  // Aviso por correo a la persona (DSA art. 17). La medida vale igual si no sale: lo dice `notified`.
+  const notified = await avisarPorCorreo(srv, previa.email, id, idMedida, {
+    tipo,
+    categoria: d.categoria,
+    explicacion: "explanation" in cuerpo ? String(cuerpo.explanation).trim() : null,
+    avisosN: d.avisosN,
+    urlPanel: srv.origenPanel.replace(/\/+$/, ""),
+  });
   return json({
+    notified,
     id,
     status: d.estadoNuevo,
     warnings: d.avisosN,
@@ -265,6 +275,34 @@ async function aplicar(
     // Perfiles multiuso que el MCP aún no confirmó (0 = todo en orden); se reintentan solos.
     servers_pending: pausa?.pendientes ?? 0,
   });
+}
+
+/**
+ * Intenta el correo de aviso de la medida y deja constancia SIN texto ni correo: solo si salió o no.
+ * Un fallo (o no tener proveedor) nunca deshace la medida.
+ */
+async function avisarPorCorreo(
+  srv: Servidor,
+  correo: string,
+  idPersona: string,
+  idMedida: string,
+  datos: DatosAvisoMedida,
+): Promise<boolean> {
+  let entregado = false;
+  try {
+    const { asunto, texto } = componerAvisoMedida(datos);
+    entregado = (await srv.correo.enviar({ para: correo, asunto, texto })).entregado;
+  } catch {
+    entregado = false;
+  }
+  await anotar(srv.bd, {
+    actor: "sistema",
+    propietario: idPersona,
+    accion: "cuenta.aviso_medida",
+    referencia: idMedida,
+    detalles: { tipo: datos.tipo, entregado },
+  });
+  return entregado;
 }
 
 /** `POST /admin/users/:id/suspend`: suspensión INDEFINIDA, hasta que el titular la levante. */
