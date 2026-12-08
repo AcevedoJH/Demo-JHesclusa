@@ -129,6 +129,11 @@
   background: var(--err-bg);
   color: var(--err);
 }
+.pill.module {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
 .dot {
   display: inline-block;
   width: 8px;

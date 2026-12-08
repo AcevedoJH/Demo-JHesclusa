@@ -150,16 +150,35 @@ export const EsquemaPost = z.object({
   version: z.number().int(),
   created_at: FechaHora,
   updated_at: FechaHora,
-  publish_at: FechaHora,
-  created_by: Texto,
+  // Webhook y correo no tienen fecha de publicación ni autor en la vista: se rellenan con lo que haya.
+  publish_at: FechaHora.optional(),
+  created_by: Texto.default("agent"),
   server_name: Texto.default(""),
   server_id: Texto.optional(),
-  request: z.object({
-    media_type: z.enum(["IMAGE", "REELS", "STORIES"]),
-    media_url: Texto,
-    caption: Texto.optional(),
-    alt_text: Texto.optional(),
-  }),
+  /** Módulo de un servidor multiuso (ausente = Instagram, la cola clásica). */
+  module: z.enum(["instagram", "webhook", "email"]).optional(),
+  /** Solo Instagram: webhook y correo no llevan medio. */
+  request: z
+    .object({
+      media_type: z.enum(["IMAGE", "REELS", "STORIES"]),
+      media_url: Texto,
+      caption: Texto.optional(),
+      alt_text: Texto.optional(),
+    })
+    .optional(),
+  reason_code: Texto.nullable().optional(),
+  reason: Texto.nullable().optional(),
+  result: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+    .nullable()
+    .optional(),
+  event: Texto.nullable().optional(),
+  payload: z.unknown().optional(),
+  to: z.array(Texto).nullable().optional(),
+  subject: Texto.nullable().optional(),
+  text: Texto.nullable().optional(),
+  recipients_count: z.number().int().optional(),
+  content_erased: z.boolean().optional(),
   media_check: z
     .object({
       ok: z.boolean(),
@@ -202,11 +221,33 @@ export const aPublicacion = (d: Post): Publicacion => ({
   version: d.version,
   creadaEn: d.created_at,
   actualizadaEn: d.updated_at,
-  publicarEn: d.publish_at,
+  // Sin fecha de publicación (webhook/correo): se usa la de creación para ordenar.
+  publicarEn: d.publish_at ?? d.created_at,
   creadaPor: d.created_by,
   servidor: d.server_name,
   ...(d.server_id ? { servidorId: d.server_id } : {}),
-  medio: { tipo: d.request.media_type, url: d.request.media_url },
+  ...(d.module !== undefined ? { modulo: d.module } : {}),
+  // Webhook y correo no tienen medio: un marcador vacío (la miniatura cae al degradado).
+  medio: d.request
+    ? { tipo: d.request.media_type, url: d.request.media_url }
+    : { tipo: "IMAGE", url: "" },
+  ...(d.module === "webhook" || d.module === "email"
+    ? {
+        datosModulo: {
+          ...(d.event ? { evento: d.event } : {}),
+          ...(d.payload !== undefined ? { carga: JSON.stringify(d.payload, null, 2) } : {}),
+          ...(d.to ? { para: d.to } : {}),
+          ...(d.subject ? { asunto: d.subject } : {}),
+          ...(d.text ? { cuerpo: d.text } : {}),
+          ...(d.recipients_count !== undefined ? { numDestinatarios: d.recipients_count } : {}),
+          ...(d.content_erased ? { contenidoBorrado: true } : {}),
+          ...(d.result ? { resultado: d.result } : {}),
+        },
+      }
+    : {}),
+  ...(d.reason_code && d.reason
+    ? { motivoServidor: { codigo: d.reason_code, texto: d.reason } }
+    : {}),
   ...(d.media_check !== undefined
     ? {
         comprobacionMedio: {
@@ -219,8 +260,11 @@ export const aPublicacion = (d: Post): Publicacion => ({
         },
       }
     : {}),
-  ...(d.request.caption !== undefined ? { texto: d.request.caption } : {}),
-  ...(d.request.alt_text !== undefined ? { textoAlt: d.request.alt_text } : {}),
+  // El título de la lista: pie de foto (Instagram), asunto (correo) o evento (webhook).
+  ...(d.request?.caption !== undefined ? { texto: d.request.caption } : {}),
+  ...(d.module === "email" && d.subject ? { texto: d.subject } : {}),
+  ...(d.module === "webhook" && d.event ? { texto: d.event } : {}),
+  ...(d.request?.alt_text !== undefined ? { textoAlt: d.request.alt_text } : {}),
   ...(d.approved_by !== undefined ? { aprobadaPor: d.approved_by } : {}),
   ...(d.rejected_by !== undefined ? { rechazadaPor: d.rejected_by } : {}),
   ...(d.rejection_reason !== undefined ? { rechazoMotivo: d.rejection_reason } : {}),

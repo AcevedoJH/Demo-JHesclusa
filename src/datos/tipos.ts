@@ -423,8 +423,35 @@ export interface ComprobacionMedio {
   comprobadoEn: string;
 }
 
+/** Módulo de un servidor multiuso que generó la propuesta (Instagram es el de siempre). */
+export type ModuloCola = "instagram" | "webhook" | "email";
+
+/**
+ * Lo propio de una propuesta que NO es de Instagram (solo lectura: para cambiar algo se rechaza y el agente
+ * propone otra). Del correo nunca se guarda el contenido tras enviarlo (`contenidoBorrado`).
+ */
+export interface DatosModulo {
+  /** Webhook: nombre del evento y carga (JSON ya serializado, solo para mostrar). */
+  evento?: string;
+  carga?: string;
+  /** Correo: asunto, texto, destinatarios (puede venir como un número si el servidor los oculta). */
+  para?: string[];
+  asunto?: string;
+  cuerpo?: string;
+  numDestinatarios?: number;
+  contenidoBorrado?: boolean;
+  /** Resultado del envío (código HTTP, identificador…), tal como lo devuelve el módulo. */
+  resultado?: Record<string, string | number | boolean | null>;
+}
+
 export interface Publicacion {
   id: string;
+  /** Módulo de origen. Ausente = Instagram (servidor con cola clásica). */
+  modulo?: ModuloCola;
+  /** Datos del módulo cuando no es Instagram. */
+  datosModulo?: DatosModulo;
+  /** Motivo explicado por el servidor (por qué se rechazó, expiró o falló) en el idioma de la persona. */
+  motivoServidor?: { codigo: string; texto: string };
   estado: EstadoPublicacion;
   /** Sube con cada cambio; se envía al editar/aprobar para detectar conflictos (If-Match). */
   version: number;
