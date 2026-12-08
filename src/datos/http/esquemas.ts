@@ -887,6 +887,7 @@ export const EsquemaAviso = z.object({
     "instagram_token_expiring",
     "instagram_token_no_date",
     "server_offline",
+    "jobs_failed",
     "mcp_admin_token_old",
     "mcp_admin_token_no_date",
     "mcp_rotation_unfinished",

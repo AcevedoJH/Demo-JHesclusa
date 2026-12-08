@@ -12,7 +12,7 @@
  *  - Cada publicación sale con `server_id` y `server_name`: la bandeja es UNIFICADA y lista para
  *    varios servidores (ADR-028).
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp, user } from "../bd/esquema";
@@ -358,7 +358,10 @@ export async function eventos(req: Request, srv: Servidor): Promise<Response> {
     .select({ id: servidoresMcp.id })
     .from(servidoresMcp)
     .where(
-      and(eq(servidoresMcp.propietario, a.idUsuario), eq(servidoresMcp.tipo, "approval-queue")),
+      and(
+        eq(servidoresMcp.propietario, a.idUsuario),
+        inArray(servidoresMcp.tipo, ["approval-queue", TIPO_MULTIUSO]),
+      ),
     );
 
   const codificador = new TextEncoder();
@@ -421,5 +424,17 @@ export async function resolverDestinoEventos(
   const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, idServidor));
   // Un servidor desconectado por la persona (ADR-031) no abre conexión de tiempo real.
   if (!fila || !fila.conectado) return null;
+  if (fila.tipo === TIPO_MULTIUSO) {
+    // El MCP multiuso no emite eventos: el concentrador lo consulta cada pocos segundos (ver `DestinoEventos`).
+    return {
+      nombre: fila.nombre,
+      sondear: async () => {
+        const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
+        // Las frases de motivo van en español: un evento se reparte a todas las pestañas por igual.
+        const r = await new ColaMultiuso(cliente, perfil, "es").listar({ limite: 100 });
+        return r.jobs as unknown as { id: string; status: string; version: number }[];
+      },
+    };
+  }
   return { cliente: clienteDe(srv, fila), nombre: fila.nombre };
 }
