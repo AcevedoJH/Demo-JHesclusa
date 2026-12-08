@@ -1283,6 +1283,8 @@ export const es = {
   msRestore: "Restaurar la plantilla",
   msEdited:
     "Has modificado el texto: no se sobrescribirá al cambiar de categoría. Usa «Restaurar la plantilla» si quieres volver al original.",
+  msNotNotified:
+    "No se pudo avisar por correo a la persona: lo verá al entrar. Si quieres, díselo por otro canal.",
   msPending:
     "La medida está aplicada, pero {n} servidor(es) de la persona aún no confirmaron la pausa en el MCP. Se reintenta sola cada pocos minutos.",
   mqInstagram: "Instagram",

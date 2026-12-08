@@ -203,10 +203,15 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       historial.set(id, [linea, ...(historial.get(id) ?? [])]);
       if (despues === null) {
         usuarios.splice(usuarios.indexOf(u), 1);
-        return { estado: "deleted", avisos: u.avisos, servidoresPendientes: 0 };
+        return {
+          estado: "deleted",
+          avisos: u.avisos,
+          servidoresPendientes: 0,
+          personaAvisada: true,
+        };
       }
       u.estado = despues;
-      return { estado: despues, avisos: u.avisos, servidoresPendientes: 0 };
+      return { estado: despues, avisos: u.avisos, servidoresPendientes: 0, personaAvisada: true };
     },
 
     async listar() {

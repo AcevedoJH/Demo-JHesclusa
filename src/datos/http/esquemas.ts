@@ -792,6 +792,7 @@ export const EsquemaResultadoMedida = z.object({
   deleted: z.boolean().optional(),
   warnings: z.number().int().optional(),
   servers_pending: z.number().int().optional(),
+  notified: z.boolean().optional(),
 });
 
 export const EsquemaInvitacion = z.object({
