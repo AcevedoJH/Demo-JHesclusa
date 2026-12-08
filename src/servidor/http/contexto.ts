@@ -160,3 +160,10 @@ export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionA
   if (u.estado !== "active") throw new ErrorHttp(403, "account_suspended");
   return s;
 }
+
+/** Idioma de los textos que genera el MCP: `?lang=` si es válido; si no, `Accept-Language`; si no, español. */
+export function idiomaDe(req: Request): "es" | "en" {
+  const q = new URL(req.url).searchParams.get("lang");
+  if (q === "es" || q === "en") return q;
+  return (req.headers.get("accept-language") ?? "").toLowerCase().startsWith("en") ? "en" : "es";
+}

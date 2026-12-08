@@ -13,22 +13,22 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp } from "../bd/esquema";
-import { clienteDelServicio, obtenerServicioMcpPorId } from "../mcp/servicioMcp";
-import { CATEGORIA_POR_MODULO, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
-import type { ClienteMultiuso, Idioma, ModuloCatalogo } from "../mcp/clienteMultiuso";
-import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
+import { CATEGORIA_POR_MODULO, clienteDeMultiuso, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
+import type { ClienteMultiuso, ModuloCatalogo } from "../mcp/clienteMultiuso";
+import {
+  exigirSesion,
+  idiomaDe,
+  ipDe,
+  json,
+  leerJson,
+  type Parametros,
+  type Servidor,
+} from "./contexto";
 import { ErrorHttp, noEncontrado } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
 import { servidorDeLaPersona } from "./manejadoresServidores";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
-
-/** Idioma de los textos del catálogo: `?lang=` si es válido; si no, el de `Accept-Language`; si no, español. */
-function idiomaDe(req: Request): Idioma {
-  const q = new URL(req.url).searchParams.get("lang");
-  if (q === "es" || q === "en") return q;
-  return (req.headers.get("accept-language") ?? "").toLowerCase().startsWith("en") ? "en" : "es";
-}
 
 /** El servidor multiuso de la persona, listo para hablar con su perfil del MCP; si no, 404 (o 409 si está desconectado). */
 async function servidorMultiuso(
@@ -37,15 +37,9 @@ async function servidorMultiuso(
   sid: string,
 ): Promise<{ fila: FilaServidor; cliente: ClienteMultiuso; perfil: string }> {
   const fila = await servidorDeLaPersona(srv, idUsuario, sid);
-  if (fila.tipo !== TIPO_MULTIUSO || !fila.servicioId || !fila.perfilMcp) throw noEncontrado();
+  if (fila.tipo !== TIPO_MULTIUSO) throw noEncontrado();
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
-  const servicio = await obtenerServicioMcpPorId(srv.bd, fila.servicioId);
-  if (!servicio) throw new ErrorHttp(503, "service_unavailable");
-  return {
-    fila,
-    cliente: clienteDelServicio(srv.boveda, servicio, srv.fetchMcp),
-    perfil: fila.perfilMcp,
-  };
+  return { fila, ...(await clienteDeMultiuso(srv, fila)) };
 }
 
 /** Un módulo tal y como lo ve el navegador: esquema + configuración no secreta + qué secretos hay guardados. */

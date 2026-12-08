@@ -16,11 +16,14 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp, user } from "../bd/esquema";
-import { ClienteCola, type JobMcp } from "../mcp/clienteCola";
+import { ClienteCola } from "../mcp/clienteCola";
+import { ColaMultiuso, type ColaServidor, type TrabajoCola } from "../mcp/colaMultiuso";
+import { clienteDeMultiuso, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
 import { diasRestantesToken } from "../mcp/tokenExterno";
 import type { DestinoEventos } from "../mcp/concentradorEventos";
 import {
   exigirSesion,
+  idiomaDe,
   ipDe,
   json,
   leerJson,
@@ -87,14 +90,16 @@ async function servidorDeCola(
     .select()
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.id, sid), eq(servidoresMcp.propietario, idUsuario)));
-  if (!fila || fila.tipo !== "approval-queue") throw noEncontrado();
+  // Un servidor con cola clásico (RecuperaFit) o un multiuso (sus módulos con aprobación).
+  if (!fila || (fila.tipo !== "approval-queue" && fila.tipo !== TIPO_MULTIUSO))
+    throw noEncontrado();
   // Desconectado por la persona: su cola se queda en el servidor MCP y el panel no la toca (ADR-031).
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   return fila;
 }
 
 /** Lo que ve el navegador de una publicación: la del MCP + el servidor de origen. */
-function aPost(job: JobMcp, fila: FilaServidor) {
+function aPost(job: TrabajoCola, fila: FilaServidor) {
   return { ...job, server_id: fila.id, server_name: fila.nombre };
 }
 
@@ -114,7 +119,20 @@ function versionDe(req: Request): number {
 async function contexto(req: Request, srv: Servidor, p: Parametros) {
   const a = await autorizar(req, srv);
   const fila = await servidorDeCola(srv, a.idUsuario, p.sid ?? "");
-  return { a, fila, cliente: clienteDe(srv, fila) };
+  return { a, fila, cliente: await colaDe(srv, fila, idiomaDe(req)) };
+}
+
+/** La cola del servidor, con la forma común: el cliente clásico, o el adaptador del multiuso. */
+async function colaDe(
+  srv: Servidor,
+  fila: FilaServidor,
+  idioma: "es" | "en",
+): Promise<ColaServidor> {
+  if (fila.tipo === TIPO_MULTIUSO) {
+    const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
+    return new ColaMultiuso(cliente, perfil, idioma);
+  }
+  return clienteDe(srv, fila);
 }
 
 /* ------------------------------------------------------------------------------------------ */

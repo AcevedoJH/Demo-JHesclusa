@@ -15,7 +15,7 @@ import type { CategoriaServidor } from "@/lib/categoriasServidor";
 import { slugDe } from "@/lib/urlServidor";
 import { servidoresMcp } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
-import { ErrorHttp, validacion } from "../http/errores";
+import { ErrorHttp, noEncontrado, validacion } from "../http/errores";
 import { contextoTokenMcp } from "../http/manejadoresCola";
 import {
   clienteDelServicio,
@@ -150,4 +150,15 @@ export async function servidoresMultiusoDe(deps: Pick<Deps, "bd">, propietario: 
     .select()
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.propietario, propietario), eq(servidoresMcp.tipo, TIPO_MULTIUSO)));
+}
+
+/** El cliente del servicio y el perfil de un servidor multiuso (503 si el servicio no está dado de alta). */
+export async function clienteDeMultiuso(deps: Deps, fila: FilaServidor) {
+  if (fila.tipo !== TIPO_MULTIUSO || !fila.servicioId || !fila.perfilMcp) throw noEncontrado();
+  const servicio = await obtenerServicioMcpPorId(deps.bd, fila.servicioId);
+  if (!servicio) throw new ErrorHttp(503, "service_unavailable");
+  return {
+    cliente: clienteDelServicio(deps.boveda, servicio, deps.fetchMcp),
+    perfil: fila.perfilMcp,
+  };
 }

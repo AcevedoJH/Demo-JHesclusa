@@ -15,6 +15,7 @@
  */
 import { z } from "zod";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "../http/errores";
+import { EsquemaListaTrabajos, EsquemaTrabajoMultiuso } from "./trabajosMultiuso";
 import { AMBITO_SERVICIO, FORMATO_PERFIL_MCP, derivarTokenAdmin } from "./tokenDerivado";
 
 export interface DestinoMultiuso {
@@ -98,7 +99,18 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
   switch (r.status) {
     case 404:
       return noEncontrado();
+    case 409:
+      // `not_editable`, `invalid_state`, `module_not_enabled`, `queue_full`: la persona ve el motivo estable.
+      return new ErrorHttp(409, codigo === "not_editable" ? "not_editable" : "conflict");
+    case 412: {
+      const actual = Number(params["current"]);
+      return new ErrorHttp(412, "version_conflict", {
+        ...(Number.isInteger(actual) ? { currentVersion: actual } : {}),
+      });
+    }
     case 422: {
+      // Al aprobar, el MCP vuelve a mirar el archivo: si ya no vale, error propio (como en la cola de RecuperaFit).
+      if (codigo === "media_rejected") return new ErrorHttp(422, "media_not_accepted");
       // Configuración de módulo no válida: se dice QUÉ campo y por qué, nunca el valor.
       const campo = typeof params["field"] === "string" ? params["field"] : "body";
       const problema = typeof params["problem"] === "string" ? params["problem"] : "invalid";
@@ -148,6 +160,9 @@ export class ClienteMultiuso {
       cuerpo?: unknown;
       idioma?: Idioma;
       espera?: number;
+      /** Versión que la persona está viendo (`If-Match`): si ya cambió, el MCP responde 412. */
+      version?: number;
+      consulta?: Record<string, string | undefined>;
     },
   ): Promise<Response> {
     const cabeceras: Record<string, string> = {
@@ -156,9 +171,13 @@ export class ClienteMultiuso {
     if (opciones.perfil !== undefined) cabeceras["x-profile-id"] = opciones.perfil;
     if (opciones.idioma !== undefined) cabeceras["accept-language"] = opciones.idioma;
     if (opciones.cuerpo !== undefined) cabeceras["content-type"] = "application/json";
+    if (opciones.version !== undefined) cabeceras["if-match"] = `"${opciones.version}"`;
+    const url = new URL(`${this.destino.urlBase}${ruta}`);
+    for (const [k, v] of Object.entries(opciones.consulta ?? {}))
+      if (v !== undefined) url.searchParams.set(k, v);
     let r: Response;
     try {
-      r = await this.peticionar(`${this.destino.urlBase}${ruta}`, {
+      r = await this.peticionar(url, {
         method: metodo,
         headers: cabeceras,
         body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
@@ -289,6 +308,89 @@ export class ClienteMultiuso {
       ...(idioma === undefined ? {} : { idioma }),
     });
     return this.leer(r, EsquemaModuloActivo);
+  }
+
+  /* ---- Cola de propuestas (módulos con aprobación): Instagram, webhook y correo ---- */
+
+  /** Las propuestas de todos los módulos del servidor (o de uno), las más recientes primero. */
+  async trabajos(
+    id: string,
+    filtro: { estado?: string; modulo?: string; limite?: number },
+    idioma: Idioma,
+  ) {
+    const p = this.perfil(id);
+    const r = await this.enviar("GET", "/jobs", {
+      ambito: p,
+      perfil: p,
+      idioma,
+      consulta: {
+        status: filtro.estado,
+        module: filtro.modulo,
+        limit: filtro.limite === undefined ? undefined : String(filtro.limite),
+      },
+    });
+    return this.leer(r, EsquemaListaTrabajos);
+  }
+
+  async trabajo(id: string, job: string, idioma: Idioma) {
+    const p = this.perfil(id);
+    const r = await this.enviar("GET", `/jobs/${encodeURIComponent(job)}`, {
+      ambito: p,
+      perfil: p,
+      idioma,
+    });
+    return this.leer(r, EsquemaTrabajoMultiuso);
+  }
+
+  /** Solo Instagram y solo mientras espera aprobación (un webhook o un correo no se editan: 409 `not_editable`). */
+  async editarTrabajo(
+    id: string,
+    job: string,
+    version: number,
+    actor: string,
+    cambios: { caption?: string; alt_text?: string; publish_at?: string },
+    idioma: Idioma,
+  ) {
+    const p = this.perfil(id);
+    const r = await this.enviar("PATCH", `/jobs/${encodeURIComponent(job)}`, {
+      ambito: p,
+      perfil: p,
+      idioma,
+      version,
+      cuerpo: { actor, ...cambios },
+    });
+    return this.leer(r, EsquemaTrabajoMultiuso);
+  }
+
+  async aprobarTrabajo(id: string, job: string, version: number, actor: string, idioma: Idioma) {
+    const p = this.perfil(id);
+    const r = await this.enviar("POST", `/jobs/${encodeURIComponent(job)}/approve`, {
+      ambito: p,
+      perfil: p,
+      idioma,
+      version,
+      cuerpo: { actor },
+    });
+    return this.leer(r, EsquemaTrabajoMultiuso);
+  }
+
+  async rechazarTrabajo(
+    id: string,
+    job: string,
+    version: number,
+    actor: string,
+    motivo: string,
+    idioma: Idioma,
+  ) {
+    const p = this.perfil(id);
+    const r = await this.enviar("POST", `/jobs/${encodeURIComponent(job)}/reject`, {
+      ambito: p,
+      perfil: p,
+      idioma,
+      version,
+      cuerpo: { actor, reason: motivo },
+    });
+    return this.leer(r, EsquemaTrabajoMultiuso);
   }
 
   /** Desactiva el módulo y borra sus credenciales en el MCP. */
