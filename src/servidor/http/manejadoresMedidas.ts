@@ -12,7 +12,7 @@
  *  - Borrar: primero se da de baja en el MCP lo que la persona tenga allí (si el MCP no contesta, NO se borra nada)
  *    y se guarda ANTES la evidencia mínima (huella del correo, categoría, motivo, fecha).
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { olvidarReautenticacion, reautenticadaReciente } from "../auth/reautenticacion";
 import { anotar } from "../auditoria";
@@ -147,6 +147,8 @@ async function aplicar(
   let decision: Aplicada | null = null;
   let idMedida = "";
   await srv.bd.transaction(async (tx) => {
+    // Única puerta que puede tocar una cuenta no activa (trigger 0018: `cuenta_no_activa_intocable`).
+    await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
     const [persona] = await tx.select().from(user).where(eq(user.id, id)).for("update");
     if (!persona) throw noEncontrado();
     // Se vuelve a decidir con la fila ya bloqueada: si otra medida llegó antes, aquí se ve su efecto (409).
