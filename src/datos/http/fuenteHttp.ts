@@ -34,6 +34,9 @@ import {
   EsquemaAcuse,
   EsquemaCaso,
   EsquemaCatalogo,
+  EsquemaModulo,
+  EsquemaModulos,
+  aModulo,
   EsquemaConfirmar2FA,
   EsquemaEstadisticas,
   EsquemaEstadoSuspendida,
@@ -466,6 +469,31 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         esquema: EsquemaPolitica,
       });
       return r.allowed;
+    },
+    async modulos(id, idioma) {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/servers/${encodeURIComponent(id)}/modules?lang=${idioma}`,
+        esquema: EsquemaModulos,
+      });
+      return r.modules.map(aModulo);
+    },
+    async guardarModulo(id, modulo, valores, idioma) {
+      return aModulo(
+        await c.pedir({
+          metodo: "PUT",
+          ruta: `${API}/servers/${encodeURIComponent(id)}/modules/${encodeURIComponent(modulo)}?lang=${idioma}`,
+          cuerpo: { fields: valores },
+          esquema: EsquemaModulo,
+        }),
+      );
+    },
+    async quitarModulo(id, modulo) {
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/servers/${encodeURIComponent(id)}/modules/${encodeURIComponent(modulo)}`,
+        esquema: null,
+      });
     },
     async herramientas(id) {
       const r = await c.pedir({

@@ -525,7 +525,7 @@ export type TextoLocalizado = Record<"es" | "en", string>;
 export type OrigenServidor = "platform" | "external";
 
 /** Tipo de servidor: con bandeja de aprobación (doc 05) o genérico. */
-export type TipoServidor = "generic" | "approval-queue";
+export type TipoServidor = "generic" | "approval-queue" | "multipurpose";
 
 /** Transporte MCP del servidor: el antiguo SSE o Streamable HTTP (doc 02 y doc 26). */
 export type TransporteServidor = "sse" | "streamable-http";
@@ -589,6 +589,35 @@ export interface HostBloqueado {
 }
 
 /** Un servidor MCP registrado en la cuenta. */
+/** Un campo de configuración de un módulo del servidor multiuso. Un secreto NUNCA lleva valor: solo `guardado`. */
+export interface CampoModulo {
+  nombre: string;
+  tipo: "texto" | "url" | "booleano" | "numero";
+  secreto: boolean;
+  obligatorio: boolean;
+  max: number | null;
+  etiqueta: string;
+  /** Solo `url`: si existe, únicamente se acepta ese dominio. */
+  hostPermitido: string | null;
+  /** Solo secretos: ya hay uno guardado (para cambiarlo se envía otro; para conservarlo, no se envía). */
+  guardado: boolean;
+  /** Solo no secretos: valor actual (`null` = sin valor). */
+  valor: string | number | boolean | null;
+}
+
+/** Un módulo del servidor multiuso (Instagram, webhook, avisos…) con su esquema y su estado. */
+export interface ModuloServidor {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  activado: boolean;
+  herramientas: { nombre: string; descripcion: string }[];
+  campos: CampoModulo[];
+}
+
+/** Lo que se envía al guardar un módulo: `{ campo: valor }`. Un secreto que no se envía se conserva. */
+export type ValoresModulo = Record<string, string | number | boolean>;
+
 export interface ServidorMcp {
   id: string;
   nombre: string;

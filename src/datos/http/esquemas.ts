@@ -31,6 +31,7 @@ import type {
   ListaInvitaciones,
   Publicacion,
   SeccionCatalogo,
+  ModuloServidor,
   CambiosServidor,
   DeclaracionFirmada,
   ExternoDePlataforma,
@@ -266,7 +267,7 @@ export const EsquemaServidor = z.object({
   name: Texto,
   slug: Texto,
   origin: z.enum(["platform", "external"]),
-  type: z.enum(["generic", "approval-queue"]),
+  type: z.enum(["generic", "approval-queue", "multipurpose"]),
   transport: z.enum(["sse", "streamable-http"]),
   status: z.enum(["online", "offline"]),
   category: z.enum(CATEGORIAS_SERVIDOR).default("social"),
@@ -465,7 +466,7 @@ export const EsquemaSecciones = z.object({
           name: Texto,
           slug: Texto,
           origin: z.enum(["platform", "external"]),
-          type: z.enum(["approval-queue", "generic"]),
+          type: z.enum(["approval-queue", "generic", "multipurpose"]),
           status: z.enum(["online", "offline"]),
           pending_approval: z.number().int().nullable(),
         }),
@@ -541,6 +542,48 @@ export const EsquemaTokenCreado = z.object({ token: Texto, record: EsquemaToken 
 export const aTokenCreado = (d: z.infer<typeof EsquemaTokenCreado>): TokenCreado => ({
   token: d.token,
   registro: aToken(d.record),
+});
+
+/** Un módulo de un servidor multiuso (`GET /servers/:id/modules`). Un campo secreto trae `stored`, nunca valor. */
+export const EsquemaModulo = z.object({
+  id: Texto,
+  name: Texto,
+  description: Texto,
+  enabled: z.boolean(),
+  tools: z.array(z.object({ name: Texto, description: Texto })).default([]),
+  fields: z.array(
+    z.object({
+      name: Texto,
+      type: z.enum(["texto", "url", "booleano", "numero"]),
+      secret: z.boolean(),
+      required: z.boolean(),
+      max: z.number().nullable(),
+      label: Texto,
+      allowed_host: Texto.nullable(),
+      stored: z.boolean().optional(),
+      value: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
+    }),
+  ),
+});
+export const EsquemaModulos = z.object({ modules: z.array(EsquemaModulo) });
+export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
+  id: d.id,
+  nombre: d.name,
+  descripcion: d.description,
+  activado: d.enabled,
+  herramientas: d.tools.map((h) => ({ nombre: h.name, descripcion: h.description })),
+  campos: d.fields.map((f) => ({
+    nombre: f.name,
+    tipo: f.type,
+    secreto: f.secret,
+    obligatorio: f.required,
+    max: f.max,
+    etiqueta: f.label,
+    hostPermitido: f.allowed_host,
+    guardado: f.stored === true,
+    // Un secreto jamás lleva valor, aunque el servidor lo mandara por error.
+    valor: f.secret ? null : (f.value ?? null),
+  })),
 });
 
 export const EsquemaCatalogo = z.object({

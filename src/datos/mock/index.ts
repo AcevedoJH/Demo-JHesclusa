@@ -212,7 +212,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
 /** Crea un conjunto COMPLETO de fuentes de ejemplo nuevas (cada prueba usa el suyo, sin pausas si latenciaMs = 0). */
 export function crearFuenteDatosMock(
   latenciaMs: number = LATENCIA_MS,
-  opciones: { externoCambiado?: boolean } = {},
+  opciones: { externoCambiado?: boolean; multiuso?: boolean } = {},
 ): FuenteDatos {
   const fuente: FuenteDatos = {
     avisos: undefined as unknown as FuenteDatos["avisos"],
@@ -221,6 +221,7 @@ export function crearFuenteDatosMock(
     servidores: crearFuenteServidoresMock({
       latenciaMs,
       externoCambiado: opciones.externoCambiado ?? false,
+      multiuso: opciones.multiuso ?? false,
     }),
     tokens: crearFuenteTokensMock({ latenciaMs }),
     catalogo: crearFuenteCatalogoMock(latenciaMs),

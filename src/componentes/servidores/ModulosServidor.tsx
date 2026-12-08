@@ -1,0 +1,266 @@
+"use client";
+
+/**
+ * Pestaña «Módulos» de un servidor MULTIUSO (F6 · 6.4): la persona activa los módulos que necesita y rellena sus datos.
+ * El formulario de cada módulo SE GENERA desde el esquema que manda el MCP (`GET /servers/:id/modules`): ni el panel ni
+ * el navegador conocen los campos de antemano, así que un módulo nuevo del MCP aparece aquí sin tocar el panel.
+ *
+ * SECRETOS: un campo secreto nunca trae valor. Se muestra «Guardado» y el campo queda vacío; si se deja vacío se
+ * CONSERVA el que hay, y si se escribe algo REEMPLAZA al anterior. Solo se envía lo que la persona ha tocado.
+ * Un módulo ya activado no se puede «vaciar» a medias: o se guarda con sus datos o se desactiva (borra credenciales).
+ */
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
+import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
+import { Casilla } from "@/componentes/ui/Casilla";
+import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
+import type { ModuloServidor, ValoresModulo } from "@/datos/tipos";
+import { claveDeError } from "@/i18n/errores";
+import { usePreferencias } from "@/i18n/proveedor";
+
+type Texto = string | boolean;
+
+/** Un módulo: su ficha y su formulario. Vive con su propio estado (lo escrito se descarta al recargar). */
+function TarjetaModulo({
+  servidorId,
+  modulo,
+  onCambio,
+}: {
+  servidorId: string;
+  modulo: ModuloServidor;
+  onCambio: (m: ModuloServidor | null) => void;
+}) {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  // Solo lo que la persona toca: así un secreto sin tocar no se reenvía ni se pierde.
+  const [tocados, setTocados] = useState<Record<string, Texto>>({});
+  const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [quitando, setQuitando] = useState(false);
+
+  const valorDe = (nombre: string, inicial: string | number | boolean | null): Texto =>
+    nombre in tocados
+      ? tocados[nombre]!
+      : typeof inicial === "number"
+        ? String(inicial)
+        : (inicial ?? "");
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (enviando) return;
+    // Solo se envían los campos tocados (y, en un módulo nuevo, los que tengan valor).
+    const valores: ValoresModulo = {};
+    for (const c of modulo.campos) {
+      if (!(c.nombre in tocados)) continue;
+      const v = tocados[c.nombre]!;
+      if (c.secreto && v === "") continue; // vacío = conservar el guardado
+      valores[c.nombre] = c.tipo === "numero" && typeof v === "string" ? Number(v) : v;
+    }
+    setError(null);
+    setEnviando(true);
+    try {
+      onCambio(await datos.servidores.guardarModulo(servidorId, modulo.id, valores, idioma));
+      setTocados({});
+      avisar(t("modSaved"));
+    } catch (err) {
+      if (err instanceof ErrorFuente && err.codigo === "validacion") {
+        const campo = modulo.campos.find((c) => c.nombre === err.detalle.campo);
+        const motivo = err.detalle.motivo === "required" ? "modFieldRequired" : "modFieldInvalid";
+        setError({ texto: t(motivo, { campo: campo?.etiqueta ?? "" }), campo: campo?.nombre });
+      } else setError({ texto: t(claveDeError(err)) });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function quitar() {
+    setQuitando(false);
+    setEnviando(true);
+    try {
+      await datos.servidores.quitarModulo(servidorId, modulo.id);
+      onCambio(null);
+      avisar(t("modRemoved"));
+    } catch (err) {
+      setError({ texto: t(claveDeError(err)) });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Tarjeta relleno style={{ marginBottom: 16 }}>
+      <form onSubmit={guardar} noValidate aria-label={modulo.nombre}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <div>
+            <b>{modulo.nombre}</b>{" "}
+            <Etiqueta estado={modulo.activado ? "online" : "pending"}>
+              {t(modulo.activado ? "modActive" : "modInactive")}
+            </Etiqueta>
+            <div className="muted small">{modulo.descripcion}</div>
+          </div>
+        </div>
+        <div className="form" style={{ marginTop: 10 }}>
+          {modulo.campos.map((c) => {
+            const falla = error?.campo === c.nombre ? error.texto : undefined;
+            if (c.secreto)
+              return (
+                <CampoSecreto
+                  key={c.nombre}
+                  etiqueta={c.etiqueta}
+                  autoComplete="off"
+                  maxLength={c.max ?? undefined}
+                  placeholder={c.guardado ? t("modSecretStoredPh") : ""}
+                  ayuda={c.guardado ? t("modSecretStored") : undefined}
+                  value={String(valorDe(c.nombre, null))}
+                  onChange={(e) => setTocados({ ...tocados, [c.nombre]: e.target.value })}
+                />
+              );
+            if (c.tipo === "booleano")
+              return (
+                <Casilla
+                  key={c.nombre}
+                  checked={valorDe(c.nombre, c.valor) === true}
+                  onChange={(e) => setTocados({ ...tocados, [c.nombre]: e.target.checked })}
+                >
+                  {c.etiqueta}
+                </Casilla>
+              );
+            return (
+              <Campo
+                key={c.nombre}
+                etiqueta={c.etiqueta}
+                type={c.tipo === "url" ? "url" : c.tipo === "numero" ? "number" : "text"}
+                autoComplete="off"
+                maxLength={c.tipo === "numero" ? undefined : (c.max ?? undefined)}
+                max={c.tipo === "numero" ? (c.max ?? undefined) : undefined}
+                ayuda={c.hostPermitido ? t("modHostOnly", { host: c.hostPermitido }) : undefined}
+                error={falla}
+                value={String(valorDe(c.nombre, c.valor))}
+                onChange={(e) => setTocados({ ...tocados, [c.nombre]: e.target.value })}
+              />
+            );
+          })}
+        </div>
+        <p className="small" style={{ margin: "10px 0 0" }}>
+          <b>{t("modTools")}</b>{" "}
+          <span className="mono small">{modulo.herramientas.map((h) => h.nombre).join(", ")}</span>
+        </p>
+        {error && !error.campo && (
+          <Alerta tipo="err" style={{ marginTop: 10 }}>
+            {error.texto}
+          </Alerta>
+        )}
+        {error?.campo && (
+          <Alerta tipo="err" style={{ marginTop: 10 }}>
+            {error.texto}
+          </Alerta>
+        )}
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          {modulo.activado && (
+            <Boton
+              type="button"
+              variante="danger"
+              disabled={enviando}
+              onClick={() => setQuitando(true)}
+            >
+              {t("modDeactivate")}
+            </Boton>
+          )}
+          <Boton type="submit" variante="primary" alFinal disabled={enviando}>
+            {t(modulo.activado ? "modSave" : "modSaveActivate")}
+          </Boton>
+        </div>
+      </form>
+      <ModalConfirmar
+        abierto={quitando}
+        titulo={t("modDeactivateTitle", { modulo: modulo.nombre })}
+        textoAccion={t("modDeactivate")}
+        conCasilla={false}
+        onCerrar={() => setQuitando(false)}
+        onConfirmar={() => void quitar()}
+      >
+        <p>{t("modDeactivateBody")}</p>
+      </ModalConfirmar>
+    </Tarjeta>
+  );
+}
+
+export function ModulosServidor({ servidorId }: { servidorId: string }) {
+  const { idioma, t } = usePreferencias();
+  const datos = useDatos();
+  const [modulos, setModulos] = useState<ModuloServidor[] | null>(null);
+  const [error, setError] = useState<unknown>(false);
+  const [intento, setIntento] = useState(0);
+
+  useEffect(() => {
+    let activo = true;
+    datos.servidores
+      .modulos(servidorId, idioma)
+      .then((m) => {
+        if (activo) setModulos(m);
+      })
+      .catch((err) => {
+        if (activo) setError(err);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos, servidorId, idioma, intento]);
+
+  // Tras guardar se vuelve a pedir el módulo entero (no se confía en lo escrito: manda el servidor).
+  const recargar = useCallback(() => setIntento((n) => n + 1), []);
+
+  if (error)
+    return (
+      <ErrorCarga
+        mensaje="modsLoadErr"
+        error={error}
+        onReintentar={() => {
+          setError(false);
+          recargar();
+        }}
+      />
+    );
+  if (modulos === null)
+    return (
+      <p className="muted" role="status">
+        {t("cargando")}
+      </p>
+    );
+
+  return (
+    <div>
+      <p className="muted">{t("modsIntro")}</p>
+      {modulos.map((m) => (
+        <TarjetaModulo
+          key={`${m.id}-${m.activado}-${m.campos.map((c) => c.guardado).join("")}`}
+          servidorId={servidorId}
+          modulo={m}
+          onCambio={(nuevo) =>
+            setModulos((lista) =>
+              (lista ?? []).map((x) =>
+                x.id === m.id
+                  ? (nuevo ?? {
+                      ...x,
+                      activado: false,
+                      campos: x.campos.map((c) => ({ ...c, guardado: false, valor: null })),
+                    })
+                  : x,
+              ),
+            )
+          }
+        />
+      ))}
+      {modulos.length === 0 && <p className="muted">{t("modsNone")}</p>}
+    </div>
+  );
+}

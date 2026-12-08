@@ -1053,6 +1053,28 @@ export const es = {
   multiNameInvalid:
     "El nombre debe tener entre 1 y 40 caracteres y no puede llevar caracteres de control.",
   multiNameTaken: "Ya tienes un servidor con ese nombre.",
+  srvTabModules: "Módulos",
+  modsIntro:
+    "Activa los módulos que necesitas y rellena sus datos. Tu agente solo verá las herramientas de los módulos activados. Los secretos (tokens, claves) no se muestran nunca: puedes reemplazarlos, pero no verlos.",
+  modActive: "Activo",
+  modInactive: "Sin activar",
+  modSecretStored:
+    "Hay uno guardado. Déjalo vacío para conservarlo o escribe uno nuevo para reemplazarlo.",
+  modSecretStoredPh: "Guardado (no se muestra)",
+  modHostOnly: "Solo se acepta una dirección de {host}.",
+  modTools: "Herramientas de este módulo:",
+  modSave: "Guardar cambios",
+  modSaveActivate: "Guardar y activar",
+  modDeactivate: "Desactivar",
+  modDeactivateTitle: "¿Desactivar «{modulo}»?",
+  modDeactivateBody:
+    "Se borran sus datos y credenciales guardados en el servidor. Tu agente dejará de ver sus herramientas. Para volver a usarlo tendrás que rellenarlo de nuevo.",
+  modSaved: "Módulo guardado",
+  modRemoved: "Módulo desactivado",
+  modFieldInvalid: "El valor de «{campo}» no es válido.",
+  modFieldRequired: "«{campo}» es obligatorio.",
+  modsLoadErr: "No se pudieron cargar los módulos.",
+  modsNone: "Este servidor no tiene módulos disponibles.",
   usrNever: "Nunca",
   usrBlocked: "Bloqueado",
   mcSecurity: "Seguridad (ataque o acceso indebido)",
