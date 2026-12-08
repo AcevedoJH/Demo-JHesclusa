@@ -973,6 +973,8 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         estado: r.deleted ? ("deleted" as const) : (r.status ?? "active"),
         avisos: r.warnings ?? 0,
         servidoresPendientes: r.servers_pending ?? 0,
+        // Borrar no avisa (no hay a quién): no es un fallo.
+        personaAvisada: r.deleted ? true : (r.notified ?? false),
       };
     },
   };

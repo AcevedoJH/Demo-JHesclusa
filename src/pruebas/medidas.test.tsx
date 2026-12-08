@@ -251,3 +251,40 @@ describe("Conservar como evidencia (BE-14)", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Aviso por correo de la medida (BE-17)", () => {
+  /** Como `renderizar`, pero con una fuente que dice si el correo a la persona salió o no. */
+  function renderizarConAviso(personaAvisada: boolean) {
+    const fuente = crearFuenteDatosMock(0);
+    const original = fuente.usuarios.aplicarMedida.bind(fuente.usuarios);
+    fuente.usuarios.aplicarMedida = async (id, s) => ({
+      ...(await original(id, s)),
+      personaAvisada,
+    });
+    return render(
+      <Proveedores>
+        <ProveedorDatos fuente={fuente}>
+          <Usuarios />
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+  }
+
+  it("si el correo no salió, el titular lo sabe; si salió, no hay aviso", async () => {
+    for (const [avisada, texto] of [
+      [false, true],
+      [true, false],
+    ] as const) {
+      const u = userEvent.setup();
+      const { unmount } = renderizarConAviso(avisada);
+      await abrirFicha(u);
+      const v = await suspender(u);
+      await u.click(within(v).getByRole("button", { name: "Suspender…" }));
+      await screen.findByRole("button", { name: "Reactivar…" });
+      const hay = screen.queryByText(/No se pudo avisar por correo/) !== null;
+      expect(hay).toBe(texto);
+      unmount();
+      localStorage.clear();
+    }
+  });
+});

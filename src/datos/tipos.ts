@@ -225,6 +225,8 @@ export interface ResultadoMedida {
   estado: EstadoModeracion | "deleted";
   avisos: number;
   servidoresPendientes: number;
+  /** ¿Salió el correo de aviso a la persona? `false`: la verá al entrar (sin proveedor de correo o con un fallo). */
+  personaAvisada: boolean;
 }
 
 /* ------------------------------------------------------------------ */

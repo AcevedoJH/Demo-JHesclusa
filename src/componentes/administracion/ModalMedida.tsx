@@ -116,6 +116,7 @@ function Formulario({ usuario, tipo, onCerrar, onAplicada }: Props) {
       const res = await datos.usuarios.aplicarMedida(usuario.id, solicitud);
       avisar(t(HECHO[tipo]));
       if (res.servidoresPendientes > 0) avisar(t("msPending", { n: res.servidoresPendientes }));
+      if (!res.personaAvisada) avisar(t("msNotNotified"));
       onAplicada(res);
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "clave") setError("msErrAuth");

@@ -1192,7 +1192,7 @@ describe("administración", () => {
       },
       "POST /api/v1/auth/reauth": { json: {} },
       "POST /api/v1/admin/users/u1/suspend": {
-        json: { id: "u1", status: "suspended", warnings: 0, servers_pending: 2 },
+        json: { id: "u1", status: "suspended", warnings: 0, servers_pending: 2, notified: false },
       },
       "POST /api/v1/admin/users/u1/delete": { json: { id: "u1", deleted: true } },
     });
@@ -1206,7 +1206,12 @@ describe("administración", () => {
       nota: " dato interno ",
       clave: "la-clave",
     });
-    expect(r).toEqual({ estado: "suspended", avisos: 0, servidoresPendientes: 2 });
+    expect(r).toEqual({
+      estado: "suspended",
+      avisos: 0,
+      servidoresPendientes: 2,
+      personaAvisada: false,
+    });
     const llamadas = f.llamadas.map((l) => `${l.metodo} ${new URL(l.url, "http://x").pathname}`);
     expect(llamadas.slice(-2)).toEqual([
       "POST /api/v1/auth/reauth",

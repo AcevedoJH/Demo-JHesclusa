@@ -1274,6 +1274,8 @@ export const en: Record<ClaveTexto, string> = {
   msRestore: "Restore the template",
   msEdited:
     "You edited the text: it will not be overwritten when you change category. Use “Restore the template” to go back to the original.",
+  msNotNotified:
+    "The person could not be notified by email: they will see it when they sign in. You may tell them another way.",
   msPending:
     "The measure is applied, but {n} of the person's server(s) have not yet confirmed the pause in the MCP. It retries on its own every few minutes.",
   mqInstagram: "Instagram",
