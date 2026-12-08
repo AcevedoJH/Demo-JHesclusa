@@ -1,0 +1,161 @@
+/**
+ * Usuarios de la plataforma, vistos por el TITULAR (BE-16 b2; el resto de BE-13 —roles, delegados— llegará después).
+ * Sirve para que la sección «Medidas» (doc 11 §12) encuentre a la persona: listado con buscador y ficha con su
+ * historial de medidas.
+ *
+ * PRIVACIDAD (doc 11, texto de la maqueta «usrPrivacy»): el titular ve QUIÉN es la persona, su rol, su estado de
+ * cuenta y cuándo se conectó por última vez. NO ve lo que hace en la plataforma ni sus servidores, y nunca sale
+ * ninguna credencial, hash de contraseña ni dato de sesión.
+ */
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { medidasCuenta, user } from "../bd/esquema";
+import { autorizar } from "./manejadoresCola";
+import { ErrorHttp, noEncontrado, validacion } from "./errores";
+import { json, type Parametros, type Servidor } from "./contexto";
+
+/** Solo el titular (y con 2FA, lo exige `autorizar`): un delegado de invitaciones o moderación NO puede. */
+async function exigirTitular(req: Request, srv: Servidor) {
+  const a = await autorizar(req, srv);
+  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
+  return a;
+}
+
+const Consulta = z.object({
+  q: z.string().trim().max(100).default(""),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().max(500).optional(),
+});
+
+/** Quita tildes y pasa a minúsculas, para que «maria» encuentre «María» (la base de datos hace lo mismo abajo). */
+export const sinTildes = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** La misma normalización, pero hecha por PostgreSQL sobre la columna (sin la extensión `unaccent`). */
+const normalizada = (columna: unknown) =>
+  sql`translate(lower(${columna}), 'áàäâéèëêíìïîóòöôúùüûñ', 'aaaaeeeeiiiioooouuuun')`;
+
+const Cursor = z.object({ n: z.string(), i: z.string().min(1) });
+function leerCursor(valor: string): { nombre: string; id: string } {
+  try {
+    const o = Cursor.parse(JSON.parse(Buffer.from(valor, "base64url").toString("utf8")));
+    return { nombre: o.n, id: o.i };
+  } catch {
+    throw validacion([{ field: "cursor", code: "invalid" }]);
+  }
+}
+const escribirCursor = (nombre: string, id: string) =>
+  Buffer.from(JSON.stringify({ n: nombre, i: id })).toString("base64url");
+
+/** Última vez que la persona estuvo conectada: la sesión más reciente (puede no existir: nunca entró o las cerraron). */
+// OJO: nombres escritos a mano y calificados. Drizzle, en un `select` de una sola tabla, escribe las columnas SIN
+// tabla («"id"»), y dentro del subselect eso apuntaría a `session.id` en lugar de `user.id`.
+const ultimaConexion = sql<
+  Date | string | null
+>`(select max(s."updated_at") from "session" s where s."user_id" = "user"."id")`;
+
+const resumen = (u: {
+  id: string;
+  name: string;
+  email: string;
+  rol: string;
+  estado: string;
+  avisosN: number;
+  createdAt: Date;
+  twoFactorEnabled: boolean | null;
+  ultima: Date | string | null;
+}) => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.rol,
+  status: u.estado,
+  warnings: u.avisosN,
+  two_factor_enabled: u.twoFactorEnabled === true,
+  joined_at: u.createdAt.toISOString(),
+  last_seen_at: u.ultima ? new Date(u.ultima).toISOString() : null,
+});
+
+const columnas = {
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  rol: user.rol,
+  estado: user.estado,
+  avisosN: user.avisosN,
+  createdAt: user.createdAt,
+  twoFactorEnabled: user.twoFactorEnabled,
+  ultima: ultimaConexion,
+};
+
+/**
+ * `GET /admin/users?q=&limit=&cursor=`: personas con cuenta, por orden alfabético, con buscador por nombre o correo
+ * (sin distinguir mayúsculas ni tildes). Paginación por cursor: estable aunque entren o salgan cuentas mientras se pagina.
+ */
+export async function usuariosListar(req: Request, srv: Servidor): Promise<Response> {
+  await exigirTitular(req, srv);
+  const q = Consulta.safeParse(Object.fromEntries(new URL(req.url).searchParams));
+  if (!q.success)
+    throw validacion(q.error.issues.map((i) => ({ field: i.path.join("."), code: i.code })));
+  const { limit } = q.data;
+  const cursor = q.data.cursor ? leerCursor(q.data.cursor) : null;
+  const buscado = sinTildes(q.data.q);
+  const orden = sql`lower(${user.name})`;
+
+  const filas = await srv.bd
+    .select({ ...columnas, clave: sql<string>`lower(${user.name})` })
+    .from(user)
+    .where(
+      and(
+        // `strpos` busca un trozo de texto LITERAL: los comodines (%, _) de una búsqueda no significan nada especial.
+        buscado
+          ? sql`(strpos(${normalizada(user.name)}, ${buscado}) > 0 or strpos(${normalizada(user.email)}, ${buscado}) > 0)`
+          : undefined,
+        // Comparación de «fila» (nombre, id) para continuar justo donde acabó la página anterior.
+        cursor ? sql`(${orden}, ${user.id}) > (${cursor.nombre}, ${cursor.id})` : undefined,
+      ),
+    )
+    .orderBy(asc(orden), asc(user.id))
+    .limit(limit + 1);
+
+  const pagina = filas.slice(0, limit);
+  const ultima = pagina.at(-1);
+  return json({
+    items: pagina.map(resumen),
+    next_cursor: filas.length > limit && ultima ? escribirCursor(ultima.clave, ultima.id) : null,
+  });
+}
+
+/** `GET /admin/users/:id`: la ficha de una persona con su historial de medidas (lo más reciente primero). */
+export async function usuarioObtener(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await exigirTitular(req, srv);
+  const id = p.id ?? "";
+  if (id.length < 1 || id.length > 200) throw noEncontrado();
+  const [u] = await srv.bd.select(columnas).from(user).where(eq(user.id, id));
+  if (!u) throw noEncontrado();
+  const historial = await srv.bd
+    .select()
+    .from(medidasCuenta)
+    .where(eq(medidasCuenta.cuenta, id))
+    .orderBy(desc(medidasCuenta.creadaEn), desc(medidasCuenta.id))
+    .limit(100);
+  return json({
+    ...resumen(u),
+    // La interfaz no muestra botones de medida sobre uno mismo (y el servidor tampoco las acepta, b4).
+    is_self: u.id === a.idUsuario,
+    measures: historial.map((m) => ({
+      id: m.id,
+      type: m.tipo,
+      category: m.categoria,
+      explanation: m.explicacion,
+      internal_note: m.notaInterna,
+      from_status: m.estadoAnterior,
+      to_status: m.estadoNuevo,
+      warnings: m.avisosN,
+      created_at: m.creadaEn.toISOString(),
+    })),
+  });
+}
