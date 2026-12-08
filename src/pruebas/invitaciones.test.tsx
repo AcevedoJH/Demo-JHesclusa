@@ -178,3 +178,52 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     expect(screen.queryByRole("button", { name: /ana@ejemplo.com/ })).not.toBeInTheDocument();
   });
 });
+
+describe("Invitaciones: sin servicio de correo conectado", () => {
+  it("crear: además del código se da el enlace, para entregarlo a mano", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    const original = fuente.invitaciones.crear.bind(fuente.invitaciones);
+    fuente.invitaciones.crear = async (s) => ({
+      ...(await original(s)),
+      enlace: "https://panel.ejemplo/register?i=TOKEN-DE-PRUEBA",
+    });
+    const usuario = userEvent.setup();
+    render(
+      <Proveedores>
+        <ProveedorDatos fuente={fuente}>
+          <Invitaciones />
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+    await usuario.click(await screen.findByRole("button", { name: "+ Invitar" }));
+    const modal = await screen.findByRole("dialog", { name: "Invitar a una persona" });
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "nueva@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
+    expect((await screen.findByTestId("codigo-invitacion")).textContent).toMatch(/^JAH-/);
+    expect(screen.getByTestId("enlace-invitacion").textContent).toBe(
+      "https://panel.ejemplo/register?i=TOKEN-DE-PRUEBA",
+    );
+    expect(screen.getByText(/Invitación creada\. El correo no se pudo enviar/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar enlace" })).toBeInTheDocument();
+  });
+
+  it("reenviar: si no se entregó, se muestra el enlace nuevo (sin código)", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    const original = fuente.invitaciones.reenviar.bind(fuente.invitaciones);
+    fuente.invitaciones.reenviar = async (id) => ({
+      ...(await original(id)),
+      enlace: "https://panel.ejemplo/register?i=REENVIO",
+    });
+    const usuario = userEvent.setup();
+    render(
+      <Proveedores>
+        <ProveedorDatos fuente={fuente}>
+          <Invitaciones />
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+    await usuario.click(await screen.findByRole("button", { name: /Reenviar enlace:/ }));
+    expect((await screen.findByTestId("enlace-invitacion")).textContent).toContain("REENVIO");
+    expect(screen.queryByTestId("codigo-invitacion")).not.toBeInTheDocument();
+  });
+});

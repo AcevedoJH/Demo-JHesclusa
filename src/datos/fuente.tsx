@@ -50,6 +50,7 @@ import type {
   SolicitudDenuncia,
   SolicitudInvitacion,
   SolicitudRegistro,
+  ResultadoReenvio,
   SolicitudReconfirmar,
   SolicitudServidor,
   SolicitudServidorPropio,
@@ -67,6 +68,11 @@ import { crearFuenteDatos } from "./seleccion";
 export interface FuenteAcceso {
   /** Si el token de invitación es válido, devuelve el correo invitado; si no, null (sin más detalle). */
   consultarInvitacion(token: string): Promise<{ correo: string } | null>;
+  /**
+   * Gasta el enlace del correo de verificación. `true` = verificado; `false` = enlace desconocido, caducado o ya
+   * usado (un único resultado neutro).
+   */
+  verificarCorreo(token: string): Promise<boolean>;
   /** Crea la cuenta. El servidor repite SIEMPRE todas las comprobaciones. */
   registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro>;
   /** Estado de la cuenta suspendida de la persona con sesión (aviso 1, 2 o 3). */
@@ -292,6 +298,8 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
   /** La ficha de una cuenta (historial de medidas y declaraciones). Errores: `no_existe`, `prohibido`. */
   ficha(id: string): Promise<FichaUsuario>;
+  /** Marca una señal de posible evasión como revisada (solo el titular). Errores: `no_existe`, `estado` (ya revisada). */
+  revisarSenal(id: string): Promise<void>;
   /**
    * Aplica una medida (suspender, reactivar, bloquear, borrar). Reconfirma la contraseña primero. Errores: `clave`
    * (contraseña incorrecta), `validacion` (explicación corta, correo que no coincide…), `estado` (la cuenta no admite
@@ -362,7 +370,7 @@ export interface FuenteInvitaciones {
    */
   crear(solicitud: SolicitudInvitacion): Promise<InvitacionConCodigo>;
   /** Reenvía el enlace (máximo 3 envíos → `limite`). Solo las pendientes (`estado`). */
-  reenviar(id: string): Promise<Invitacion>;
+  reenviar(id: string): Promise<ResultadoReenvio>;
   /** Genera un código nuevo; el anterior deja de valer. Solo las pendientes (`estado`). */
   regenerar(id: string): Promise<InvitacionConCodigo>;
   revocar(id: string): Promise<Invitacion>;

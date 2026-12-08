@@ -12,6 +12,7 @@ import type {
   MedidaHistorial,
   PermisoAdmin,
   ResultadoMedida,
+  SenalEvasion,
   SolicitudMedida,
   UsuarioListado,
 } from "../tipos";
@@ -77,6 +78,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         ultimaConexion: new Date(ahora.getTime() - ((n * 9) % 400) * 86_400_000).toISOString(),
         alta: sumarDias(ahora, -(60 + n * 7)),
         tiene2FA: n % 3 !== 0,
+        senalesPendientes: 0,
       };
     }),
   );
@@ -100,7 +102,28 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     ultimaConexion: ahora.toISOString(),
     alta: "2026-01-10",
     tiene2FA: true,
+    senalesPendientes: 0,
   });
+
+  /** Señales de posible evasión por cuenta (en memoria). Una de ejemplo, para ver cómo se muestra. */
+  const senales = new Map<string, SenalEvasion[]>([
+    [
+      "u-7",
+      [
+        {
+          id: "s-1",
+          nivel: "exact",
+          momento: "register",
+          medida: "m-demo",
+          tipoMedida: "suspend",
+          cuentaOrigen: "u-6",
+          creadaEn: new Date(ahora.getTime() - 2 * 86_400_000).toISOString(),
+          revisadaEn: null,
+        },
+      ],
+    ],
+  ]);
+  const pendientes = (id: string) => (senales.get(id) ?? []).filter((x) => !x.revisadaEn).length;
 
   /** Historial de medidas por cuenta (en memoria). */
   const historial = new Map<string, MedidaHistorial[]>();
@@ -119,6 +142,8 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         esUno: u.rol === "owner",
         medidas: historial.get(id) ?? [],
         declaraciones: [],
+        senales: senales.get(id) ?? [],
+        senalesPendientes: pendientes(id),
       });
     },
 
@@ -186,7 +211,23 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     async listar() {
       await esperar();
       // Orden alfabético (con las reglas del español: la «Á» va con la «A»).
-      return structuredClone([...usuarios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+      return structuredClone(
+        [...usuarios]
+          .map((u) => ({ ...u, senalesPendientes: pendientes(u.id) }))
+          .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+      );
+    },
+
+    async revisarSenal(id) {
+      await esperar();
+      for (const lista of senales.values()) {
+        const s = lista.find((x) => x.id === id);
+        if (!s) continue;
+        if (s.revisadaEn) throw new ErrorFuente("estado");
+        s.revisadaEn = reloj().toISOString();
+        return;
+      }
+      throw new ErrorFuente("no_existe");
     },
 
     async cambiarRol(id, cambio) {

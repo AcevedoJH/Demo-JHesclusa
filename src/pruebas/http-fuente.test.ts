@@ -69,6 +69,16 @@ describe("acceso", () => {
     expect(await mal.datos.acceso.consultarInvitacion("tok")).toBeNull();
   });
 
+  it("verificar el correo: el enlace bueno da true; inválido, caducado o gastado da false", async () => {
+    const ok = fuente({ "POST /api/v1/auth/verify-email": { estado: 204 } });
+    expect(await ok.datos.acceso.verificarCorreo("tok")).toBe(true);
+    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({ token: "tok" });
+    const mal = fuente({
+      "POST /api/v1/auth/verify-email": { estado: 422, json: { code: "invalid_token" } },
+    });
+    expect(await mal.datos.acceso.verificarCorreo("tok")).toBe(false);
+  });
+
   it("registrar: éxito, y cada motivo de fallo conocido", async () => {
     const solicitud = {
       tokenInvitacion: "t",
@@ -1226,11 +1236,15 @@ describe("administración", () => {
         estado: 201,
         json: { invitation: invitacion, code: "ABCD-1234" },
       },
-      "POST /api/v1/admin/invitations/i1/resend": { json: invitacion },
+      "POST /api/v1/admin/invitations/i1/resend": {
+        json: { invitation: invitacion, delivered: true },
+      },
       "POST /api/v1/admin/invitations/i1/regenerate-code": {
         json: { invitation: invitacion, code: "NUEVO" },
       },
-      "DELETE /api/v1/admin/invitations/i1": { json: { ...invitacion, status: "revoked" } },
+      "DELETE /api/v1/admin/invitations/i1": {
+        json: { invitation: { ...invitacion, status: "revoked" } },
+      },
     });
     expect((await f.datos.invitaciones.listar()).usuariosActivos).toBe(3);
     const c = await f.datos.invitaciones.crear({
@@ -1243,10 +1257,95 @@ describe("administración", () => {
     });
     expect(c.codigo).toBe("ABCD-1234");
     expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ email: "n@b.es", days: 3 });
-    expect((await f.datos.invitaciones.reenviar("i1")).id).toBe("i1");
+    expect(c.enlace).toBeNull(); // el servidor lo envió por correo: no hay enlace que entregar
+    const re = await f.datos.invitaciones.reenviar("i1");
+    expect([re.invitacion.id, re.enlace]).toEqual(["i1", null]);
     expect((await f.datos.invitaciones.regenerar("i1")).codigo).toBe("NUEVO");
     expect((await f.datos.invitaciones.revocar("i1")).estado).toBe("revoked");
   });
+  it("invitaciones sin servicio de correo: el servidor da el enlace una vez y la interfaz lo recoge", async () => {
+    const f = fuente({
+      "POST /api/v1/admin/invitations": {
+        estado: 201,
+        json: {
+          invitation: invitacion,
+          code: "ABCD-1234",
+          delivered: false,
+          link: "https://panel.ejemplo/register?i=TOKEN",
+        },
+      },
+      "POST /api/v1/admin/invitations/i1/resend": {
+        json: {
+          invitation: invitacion,
+          delivered: false,
+          link: "https://panel.ejemplo/register?i=OTRO",
+        },
+      },
+      "POST /api/v1/admin/invitations/i1/regenerate-code": {
+        json: { invitation: invitacion, code: "NUEVO" },
+      },
+    });
+    const c = await f.datos.invitaciones.crear({
+      correo: "n@b.es",
+      nota: "",
+      dias: 3,
+      rol: "user",
+      permisos: [],
+      caducaRol: null,
+    });
+    expect(c.enlace).toBe("https://panel.ejemplo/register?i=TOKEN");
+    expect((await f.datos.invitaciones.reenviar("i1")).enlace).toBe(
+      "https://panel.ejemplo/register?i=OTRO",
+    );
+    expect((await f.datos.invitaciones.regenerar("i1")).enlace).toBeNull();
+  });
+  it("señales de evasión: la ficha las trae, la lista cuenta las pendientes y revisar llama a la ruta", async () => {
+    const base = {
+      id: "u1",
+      name: "Ana",
+      email: "n@b.es",
+      role: "user",
+      status: "active",
+      warnings: 0,
+      last_seen_at: null,
+      joined_at: AHORA,
+      two_factor_enabled: false,
+    };
+    const f = fuente({
+      "GET /api/v1/admin/users/u1": {
+        json: {
+          ...base,
+          pending_evasion_signals: 1,
+          is_self: false,
+          evasion_signals: [
+            {
+              id: "s1",
+              level: "network",
+              reason: "login",
+              measure_id: "m1",
+              measure_type: "block",
+              source_account_id: "u9",
+              created_at: AHORA,
+              reviewed_at: null,
+            },
+          ],
+        },
+      },
+      "POST /api/v1/admin/evasion-signals/s1/review": { estado: 204 },
+    });
+    const ficha = await f.datos.usuarios.ficha("u1");
+    expect(ficha.senalesPendientes).toBe(1);
+    expect(ficha.senales[0]).toMatchObject({
+      nivel: "network",
+      momento: "login",
+      tipoMedida: "block",
+      cuentaOrigen: "u9",
+      revisadaEn: null,
+    });
+    await f.datos.usuarios.revisarSenal("s1");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({});
+  });
+
   it("moderación: la decisión de la interfaz se traduce a la de la API", async () => {
     const caso = {
       id: "c1",

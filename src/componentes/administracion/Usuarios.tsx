@@ -186,6 +186,13 @@ export function Usuarios() {
                           : "usrSuspended",
                     )}
                   </Etiqueta>
+                  {/* Aviso (no medida): coincidencia de IP con una cuenta penalizada, sin revisar. */}
+                  {u.senalesPendientes > 0 && (
+                    <>
+                      {" "}
+                      <Etiqueta estado="pending_approval">{t("usrEvasion")}</Etiqueta>
+                    </>
+                  )}
                 </td>
                 <td className="muted">{ultimaConexion(u.ultimaConexion)}</td>
                 <td>
@@ -253,6 +260,13 @@ export function Usuarios() {
             setGestionando((g) => (g && g.id === id ? { ...g, estado, avisos: res.avisos } : g));
           }
         }}
+        onSenales={(id, pendientes) =>
+          setUsuarios(
+            (lista) =>
+              lista?.map((u) => (u.id === id ? { ...u, senalesPendientes: pendientes } : u)) ??
+              lista,
+          )
+        }
         ultimaConexion={ultimaConexion}
         bajaPrevista={bajaPrevista}
       />

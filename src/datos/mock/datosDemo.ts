@@ -6,6 +6,8 @@ export const INVITACION_DEMO = {
   token: "demo-token",
   codigo: "JAH-7K4Q-9M2X",
   correo: "invitada@ejemplo.com",
+  /** Enlace de verificación del correo (`/verify-email?t=`) que da por bueno el modo demo. */
+  tokenVerificacion: "demo-verificacion",
 } as const;
 
 /** Intentos de código permitidos por invitación antes de bloquearla (doc 23 §2.3). */

@@ -125,6 +125,11 @@ export interface UsuarioListado {
   alta: string;
   /** Verificación en dos pasos activada (obligatoria para ser administrador). */
   tiene2FA: boolean;
+  /**
+   * Señales de posible evasión de una penalización SIN revisar (BE-12 a5): la IP o la red de esta cuenta coincide con
+   * la de una cuenta penalizada. Solo un aviso para el titular; nunca limita nada.
+   */
+  senalesPendientes: number;
 }
 
 /** Las cuatro medidas que el titular puede aplicar a una cuenta (doc 11 §12). */
@@ -154,12 +159,30 @@ export interface DeclaracionRecibida {
   creadaEn: string;
 }
 
+/** Una coincidencia de IP con una cuenta penalizada (BE-12 a5). Pista para revisar, no prueba (IP compartidas, VPN…). */
+export interface SenalEvasion {
+  id: string;
+  /** `exact`: misma IP · `network`: solo la misma red (/24 en IPv4, /64 en IPv6). */
+  nivel: "exact" | "network";
+  /** Cuándo se detectó: al registrarse o en sus primeros accesos. */
+  momento: "register" | "login";
+  /** La medida de la cuenta penalizada que originó la señal, y quién fue. */
+  medida: string;
+  tipoMedida: TipoMedida;
+  cuentaOrigen: string;
+  creadaEn: string;
+  /** Fecha y hora (ISO) en que el titular la marcó como revisada; `null` = pendiente. */
+  revisadaEn: string | null;
+}
+
 /** La ficha de una cuenta: el listado más su historial de medidas y sus declaraciones. */
 export interface FichaUsuario extends UsuarioListado {
   /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */
   esUno: boolean;
   medidas: MedidaHistorial[];
   declaraciones: DeclaracionRecibida[];
+  /** Coincidencias de IP con cuentas penalizadas (BE-12 a5). */
+  senales: SenalEvasion[];
 }
 
 /**
@@ -376,6 +399,18 @@ export interface SolicitudInvitacion {
 export interface InvitacionConCodigo {
   invitacion: Invitacion;
   codigo: string;
+  /**
+   * Enlace de registro, SOLO si el correo no se pudo entregar (el servidor aún no tiene proveedor de correo):
+   * el titular debe hacerlo llegar por otro canal. `null` = el servidor ya lo envió por correo.
+   */
+  enlace: string | null;
+}
+
+/** Resultado de reenviar el enlace (el token es nuevo y el anterior deja de valer). */
+export interface ResultadoReenvio {
+  invitacion: Invitacion;
+  /** Igual que en `InvitacionConCodigo`: solo si el correo no se pudo entregar. */
+  enlace: string | null;
 }
 
 /** Cambio de rol que pide el titular. */

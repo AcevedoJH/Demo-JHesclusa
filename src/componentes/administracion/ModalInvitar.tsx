@@ -69,6 +69,12 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
       );
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("invLimit");
+      else if (err instanceof ErrorFuente && err.codigo === "ya_registrado")
+        setError("invErrRegistered");
+      else if (err instanceof ErrorFuente && err.codigo === "correo_bloqueado")
+        setError("invErrBlocked");
+      else if (err instanceof ErrorFuente && err.codigo === "invitacion_existente")
+        setError("invErrExists");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("errDateFuture");
       else setError(claveDeError(err));
     } finally {

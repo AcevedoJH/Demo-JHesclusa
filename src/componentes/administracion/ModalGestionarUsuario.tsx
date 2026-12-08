@@ -35,6 +35,8 @@ interface Props {
   onGuardado: (usuario: UsuarioListado) => void;
   /** Se llama cuando el titular aplicó una medida (suspender, reactivar, bloquear, borrar). */
   onMedida: (id: string, resultado: ResultadoMedida) => void;
+  /** Se llama cuando el titular revisó una señal de evasión (quedan `pendientes`). */
+  onSenales: (id: string, pendientes: number) => void;
   /** Texto de «hace cuánto» se conectó (lo calcula la pantalla para no repetir el reloj). */
   ultimaConexion: (iso: string | null) => string;
   /** Fecha prevista de baja automática por inactividad (12 meses sin conexión; doc 20 D4). */
@@ -47,6 +49,7 @@ function Formulario({
   onCerrar,
   onGuardado,
   onMedida,
+  onSenales,
   ultimaConexion,
   bajaPrevista,
 }: Omit<Props, "usuario"> & { usuario: UsuarioListado }) {
@@ -165,7 +168,7 @@ function Formulario({
         </div>
       </form>
       {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
-      <SeccionMedidas usuario={usuario} onMedida={onMedida} />
+      <SeccionMedidas usuario={usuario} onMedida={onMedida} onSenales={onSenales} />
     </>
   );
 }

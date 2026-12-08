@@ -14,32 +14,52 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 
 interface Props {
-  /** Código a mostrar; null = ventana cerrada. */
-  codigo: string | null;
-  /** Aviso de éxito de arriba (creada o código regenerado). */
+  /** Qué mostrar; null = ventana cerrada. `codigo` es null al reenviar (solo hay enlace). */
+  contenido: { codigo: string | null; enlace: string | null } | null;
+  /** Aviso de éxito de arriba (creada, código regenerado o enlace reenviado). */
   mensaje: ClaveTexto;
   onCerrar: () => void;
 }
 
-export function ModalCodigoInvitacion({ codigo, mensaje, onCerrar }: Props) {
+export function ModalCodigoInvitacion({ contenido, mensaje, onCerrar }: Props) {
   const { t } = usePreferencias();
   const avisar = useAviso();
 
-  async function copiar() {
-    if (codigo === null) return;
-    avisar(t((await copiarAlPortapapeles(codigo)) ? "invCopied" : "errGeneric"));
+  const codigo = contenido?.codigo ?? null;
+  const enlace = contenido?.enlace ?? null;
+
+  async function copiar(texto: string, ok: "invCopied" | "invLinkCopied") {
+    avisar(t((await copiarAlPortapapeles(texto)) ? ok : "errGeneric"));
   }
 
   return (
-    <Modal abierto={codigo !== null} titulo={t("invTitle")} onCerrar={onCerrar}>
+    <Modal abierto={contenido !== null} titulo={t("invTitle")} onCerrar={onCerrar}>
       <Alerta tipo="ok">{t(mensaje)}</Alerta>
-      <p className="small">{t("invCodeIntro")}</p>
-      <p className="mono" style={{ fontSize: "1.4em", textAlign: "center", margin: "8px 0" }}>
-        <b data-testid="codigo-invitacion">{codigo}</b>
-      </p>
-      <Alerta tipo="warn">{t("invCodeWarn")}</Alerta>
+      {codigo !== null && (
+        <>
+          <p className="small">{t("invCodeIntro")}</p>
+          <p className="mono" style={{ fontSize: "1.4em", textAlign: "center", margin: "8px 0" }}>
+            <b data-testid="codigo-invitacion">{codigo}</b>
+          </p>
+          <Alerta tipo="warn">{t("invCodeWarn")}</Alerta>
+        </>
+      )}
+      {/* Sin servicio de correo conectado el servidor no puede enviar el enlace: se le da al titular, una vez. */}
+      {enlace !== null && (
+        <>
+          <p className="small">{t("invLinkIntro")}</p>
+          <p className="mono small" style={{ wordBreak: "break-all" }}>
+            <span data-testid="enlace-invitacion">{enlace}</span>
+          </p>
+        </>
+      )}
       <div className="actions" style={{ border: 0, marginTop: 12 }}>
-        <Boton onClick={copiar}>{t("invCopy")}</Boton>
+        {codigo !== null && (
+          <Boton onClick={() => copiar(codigo, "invCopied")}>{t("invCopy")}</Boton>
+        )}
+        {enlace !== null && (
+          <Boton onClick={() => copiar(enlace, "invLinkCopied")}>{t("invCopyLink")}</Boton>
+        )}
         <Boton variante="primary" alFinal onClick={onCerrar}>
           {t("invClose")}
         </Boton>

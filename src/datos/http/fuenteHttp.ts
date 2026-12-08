@@ -53,6 +53,8 @@ import {
   EsquemaInicio2FA,
   EsquemaLogin,
   EsquemaInvitacionConCodigo,
+  EsquemaInvitacionSola,
+  EsquemaReenvio,
   EsquemaInvitacionPublica,
   EsquemaListaInvitaciones,
   EsquemaPost,
@@ -86,6 +88,7 @@ import {
   aHerramienta,
   aInvitacion,
   aInvitacionConCodigo,
+  aReenvio,
   aListaInvitaciones,
   aPublicacion,
   aAviso,
@@ -208,6 +211,23 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         ) {
           return null;
         }
+        throw err;
+      }
+    },
+
+    async verificarCorreo(token) {
+      try {
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/auth/verify-email`,
+          cuerpo: { token },
+          esquema: null,
+        });
+        return true;
+      } catch (err) {
+        // Enlace inválido, caducado o gastado: un único resultado neutro (422 invalid_token → validación).
+        if (err instanceof ErrorFuente && ["validacion", "no_existe"].includes(err.codigo))
+          return false;
         throw err;
       }
     },
@@ -884,6 +904,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
+    async revisarSenal(id) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/admin/evasion-signals/${encodeURIComponent(id)}/review`,
+        cuerpo: {},
+        esquema: null,
+      });
+    },
+
     // Una medida: primero se reconfirma la contraseña (solo ella; el titular ya entró con 2FA) y después se aplica.
     // El servidor gasta esa confirmación con cada medida.
     async aplicarMedida(id, s) {
@@ -956,12 +985,12 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
     async reenviar(id) {
-      return aInvitacion(
+      return aReenvio(
         await c.pedir({
           metodo: "POST",
           ruta: `${API}/admin/invitations/${id}/resend`,
           cuerpo: {},
-          esquema: EsquemaListaInvitaciones.shape.invitations.element,
+          esquema: EsquemaReenvio,
         }),
       );
     },
@@ -977,11 +1006,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
     async revocar(id) {
       return aInvitacion(
-        await c.pedir({
-          metodo: "DELETE",
-          ruta: `${API}/admin/invitations/${id}`,
-          esquema: EsquemaListaInvitaciones.shape.invitations.element,
-        }),
+        (
+          await c.pedir({
+            metodo: "DELETE",
+            ruta: `${API}/admin/invitations/${id}`,
+            esquema: EsquemaInvitacionSola,
+          })
+        ).invitation,
       );
     },
   };

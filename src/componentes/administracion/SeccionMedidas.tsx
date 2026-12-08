@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
+import { useAviso } from "@/componentes/ui/Avisos";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { useDatos } from "@/datos/fuente";
 import type { FichaUsuario, ResultadoMedida, TipoMedida, UsuarioListado } from "@/datos/tipos";
@@ -30,11 +31,14 @@ interface Props {
   usuario: UsuarioListado;
   /** Se llama tras aplicar una medida (para que la lista de cuentas se ponga al día). */
   onMedida: (id: string, resultado: ResultadoMedida) => void;
+  /** Se llama tras revisar una señal de evasión, con las que quedan pendientes. */
+  onSenales: (id: string, pendientes: number) => void;
 }
 
-export function SeccionMedidas({ usuario, onMedida }: Props) {
+export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
   const { t } = usePreferencias();
   const datos = useDatos();
+  const avisar = useAviso();
   const [ficha, setFicha] = useState<FichaUsuario | null>(null);
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [medida, setMedida] = useState<TipoMedida | null>(null);
@@ -115,6 +119,51 @@ export function SeccionMedidas({ usuario, onMedida }: Props) {
           </Boton>
         ))}
       </div>
+
+      {ficha.senales.length > 0 && (
+        <section aria-labelledby="ev-titulo" data-testid="senales-evasion">
+          <h4 id="ev-titulo" style={{ margin: "12px 0 4px", fontSize: ".95rem" }}>
+            {t("evTitle")}
+          </h4>
+          <p className="small muted" style={{ margin: "0 0 4px" }}>
+            {t("evIntro")}
+          </p>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            {ficha.senales.map((s) => (
+              <li key={s.id}>
+                <b>{t(s.nivel === "exact" ? "evExact" : "evNetwork")}</b>{" "}
+                {t(s.momento === "register" ? "evRegister" : "evLogin")} ·{" "}
+                {fechaEnZona(new Date(s.creadaEn))} · {t(NOMBRE_MEDIDA[s.tipoMedida])} ·{" "}
+                {t("evFrom", { id: s.cuentaOrigen })}{" "}
+                {s.revisadaEn ? (
+                  <Etiqueta estado="online">{t("evReviewed")}</Etiqueta>
+                ) : (
+                  <Boton
+                    type="button"
+                    pequeno
+                    onClick={async () => {
+                      try {
+                        await datos.usuarios.revisarSenal(s.id);
+                        avisar(t("evReviewedToast"));
+                        setRecarga((n) => n + 1);
+                        // La lista se entera de cuántas señales quedan sin revisar (para quitar la etiqueta).
+                        onSenales(
+                          usuario.id,
+                          ficha.senales.filter((x) => !x.revisadaEn && x.id !== s.id).length,
+                        );
+                      } catch (err) {
+                        setError(claveDeError(err));
+                      }
+                    }}
+                  >
+                    {t("evReview")}
+                  </Boton>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <h4 style={{ margin: "12px 0 4px", fontSize: ".95rem" }}>{t("msHistory")}</h4>
       {ficha.medidas.length === 0 ? (

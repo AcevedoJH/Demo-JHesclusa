@@ -199,3 +199,30 @@ describe("Coherencia de las categorías y los textos", () => {
     expect(claves(en)).toEqual(claves(es));
   });
 });
+
+describe("Señal de posible evasión (BE-12 a5)", () => {
+  it("la lista marca a la cuenta, la ficha lo explica y, al revisarla, la etiqueta desaparece", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    await screen.findByText("Mostrando 10 de 41 usuarios");
+    // Solo una cuenta de ejemplo tiene señal pendiente.
+    await u.type(screen.getByLabelText("Buscar por nombre o correo"), "carlos.garcia@");
+    await screen.findByText("Mostrando 1 de 1 usuarios");
+    expect(screen.getByText("Posible evasión")).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: /Gestionar: / }));
+    const seccion = await screen.findByTestId("senales-evasion");
+    expect(within(seccion).getByText(/Misma IP/)).toBeInTheDocument();
+    expect(within(seccion).getByText(/No se ha limitado nada/)).toBeInTheDocument();
+    await u.click(within(seccion).getByRole("button", { name: "Marcar como revisada" }));
+    await waitFor(() => expect(within(seccion).getByText("Revisada")).toBeInTheDocument());
+    // Ya no queda ninguna pendiente: la etiqueta de la lista se quita sin recargar.
+    await waitFor(() => expect(screen.queryByText("Posible evasión")).not.toBeInTheDocument());
+  });
+
+  it("una cuenta sin señales no enseña la sección", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    await abrirFicha(u);
+    expect(screen.queryByTestId("senales-evasion")).not.toBeInTheDocument();
+  });
+});

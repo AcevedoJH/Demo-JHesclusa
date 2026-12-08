@@ -31,6 +31,12 @@ describe("fuente de acceso de ejemplo", () => {
     expect(await fuente.consultarInvitacion("otro")).toBeNull();
   });
 
+  it("verificar el correo solo vale con el enlace de la demo", async () => {
+    const fuente = nuevaFuente();
+    expect(await fuente.verificarCorreo(INVITACION_DEMO.tokenVerificacion)).toBe(true);
+    expect(await fuente.verificarCorreo("otro")).toBe(false);
+  });
+
   it("sin token da el mismo fallo neutro y no gasta intentos", async () => {
     const fuente = nuevaFuente();
     const r = await fuente.registrar({ ...base, tokenInvitacion: null });

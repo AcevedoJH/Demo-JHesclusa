@@ -69,6 +69,11 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       return token === INVITACION_DEMO.token ? { correo: INVITACION_DEMO.correo } : null;
     },
 
+    async verificarCorreo(token) {
+      await esperar(latenciaMs);
+      return token === INVITACION_DEMO.tokenVerificacion;
+    },
+
     async registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro> {
       await esperar(latenciaMs);
 
