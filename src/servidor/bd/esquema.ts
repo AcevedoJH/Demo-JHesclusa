@@ -509,8 +509,22 @@ export const medidasCuenta = pgTable(
     /** Quién la decidió: siempre el titular (id de usuario). Sin clave foránea, por lo mismo que `cuenta`. */
     actor: text("actor").notNull(),
     creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * CONSERVAR (BE-14, doc 11 §12.4): el titular marca la medida como evidencia que NO se purga a los 12 meses
+     * (posible delito, requerimiento…). Motivo de una lista cerrada; si es `other`, la nota es obligatoria.
+     */
+    conservarMotivo: text("conservar_motivo"),
+    conservarNota: text("conservar_nota"),
+    conservarPor: text("conservar_por"),
+    conservarEn: timestamp("conservar_en", { withTimezone: true }),
   },
   (t) => [
+    check(
+      "medidas_conservar_valido",
+      sql`${t.conservarMotivo} is null
+        or (${t.conservarMotivo} in ('possible_crime', 'legal_request', 'court_order', 'ongoing_investigation', 'other')
+          and (${t.conservarMotivo} <> 'other' or char_length(coalesce(${t.conservarNota}, '')) between 5 and 500))`,
+    ),
     check("medidas_tipo_valido", sql`${t.tipo} in ('suspend', 'reactivate', 'block', 'delete')`),
     check(
       "medidas_estado_valido",
