@@ -18,6 +18,7 @@ describe("traducirError: por código del servidor", () => {
     ["invitation_locked", 422, "invitacion_bloqueada"],
     ["underage", 422, "menor"],
     ["already_registered", 409, "ya_registrado"],
+    ["deletion_blocked_by_penalty", 409, "baja_no_disponible"],
     ["email_blocked", 409, "correo_bloqueado"],
     ["invitation_exists", 409, "invitacion_existente"],
     ["trust_required", 422, "confianza"],

@@ -91,6 +91,8 @@ export async function obtenerPerfil(
       last_activity_at: s.updatedAt.toISOString(),
       current: s.token === tokenSesionActual,
     })),
-    deletion_scheduled_for: null,
+    deletion_scheduled_for: persona.bajaProgramadaEn
+      ? persona.bajaProgramadaEn.toISOString().slice(0, 10)
+      : null,
   };
 }

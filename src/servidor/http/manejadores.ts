@@ -277,35 +277,49 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
  * cuenta como «recién confirmada» para las acciones delicadas (alta de servidores). Los fallos cuentan contra la
  * cuenta y la IP (mismo límite progresivo que el acceso). Responde `204`; contraseña incorrecta, `403 reauth_failed`.
  */
-export async function reautenticar(req: Request, srv: Servidor): Promise<Response> {
-  const s = await exigirSesion(req, srv);
-  const { password } = await leerJson(req, SoloClave);
+/**
+ * Comprueba la contraseña de una cuenta (la de acceso, argon2id). Los fallos cuentan contra la cuenta (`limite`) y la
+ * IP con el mismo límite progresivo que el acceso; contraseña incorrecta → `403 reauth_failed`. Lo usan la
+ * reautenticación y la baja de la cuenta.
+ */
+export async function exigirClaveDeCuenta(
+  srv: Servidor,
+  req: Request,
+  idUsuario: string,
+  password: string,
+  limite: string,
+): Promise<void> {
   const ip = ipDe(req);
-  const clave = `reauth:${s.idUsuario}`;
-  const espera = srv.limitador.bloqueo(ip, clave);
+  const espera = srv.limitador.bloqueo(ip, limite);
   if (espera !== null) throw demasiadasPeticiones(espera);
   const [cuenta] = await srv.bd
     .select()
     .from(account)
-    .where(and(eq(account.userId, s.idUsuario), eq(account.providerId, "credential")));
+    .where(and(eq(account.userId, idUsuario), eq(account.providerId, "credential")));
   const correcta = cuenta?.password ? await verificarContrasena(cuenta.password, password) : false;
   if (!correcta) {
-    srv.limitador.registrarFallo(ip, clave);
+    srv.limitador.registrarFallo(ip, limite);
     await anotar(srv.bd, {
-      actor: s.idUsuario,
-      propietario: s.idUsuario,
+      actor: idUsuario,
+      propietario: idUsuario,
       accion: "auth.reautenticar_fallida",
       ip,
     });
     throw new ErrorHttp(403, "reauth_failed");
   }
-  srv.limitador.registrarExito(clave);
+  srv.limitador.registrarExito(limite);
+}
+
+export async function reautenticar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { password } = await leerJson(req, SoloClave);
+  await exigirClaveDeCuenta(srv, req, s.idUsuario, password, `reauth:${s.idUsuario}`);
   marcarReautenticada(s.token);
   await anotar(srv.bd, {
     actor: s.idUsuario,
     propietario: s.idUsuario,
     accion: "auth.reautenticar",
-    ip,
+    ip: ipDe(req),
   });
   return sinContenido();
 }

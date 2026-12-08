@@ -15,6 +15,7 @@ import * as externos from "./manejadoresExternos";
 import * as modulos from "./manejadoresModulos";
 import * as gateway from "./manejadoresGateway";
 import * as invitaciones from "./manejadoresInvitaciones";
+import * as baja from "./manejadoresBaja";
 import * as registro from "./manejadoresRegistro";
 import * as verificacion from "./manejadoresVerificacionCorreo";
 import * as secciones from "./manejadoresSecciones";
@@ -32,6 +33,8 @@ export const RUTAS = {
   "POST /auth/login/2fa": m.loginDosFactores,
   "POST /auth/logout": m.logout,
   "GET /me": m.yo,
+  "DELETE /me": baja.bajaSolicitar,
+  "POST /me/cancel-deletion": baja.bajaCancelar,
   "POST /auth/2fa/start": m.dosFactoresIniciar,
   "POST /auth/2fa/confirm": m.dosFactoresConfirmar,
   "POST /auth/2fa/disable": m.dosFactoresDesactivar,

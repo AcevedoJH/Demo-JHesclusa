@@ -212,6 +212,8 @@ async function aplicar(
           suspendidoEn: d.suspendidoEn,
           avisosN: d.avisosN,
           ultimoAvisoEn: d.ultimoAvisoEn,
+          // Una suspensión o un bloqueo cancelan cualquier baja que la persona hubiera pedido (doc 11 §12.4).
+          ...(tipo === "suspend" || tipo === "block" ? { bajaProgramadaEn: null } : {}),
         })
         .where(and(eq(user.id, persona.id), eq(user.estado, persona.estado)));
     }
