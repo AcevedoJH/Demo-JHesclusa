@@ -9,10 +9,18 @@
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { declaracionesCuenta, medidasCuenta, user } from "../bd/esquema";
+import { anotar } from "../auditoria";
+import { declaracionesCuenta, medidasCuenta, senalesEvasion, user } from "../bd/esquema";
 import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
-import { json, type Parametros, type Servidor } from "./contexto";
+import {
+  exigirMutacion,
+  ipDe,
+  json,
+  sinContenido,
+  type Parametros,
+  type Servidor,
+} from "./contexto";
 
 /** Solo el titular (y con 2FA, lo exige `autorizar`): un delegado de invitaciones o moderación NO puede. */
 async function exigirTitular(req: Request, srv: Servidor) {
@@ -63,6 +71,7 @@ const resumen = (u: {
   createdAt: Date;
   twoFactorEnabled: boolean | null;
   ultima: Date | string | null;
+  senales: number | string;
 }) => ({
   id: u.id,
   name: u.name,
@@ -73,6 +82,8 @@ const resumen = (u: {
   two_factor_enabled: u.twoFactorEnabled === true,
   joined_at: u.createdAt.toISOString(),
   last_seen_at: u.ultima ? new Date(u.ultima).toISOString() : null,
+  // Señales de posible evasión SIN revisar (BE-12 a5): solo un aviso para el titular, nunca una medida.
+  pending_evasion_signals: Number(u.senales),
 });
 
 const columnas = {
@@ -85,6 +96,7 @@ const columnas = {
   createdAt: user.createdAt,
   twoFactorEnabled: user.twoFactorEnabled,
   ultima: ultimaConexion,
+  senales: sql<number>`(select count(*) from "senales_evasion" se where se."cuenta" = "user"."id" and se."revisada_en" is null)`,
 };
 
 /**
@@ -148,8 +160,25 @@ export async function usuarioObtener(
     .where(eq(declaracionesCuenta.cuenta, id))
     .orderBy(desc(declaracionesCuenta.creadaEn))
     .limit(50);
+  const senales = await srv.bd
+    .select({ s: senalesEvasion, tipo: medidasCuenta.tipo, origen: medidasCuenta.cuenta })
+    .from(senalesEvasion)
+    .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
+    .where(eq(senalesEvasion.cuenta, id))
+    .orderBy(desc(senalesEvasion.creadaEn));
   return json({
     ...resumen(u),
+    // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
+    evasion_signals: senales.map(({ s, tipo, origen }) => ({
+      id: s.id,
+      level: s.nivel,
+      reason: s.motivo,
+      measure_id: s.medida,
+      measure_type: tipo,
+      source_account_id: origen,
+      created_at: s.creadaEn.toISOString(),
+      reviewed_at: s.revisadaEn ? s.revisadaEn.toISOString() : null,
+    })),
     // Lo que la persona escribió desde su cuenta suspendida o bloqueada (para la revisión humana).
     statements: declaraciones.map((d) => ({
       id: d.id,
@@ -171,4 +200,34 @@ export async function usuarioObtener(
       created_at: m.creadaEn.toISOString(),
     })),
   });
+}
+
+/** `POST /admin/evasion-signals/:id/review`: el titular marca la señal como revisada (no cambia nada más). */
+export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
+  exigirMutacion(req, srv);
+  const a = await exigirTitular(req, srv);
+  const id = p.id ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw noEncontrado();
+  const [f] = await srv.bd
+    .update(senalesEvasion)
+    .set({ revisadaPor: a.idUsuario, revisadaEn: new Date() })
+    .where(and(eq(senalesEvasion.id, id), sql`${senalesEvasion.revisadaEn} is null`))
+    .returning({ cuenta: senalesEvasion.cuenta });
+  if (!f) {
+    // ¿No existe, o ya estaba revisada? Lo segundo es un 409 para no confundir al titular.
+    const [existe] = await srv.bd
+      .select({ id: senalesEvasion.id })
+      .from(senalesEvasion)
+      .where(eq(senalesEvasion.id, id));
+    if (!existe) throw noEncontrado();
+    throw new ErrorHttp(409, "already_reviewed");
+  }
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: f.cuenta,
+    accion: "senal_evasion.revisar",
+    referencia: id,
+    ip: ipDe(req),
+  });
+  return sinContenido();
 }

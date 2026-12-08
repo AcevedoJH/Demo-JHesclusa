@@ -31,6 +31,7 @@ import {
 import { VERSION_TERMINOS } from "@/contenido/declaracionConfianza";
 import { edadCumplida, EDAD_MINIMA, fechaNacimientoValida } from "../invitaciones/edad";
 import { hashToken, hmacCodigo, huellasIguales } from "../invitaciones/credenciales";
+import { comprobarEvasion } from "../moderacion/evasion";
 import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { demasiadasPeticiones, ErrorHttp, validacion } from "./errores";
 import { idiomaDe, ipDe, json, leerJson, type Servidor } from "./contexto";
@@ -196,6 +197,8 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
 
   if (resultado.tipo === "ok") {
     // Mejor esfuerzo: sin proveedor de correo no se entrega, y la persona puede pedirlo de nuevo con sesión.
+    // Señal (nunca bloqueo) si viene de la IP o la red de una cuenta penalizada.
+    await comprobarEvasion(srv.bd, srv.claveSello, resultado.idUsuario, ip, "register");
     await emitirVerificacion(srv, resultado.idUsuario, correo, idiomaDe(req));
     return json({ registered: true }, 201);
   }

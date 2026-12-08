@@ -612,3 +612,54 @@ export const declaracionesEdad = pgTable("declaraciones_edad", {
   versionTerminos: text("version_terminos").notNull(),
   versionPrivacidad: text("version_privacidad").notNull(),
 });
+
+/* ------------------------------------------------------------------------------------------ */
+/* Evasión de penalizaciones por IP (BE-12 a5, doc 11 §12.4)                                  */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Huellas (HMAC, NUNCA la IP en claro) de las IP de los últimos accesos de una cuenta al ser penalizada (suspender,
+ * bloquear o borrar): la exacta y la de su red (/24 en IPv4, /64 en IPv6). Cuelgan de la medida que las originó y
+ * se purgan con ella (retención de 12 meses). Sin clave foránea, igual que `medidas_cuenta`: sobreviven al borrado.
+ */
+export const huellasPenalizacion = pgTable(
+  "huellas_penalizacion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    medida: uuid("medida").notNull(),
+    huellaIp: text("huella_ip").notNull(),
+    huellaRed: text("huella_red").notNull(),
+    creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("huellas_penalizacion_ip").on(t.huellaIp),
+    index("huellas_penalizacion_red").on(t.huellaRed),
+    uniqueIndex("huellas_penalizacion_unica").on(t.medida, t.huellaIp),
+  ],
+);
+
+/**
+ * SEÑAL para que el titular la revise: una cuenta (`cuenta`) se registró o entró desde una IP o red que coincide con
+ * la de una cuenta penalizada (`medida`). NUNCA bloquea nada por sí sola. `nivel`: `exact` (misma IP) o `network`
+ * (solo la misma red); `motivo`: en qué momento se detectó (`register` o `login`).
+ */
+export const senalesEvasion = pgTable(
+  "senales_evasion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cuenta: text("cuenta")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    medida: uuid("medida").notNull(),
+    nivel: text("nivel").notNull(),
+    motivo: text("motivo").notNull(),
+    creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+    revisadaPor: text("revisada_por"),
+    revisadaEn: timestamp("revisada_en", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("senales_evasion_unica").on(t.cuenta, t.medida),
+    check("senales_nivel_valido", sql`${t.nivel} in ('exact', 'network')`),
+    check("senales_motivo_valido", sql`${t.motivo} in ('register', 'login')`),
+  ],
+);

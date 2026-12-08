@@ -22,6 +22,7 @@ import { revocarDeclaraciones } from "../confianza/sello";
 import { poolDe } from "../gateway/traductor";
 import { darDeBajaPerfilMultiuso } from "../mcp/servidorMultiuso";
 import { cadenaLimpia } from "../moderacion/texto";
+import { guardarHuellasDePenalizacion } from "../moderacion/evasion";
 import { conciliarPausaPersona } from "../moderacion/pausa";
 import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { decidir, type Aplicada, type Medida, type TipoMedida } from "../moderacion/transiciones";
@@ -177,6 +178,15 @@ async function aplicar(
       })
       .returning({ id: medidasCuenta.id });
     idMedida = fila.id;
+    // Huellas de sus IP, ANTES de que el borrado se lleve las sesiones: sirven para avisar si vuelve con otra cuenta.
+    if (tipo !== "reactivate")
+      await guardarHuellasDePenalizacion(
+        tx as unknown as Bd,
+        srv.claveSello,
+        persona.id,
+        idMedida,
+        ahora,
+      );
     if (tipo === "delete") {
       for (const s of suyos) await revocarDeclaraciones(tx as unknown as Bd, s.id, ahora);
       // La huella ANTES de borrar: es lo que evita el re-registro inmediato de quien fue expulsado.

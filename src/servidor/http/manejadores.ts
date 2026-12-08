@@ -12,6 +12,7 @@ import { verificarContrasena } from "../auth/contrasenas";
 import { marcarReautenticada } from "../auth/reautenticacion";
 import { account, user } from "../bd/esquema";
 import { and, eq } from "drizzle-orm";
+import { comprobarEvasion, DIAS_DE_VIGILANCIA } from "../moderacion/evasion";
 import {
   cookiesDe,
   exigirSesion,
@@ -61,6 +62,16 @@ const Credenciales = z.object({ email: z.email().max(254), password: z.string().
  * `POST /auth/login`. Sin 2FA activado: abre sesión y devuelve el perfil. Con 2FA: NO abre sesión;
  * responde `{ two_factor_required: true }` y la interfaz pide el código (`/auth/login/2fa`).
  */
+/** En los primeros días de una cuenta se compara su IP con las de cuentas penalizadas (solo señal, doc 11 §12.4). */
+async function vigilarPrimerosAccesos(srv: Servidor, idUsuario: string, ip: string): Promise<void> {
+  const [u] = await srv.bd
+    .select({ creada: user.createdAt })
+    .from(user)
+    .where(eq(user.id, idUsuario));
+  if (u && Date.now() - u.creada.getTime() < DIAS_DE_VIGILANCIA * 24 * 60 * 60_000)
+    await comprobarEvasion(srv.bd, srv.claveSello, idUsuario, ip, "login");
+}
+
 export async function login(req: Request, srv: Servidor): Promise<Response> {
   const { email, password } = await leerJson(req, Credenciales);
   const ip = ipDe(req);
@@ -98,6 +109,7 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
     accion: "acceso.login",
     ip,
   });
+  await vigilarPrimerosAccesos(srv, cuerpo.user!.id, ip);
   return json(perfil, 200, cabeceras);
 }
 
