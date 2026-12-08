@@ -55,6 +55,9 @@ import type {
   TokenGateway,
   Usuario,
   UsuarioListado,
+  FichaUsuario,
+  SolicitudMedida,
+  ResultadoMedida,
 } from "./tipos";
 import { crearFuenteDatos } from "./seleccion";
 
@@ -264,6 +267,14 @@ export interface FuenteUsuarios {
    * titular no se toca), `validacion` (sin permisos o fecha no futura) y `sin_2fa`.
    */
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
+  /** La ficha de una cuenta (historial de medidas y declaraciones). Errores: `no_existe`, `prohibido`. */
+  ficha(id: string): Promise<FichaUsuario>;
+  /**
+   * Aplica una medida (suspender, reactivar, bloquear, borrar). Reconfirma la contraseña primero. Errores: `clave`
+   * (contraseña incorrecta), `validacion` (explicación corta, correo que no coincide…), `estado` (la cuenta no admite
+   * esa medida ahora), `prohibido` y `no_existe`.
+   */
+  aplicarMedida(id: string, solicitud: SolicitudMedida): Promise<ResultadoMedida>;
 }
 
 /** Contacto con soporte técnico: público (con o sin sesión). */

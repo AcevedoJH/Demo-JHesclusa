@@ -1,0 +1,160 @@
+"use client";
+
+/**
+ * «Medidas sobre la cuenta» dentro de la ficha de una persona (solo el titular; doc 11 §12).
+ * Carga la ficha (historial de medidas y declaraciones recibidas), enseña el estado y ofrece SOLO las medidas que
+ * tienen sentido en cada estado (el servidor lo vuelve a comprobar):
+ *   activa → suspender · bloquear (rojo)   |   suspendida → reactivar · bloquear   |   bloqueada → reactivar · borrar
+ */
+import { useEffect, useState } from "react";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { Boton } from "@/componentes/ui/Boton";
+import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { useDatos } from "@/datos/fuente";
+import type { FichaUsuario, ResultadoMedida, TipoMedida, UsuarioListado } from "@/datos/tipos";
+import { claveDeError } from "@/i18n/errores";
+import type { ClaveTexto } from "@/i18n/es";
+import { usePreferencias } from "@/i18n/proveedor";
+import { claveDeCategoria } from "@/lib/categoriasModeracion";
+import { fechaEnZona } from "@/lib/fechas";
+import { ModalMedida } from "./ModalMedida";
+
+const NOMBRE_MEDIDA: Record<TipoMedida, ClaveTexto> = {
+  suspend: "msmSuspend",
+  reactivate: "msmReactivate",
+  block: "msmBlock",
+  delete: "msmDelete",
+};
+
+interface Props {
+  usuario: UsuarioListado;
+  /** Se llama tras aplicar una medida (para que la lista de cuentas se ponga al día). */
+  onMedida: (id: string, resultado: ResultadoMedida) => void;
+}
+
+export function SeccionMedidas({ usuario, onMedida }: Props) {
+  const { t } = usePreferencias();
+  const datos = useDatos();
+  const [ficha, setFicha] = useState<FichaUsuario | null>(null);
+  const [error, setError] = useState<ClaveTexto | null>(null);
+  const [medida, setMedida] = useState<TipoMedida | null>(null);
+  const [recarga, setRecarga] = useState(0);
+
+  useEffect(() => {
+    let activo = true;
+    datos.usuarios
+      .ficha(usuario.id)
+      .then((f) => {
+        if (activo) setFicha(f);
+      })
+      .catch((err) => {
+        if (activo) setError(claveDeError(err));
+      });
+    return () => {
+      activo = false;
+    };
+  }, [datos, usuario.id, recarga]);
+
+  if (error) return <Alerta tipo="err">{t(error)}</Alerta>;
+  if (!ficha) return null;
+  // No se ofrecen medidas sobre la propia cuenta del titular.
+  if (ficha.esUno) return null;
+
+  const estado = ficha.estado;
+  const botones: { tipo: TipoMedida; peligro: boolean }[] =
+    estado === "active"
+      ? [
+          { tipo: "suspend", peligro: false },
+          { tipo: "block", peligro: true },
+        ]
+      : estado === "suspended"
+        ? [
+            { tipo: "reactivate", peligro: false },
+            { tipo: "block", peligro: true },
+          ]
+        : [
+            { tipo: "reactivate", peligro: false },
+            { tipo: "delete", peligro: true },
+          ];
+  const clave: Record<TipoMedida, ClaveTexto> = {
+    suspend: "msSuspend",
+    reactivate: "msReactivate",
+    block: "msBlock",
+    delete: "msDelete",
+  };
+
+  return (
+    <section aria-labelledby="ms-titulo" style={{ marginTop: 16 }}>
+      <h3 id="ms-titulo" style={{ margin: "0 0 4px", fontSize: "1rem" }}>
+        {t("msTitle")}
+      </h3>
+      <p className="small muted" style={{ margin: "0 0 8px" }}>
+        {t("msIntro")}
+      </p>
+      <p style={{ margin: "0 0 8px" }}>
+        <Etiqueta estado={estado === "active" ? "online" : "rejected"}>
+          {t(
+            estado === "active"
+              ? "usrActive"
+              : estado === "blocked"
+                ? "usrBlocked"
+                : "usrSuspended",
+          )}
+        </Etiqueta>{" "}
+        <span className="small">{t("msWarnings", { n: ficha.avisos })}</span>
+      </p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {botones.map((b) => (
+          <Boton
+            key={b.tipo}
+            type="button"
+            variante={b.peligro ? "danger" : "normal"}
+            onClick={() => setMedida(b.tipo)}
+          >
+            {t(clave[b.tipo])}
+          </Boton>
+        ))}
+      </div>
+
+      <h4 style={{ margin: "12px 0 4px", fontSize: ".95rem" }}>{t("msHistory")}</h4>
+      {ficha.medidas.length === 0 ? (
+        <p className="small muted">{t("msHistNone")}</p>
+      ) : (
+        <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+          {ficha.medidas.map((m) => (
+            <li key={m.id}>
+              <b>{t(NOMBRE_MEDIDA[m.tipo])}</b> · {fechaEnZona(new Date(m.creadaEn))} · {t("msBy")}
+              {m.categoria && <> · {t(claveDeCategoria(m.categoria))}</>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {ficha.declaraciones.length > 0 && (
+        <>
+          <h4 style={{ margin: "12px 0 4px", fontSize: ".95rem" }}>{t("msStatements")}</h4>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            {ficha.declaraciones.map((d) => (
+              <li key={d.id}>
+                {fechaEnZona(new Date(d.creadaEn))}:{" "}
+                <span style={{ whiteSpace: "pre-wrap" }}>{d.texto}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <ModalMedida
+        usuario={medida ? ficha : null}
+        tipo={medida}
+        onCerrar={() => setMedida(null)}
+        onAplicada={(res) => {
+          setMedida(null);
+          onMedida(usuario.id, res);
+          // La ficha se vuelve a pedir (nuevo estado, historial y botones).
+          if (res.estado !== "deleted") setRecarga((n) => n + 1);
+        }}
+      />
+    </section>
+  );
+}

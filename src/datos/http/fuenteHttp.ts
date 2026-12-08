@@ -65,6 +65,8 @@ import {
   EsquemaToken,
   EsquemaTokenCreado,
   EsquemaUsuarioListado,
+  EsquemaFichaUsuario,
+  EsquemaResultadoMedida,
   EsquemaVaciado,
   EsquemaYo,
   Pagina,
@@ -93,6 +95,7 @@ import {
   aTokenCreado,
   aUsuario,
   aUsuarioListado,
+  aFichaUsuario,
 } from "./esquemas";
 
 const API = "/api/v1";
@@ -245,14 +248,32 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         ruta: `${API}/account/status`,
         esquema: EsquemaEstadoSuspendida,
       });
-      return { aviso: r.level };
+      return {
+        estado: r.status,
+        avisos: r.warnings,
+        medida: r.measure
+          ? {
+              tipo: r.measure.type,
+              categoria: r.measure.category,
+              explicacion: r.measure.explanation,
+              decididaEn: r.measure.decided_at,
+            }
+          : null,
+        declaraciones: r.statements.map((d) => ({
+          id: d.id,
+          texto: d.text,
+          creadaEn: d.created_at,
+        })),
+        puedeDeclarar: r.can_submit_statement,
+        maxDeclaraciones: r.statements_max,
+      };
     },
 
     async enviarDeclaracion(d) {
       await c.pedir({
         metodo: "POST",
         ruta: `${API}/account/statement`,
-        cuerpo: { text: d.texto, contact_email: d.correo },
+        cuerpo: { text: d.texto },
         esquema: null,
       });
     },
@@ -823,6 +844,58 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaUsuarioListado,
         }),
       );
+    },
+
+    async ficha(id) {
+      return aFichaUsuario(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/admin/users/${encodeURIComponent(id)}`,
+          esquema: EsquemaFichaUsuario,
+        }),
+      );
+    },
+
+    // Una medida: primero se reconfirma la contraseña (solo ella; el titular ya entró con 2FA) y después se aplica.
+    // El servidor gasta esa confirmación con cada medida.
+    async aplicarMedida(id, s) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: s.clave },
+        esquema: null,
+      });
+      const nota = s.nota?.trim() ? { internal_note: s.nota.trim() } : {};
+      const cuerpo =
+        s.tipo === "suspend"
+          ? { category: s.categoria, explanation: s.explicacion, ...nota }
+          : s.tipo === "block"
+            ? {
+                category: s.categoria,
+                explanation: s.explicacion,
+                confirm_email: s.confirmarCorreo,
+                ...nota,
+              }
+            : s.tipo === "reactivate"
+              ? { outcome: s.resultado, explanation: s.explicacion, ...nota }
+              : {
+                  category: s.categoria,
+                  confirm_email: s.confirmarCorreo,
+                  evidence_considered: true,
+                  irreversible: true,
+                  ...nota,
+                };
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/admin/users/${encodeURIComponent(id)}/${s.tipo}`,
+        cuerpo,
+        esquema: EsquemaResultadoMedida,
+      });
+      return {
+        estado: r.deleted ? ("deleted" as const) : (r.status ?? "active"),
+        avisos: r.warnings ?? 0,
+        servidoresPendientes: r.servers_pending ?? 0,
+      };
     },
   };
 

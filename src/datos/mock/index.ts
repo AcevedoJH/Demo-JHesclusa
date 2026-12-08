@@ -6,6 +6,7 @@
  */
 import { esMayorDeEdad } from "@/lib/edad";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
+import { ErrorFuente } from "../errores";
 import type { FuenteAcceso, FuenteDatos } from "../fuente";
 import type { ResultadoRegistro, SolicitudRegistro, Usuario } from "../tipos";
 import { crearFuenteAvisosMock } from "./avisos";
@@ -37,6 +38,9 @@ const esperar = (ms: number = LATENCIA_MS) =>
 export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteAcceso {
   // Intentos fallidos acumulados por token de invitación.
   const intentosFallidos = new Map<string, number>();
+  // Declaraciones que la persona (suspendida de ejemplo) ya envió, y el máximo por medida.
+  const MAX_DECLARACIONES_DEMO = 3;
+  const declaracionesDemo: { id: string; texto: string; creadaEn: string }[] = [];
   // Sesión de ejemplo: se guarda en sessionStorage para que sobreviva a recargar la página.
   const CLAVE_SESION = "jah-sesion-demo";
   let sesion: Usuario | null = null;
@@ -104,11 +108,33 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
 
     async estadoCuentaSuspendida() {
       await esperar(latenciaMs);
-      return { aviso: 1 };
+      return {
+        estado: "suspended" as const,
+        avisos: 0,
+        medida: {
+          tipo: "suspend" as const,
+          categoria: "third_data",
+          explicacion:
+            "Hemos comprobado contenido con datos personales de terceras personas sin base para tratarlos, lo que incumple las Condiciones de uso.",
+          decididaEn: "2026-12-09T10:00:00.000Z",
+        },
+        declaraciones: declaracionesDemo.map((d) => ({ ...d })),
+        puedeDeclarar: declaracionesDemo.length < MAX_DECLARACIONES_DEMO,
+        maxDeclaraciones: MAX_DECLARACIONES_DEMO,
+      };
     },
 
-    async enviarDeclaracion() {
+    async enviarDeclaracion(d) {
       await esperar(latenciaMs);
+      // Como el servidor: como mucho 3 por medida (409 limit_reached) y un texto de 20 a 2000 caracteres.
+      if (declaracionesDemo.length >= MAX_DECLARACIONES_DEMO) throw new ErrorFuente("limite");
+      const texto = d.texto.trim();
+      if (texto.length < 20 || texto.length > 2000) throw new ErrorFuente("validacion");
+      declaracionesDemo.push({
+        id: `dec-${declaracionesDemo.length + 1}`,
+        texto,
+        creadaEn: new Date().toISOString(),
+      });
     },
 
     async obtenerSesion() {

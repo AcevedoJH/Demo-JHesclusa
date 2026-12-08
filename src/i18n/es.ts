@@ -268,19 +268,11 @@ export const es = {
   regOk: "Cuenta creada (maqueta). Revisa tu correo para verificarla.",
   susTitle1: "Cuenta suspendida temporalmente",
   susTitle3: "Cuenta bloqueada",
-  susAlert1: "Aviso 1 de 3 · Suspensión temporal hasta revisión humana",
-  susAlert2: "Aviso 2 de 3 · Suspensión temporal hasta revisión humana",
-  susAlert3: "Aviso 3 de 3 · Bloqueo tras revisión humana",
-  susBody12:
-    "Nuestro sistema ha detectado contenido que puede incumplir las Condiciones de uso (contenido no permitido) y hemos suspendido tu cuenta temporalmente. Una persona revisará el caso. Esto no es una baja definitiva: cuéntanos qué ocurrió y, si procede, reactivaremos tu cuenta. Una nueva infracción supondrá el siguiente aviso; al tercero, la cuenta se bloqueará.",
-  susBody3:
-    "Tras la revisión humana, y por reincidencia en el incumplimiento de las Condiciones de uso, tu cuenta ha sido bloqueada. Si crees que es un error, puedes reclamar y una persona lo volverá a revisar.",
   susMsgLabel: "Tu declaración",
-  susMsgHint: "Explica qué ocurrió. Lo leerá una persona.",
-  susContact: "Correo de contacto",
+  susMsgHint:
+    "Explica qué ocurrió. Lo leerá una persona. Si prefieres que te contactemos por otro medio, escríbelo aquí y pídelo expresamente: mientras dure esta medida no puedes cambiar tus datos de contacto.",
   susSend: "Enviar a revisión humana",
-  susSent:
-    "Hemos recibido tu declaración. Una persona la revisará y te responderá por correo (maqueta).",
+  susSent: "Hemos recibido tu declaración. Una persona la revisará sin demora indebida.",
   susBack: "Volver al inicio de sesión",
   extUrl: "URL del servidor (externo, HTTPS)",
   trustPw: "Confirma con tu contraseña para firmar la declaración",
@@ -532,7 +524,7 @@ export const es = {
   demoTitle: "Modo demo (datos de ejemplo)",
   demoRegister: "Registro con invitación de prueba",
   demoCodeLbl: "Código de prueba:",
-  demoSeeAs: "Cuenta suspendida, aviso nº:",
+  demoSeeAs: "Ver la pantalla de cuenta:",
   susSending: "Enviando…",
   regSending: "Creando la cuenta…",
   cargando: "Cargando…",
@@ -1032,6 +1024,144 @@ export const es = {
   errMineExists: "Ya hay un servidor con esa dirección corta.",
   errMineFields:
     "Revisa los datos: nombre, tokens de al menos 32 caracteres y, si das el MCP, dirección y token juntos.",
+  susAlertMan1: "Suspensión hasta revisión · decidida por una persona",
+  susAlertMan3: "Bloqueo · decidido por una persona",
+  susBodyMan1:
+    "Una persona ha suspendido tu cuenta. No es una baja definitiva: cuéntanos tu versión y la revisaremos.",
+  susBodyMan3:
+    "Una persona ha bloqueado tu cuenta. Si crees que es un error, puedes reclamar y se volverá a revisar.",
+  susWhyTitle: "Motivo de la decisión",
+  susManual: "Decisión tomada por una persona (el titular del servicio).",
+  susIndef: "La suspensión no tiene fecha de fin: dura hasta que una persona termine la revisión.",
+  susClaim:
+    "Tienes derecho a reclamar. Usa el formulario de abajo; no hace falta entrar en el panel.",
+  susCategory: "Categoría",
+  susDecidedOn: "Fecha de la decisión",
+  susSentTitle: "Tus declaraciones enviadas",
+  susLeft: "Puedes enviar {n} declaración(es) más para esta decisión (máximo {m}).",
+  susLimit:
+    "Has enviado el máximo de declaraciones para esta decisión. Una persona las revisará sin demora indebida.",
+  susActive: "Tu cuenta está activa: no hay ninguna medida sobre ella.",
+  susGoHome: "Ir al panel",
+  susErrLimit: "Has alcanzado el máximo de declaraciones para esta decisión.",
+  susErrLen:
+    "La declaración debe tener entre 20 y 2000 caracteres y no puede llevar caracteres de control.",
+  msStatements: "Declaraciones de la persona",
+  usrNever: "Nunca",
+  usrBlocked: "Bloqueado",
+  mcSecurity: "Seguridad (ataque o acceso indebido)",
+  mcIllegal: "Contenido ilícito grave",
+  mcFraud: "Estafa / phishing",
+  mcEvasion: "Evasión de una suspensión (otra cuenta)",
+  mcThirdData: "Datos personales de terceros",
+  mcMinor: "Persona menor de edad",
+  mcOther: "Otro incumplimiento de las Condiciones de uso",
+  mcSpam: "Spam / afiliación sin identificar",
+  mcMisuse: "Abuso del servicio o de sus límites",
+  msTitle: "Medidas sobre la cuenta",
+  msIntro:
+    "Solo el titular. Cada medida te pide escribir de nuevo tu contraseña (tu cuenta ya tiene 2FA), queda en el registro de auditoría (solo se añade, no se edita) y se comunica a la persona con su motivo. No puedes actuar sobre tu propia cuenta.",
+  msWarnings: "Avisos: {n} de 3 (caducan a los 12 meses)",
+  msSuspend: "Suspender…",
+  msReactivate: "Reactivar…",
+  msBlock: "Bloquear…",
+  msDelete: "Borrar cuenta…",
+  msHistory: "Historial de medidas",
+  msHistNone: "Sin medidas anteriores.",
+  msBy: "por el titular",
+  msmSuspend: "Suspensión",
+  msmReactivate: "Reactivación",
+  msmBlock: "Bloqueo",
+  msmDelete: "Borrado",
+  msTSuspend: "Suspender la cuenta de {u}",
+  msTReactivate: "Reactivar la cuenta de {u}",
+  msTBlock: "Bloquear la cuenta de {u}",
+  msTDelete: "Borrar la cuenta de {u}",
+  msInfoSuspend:
+    "La suspensión es INDEFINIDA: dura hasta que tú la levantes (no hay plazo automático). Se cierran sus sesiones, se rechazan sus tokens de gateway y sus publicaciones pendientes se pausan. Sus datos se conservan para la revisión.",
+  msInfoReactivate:
+    "La cuenta vuelve a estar activa. Los tokens y las publicaciones pausadas se restablecen, pero nada se publica «de golpe»: la persona las revisa de nuevo.",
+  msInfoBlock:
+    "El bloqueo es definitivo salvo que se estime una reclamación. Solo se puede bloquear una cuenta ya suspendida y revisada, salvo infracción crítica (seguridad, contenido ilícito grave, estafa): ahí puedes saltar directamente al bloqueo. Conserva la evidencia mínima y valora si hay que denunciar a las autoridades.",
+  msInfoDelete:
+    "Solo se pueden borrar cuentas ya bloqueadas. Se borran sus datos y credenciales. Se conservan, durante 12 meses (más si la ley o una autoridad lo exige), la huella (hash) de su correo, la categoría, el motivo y la fecha, para acreditar la diligencia y evitar que se vuelva a registrar.",
+  msCategory: "Categoría",
+  msCatPick: "Elige una categoría…",
+  msRec: "Gravedad: {s}. {r}",
+  msRecCritical:
+    "Recomendado: suspender de inmediato y, tras revisar, bloquear (puedes saltar al bloqueo). Conserva la evidencia y valora denunciar.",
+  msRecGrave:
+    "Recomendado: suspender y revisar el caso; reactivar con aviso o bloquear según el resultado.",
+  msRecLight: "Recomendado: avisar sin suspender; suspender solo si reincide.",
+  msReason: "Explicación para la persona (la verá)",
+  msReasonHint: "Concreta, sin revelar cómo funcionan los filtros. Mínimo 20 caracteres.",
+  msTemplate: "Rellenar con la plantilla de la categoría",
+  msNote: "Nota interna (solo auditoría; la persona no la ve)",
+  msOutcome: "Resultado de la revisión",
+  msOutClear: "Falso positivo o aclaración válida: reactivar sin aviso",
+  msOutWarn: "Incumplimiento real: reactivar con el aviso {n} de 3",
+  msOutThird:
+    "Ya tiene 2 avisos: el siguiente sería el tercero y toca bloquear, no reactivar con aviso.",
+  msTypeEmail: "Para confirmar, escribe el correo «{e}»",
+  msEvid:
+    "He valorado si hay que conservar evidencia o comunicar el caso a las autoridades antes de borrar nada.",
+  msIrrev: "Entiendo que borrar la cuenta no se puede deshacer.",
+  msPw: "Tu contraseña",
+  msPreview: "Esto es lo que verá la persona",
+  msPrevCat: "Categoría",
+  msPrevBy: "Decisión tomada por una persona (el titular del servicio).",
+  msPrevSusp:
+    "Tu cuenta está suspendida. La suspensión no tiene fecha de fin: dura hasta que una persona termine la revisión.",
+  msPrevBlock: "Tu cuenta ha sido bloqueada.",
+  msPrevReact: "Tu cuenta ha sido reactivada.",
+  msPrevWarn: "Esto cuenta como aviso {n} de 3.",
+  msPrevClaim:
+    "Puedes reclamar la decisión desde la pantalla de tu cuenta, sin entrar en el panel.",
+  msErrCat: "Elige una categoría.",
+  msErrReason: "La explicación es obligatoria (mínimo 20 caracteres).",
+  msErrEmail: "El correo no coincide.",
+  msErrAuth: "La contraseña no es correcta.",
+  msErrChecks: "Marca las dos casillas.",
+  msErrNeedSusp: "Esta categoría no es crítica: primero suspende la cuenta y revisa el caso.",
+  msDoneSuspend:
+    "Cuenta suspendida. La persona lo ve en su pantalla (y recibirá un correo cuando exista el envío).",
+  msDoneReactivate: "Cuenta reactivada y registrada en la auditoría.",
+  msDoneBlock: "Cuenta bloqueada y registrada en la auditoría.",
+  msDoneDelete: "Cuenta borrada. Se conserva solo la huella del correo y el motivo (12 meses).",
+  mtHi: "Hola. Te escribimos para explicarte una decisión sobre tu cuenta de JHesclusa.",
+  mtFact_security:
+    "Hemos detectado actividad en tu cuenta que compromete la seguridad del servicio, como intentos de acceso indebido o un uso que pone en riesgo a otras personas o al propio sistema.",
+  mtFact_illegal:
+    "Hemos comprobado contenido o actividad en tu cuenta que puede ser ilícito y que incumple las Condiciones de uso. Por su gravedad hemos actuado de inmediato. Cuando la ley lo exige, podemos conservar la información necesaria y comunicarla a las autoridades competentes.",
+  mtFact_fraud:
+    "Hemos comprobado contenido que parece una estafa, un intento de engaño o una suplantación de identidad, algo que las Condiciones de uso no permiten.",
+  mtFact_thirdData:
+    "Hemos comprobado contenido que incluye datos personales de terceras personas sin que conste una base para tratarlos, algo que las Condiciones de uso no permiten.",
+  mtFact_minor:
+    "Este servicio es solo para personas mayores de 18 años y tenemos indicios de que la persona titular de esta cuenta es menor de edad.",
+  mtFact_other: "Hemos comprobado una conducta en tu cuenta que incumple las Condiciones de uso.",
+  mtFact_spam:
+    "Hemos comprobado contenido de spam o de afiliación sin identificar con claridad, algo que las Condiciones de uso no permiten.",
+  mtFact_misuse:
+    "Hemos comprobado un uso del servicio que supera o elude sus límites, algo que las Condiciones de uso no permiten.",
+  mtFact_evasion:
+    "Hemos comprobado que has abierto o usado otra cuenta para eludir una suspensión o un bloqueo anterior, algo que las Condiciones de uso no permiten.",
+  mtSusp:
+    "Por este motivo hemos suspendido tu cuenta de forma temporal mientras una persona revisa el caso. La suspensión no es una baja definitiva ni tiene una fecha de fin automática: termina cuando concluya la revisión. Mientras tanto no podrás usar el servicio y tus publicaciones pendientes quedan en pausa; tus datos se conservan. Queremos escucharte: cuéntanos tu versión y, si nos hemos equivocado, reactivaremos tu cuenta. Gracias por tu comprensión.",
+  mtBlock:
+    "Tras revisar el caso con atención, hemos decidido bloquear tu cuenta. Mientras esté bloqueada no podrás acceder al servicio. Si crees que se trata de un error o quieres aportar información nueva, puedes reclamar y una persona volverá a revisarlo. Lamentamos las molestias.",
+  mtReactClear:
+    "Hola. Hemos revisado el caso con atención y concluimos que no hay incumplimiento, o que tu aclaración es válida. Hemos reactivado tu cuenta y no se registra ningún aviso. Sentimos las molestias. Si tenías publicaciones pendientes, revísalas antes de aprobarlas de nuevo.",
+  mtReactWarn:
+    "Hola. Tras revisar el caso hemos reactivado tu cuenta, pero queda registrado un aviso por incumplir las Condiciones de uso: es el aviso {n} de 3 y caduca a los 12 meses. Te pedimos que repases las Condiciones de uso. Tus publicaciones pendientes siguen en pausa hasta que las revises de nuevo.",
+  mtReactWarnLast: "Ten en cuenta que un tercer aviso supondría el bloqueo de la cuenta.",
+  msReasonHint2:
+    "Se rellena sola al elegir la categoría. Déjala tal cual o cambia lo que quieras. Aunque la edites, el sistema siempre añade que decide una persona y cómo reclamar.",
+  msRestore: "Restaurar la plantilla",
+  msEdited:
+    "Has modificado el texto: no se sobrescribirá al cambiar de categoría. Usa «Restaurar la plantilla» si quieres volver al original.",
+  msPending:
+    "La medida está aplicada, pero {n} servidor(es) de la persona aún no confirmaron la pausa en el MCP. Se reintenta sola cada pocos minutos.",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */

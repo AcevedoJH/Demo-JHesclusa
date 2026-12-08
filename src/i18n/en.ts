@@ -269,18 +269,11 @@ export const en: Record<ClaveTexto, string> = {
   regOk: "Account created (mockup). Check your email to verify it.",
   susTitle1: "Account temporarily suspended",
   susTitle3: "Account blocked",
-  susAlert1: "Notice 1 of 3 · Temporary suspension pending human review",
-  susAlert2: "Notice 2 of 3 · Temporary suspension pending human review",
-  susAlert3: "Notice 3 of 3 · Blocked after human review",
-  susBody12:
-    "Our system detected content that may breach the Terms of use (prohibited content) and we have temporarily suspended your account. A person will review the case. This is not a permanent ban: tell us what happened and, where appropriate, we will reactivate your account. A new breach means the next notice; at the third one the account is blocked.",
-  susBody3:
-    "After human review, and because of repeated breaches of the Terms of use, your account has been blocked. If you think this is a mistake you can appeal and a person will review it again.",
   susMsgLabel: "Your statement",
-  susMsgHint: "Explain what happened. A person will read it.",
-  susContact: "Contact email",
+  susMsgHint:
+    "Explain what happened. A person will read it. If you would rather be contacted another way, write it here and ask for it expressly: while this measure lasts you cannot change your contact details.",
   susSend: "Send for human review",
-  susSent: "We have received your statement. A person will review it and reply by email (mockup).",
+  susSent: "We have received your statement. A person will review it without undue delay.",
   susBack: "Back to sign in",
   extUrl: "Server URL (external, HTTPS)",
   trustPw: "Confirm with your password to sign the declaration",
@@ -530,7 +523,7 @@ export const en: Record<ClaveTexto, string> = {
   demoTitle: "Demo mode (sample data)",
   demoRegister: "Test invitation registration",
   demoCodeLbl: "Test code:",
-  demoSeeAs: "Suspended account, notice no.:",
+  demoSeeAs: "See the account screen:",
   susSending: "Sending…",
   regSending: "Creating the account…",
   cargando: "Loading…",
@@ -1024,4 +1017,139 @@ export const en: Record<ClaveTexto, string> = {
   errMineExists: "A server with that short address already exists.",
   errMineFields:
     "Check the data: name, tokens of at least 32 characters and, if you give the MCP, its address and token together.",
+  susAlertMan1: "Suspension until review · decided by a person",
+  susAlertMan3: "Block · decided by a person",
+  susBodyMan1:
+    "A person has suspended your account. This is not a permanent removal: tell us your side and we will review it.",
+  susBodyMan3:
+    "A person has blocked your account. If you think this is a mistake, you can appeal and it will be reviewed again.",
+  susWhyTitle: "Reason for the decision",
+  susManual: "Decision taken by a person (the service owner).",
+  susIndef: "The suspension has no end date: it lasts until a person finishes the review.",
+  susClaim: "You have the right to appeal. Use the form below; you do not need to enter the panel.",
+  susCategory: "Category",
+  susDecidedOn: "Date of the decision",
+  susSentTitle: "Your statements already sent",
+  susLeft: "You can send {n} more statement(s) for this decision (maximum {m}).",
+  susLimit:
+    "You have sent the maximum number of statements for this decision. A person will review them without undue delay.",
+  susActive: "Your account is active: there is no measure on it.",
+  susGoHome: "Go to the panel",
+  susErrLimit: "You have reached the maximum number of statements for this decision.",
+  susErrLen:
+    "The statement must be 20 to 2000 characters long and cannot contain control characters.",
+  msStatements: "Statements from the person",
+  usrNever: "Never",
+  usrBlocked: "Blocked",
+  mcSecurity: "Security (attack or improper access)",
+  mcIllegal: "Serious illegal content",
+  mcFraud: "Scam / phishing",
+  mcEvasion: "Evading a suspension (another account)",
+  mcThirdData: "Third-party personal data",
+  mcMinor: "Person under age",
+  mcOther: "Other breach of the Terms of use",
+  mcSpam: "Spam / unmarked affiliate content",
+  mcMisuse: "Abuse of the service or its limits",
+  msTitle: "Account measures",
+  msIntro:
+    "Owner only. Every measure asks you to type your password again (your account already has 2FA), is written to the audit log (append-only) and is communicated to the person with its reason. You cannot act on your own account.",
+  msWarnings: "Warnings: {n} of 3 (expire after 12 months)",
+  msSuspend: "Suspend…",
+  msReactivate: "Reactivate…",
+  msBlock: "Block…",
+  msDelete: "Delete account…",
+  msHistory: "Measures history",
+  msHistNone: "No previous measures.",
+  msBy: "by the owner",
+  msmSuspend: "Suspension",
+  msmReactivate: "Reactivation",
+  msmBlock: "Block",
+  msmDelete: "Deletion",
+  msTSuspend: "Suspend the account of {u}",
+  msTReactivate: "Reactivate the account of {u}",
+  msTBlock: "Block the account of {u}",
+  msTDelete: "Delete the account of {u}",
+  msInfoSuspend:
+    "The suspension is INDEFINITE: it lasts until you lift it (no automatic end). Their sessions are closed, their gateway tokens are rejected and their pending posts are paused. Their data is kept for the review.",
+  msInfoReactivate:
+    "The account becomes active again. Tokens and paused posts are restored, but nothing is published all at once: the person reviews them again.",
+  msInfoBlock:
+    "The block is final unless a complaint is upheld. Only an already suspended and reviewed account can be blocked, except for a critical infringement (security, serious illegal content, scam): there you can jump straight to the block. Keep the minimum evidence and consider reporting to the authorities.",
+  msInfoDelete:
+    "Only blocked accounts can be deleted. Their data and credentials are erased. For 12 months (longer if the law or an authority requires it) we keep the hash of their email, the category, the reason and the date, to prove diligence and prevent re-registration.",
+  msCategory: "Category",
+  msCatPick: "Choose a category…",
+  msRec: "Severity: {s}. {r}",
+  msRecCritical:
+    "Recommended: suspend at once and, after review, block (you may jump to the block). Keep the evidence and consider reporting.",
+  msRecGrave:
+    "Recommended: suspend and review the case; reactivate with a warning or block depending on the result.",
+  msRecLight: "Recommended: warn without suspending; suspend only on repeat.",
+  msReason: "Explanation for the person (they will see it)",
+  msReasonHint: "Specific, without revealing how the filters work. At least 20 characters.",
+  msTemplate: "Fill with the category template",
+  msNote: "Internal note (audit only; the person does not see it)",
+  msOutcome: "Review outcome",
+  msOutClear: "False positive or valid clarification: reactivate with no warning",
+  msOutWarn: "Real infringement: reactivate with warning {n} of 3",
+  msOutThird:
+    "They already have 2 warnings: the next would be the third, so block instead of reactivating with a warning.",
+  msTypeEmail: "To confirm, type the email “{e}”",
+  msEvid:
+    "I have considered whether evidence must be kept or the case reported to the authorities before deleting anything.",
+  msIrrev: "I understand that deleting the account cannot be undone.",
+  msPw: "Your password",
+  msPreview: "This is what the person will see",
+  msPrevCat: "Category",
+  msPrevBy: "Decision taken by a person (the service owner).",
+  msPrevSusp:
+    "Your account is suspended. The suspension has no end date: it lasts until a person finishes the review.",
+  msPrevBlock: "Your account has been blocked.",
+  msPrevReact: "Your account has been reactivated.",
+  msPrevWarn: "This counts as warning {n} of 3.",
+  msPrevClaim: "You can appeal the decision from your account screen, without entering the panel.",
+  msErrCat: "Choose a category.",
+  msErrReason: "The explanation is required (at least 20 characters).",
+  msErrEmail: "The email does not match.",
+  msErrAuth: "The password is not correct.",
+  msErrChecks: "Tick both boxes.",
+  msErrNeedSusp: "This category is not critical: suspend the account first and review the case.",
+  msDoneSuspend: "Account suspended. The person sees it on their screen.",
+  msDoneReactivate: "Account reactivated and logged in the audit.",
+  msDoneBlock: "Account blocked and logged in the audit.",
+  msDoneDelete: "Account deleted. Only the email hash and the reason are kept (12 months).",
+  mtHi: "Hello. We are writing to explain a decision about your JHesclusa account.",
+  mtFact_security:
+    "We detected activity on your account that compromises the security of the service, such as attempts at improper access or a use that puts other people or the system itself at risk.",
+  mtFact_illegal:
+    "We verified content or activity on your account that may be illegal and breaches the Terms of use. Given its seriousness we acted immediately. Where the law requires it, we may keep the necessary information and report it to the competent authorities.",
+  mtFact_fraud:
+    "We verified content that looks like a scam, an attempt to deceive or an impersonation, which the Terms of use do not allow.",
+  mtFact_thirdData:
+    "We verified content that includes personal data of third parties without a basis to process it, which the Terms of use do not allow.",
+  mtFact_minor:
+    "This service is only for people over 18 and we have indications that the account holder is under age.",
+  mtFact_other: "We verified conduct on your account that breaches the Terms of use.",
+  mtFact_spam:
+    "We verified spam or affiliate content that is not clearly identified, which the Terms of use do not allow.",
+  mtFact_misuse:
+    "We verified a use of the service that exceeds or bypasses its limits, which the Terms of use do not allow.",
+  mtFact_evasion:
+    "We verified that you opened or used another account to evade an earlier suspension or block, which the Terms of use do not allow.",
+  mtSusp:
+    "For this reason we have temporarily suspended your account while a person reviews the case. The suspension is not a permanent removal and has no automatic end date: it ends when the review is finished. Meanwhile you will not be able to use the service and your pending posts are paused; your data is kept. We want to hear from you: tell us your side and, if we made a mistake, we will reactivate your account. Thank you for your understanding.",
+  mtBlock:
+    "After carefully reviewing the case, we have decided to block your account. While it is blocked you will not be able to access the service. If you think this is a mistake or you want to add new information, you can appeal and a person will review it again. We are sorry for the inconvenience.",
+  mtReactClear:
+    "Hello. We have carefully reviewed the case and found no breach, or your clarification is valid. We have reactivated your account and no warning is recorded. We are sorry for the inconvenience. If you had pending posts, review them before approving them again.",
+  mtReactWarn:
+    "Hello. After reviewing the case we have reactivated your account, but a warning is recorded for breaching the Terms of use: it is warning {n} of 3 and expires after 12 months. Please review the Terms of use. Your pending posts stay paused until you review them again.",
+  mtReactWarnLast: "Please note that a third warning would mean the account is blocked.",
+  msReasonHint2:
+    "It fills in by itself when you choose the category. Keep it as is or change whatever you like. Even if you edit it, the system always adds that a person decides and how to appeal.",
+  msRestore: "Restore the template",
+  msEdited:
+    "You edited the text: it will not be overwritten when you change category. Use “Restore the template” to go back to the original.",
+  msPending:
+    "The measure is applied, but {n} of the person's server(s) have not yet confirmed the pause in the MCP. It retries on its own every few minutes.",
 };

@@ -22,7 +22,8 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
-import type { PermisoAdmin, UsuarioListado } from "@/datos/tipos";
+import type { PermisoAdmin, ResultadoMedida, UsuarioListado } from "@/datos/tipos";
+import { SeccionMedidas } from "./SeccionMedidas";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
 
@@ -32,10 +33,12 @@ interface Props {
   onCerrar: () => void;
   /** Se llama cuando el servidor ya guardó el cambio. */
   onGuardado: (usuario: UsuarioListado) => void;
+  /** Se llama cuando el titular aplicó una medida (suspender, reactivar, bloquear, borrar). */
+  onMedida: (id: string, resultado: ResultadoMedida) => void;
   /** Texto de «hace cuánto» se conectó (lo calcula la pantalla para no repetir el reloj). */
-  ultimaConexion: (iso: string) => string;
+  ultimaConexion: (iso: string | null) => string;
   /** Fecha prevista de baja automática por inactividad (12 meses sin conexión; doc 20 D4). */
-  bajaPrevista: (iso: string) => string;
+  bajaPrevista: (iso: string | null) => string;
 }
 
 /** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta. */
@@ -43,6 +46,7 @@ function Formulario({
   usuario,
   onCerrar,
   onGuardado,
+  onMedida,
   ultimaConexion,
   bajaPrevista,
 }: Omit<Props, "usuario"> & { usuario: UsuarioListado }) {
@@ -85,80 +89,84 @@ function Formulario({
   }
 
   return (
-    <form onSubmit={guardar} noValidate>
-      <p className="small" style={{ margin: "0 0 4px" }}>
-        <b>{t("email")}</b>: <span className="mono">{usuario.correo}</span>
-      </p>
-      <p className="small" style={{ margin: "0 0 4px" }}>
-        <b>{t("usrJoined")}</b>: {usuario.alta} · <b>{t("usrLast")}</b>:{" "}
-        {ultimaConexion(usuario.ultimaConexion)}
-      </p>
-      <p className="small muted" style={{ margin: "0 0 10px" }}>
-        {t("usrAuto", { d: bajaPrevista(usuario.ultimaConexion) })}
-      </p>
-      {/* Aviso de privacidad: el titular no ve la actividad de la persona. */}
-      <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
-        {t("usrPrivacy")}
-      </Alerta>
+    <>
+      <form onSubmit={guardar} noValidate>
+        <p className="small" style={{ margin: "0 0 4px" }}>
+          <b>{t("email")}</b>: <span className="mono">{usuario.correo}</span>
+        </p>
+        <p className="small" style={{ margin: "0 0 4px" }}>
+          <b>{t("usrJoined")}</b>: {usuario.alta} · <b>{t("usrLast")}</b>:{" "}
+          {ultimaConexion(usuario.ultimaConexion)}
+        </p>
+        <p className="small muted" style={{ margin: "0 0 10px" }}>
+          {t("usrAuto", { d: bajaPrevista(usuario.ultimaConexion) })}
+        </p>
+        {/* Aviso de privacidad: el titular no ve la actividad de la persona. */}
+        <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
+          {t("usrPrivacy")}
+        </Alerta>
 
-      <div className="form">
-        <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
-          <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
-            {t("invType")}
+        <div className="form">
+          <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
+            <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
+              {t("invType")}
+            </div>
+            <div className="check">
+              <input
+                id={`${idTipo}-user`}
+                type="radio"
+                name={`${idTipo}-tipo`}
+                checked={!esAdmin}
+                onChange={() => setEsAdmin(false)}
+              />
+              <label htmlFor={`${idTipo}-user`}>
+                <b>{t("roleUser")}</b>
+              </label>
+            </div>
+            <div className="check">
+              <input
+                id={`${idTipo}-admin`}
+                type="radio"
+                name={`${idTipo}-tipo`}
+                checked={esAdmin}
+                onChange={() => setEsAdmin(true)}
+              />
+              <label htmlFor={`${idTipo}-admin`}>
+                <b>{t("roleAdminDeleg")}</b>
+              </label>
+            </div>
           </div>
-          <div className="check">
-            <input
-              id={`${idTipo}-user`}
-              type="radio"
-              name={`${idTipo}-tipo`}
-              checked={!esAdmin}
-              onChange={() => setEsAdmin(false)}
-            />
-            <label htmlFor={`${idTipo}-user`}>
-              <b>{t("roleUser")}</b>
-            </label>
-          </div>
-          <div className="check">
-            <input
-              id={`${idTipo}-admin`}
-              type="radio"
-              name={`${idTipo}-tipo`}
-              checked={esAdmin}
-              onChange={() => setEsAdmin(true)}
-            />
-            <label htmlFor={`${idTipo}-admin`}>
-              <b>{t("roleAdminDeleg")}</b>
-            </label>
-          </div>
+
+          {esAdmin && (
+            <CamposPermisos
+              permisos={permisos}
+              onPermisos={setPermisos}
+              caduca={caduca}
+              onCaduca={setCaduca}
+            >
+              {falta2FA && (
+                <Alerta tipo="warn" style={{ margin: "8px 0 0" }}>
+                  {t("perm2faMissing")}
+                </Alerta>
+              )}
+            </CamposPermisos>
+          )}
+
+          {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}
         </div>
 
-        {esAdmin && (
-          <CamposPermisos
-            permisos={permisos}
-            onPermisos={setPermisos}
-            caduca={caduca}
-            onCaduca={setCaduca}
-          >
-            {falta2FA && (
-              <Alerta tipo="warn" style={{ margin: "8px 0 0" }}>
-                {t("perm2faMissing")}
-              </Alerta>
-            )}
-          </CamposPermisos>
-        )}
-
-        {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}
-      </div>
-
-      <div className="actions" style={{ border: 0, marginTop: 12 }}>
-        <Boton type="button" onClick={onCerrar}>
-          {t("cancel")}
-        </Boton>
-        <Boton variante="primary" type="submit" alFinal disabled={!puedeGuardar}>
-          {t("usrSave")}
-        </Boton>
-      </div>
-    </form>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton type="button" onClick={onCerrar}>
+            {t("cancel")}
+          </Boton>
+          <Boton variante="primary" type="submit" alFinal disabled={!puedeGuardar}>
+            {t("usrSave")}
+          </Boton>
+        </div>
+      </form>
+      {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
+      <SeccionMedidas usuario={usuario} onMedida={onMedida} />
+    </>
   );
 }
 

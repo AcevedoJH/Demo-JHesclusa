@@ -72,10 +72,7 @@ describe("portada", () => {
     const boton = screen.getByRole("button", { name: /Menú/ });
     expect(boton).toHaveAttribute("aria-expanded", "false");
     await usuario.click(boton);
-    expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute("aria-expanded", "true");
   });
 });
 

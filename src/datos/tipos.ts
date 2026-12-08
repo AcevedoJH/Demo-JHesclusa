@@ -32,15 +32,47 @@ export type ResultadoRegistro =
   | { ok: false; motivo: "menor" }
   | { ok: false; motivo: "datos" };
 
-/** Estado de una cuenta suspendida: número de aviso (1 a 3). */
-export interface EstadoCuentaSuspendida {
-  aviso: 1 | 2 | 3;
+/** Estado de una cuenta con sesión limitada (BE-16 b5): activa, suspendida o bloqueada. */
+export type EstadoModeracion = "active" | "suspended" | "blocked";
+
+/** La medida que motiva el estado, tal como se le comunicó a la persona (DSA art. 17). La nota interna NO llega nunca. */
+export interface MedidaComunicada {
+  tipo: "suspend" | "block";
+  /** Categoría general (`security`, `third_data`…); `null` si no consta. */
+  categoria: string | null;
+  /** La explicación que escribió el titular. */
+  explicacion: string | null;
+  /** Fecha y hora (ISO) de la decisión. */
+  decididaEn: string;
 }
 
-/** Declaración del usuario para la revisión humana (doc 11 §5.4). */
+/** Una declaración que la persona ya envió para la revisión humana. */
+export interface DeclaracionEnviada {
+  id: string;
+  texto: string;
+  /** Fecha y hora (ISO). */
+  creadaEn: string;
+}
+
+/** Lo que ve la persona con la cuenta suspendida o bloqueada (`GET /account/status`). */
+export interface EstadoCuentaSuspendida {
+  estado: EstadoModeracion;
+  /** Avisos vigentes (0–3). */
+  avisos: number;
+  /** `null` si la cuenta está activa. */
+  medida: MedidaComunicada | null;
+  declaraciones: DeclaracionEnviada[];
+  /** Quedan declaraciones por enviar para esta medida. */
+  puedeDeclarar: boolean;
+  maxDeclaraciones: number;
+}
+
+/**
+ * Declaración del usuario para la revisión humana (doc 11 §5.4 y §12.4). Solo texto: si quiere que lo contacten por
+ * otro medio, lo escribe ahí y lo pide expresamente (mientras dure la medida no puede cambiar sus datos de contacto).
+ */
 export interface DeclaracionUsuario {
   texto: string;
-  correo: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -83,13 +115,81 @@ export interface UsuarioListado {
   permisos: PermisoAdmin[];
   /** Fecha (AAAA-MM-DD) en la que caduca el rol de administrador; null = no caduca. */
   caducaRol: string | null;
-  estado: "active" | "suspended";
-  /** Fecha y hora (ISO) de la última conexión. */
-  ultimaConexion: string;
+  /** Estado de la cuenta ante la moderación (BE-16): activa, suspendida o bloqueada. */
+  estado: EstadoModeracion;
+  /** Avisos vigentes (0–3). */
+  avisos: number;
+  /** Fecha y hora (ISO) de la última conexión; `null` si nunca ha entrado. */
+  ultimaConexion: string | null;
   /** Fecha (AAAA-MM-DD) del alta. */
   alta: string;
   /** Verificación en dos pasos activada (obligatoria para ser administrador). */
   tiene2FA: boolean;
+}
+
+/** Las cuatro medidas que el titular puede aplicar a una cuenta (doc 11 §12). */
+export type TipoMedida = "suspend" | "reactivate" | "block" | "delete";
+
+/** Una línea del historial de medidas de una cuenta (de solo añadir en el servidor). */
+export interface MedidaHistorial {
+  id: string;
+  tipo: TipoMedida;
+  categoria: string | null;
+  /** Lo que vio la persona. */
+  explicacion: string | null;
+  /** Nota interna del titular: no la ve nunca la persona. */
+  notaInterna: string | null;
+  de: EstadoModeracion;
+  a: EstadoModeracion | null;
+  avisos: number;
+  creadaEn: string;
+}
+
+/** Lo que la persona escribió desde su cuenta suspendida o bloqueada, para la revisión humana. */
+export interface DeclaracionRecibida {
+  id: string;
+  /** La medida a la que responde. */
+  medida: string;
+  texto: string;
+  creadaEn: string;
+}
+
+/** La ficha de una cuenta: el listado más su historial de medidas y sus declaraciones. */
+export interface FichaUsuario extends UsuarioListado {
+  /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */
+  esUno: boolean;
+  medidas: MedidaHistorial[];
+  declaraciones: DeclaracionRecibida[];
+}
+
+/**
+ * Una medida sobre una cuenta. `clave` es la contraseña del titular: se reconfirma con CADA medida (no hay código
+ * 2FA: la cuenta del titular ya lo exige para entrar). `confirmarCorreo` solo en bloquear y borrar.
+ */
+export type SolicitudMedida =
+  | { tipo: "suspend"; categoria: string; explicacion: string; nota?: string; clave: string }
+  | {
+      tipo: "block";
+      categoria: string;
+      explicacion: string;
+      confirmarCorreo: string;
+      nota?: string;
+      clave: string;
+    }
+  | {
+      tipo: "reactivate";
+      resultado: "clear" | "warn";
+      explicacion: string;
+      nota?: string;
+      clave: string;
+    }
+  | { tipo: "delete"; categoria: string; confirmarCorreo: string; nota?: string; clave: string };
+
+/** Resultado de una medida. `servidoresPendientes` > 0: el MCP aún no confirmó la pausa (se reintenta solo). */
+export interface ResultadoMedida {
+  estado: EstadoModeracion | "deleted";
+  avisos: number;
+  servidoresPendientes: number;
 }
 
 /* ------------------------------------------------------------------ */
