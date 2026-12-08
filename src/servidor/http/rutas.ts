@@ -7,6 +7,7 @@ import * as avisos from "./manejadoresAvisos";
 import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
+import * as medidas from "./manejadoresMedidas";
 import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
 import * as gateway from "./manejadoresGateway";
@@ -49,6 +50,10 @@ export const RUTAS = {
   "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /admin/users": usuarios.usuariosListar,
   "GET /admin/users/:id": usuarios.usuarioObtener,
+  "POST /admin/users/:id/suspend": medidas.cuentaSuspender,
+  "POST /admin/users/:id/reactivate": medidas.cuentaReactivar,
+  "POST /admin/users/:id/block": medidas.cuentaBloquear,
+  "POST /admin/users/:id/delete": medidas.cuentaBorrar,
   "GET /admin/external-servers": control.externosListar,
   "POST /admin/external-servers/:sid/disable": control.externoDesactivar,
   "POST /admin/external-servers/:sid/enable": control.externoActivar,

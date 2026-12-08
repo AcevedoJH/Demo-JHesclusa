@@ -230,6 +230,22 @@ export class ClienteMultiuso {
     await r.body?.cancel();
   }
 
+  /**
+   * Pausa de moderación: el MCP deja de aceptar el token del agente y de mover sus colas (nada se borra). Idempotente.
+   */
+  async pausarPerfil(id: string): Promise<void> {
+    const p = this.perfil(id);
+    const r = await this.enviar("POST", `/profiles/${p}/pause`, { ambito: p });
+    await r.body?.cancel();
+  }
+
+  /** Levanta la pausa. Idempotente. */
+  async reanudarPerfil(id: string): Promise<void> {
+    const p = this.perfil(id);
+    const r = await this.enviar("POST", `/profiles/${p}/resume`, { ambito: p });
+    await r.body?.cancel();
+  }
+
   /** Emite un token de agente nuevo (el anterior deja de valer). */
   async rotarTokenAgente(id: string) {
     const p = this.perfil(id);

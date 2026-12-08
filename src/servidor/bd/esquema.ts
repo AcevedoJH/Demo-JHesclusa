@@ -302,6 +302,12 @@ export const servidoresMcp = pgTable(
      */
     servicioId: uuid("servicio_id").references(() => serviciosMcp.id, { onDelete: "restrict" }),
     perfilMcp: text("perfil_mcp"),
+    /**
+     * Solo multiuso (moderación): el MCP CONFIRMÓ que este perfil está pausado (cuenta suspendida o bloqueada) y desde
+     * cuándo. `null` = no pausado. El estado DESEADO sale del estado de la persona; esta columna es lo que el MCP
+     * confirmó, y el reconciliador (`moderacion/pausa.ts`) las iguala.
+     */
+    pausadoEn: timestamp("pausado_en", { withTimezone: true }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -1,0 +1,1 @@
+ALTER TABLE "servidores_mcp" ADD COLUMN "pausado_en" timestamp with time zone;
