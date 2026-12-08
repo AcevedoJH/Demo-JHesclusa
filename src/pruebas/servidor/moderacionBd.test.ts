@@ -9,7 +9,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { correosBloqueados, medidasCuenta, user } from "@/servidor/bd/esquema";
+import { account, correosBloqueados, medidasCuenta, user } from "@/servidor/bd/esquema";
 import { CARPETA_MIGRACIONES } from "@/servidor/bd/migrar";
 import type { Bd } from "@/servidor/bd/tipos";
 import { crearBdPrueba } from "./bdPrueba";
@@ -89,6 +89,91 @@ describe("estado de la cuenta (tabla user)", () => {
     ).toMatch(/user_estado_valido/);
     expect(await motivoDelRechazo(nuevaCuenta({ avisosN: 4 }))).toMatch(/user_avisos_rango/);
     expect(await motivoDelRechazo(nuevaCuenta({ avisosN: -1 }))).toMatch(/user_avisos_rango/);
+  });
+});
+
+describe("una cuenta suspendida o bloqueada es intocable para su dueño (migración 0018)", () => {
+  const suspendida = (estado: "suspended" | "blocked" = "suspended") =>
+    nuevaCuenta({ estado, suspendidoEn: new Date() });
+  const credencial = () =>
+    bd.insert(account).values({
+      id: "a1",
+      accountId: "u1",
+      providerId: "credential",
+      userId: "u1",
+      password: "hash-viejo",
+      updatedAt: new Date(),
+    });
+
+  it("NO se puede borrar (suspendida ni bloqueada) y sigue habiendo una sola fila", async () => {
+    for (const estado of ["suspended", "blocked"] as const) {
+      await suspendida(estado);
+      expect(await motivoDelRechazo(bd.delete(user).where(eq(user.id, "u1")))).toMatch(
+        /no se puede borrar/,
+      );
+      expect(await bd.select().from(user)).toHaveLength(1);
+      await bd.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+        await tx.delete(user);
+      });
+    }
+  });
+
+  it("NO se pueden cambiar nombre, correo, imagen ni rol", async () => {
+    await suspendida();
+    for (const cambio of [
+      { name: "Otro nombre" },
+      { email: "nuevo@ejemplo.com" },
+      { image: "http://x/y.png" },
+      { emailVerified: true },
+      { rol: "admin" },
+    ]) {
+      expect(await motivoDelRechazo(bd.update(user).set(cambio))).toMatch(/no se pueden modificar/);
+    }
+    expect(await bd.select().from(user)).toMatchObject([{ name: "Ana", email: "ana@ejemplo.com" }]);
+  });
+
+  it("NO se puede cambiar ni borrar su contraseña", async () => {
+    await nuevaCuenta();
+    await credencial();
+    await bd.update(user).set({ estado: "suspended", suspendidoEn: new Date() });
+    expect(await motivoDelRechazo(bd.update(account).set({ password: "hash-nuevo" }))).toMatch(
+      /no se pueden modificar/,
+    );
+    expect(await motivoDelRechazo(bd.delete(account))).toMatch(/no se puede borrar/);
+    expect((await bd.select().from(account))[0].password).toBe("hash-viejo");
+  });
+
+  it("una cuenta ACTIVA sí puede cambiar sus datos (nada cambia para el resto)", async () => {
+    await nuevaCuenta();
+    await credencial();
+    await bd.update(user).set({ name: "Ana María" });
+    await bd.update(account).set({ password: "hash-nuevo" });
+    expect((await bd.select().from(user))[0].name).toBe("Ana María");
+  });
+
+  it("las medidas del titular (con la marca de moderación) sí pueden cambiar el estado y borrar", async () => {
+    await nuevaCuenta();
+    await credencial();
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+      await tx.update(user).set({ estado: "suspended", suspendidoEn: new Date() });
+    });
+    expect((await bd.select().from(user))[0].estado).toBe("suspended");
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+      await tx.delete(user); // en cascada borra también su credencial
+    });
+    expect(await bd.select().from(user)).toHaveLength(0);
+    expect(await bd.select().from(account)).toHaveLength(0);
+  });
+
+  it("la marca vale solo dentro de su transacción (no se queda puesta en la conexión)", async () => {
+    await suspendida();
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+    });
+    expect(await motivoDelRechazo(bd.delete(user))).toMatch(/no se puede borrar/);
   });
 });
 
