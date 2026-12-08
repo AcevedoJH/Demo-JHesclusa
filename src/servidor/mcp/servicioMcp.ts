@@ -114,3 +114,19 @@ export function clienteDelServicio(
     peticionar,
   );
 }
+
+/** Anota SOLO la fecha de rotación (sin tocar el secreto). Devuelve `false` si el servicio no existe. */
+export async function anotarFechaRotacion(
+  bd: Bd,
+  slug: string,
+  rotadoEn: string,
+  ahora: () => number = Date.now,
+): Promise<boolean> {
+  if (!fechaEmisionValida(rotadoEn)) throw new Error("rotadoEn debe ser AAAA-MM-DD");
+  const r = await bd
+    .update(serviciosMcp)
+    .set({ rotadoEn, actualizadoEn: new Date(ahora()) })
+    .where(eq(serviciosMcp.slug, slug))
+    .returning({ id: serviciosMcp.id });
+  return r.length > 0;
+}

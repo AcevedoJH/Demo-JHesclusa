@@ -9,6 +9,7 @@ import { crearAuth } from "@/servidor/auth/auth";
 import { leerArgumentos } from "@/servidor/cli/argumentos";
 import {
   comandoRestablecerClave,
+  comandoRotarTokenMcp,
   comandoServidor,
   comandoTitular,
   comandoTokenInstagram,
@@ -19,6 +20,9 @@ import { generarClave } from "@/servidor/secretos/cifrado";
 import { ProveedorSecretosEntorno } from "@/servidor/secretos/proveedorEntorno";
 import { CLAVE_PRUEBA, SECRETO_PRUEBA } from "./ayudasAuth";
 import { crearBdPrueba } from "./bdPrueba";
+import { serviciosMcp } from "@/servidor/bd/esquema";
+import { clienteDelServicio, obtenerServicioMcp, SLUG_MULTIUSO } from "@/servidor/mcp/servicioMcp";
+import { MAESTRO_PRUEBA, McpMultiusoFalso } from "./mcpMultiusoFalso";
 import { McpFalso, TOKEN_ADMIN_PRUEBA, TOKEN_MCP_PRUEBA } from "./mcpFalso";
 
 let bd: Bd;
@@ -453,5 +457,86 @@ describe("comando token-instagram (caducidad del token)", () => {
     await expect(token("--emitido", futura)).rejects.toThrow(/futura/);
     await expect(token("--slug", "no-existe")).rejects.toThrow(/no-existe/);
     expect((await bd.select().from(servidoresMcp))[0].tokenExternoEmitidoEn).toBeNull();
+  });
+});
+
+describe("comando rotar-token-mcp (secreto maestro del MCP multiuso)", () => {
+  let mf: McpMultiusoFalso;
+  beforeEach(async () => {
+    mf = new McpMultiusoFalso();
+    await mf.iniciar();
+    secretos = { "ADMIN_TOKEN NUEVO": MAESTRO_PRUEBA };
+  });
+  afterEach(async () => {
+    await mf.cerrar();
+  });
+  const rotar = (...extra: string[]) =>
+    comandoRotarTokenMcp(entorno(), orden("rotar-token-mcp", ...extra));
+  const alta = () =>
+    rotar(
+      "--url-admin",
+      mf.url,
+      "--url-mcp",
+      "http://multipurpose-mcp:3000",
+      "--rotado",
+      "2026-12-01",
+    );
+
+  it("el servicio nuevo pide las dos direcciones; con ellas se da de alta cifrado y se audita", async () => {
+    await expect(rotar()).rejects.toThrow(/--url-admin y --url-mcp/);
+    await alta();
+    const fila = await obtenerServicioMcp(bd, SLUG_MULTIUSO);
+    expect(fila?.rotadoEn).toBe("2026-12-01");
+    expect(JSON.stringify(fila)).not.toContain(MAESTRO_PRUEBA);
+    expect(dicho.join("\n")).toMatch(
+      /dado de alta[\s\S]*envíos en vuelo ahora: 0[\s\S]*seguro reiniciar/,
+    );
+    expect((await bd.select().from(auditoria)).map((f) => f.accion)).toContain("servicio_mcp.alta");
+    expect(dicho.join("\n")).not.toContain(MAESTRO_PRUEBA);
+  });
+
+  it("si el MCP aún no acepta el secreto nuevo NO lo guarda (el panel no se queda sin acceso)", async () => {
+    await alta();
+    secretos = { "ADMIN_TOKEN NUEVO": "z".repeat(40) };
+    await expect(rotar()).rejects.toThrow(/no acepta ese secreto/);
+    const fila = await obtenerServicioMcp(bd, SLUG_MULTIUSO);
+    expect((await clienteDelServicio(boveda, fila!).estado()).admin_token.max_age_days).toBe(30);
+  });
+
+  it("rotar con el MCP ya cambiado: actualiza la fila (versión +1) y avisa si hay envíos en vuelo", async () => {
+    await alta();
+    mf.enVuelo = { total: 2, instagram: 1, webhook: 1, email: 0 };
+    dicho = [];
+    await rotar("--rotado", "2026-12-08");
+    const [fila] = await bd.select().from(serviciosMcp);
+    expect(fila?.version).toBe(2);
+    expect(fila?.rotadoEn).toBe("2026-12-08");
+    expect(dicho.join("\n")).toMatch(/rotado[\s\S]*en vuelo ahora: 2[\s\S]*NO reinicies/);
+    expect((await bd.select().from(auditoria)).map((f) => f.accion)).toContain(
+      "servicio_mcp.rotacion",
+    );
+  });
+
+  it("--estado solo informa (no pide secretos ni cambia nada) y señala la rotación a medias", async () => {
+    await alta();
+    mf.estadoToken.next_configured = true;
+    mf.estadoToken.next_stale = true;
+    secretos = {};
+    dicho = [];
+    await rotar("--estado");
+    expect(dicho.join("\n")).toMatch(/fecha anotada[\s\S]*A MEDIAS/);
+    expect((await obtenerServicioMcp(bd, SLUG_MULTIUSO))?.version).toBe(1);
+  });
+
+  it("--solo-fecha corrige la fecha sin tocar el secreto; rechaza fechas futuras o inexistentes", async () => {
+    await alta();
+    secretos = {};
+    await rotar("--solo-fecha", "--rotado", "2026-12-05");
+    const fila = await obtenerServicioMcp(bd, SLUG_MULTIUSO);
+    expect(fila?.rotadoEn).toBe("2026-12-05");
+    expect(fila?.version).toBe(1);
+    await expect(rotar("--solo-fecha", "--rotado", "2999-01-01")).rejects.toThrow(/futura/);
+    await expect(rotar("--solo-fecha", "--rotado", "2026-13-45")).rejects.toThrow(/AAAA-MM-DD/);
+    await expect(rotar("--solo-fecha")).rejects.toThrow(/--rotado/);
   });
 });

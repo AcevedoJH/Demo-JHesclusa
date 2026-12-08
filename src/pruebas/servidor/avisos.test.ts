@@ -2,12 +2,20 @@
 // Buzón de avisos (BE-9 v2, ADR-032): condiciones, sincronización sin duplicados, visto, descartar y aislamiento.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
-import { avisos, servidoresMcp, user } from "@/servidor/bd/esquema";
+import { avisos, serviciosMcp, servidoresMcp, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import type { Servidor } from "@/servidor/http/contexto";
 import { sincronizarSuscritos } from "@/servidor/avisos/emisor";
 import { AnalizadorSse } from "@/servidor/mcp/sse";
-import { condicionesDe, type ServidorParaAvisos } from "@/servidor/avisos/servicio";
+import {
+  condicionesDe,
+  leerCondiciones,
+  olvidarEstadoMcp,
+  type ServidorParaAvisos,
+} from "@/servidor/avisos/servicio";
+import type { EstadoMcp } from "@/servidor/mcp/clienteMultiuso";
+import { registrarServicioMcp, SLUG_MULTIUSO } from "@/servidor/mcp/servicioMcp";
+import { MAESTRO_PRUEBA, McpMultiusoFalso } from "./mcpMultiusoFalso";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
 import { McpFalso, TOKEN_ADMIN_PRUEBA } from "./mcpFalso";
 import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";
@@ -426,5 +434,117 @@ describe("avisos en tiempo real (SSE)", () => {
 
   it("sin nadie con la conexión abierta, la tarea periódica no revisa a nadie", async () => {
     expect(await sincronizarSuscritos(srv)).toBe(0);
+  });
+});
+
+/* ---- Parte 3: token de administración del MCP multiuso (6.2d) ---- */
+
+describe("avisos del token de administración del MCP (condiciones puras)", () => {
+  const estado = (admin: Partial<EstadoMcp["admin_token"]> = {}): EstadoMcp => ({
+    admin_token: {
+      rotated_at: "2026-12-01T00:00:00.000Z",
+      age_days: 7,
+      max_age_days: 30,
+      overdue: false,
+      next_configured: false,
+      next_stale: false,
+      ...admin,
+    },
+    in_flight: { total: 0, instagram: 0, webhook: 0, email: 0 },
+  });
+  const con = (rotadoEn: string | null, est: EstadoMcp | null) =>
+    condicionesDe({
+      dosFactores: true,
+      servidores: [],
+      servicioMcp: { rotadoEn, estado: est },
+      ahora: AHORA,
+    });
+
+  it("sin servicio (o sin ser titular) no hay avisos del MCP", () => {
+    expect(condicionesDe({ dosFactores: true, servidores: [], ahora: AHORA })).toEqual([]);
+  });
+
+  it("≤30 días: nada; >30: advertencia con los días; >45: crítico", () => {
+    expect(con(diasAtras(30), estado())).toEqual([]);
+    expect(con(diasAtras(31), estado())[0]).toMatchObject({
+      clave: "mcp_token_caducidad",
+      tipo: "mcp_admin_token_old",
+      severidad: "warn",
+      datos: { days: 31 },
+    });
+    expect(con(diasAtras(45), estado())[0]?.severidad).toBe("warn");
+    expect(con(diasAtras(46), estado())[0]?.severidad).toBe("critical");
+  });
+
+  it("sin fecha en el panel o en el MCP: avisa de que no se puede avisar", () => {
+    expect(claves(con(null, estado()))).toEqual(["mcp_token_sin_fecha"]);
+    expect(claves(con(diasAtras(2), estado({ rotated_at: null, age_days: null })))).toEqual([
+      "mcp_token_sin_fecha",
+    ]);
+  });
+
+  it("rotación a medias: aviso; en curso pero reciente: nada", () => {
+    expect(claves(con(diasAtras(2), estado({ next_configured: true, next_stale: true })))).toEqual([
+      "mcp_rotacion_a_medias",
+    ]);
+    expect(con(diasAtras(2), estado({ next_configured: true }))).toEqual([]);
+  });
+
+  it("si el MCP no responde (estado null) no se inventa nada que dependa de él", () => {
+    expect(con(diasAtras(2), null)).toEqual([]);
+    expect(claves(con(diasAtras(40), null))).toEqual(["mcp_token_caducidad"]);
+  });
+});
+
+describe("avisos del token de administración del MCP (con base de datos)", () => {
+  let mf: McpMultiusoFalso;
+  beforeEach(async () => {
+    olvidarEstadoMcp();
+    mf = new McpMultiusoFalso();
+    await mf.iniciar();
+    await registrarServicioMcp(bd, srv.boveda, {
+      slug: SLUG_MULTIUSO,
+      urlAdmin: mf.url,
+      urlMcp: "http://multipurpose-mcp:3000",
+      secretoMaestro: MAESTRO_PRUEBA,
+    });
+  });
+  afterEach(async () => {
+    await mf.cerrar();
+    olvidarEstadoMcp();
+  });
+  const tipos = async () => (await leerCondiciones(srv, idTitular)).map((c) => c.clave);
+
+  it("el titular con la rotación a medias recibe el aviso", async () => {
+    expect(await tipos()).not.toContain("mcp_rotacion_a_medias");
+    olvidarEstadoMcp();
+    mf.estadoToken.next_configured = true;
+    mf.estadoToken.next_stale = true;
+    expect(await tipos()).toContain("mcp_rotacion_a_medias");
+  });
+
+  it("el token con más de 30 días anotados en el panel avisa; la fecha de hoy, no", async () => {
+    expect(await tipos()).not.toContain("mcp_token_caducidad");
+    await bd.update(serviciosMcp).set({ rotadoEn: diasAtras(40) });
+    const c = (await leerCondiciones(srv, idTitular)).find(
+      (x) => x.clave === "mcp_token_caducidad",
+    );
+    expect(c?.datos["days"]).toBeGreaterThanOrEqual(30);
+  });
+
+  it("una persona que no es titular NO recibe avisos del servicio", async () => {
+    await bd.update(serviciosMcp).set({ rotadoEn: null });
+    expect(await tipos()).toContain("mcp_token_sin_fecha");
+    await bd.update(user).set({ rol: "user" });
+    expect((await tipos()).filter((k) => k.startsWith("mcp_"))).toEqual([]);
+  });
+
+  it("si el MCP está caído no hay aviso de rotación y el resultado se recuerda unos minutos", async () => {
+    mf.forzar = { status: 500 };
+    expect((await tipos()).filter((k) => k.startsWith("mcp_"))).toEqual([]);
+    mf.estadoToken.next_stale = true; // ya no se pregunta: está en la caché
+    const antes = mf.peticiones.length;
+    await tipos();
+    expect(mf.peticiones.length).toBe(antes);
   });
 });

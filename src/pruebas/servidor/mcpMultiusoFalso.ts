@@ -33,6 +33,16 @@ export class McpMultiusoFalso {
    * existe da 404), como el MCP real. `false` (por defecto): siempre `PERFIL_A`, para las pruebas del cliente.
    */
   perfilesUnicos = false;
+  /** Lo que responde `GET /status` (se cambia en las pruebas de avisos y de rotación). */
+  estadoToken = {
+    rotated_at: "2026-12-01T00:00:00.000Z" as string | null,
+    age_days: 7 as number | null,
+    max_age_days: 30,
+    overdue: false as boolean | null,
+    next_configured: false,
+    next_stale: false,
+  };
+  enVuelo = { total: 0, instagram: 0, webhook: 0, email: 0 };
   readonly perfilesVivos = new Set<string>();
   private contador = 0;
   /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
@@ -105,17 +115,7 @@ export class McpMultiusoFalso {
     }
 
     if (ruta === "/status" && req.method === "GET") {
-      this.json(res, 200, {
-        admin_token: {
-          rotated_at: "2026-12-01T00:00:00.000Z",
-          age_days: 7,
-          max_age_days: 30,
-          overdue: false,
-          next_configured: false,
-          next_stale: false,
-        },
-        in_flight: { total: 0, instagram: 0, webhook: 0, email: 0 },
-      });
+      this.json(res, 200, { admin_token: this.estadoToken, in_flight: this.enVuelo });
       return;
     }
     if (ruta === "/profiles" && req.method === "POST") {

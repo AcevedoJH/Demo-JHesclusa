@@ -390,7 +390,13 @@ export interface AvisosBandeja {
 
 /** Tipo estable del aviso: la interfaz elige el texto (y lo traduce) según este tipo; el servidor no manda frases. */
 export type TipoAviso =
-  "two_factor_missing" | "instagram_token_expiring" | "instagram_token_no_date" | "server_offline";
+  | "two_factor_missing"
+  | "instagram_token_expiring"
+  | "instagram_token_no_date"
+  | "server_offline"
+  | "mcp_admin_token_old"
+  | "mcp_admin_token_no_date"
+  | "mcp_rotation_unfinished";
 
 /** Un aviso del buzón tal como lo ve la interfaz. `datos` solo lleva lo necesario para el texto (sin secretos). */
 export interface AvisoBuzon {
