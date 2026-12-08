@@ -16,6 +16,7 @@ import * as modulos from "./manejadoresModulos";
 import * as gateway from "./manejadoresGateway";
 import * as invitaciones from "./manejadoresInvitaciones";
 import * as registro from "./manejadoresRegistro";
+import * as verificacion from "./manejadoresVerificacionCorreo";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -26,6 +27,8 @@ export const RUTAS = {
   "POST /auth/login": m.login,
   "POST /auth/invitation/validate": registro.invitacionValidar,
   "POST /auth/register": registro.registrar,
+  "POST /auth/verify-email": verificacion.verificarCorreo,
+  "POST /auth/verify-email/resend": verificacion.reenviarVerificacion,
   "POST /auth/login/2fa": m.loginDosFactores,
   "POST /auth/logout": m.logout,
   "GET /me": m.yo,
