@@ -20,6 +20,7 @@ import {
 } from "./csrf";
 import { ErrorHttp, noAutenticado, validacion } from "./errores";
 import type { Limitador } from "./limitador";
+import type { EnviadorCorreo } from "../correo/enviador";
 
 export interface Servidor {
   config: Configuracion;
@@ -37,6 +38,8 @@ export interface Servidor {
   eventos: ConcentradorEventos;
   /** Reparte en tiempo real los avisos del buzón (ADR-032) a quien tiene abierta la conexión de eventos. */
   avisos: EmisorAvisos;
+  /** Envío de correo (hoy sin proveedor: ver `correo/enviador.ts`). */
+  correo: EnviadorCorreo;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
   /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */

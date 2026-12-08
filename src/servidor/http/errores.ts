@@ -11,6 +11,8 @@ export interface ExtrasError {
   attemptsLeft?: number;
   /** Versión actual en un `412 version_conflict` (el cliente recarga y avisa). */
   currentVersion?: number;
+  /** En un `409 limit_reached`: qué tope se alcanzó (`pending_invitations`, `active_users`, `resends`…). */
+  limit?: string;
 }
 
 /** Un error «esperado» que se contesta al cliente con su estado HTTP y su `code`. */
@@ -65,6 +67,7 @@ export function respuestaError(error: ErrorHttp, requestId: string): Response {
   if (error.extras.attemptsLeft !== undefined) cuerpo.attempts_left = error.extras.attemptsLeft;
   if (error.extras.currentVersion !== undefined)
     cuerpo.current_version = error.extras.currentVersion;
+  if (error.extras.limit !== undefined) cuerpo.limit = error.extras.limit;
   const cabeceras = new Headers({
     "content-type": "application/problem+json",
     "cache-control": "no-store",

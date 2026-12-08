@@ -5,6 +5,7 @@
  * Si falta algo (configuración, secreto, base de datos), falla con un error claro en el PRIMER
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
+import { EnviadorSinProveedor } from "./correo/enviador";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
@@ -37,6 +38,7 @@ async function crear(): Promise<Servidor> {
     // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
+    correo: new EnviadorSinProveedor(),
   };
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).

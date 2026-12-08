@@ -111,6 +111,9 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
     const PERMITIDAS = new Set([
       "GET /csrf",
       "POST /auth/login",
+      // Públicas (antes de tener cuenta): no dependen de la sesión.
+      "POST /auth/invitation/validate",
+      "POST /auth/register",
       "POST /auth/login/2fa",
       "POST /auth/logout",
       "GET /me",
