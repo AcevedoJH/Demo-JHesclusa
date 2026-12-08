@@ -47,6 +47,8 @@ export class McpMultiusoFalso {
   /** Perfiles pausados por moderación (`POST /profiles/{id}/pause`). */
   readonly pausados = new Set<string>();
   private contador = 0;
+  /** Propuestas por perfil (vistas públicas del MCP: `module`, `status`, `version`…), para la cola. */
+  readonly trabajos = new Map<string, Record<string, unknown>[]>();
   /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
   readonly modulos = new Map<
     string,
@@ -164,6 +166,58 @@ export class McpMultiusoFalso {
       !this.perfilesVivos.has(vista.perfil)
     ) {
       this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
+      return;
+    }
+    // Cola de propuestas (`/jobs`): lo justo del contrato real (If-Match → 412, webhook/correo no se editan).
+    const mj = /^\/jobs(?:\/([^/]+?)(?:\/(approve|reject))?)?$/.exec(ruta);
+    if (mj) {
+      const lista = this.trabajos.get(vista.perfil ?? "") ?? [];
+      if (!mj[1]) {
+        const url = new URL(req.url ?? "/", "http://x");
+        const estado = url.searchParams.get("status");
+        const modulo = url.searchParams.get("module");
+        this.json(res, 200, {
+          jobs: lista.filter(
+            (j) => (!estado || j["status"] === estado) && (!modulo || j["module"] === modulo),
+          ),
+          next_cursor: null,
+        });
+        return;
+      }
+      const job = lista.find((j) => j["id"] === mj[1]);
+      if (!job) {
+        this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
+        return;
+      }
+      if (req.method === "GET") {
+        this.json(res, 200, job);
+        return;
+      }
+      const cab = req.headers["if-match"];
+      if (typeof cab !== "string" || !/^"?\d+"?$/.test(cab)) {
+        this.json(res, 400, { error: { code: "if_match_required", params: {}, message: "x" } });
+        return;
+      }
+      if (Number(cab.replace(/"/g, "")) !== job["version"]) {
+        this.json(res, 412, {
+          error: { code: "version_conflict", params: { current: job["version"] }, message: "x" },
+        });
+        return;
+      }
+      if (req.method === "PATCH" && job["module"] !== "instagram") {
+        this.json(res, 409, { error: { code: "not_editable", params: {}, message: "x" } });
+        return;
+      }
+      if (req.method === "PATCH") Object.assign(job, vista.cuerpo, { actor: undefined });
+      if (mj[2] === "approve") job["status"] = "pending";
+      if (mj[2] === "reject") {
+        job["status"] = "rejected";
+        job["reason"] = `Rechazada «${(vista.cuerpo as { reason?: string }).reason}»`;
+        if (job["module"] === "email")
+          Object.assign(job, { to: null, subject: null, text: null, content_erased: true });
+      }
+      job["version"] = (job["version"] as number) + 1;
+      this.json(res, 200, job);
       return;
     }
     if (ruta === "/modules" && req.method === "GET") {
