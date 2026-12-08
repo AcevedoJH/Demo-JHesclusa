@@ -278,7 +278,10 @@ describe("bloquear un dominio", () => {
 
 describe("cuentas suspendidas", () => {
   it("sus tokens dejan de servir (403 account_suspended) y la salud no llama a sus externos", async () => {
-    await bd.update(user).set({ suspendidoEn: new Date() }).where(eq(user.id, idTitular));
+    await bd
+      .update(user)
+      .set({ estado: "suspended", suspendidoEn: new Date() })
+      .where(eq(user.id, idTitular));
     const g = await llamarGateway();
     expect(g.status).toBe(403);
     expect((await g.json()).code).toBe("account_suspended");
@@ -286,7 +289,10 @@ describe("cuentas suspendidas", () => {
     await comprobarTodos(srv, Date.now());
     expect(ext.llamadas).toHaveLength(0);
     // Al levantar la suspensión todo vuelve.
-    await bd.update(user).set({ suspendidoEn: null }).where(eq(user.id, idTitular));
+    await bd
+      .update(user)
+      .set({ estado: "active", suspendidoEn: null })
+      .where(eq(user.id, idTitular));
     expect((await llamarGateway()).status).not.toBe(403);
     void comprobarServidor;
   });

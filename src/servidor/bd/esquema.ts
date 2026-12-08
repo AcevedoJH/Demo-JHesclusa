@@ -8,6 +8,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -79,8 +80,22 @@ export const user = pgTable(
      * (BE-6, 6.8: una cuenta suspendida no llama a servidores de terceros). `null` = en vigor.
      */
     suspendidoEn: timestamp("suspendido_en", { withTimezone: true }),
+    /**
+     * Estado de la cuenta (doc 11 §5.4 y §12; BE-16): `active` → `suspended` (indefinida, hasta que el titular la
+     * levante) → `active` o `blocked`. Es la fuente de verdad; `suspendido_en` es la FECHA desde la que no está
+     * activa y el gateway ya la respeta. Una restricción de la base de datos obliga a que vayan siempre a la par.
+     */
+    estado: text("estado").notNull().default("active"),
+    /** Avisos vigentes (0–3, doc 11 §5.4). Cada aviso caduca a los 12 meses del último: ver `ultimoAvisoEn`. */
+    avisosN: integer("avisos_n").notNull().default(0),
+    ultimoAvisoEn: timestamp("ultimo_aviso_en", { withTimezone: true }),
   },
   (t) => [
+    check("user_estado_valido", sql`${t.estado} in ('active', 'suspended', 'blocked')`),
+    check("user_avisos_rango", sql`${t.avisosN} between 0 and 3`),
+    // Coherencia: «activa» ⇔ sin fecha de suspensión. Así el gateway (que mira la fecha) y la moderación (que
+    // mira el estado) nunca pueden discrepar, ni siquiera por un error de código.
+    check("user_estado_coherente", sql`(${t.estado} = 'active') = (${t.suspendidoEn} is null)`),
     // El titular es ÚNICO (doc 20 §3.10): la propia base de datos impide que haya dos.
     uniqueIndex("un_solo_titular")
       .on(t.rol)
@@ -449,3 +464,58 @@ export const avisos = pgTable(
     index("avisos_propietario").on(t.propietario),
   ],
 );
+
+/* ------------------------------------------------------------------------------------------ */
+/* Moderación manual del titular (doc 11 §12, BE-16)                                          */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Historial de medidas sobre cuentas: suspender, reactivar, bloquear, borrar. De SOLO AÑADIR (un disparador de
+ * la migración 0015 lo impone, como en la auditoría). Es el respaldo legal (DSA art. 17, RGPD 22): qué se decidió,
+ * cuándo, por quién, con qué categoría y qué explicación se dio a la persona.
+ *
+ * `cuenta` NO es una clave foránea a propósito: al BORRAR la cuenta, esta fila debe sobrevivir (12 meses) como
+ * prueba de la diligencia. Por eso guarda también la huella del correo, no el correo.
+ * La EXPLICACIÓN es el texto que vio la persona (no contiene publicaciones ni datos de terceros);
+ * la NOTA INTERNA es solo del titular y nunca se muestra a la persona.
+ */
+export const medidasCuenta = pgTable(
+  "medidas_cuenta",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cuenta: text("cuenta").notNull(),
+    huellaCorreo: text("huella_correo").notNull(),
+    /** `suspend` | `reactivate` | `block` | `delete`. */
+    tipo: text("tipo").notNull(),
+    /** Categoría de la plantilla (`security`, `illegal`, `fraud`, `third_data`, `minor`, `other`, `spam`, `misuse`). Nula al reactivar. */
+    categoria: text("categoria"),
+    explicacion: text("explicacion"),
+    notaInterna: text("nota_interna"),
+    estadoAnterior: text("estado_anterior").notNull(),
+    estadoNuevo: text("estado_nuevo"),
+    /** Avisos vigentes DESPUÉS de la medida (0–3). */
+    avisosN: integer("avisos_n").notNull().default(0),
+    /** Quién la decidió: siempre el titular (id de usuario). Sin clave foránea, por lo mismo que `cuenta`. */
+    actor: text("actor").notNull(),
+    creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("medidas_tipo_valido", sql`${t.tipo} in ('suspend', 'reactivate', 'block', 'delete')`),
+    check(
+      "medidas_estado_valido",
+      sql`${t.estadoAnterior} in ('active', 'suspended', 'blocked')
+        and (${t.estadoNuevo} is null or ${t.estadoNuevo} in ('active', 'suspended', 'blocked'))`,
+    ),
+    index("medidas_cuenta_por_cuenta").on(t.cuenta, t.creadaEn),
+  ],
+);
+
+/**
+ * Huellas (hash) de los correos de cuentas expulsadas por incumplimiento (doc 11 §7): evitan el re-registro
+ * inmediato de quien fue bloqueado y borrado. NO se guarda el correo, solo su huella. Una sola fila por huella.
+ */
+export const correosBloqueados = pgTable("correos_bloqueados", {
+  huella: text("huella").primaryKey(),
+  categoria: text("categoria").notNull(),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+});
