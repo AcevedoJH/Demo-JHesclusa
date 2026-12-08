@@ -611,8 +611,20 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async resumenCola(id) {
       await esperar();
       const s = requerir(id);
-      if (s.tipo !== "approval-queue") throw new ErrorFuente("no_existe");
+      if (s.tipo !== "approval-queue" && s.tipo !== "multipurpose")
+        throw new ErrorFuente("no_existe");
       if (!s.conectado) throw new ErrorFuente("estado");
+      // El multiuso no tiene papelera ni «próxima publicación» (el MCP no los ofrece).
+      if (s.tipo === "multipurpose")
+        return {
+          pendientes: 2,
+          enCola: 1,
+          publicadas: 5,
+          rechazadas: 1,
+          conError: 0,
+          papelera: 0,
+          proximaPublicacion: null,
+        };
       return {
         pendientes: 2,
         enCola: 3,

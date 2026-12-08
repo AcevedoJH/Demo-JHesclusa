@@ -65,7 +65,7 @@ export function DetalleModulo({ publicacion: p, onAlerta, onReiniciar }: Props) 
 
   const aprobar = () =>
     ejecutar(async () => {
-      const aprobada = await datos.bandeja.aprobar(p.id, versionBase, { ahora: true });
+      const aprobada = await datos.bandeja.aprobar(p.id, versionBase, { ahora: false });
       reemplazar(aprobada);
       onReiniciar();
       avisar(t("mqApprovedToast"));

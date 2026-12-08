@@ -359,14 +359,6 @@ export function PaginaServidor({ id }: { id: string }) {
           <Tarjeta relleno>
             {!s.conectado ? (
               <p className="muted">{t("srvDisconnectedNote")}</p>
-            ) : s.tipo === "multipurpose" ? (
-              // Sin contadores todavía (6.5c): el MCP multiuso no los ofrece; se abre la bandeja directamente.
-              <>
-                <p className="muted">{t("mqInboxIntro")}</p>
-                <Link href="/inbox" className="btn">
-                  {t("srvGoInbox")}
-                </Link>
-              </>
             ) : (
               <BandejaServidor servidor={s} />
             )}

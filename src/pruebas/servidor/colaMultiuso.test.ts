@@ -260,3 +260,19 @@ describe("aprobar, rechazar y editar", () => {
     await mcp.iniciar();
   });
 });
+
+describe("GET /servers/:sid/queue-summary de un servidor multiuso (6.5c)", () => {
+  it("cuenta las propuestas por estado, sin papelera ni próxima fecha", async () => {
+    const r = await c.pedir("GET /servers/:sid/queue-summary", undefined, p());
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({
+      pending_approval: 3,
+      queued: 0,
+      published: 0,
+      rejected: 0,
+      failed: 0,
+      trashed: 0,
+      next_publish_at: null,
+    });
+  });
+});

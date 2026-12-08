@@ -25,14 +25,23 @@ import {
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
 import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import { slugDe } from "@/lib/urlServidor";
-import { darDeBajaPerfilMultiuso } from "../mcp/servidorMultiuso";
+import { clienteDeMultiuso, darDeBajaPerfilMultiuso, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
+import { ColaMultiuso } from "../mcp/colaMultiuso";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { comprobarServidor, conEstadoAlDia, ESPERA_ENTRE_COMPROBACIONES_MS } from "../mcp/salud";
 import { anunciarHerramientas } from "../gateway/herramientas";
 import { poolDe } from "../gateway/traductor";
 import { herramientaPermitida } from "../gateway/permisos";
 import { autorizar, clienteDe, contextoTokenAdmin, contextoTokenMcp } from "./manejadoresCola";
-import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
+import {
+  exigirSesion,
+  idiomaDe,
+  ipDe,
+  json,
+  leerJson,
+  type Parametros,
+  type Servidor,
+} from "./contexto";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
 import { servidorAnadirExterno } from "./manejadoresExternos";
@@ -610,8 +619,27 @@ export async function servidorResumenCola(
 ): Promise<Response> {
   const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
   const fila = await servidorDeLaPersona(srv, a.idUsuario, p.sid ?? "");
-  if (fila.tipo !== "approval-queue") throw noEncontrado();
+  if (fila.tipo !== "approval-queue" && fila.tipo !== TIPO_MULTIUSO) throw noEncontrado();
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
+  if (fila.tipo === TIPO_MULTIUSO) {
+    // El multiuso no tiene estadísticas propias: se cuentan sus propuestas (sin papelera ni próxima fecha).
+    try {
+      const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
+      const n = await new ColaMultiuso(cliente, perfil, idiomaDe(req)).resumen();
+      return json({
+        pending_approval: n.pending_approval ?? 0,
+        queued: (n.pending ?? 0) + (n.processing ?? 0),
+        published: n.published ?? 0,
+        rejected: n.rejected ?? 0,
+        failed: n.failed ?? 0,
+        trashed: 0,
+        next_publish_at: null,
+      });
+    } catch (err) {
+      if (err instanceof ErrorHttp) throw err;
+      throw errorDelServidorDeOrigen();
+    }
+  }
   let e;
   try {
     e = await clienteDe(srv, fila).estadisticas();

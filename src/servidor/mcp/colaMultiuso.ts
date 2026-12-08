@@ -87,6 +87,28 @@ export class ColaMultiuso implements ColaServidor {
     ) as TrabajoCola;
   }
 
+  /**
+   * Contadores de la bandeja. El MCP multiuso no tiene `/stats`: se cuentan las propuestas de cada estado
+   * (hasta 100 por estado; con más, la cifra se queda en 100). Sin papelera ni «próxima publicación».
+   */
+  async resumen() {
+    const estados = [
+      "pending_approval",
+      "pending",
+      "processing",
+      "published",
+      "rejected",
+      "failed",
+    ];
+    const cuentas = await Promise.all(
+      estados.map(async (estado) => {
+        const r = await this.cliente.trabajos(this.perfil, { estado, limite: 100 }, this.idioma);
+        return [estado, r.jobs.length] as const;
+      }),
+    );
+    return Object.fromEntries(cuentas) as Record<string, number>;
+  }
+
   async transicion(): Promise<TrabajoCola> {
     throw noDisponible();
   }
