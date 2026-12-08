@@ -92,6 +92,13 @@
       "when": 1796423452522,
       "tag": "0012_avisos",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796692358826,
+      "tag": "0013_servicios_mcp",
+      "breakpoints": true
     }
   ]
 }
