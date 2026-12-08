@@ -1501,3 +1501,38 @@ describe("cuenta y formularios", () => {
     expect(r.confirmaciones.revocarInvitacion).toBe(true);
   });
 });
+
+describe("bandeja de denuncias (BE-17)", () => {
+  const fila = {
+    id: "d1",
+    reference: "DEN-AAAAAA",
+    content: "c",
+    location: "https://x.es",
+    reason: "m",
+    reporter_name: null,
+    reporter_email: null,
+    child_abuse: true,
+    status: "received",
+    received_at: "2026-12-08T10:00:00.000Z",
+    decided_at: null,
+    decision: null,
+  };
+  it("lista y decide con el cuerpo de la API (la decisión solo si hay)", async () => {
+    const f = fuente({
+      "GET /api/v1/admin/abuse-reports": { json: { items: [fila] } },
+      "PATCH /api/v1/admin/abuse-reports/d1": {
+        json: { ...fila, status: "resolved", decision: "Atendido.", notified: false },
+      },
+    });
+    const l = await f.datos.bandejaDenuncias.listar();
+    expect(l[0]).toMatchObject({ referencia: "DEN-AAAAAA", abusoInfantil: true, nombre: null });
+    const r = await f.datos.bandejaDenuncias.decidir("d1", "resolved", "Atendido y retirado.");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+      status: "resolved",
+      decision: "Atendido y retirado.",
+    });
+    expect(r).toMatchObject({ avisado: false, denuncia: { estado: "resolved" } });
+    await f.datos.bandejaDenuncias.decidir("d1", "under_review");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ status: "under_review" });
+  });
+});

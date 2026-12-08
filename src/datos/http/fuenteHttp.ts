@@ -18,6 +18,7 @@ import type {
   FuenteContacto,
   FuenteCuenta,
   FuenteDatos,
+  FuenteBandejaDenuncias,
   FuenteDenuncias,
   FuenteInvitaciones,
   FuenteModeracion,
@@ -32,6 +33,8 @@ import {
   aAjustes,
   EsquemaAjustes,
   EsquemaAcuse,
+  EsquemaDecisionDenuncia,
+  EsquemaListaDenunciasRecibidas,
   EsquemaCaso,
   EsquemaCatalogo,
   EsquemaModulo,
@@ -77,6 +80,7 @@ import {
   Pagina,
   aAcuseContacto,
   aAcuseDenuncia,
+  aDenunciaRecibida,
   aAvisos,
   aCaso,
   aCatalogo,
@@ -1135,6 +1139,27 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
+  const bandejaDenuncias: FuenteBandejaDenuncias = {
+    async listar() {
+      return (
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/admin/abuse-reports`,
+          esquema: EsquemaListaDenunciasRecibidas,
+        })
+      ).items.map(aDenunciaRecibida);
+    },
+    async decidir(id, estado, decision) {
+      const r = await c.pedir({
+        metodo: "PATCH",
+        ruta: `${API}/admin/abuse-reports/${encodeURIComponent(id)}`,
+        cuerpo: decision ? { status: estado, decision } : { status: estado },
+        esquema: EsquemaDecisionDenuncia,
+      });
+      return { denuncia: aDenunciaRecibida(r), avisado: r.notified };
+    },
+  };
+
   const contacto: FuenteContacto = {
     async enviar(s) {
       // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el servidor lo verifica.
@@ -1190,6 +1215,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     catalogo,
     usuarios,
     invitaciones,
+    bandejaDenuncias,
     moderacion,
     cuenta,
     contacto,

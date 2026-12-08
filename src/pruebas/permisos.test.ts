@@ -17,12 +17,17 @@ const rutasMenu = (u: Usuario) => menuAdminPara(u).map((e) => e.ruta);
 describe("permisos de administración", () => {
   it("el titular lo ve y lo puede todo, incluida la pantalla «Usuarios»", () => {
     expect(veAdministracion(titular)).toBe(true);
-    expect(rutasMenu(titular)).toEqual(["/admin/users", "/admin/invitations", "/admin/moderation"]);
+    expect(rutasMenu(titular)).toEqual([
+      "/admin/users",
+      "/admin/invitations",
+      "/admin/moderation",
+      "/admin/reports",
+    ]);
     expect(cumple(titular, "owner")).toBe(true);
   });
 
   it("un administrador delegado solo ve lo que se le concedió y NUNCA «Usuarios»", () => {
-    expect(rutasMenu(moderador)).toEqual(["/admin/moderation"]);
+    expect(rutasMenu(moderador)).toEqual(["/admin/moderation", "/admin/reports"]);
     expect(rutasMenu(invitador)).toEqual(["/admin/invitations"]);
     expect(cumple(moderador, "owner")).toBe(false);
     expect(cumple(invitador, "owner")).toBe(false);

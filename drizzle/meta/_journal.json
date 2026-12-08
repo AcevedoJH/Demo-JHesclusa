@@ -176,6 +176,13 @@
       "when": 1796757264094,
       "tag": "0024_formularios_publicos",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796760130582,
+      "tag": "0025_denuncias_decision",
+      "breakpoints": true
     }
   ]
 }

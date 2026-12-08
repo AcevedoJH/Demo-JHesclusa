@@ -126,6 +126,13 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
     contador: "moderacion",
     requiere: "moderation",
   },
+  {
+    ruta: "/admin/reports",
+    icono: IconoEscudo,
+    texto: "nav_reports",
+    titulo: "title_reports",
+    requiere: "moderation",
+  },
 ];
 
 /**

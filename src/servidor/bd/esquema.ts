@@ -732,8 +732,14 @@ export const denuncias = pgTable(
     estado: text("estado").notNull().default("received"),
     recibidaEn: timestamp("recibida_en", { withTimezone: true }).notNull().defaultNow(),
     decididaEn: timestamp("decidida_en", { withTimezone: true }),
+    /** Decisión motivada que se comunica a quien avisó (DSA art. 16.5); obligatoria al resolver o rechazar. */
+    decision: text("decision"),
   },
   (t) => [
+    check(
+      "denuncias_decision_motivada",
+      sql`${t.estado} in ('received', 'under_review') or char_length(coalesce(${t.decision}, '')) between 10 and 1000`,
+    ),
     check(
       "denuncias_estado_valido",
       sql`${t.estado} in ('received', 'under_review', 'resolved', 'rejected')`,

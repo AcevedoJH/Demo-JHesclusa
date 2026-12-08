@@ -29,7 +29,9 @@ import type {
   DecisionCaso,
   DeclaracionUsuario,
   EstadoCuenta,
+  DenunciaRecibida,
   EstadoCuentaSuspendida,
+  ResultadoDecisionDenuncia,
   MotivoConservacion,
   EventoBandeja,
   HerramientaMcp,
@@ -319,6 +321,20 @@ export interface FuenteContacto {
   enviar(solicitud: SolicitudContacto): Promise<AcuseContacto>;
 }
 
+/** Bandeja de denuncias del titular (BE-17). */
+export interface FuenteBandejaDenuncias {
+  listar(): Promise<DenunciaRecibida[]>;
+  /**
+   * Pasa la denuncia a revisión o la cierra (resuelta / rechazada). Cerrar exige una decisión motivada de 10 a 1000
+   * caracteres (`validacion`). Errores: `estado` (ya cerrada o transición no válida) y `no_existe`.
+   */
+  decidir(
+    id: string,
+    estado: "under_review" | "resolved" | "rejected",
+    decision?: string,
+  ): Promise<ResultadoDecisionDenuncia>;
+}
+
 /** Denuncias de terceros: pública (sin sesión). */
 export interface FuenteDenuncias {
   /**
@@ -411,6 +427,7 @@ export interface FuenteDatos {
   catalogo: FuenteCatalogo;
   usuarios: FuenteUsuarios;
   invitaciones: FuenteInvitaciones;
+  bandejaDenuncias: FuenteBandejaDenuncias;
   moderacion: FuenteModeracion;
   cuenta: FuenteCuenta;
   denuncias: FuenteDenuncias;

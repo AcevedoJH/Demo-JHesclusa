@@ -205,9 +205,22 @@ describe("retención a los 12 meses", () => {
       recibidaEn: antiguo,
     });
     await bd.insert(denuncias).values([
-      { ...base, referencia: "DEN-CERRAD", nombre: "n", correo: "n@b.es", estado: "resolved" },
+      {
+        ...base,
+        referencia: "DEN-CERRAD",
+        nombre: "n",
+        correo: "n@b.es",
+        estado: "resolved",
+        decision: "Atendido y retirado.",
+      },
       { ...base, referencia: "DEN-ABIERT", nombre: "n", correo: "n@b.es", estado: "received" },
-      { ...base, referencia: "DEN-INFANT", abusoInfantil: true, estado: "resolved" },
+      {
+        ...base,
+        referencia: "DEN-INFANT",
+        abusoInfantil: true,
+        estado: "resolved",
+        decision: "Comunicado a la autoridad.",
+      },
     ]);
     const r = await purgarFormulariosAntiguos(srv);
     expect(r).toEqual({ contacto: 1, denuncias: 1 });

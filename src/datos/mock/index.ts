@@ -16,6 +16,7 @@ import { crearFuenteAjustesMock } from "./ajustes";
 import { crearFuenteContactoMock } from "./contacto";
 import { crearFuenteCuentaMock } from "./cuenta";
 import { crearFuenteDenunciasMock } from "./denuncias";
+import { crearFuenteBandejaDenunciasMock } from "./bandejaDenuncias";
 import { crearFuenteInvitacionesMock } from "./invitaciones";
 import { crearFuenteModeracionMock } from "./moderacion";
 import { crearFuenteServidoresMock } from "./servidores";
@@ -232,6 +233,7 @@ export function crearFuenteDatosMock(
     catalogo: crearFuenteCatalogoMock(latenciaMs),
     usuarios: crearFuenteUsuariosMock({ latenciaMs }),
     invitaciones: crearFuenteInvitacionesMock({ latenciaMs }),
+    bandejaDenuncias: crearFuenteBandejaDenunciasMock({ latenciaMs }),
     moderacion: crearFuenteModeracionMock({ latenciaMs }),
     cuenta: crearFuenteCuentaMock({ latenciaMs }),
     denuncias: crearFuenteDenunciasMock({ latenciaMs }),
