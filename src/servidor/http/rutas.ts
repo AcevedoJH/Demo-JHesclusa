@@ -14,6 +14,8 @@ import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
 import * as modulos from "./manejadoresModulos";
 import * as gateway from "./manejadoresGateway";
+import * as invitaciones from "./manejadoresInvitaciones";
+import * as registro from "./manejadoresRegistro";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -22,6 +24,8 @@ import type { Manejador } from "./enrutador";
 export const RUTAS = {
   "GET /csrf": m.csrf,
   "POST /auth/login": m.login,
+  "POST /auth/invitation/validate": registro.invitacionValidar,
+  "POST /auth/register": registro.registrar,
   "POST /auth/login/2fa": m.loginDosFactores,
   "POST /auth/logout": m.logout,
   "GET /me": m.yo,
@@ -64,6 +68,11 @@ export const RUTAS = {
   "POST /admin/users/:id/reactivate": medidas.cuentaReactivar,
   "POST /admin/users/:id/block": medidas.cuentaBloquear,
   "POST /admin/users/:id/delete": medidas.cuentaBorrar,
+  "GET /admin/invitations": invitaciones.invitacionesListar,
+  "POST /admin/invitations": invitaciones.invitacionCrear,
+  "POST /admin/invitations/:id/resend": invitaciones.invitacionReenviar,
+  "POST /admin/invitations/:id/regenerate-code": invitaciones.invitacionRegenerarCodigo,
+  "DELETE /admin/invitations/:id": invitaciones.invitacionRevocar,
   "GET /admin/external-servers": control.externosListar,
   "POST /admin/external-servers/:sid/disable": control.externoDesactivar,
   "POST /admin/external-servers/:sid/enable": control.externoActivar,

@@ -2,6 +2,7 @@
  * Ayudas para probar la API SIN navegador ni servidor web: se construyen `Request` de verdad y se
  * llama a los mismos manejadores que usan las rutas de Next (la tabla `RUTAS`).
  */
+import { EnviadorSinProveedor } from "@/servidor/correo/enviador";
 import { createHmac } from "node:crypto";
 import { claveSello } from "@/servidor/confianza/sello";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -65,6 +66,7 @@ export async function crearServidorPrueba() {
     // Reconexión casi inmediata (en producción espera 1 s, 2 s, 4 s…) para que las pruebas sean rápidas.
     eventos: undefined as unknown as ConcentradorEventos,
     avisos: new EmisorAvisos(),
+    correo: new EnviadorSinProveedor(),
   };
   srv.eventos = new ConcentradorEventos(
     (id) => resolverDestinoEventos(srv, id),
