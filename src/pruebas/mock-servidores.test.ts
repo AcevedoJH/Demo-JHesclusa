@@ -348,8 +348,19 @@ describe("catálogo de ejemplo", () => {
 
   it("activar marca el servidor como activado; uno inexistente da error", async () => {
     const f = crearFuenteCatalogoMock(0);
-    const tras = await f.activar("c-multiuso");
+    const tras = await f.activar("c-multiuso", "Tienda");
     expect(tras[0]?.servidores[0]?.activado).toBe(true);
-    await expect(f.activar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
+    await expect(f.activar("no-existe", "x")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
+  it("el multiuso pide un nombre de 1 a 40 caracteres y no admite repetidos (sin mayúsculas)", async () => {
+    const f = crearFuenteCatalogoMock(0);
+    await expect(f.activar("c-multiuso", "  ")).rejects.toMatchObject({ codigo: "validacion" });
+    await expect(f.activar("c-multiuso", "x".repeat(41))).rejects.toMatchObject({
+      codigo: "validacion",
+    });
+    await f.activar("c-multiuso", "Tienda");
+    await expect(f.activar("c-multiuso", "TIENDA")).rejects.toMatchObject({ codigo: "estado" });
+    await expect(f.activar("c-multiuso", "Blog")).resolves.toBeDefined();
   });
 });

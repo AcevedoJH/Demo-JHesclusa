@@ -14,6 +14,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ModalMultiuso } from "./ModalMultiuso";
+import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { SeccionCatalogo } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
@@ -29,6 +30,7 @@ export function Catalogo() {
   const [activando, setActivando] = useState<string | null>(null);
   // Servidor multiuso cuya ventana de configuración está abierta (null = ninguna).
   const [configurando, setConfigurando] = useState<string | null>(null);
+  const [errorNombre, setErrorNombre] = useState<ClaveTexto | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -45,13 +47,20 @@ export function Catalogo() {
     };
   }, [datos, intento]);
 
-  async function activar(id: string, aviso: ClaveTexto = "catActivatedOk") {
+  async function activar(id: string, aviso: ClaveTexto = "catActivatedOk", nombre?: string) {
     setActivando(id);
+    setErrorNombre(null);
     try {
-      setSecciones(await datos.catalogo.activar(id));
+      setSecciones(await datos.catalogo.activar(id, nombre));
       avisar(t(aviso));
+      setConfigurando(null);
     } catch (err) {
-      avisar(t(claveDeError(err)));
+      // Los errores del nombre se enseñan junto al campo y la ventana sigue abierta para corregirlo.
+      if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "estado")
+        setErrorNombre("multiNameTaken");
+      else if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "validacion")
+        setErrorNombre("multiNameInvalid");
+      else avisar(t(claveDeError(err)));
     } finally {
       setActivando(null);
     }
@@ -121,11 +130,13 @@ export function Catalogo() {
 
       <ModalMultiuso
         abierto={configurando !== null}
-        onCerrar={() => setConfigurando(null)}
-        onGuardar={() => {
-          const id = configurando;
+        errorNombre={errorNombre}
+        onCerrar={() => {
           setConfigurando(null);
-          if (id) void activar(id, "multiSaved");
+          setErrorNombre(null);
+        }}
+        onGuardar={(_modulos, nombre) => {
+          if (configurando) void activar(configurando, "multiSaved", nombre);
         }}
       />
 
