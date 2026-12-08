@@ -227,10 +227,11 @@ describe("Reactivar (baja programada)", () => {
     expect(
       await screen.findByRole("heading", { name: "Tu cuenta está pendiente de baja" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reactivar cuenta" })).toBeInTheDocument();
+    // El título sale al instante; los botones, cuando llega la ficha (en una máquina lenta tarda más).
+    expect(await screen.findByRole("button", { name: "Reactivar cuenta" })).toBeInTheDocument();
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "Seguir con la baja y salir" }));
+      .click(await screen.findByRole("button", { name: "Seguir con la baja y salir" }));
     await waitFor(() => expect(reemplazar).toHaveBeenCalledWith("/login"));
     // La baja sigue programada.
     expect((await fuente.cuenta.obtener()).bajaProgramadaPara).not.toBeNull();
