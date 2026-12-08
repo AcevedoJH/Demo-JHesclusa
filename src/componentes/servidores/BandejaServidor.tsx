@@ -50,18 +50,20 @@ export function BandejaServidor({ servidor }: { servidor: ServidorMcp }) {
       </p>
     );
 
+  const multiuso = servidor.tipo === "multipurpose";
   const cifras = [
     ["srvQPending", resumen.pendientes],
     ["srvQQueued", resumen.enCola],
     ["srvQPublished", resumen.publicadas],
     ["srvQRejected", resumen.rechazadas],
     ["srvQFailed", resumen.conError],
-    ["srvQTrashed", resumen.papelera],
+    // El multiuso no tiene papelera ni «próxima publicación».
+    ...(multiuso ? [] : ([["srvQTrashed", resumen.papelera]] as const)),
   ] as const;
   return (
     <>
       <p className="muted" style={{ marginTop: 0 }}>
-        {t("srvInboxIntro")}
+        {t(multiuso ? "mqInboxIntro" : "srvInboxIntro")}
       </p>
       <dl className="datos-servidor">
         {cifras.map(([clave, n]) => (
@@ -70,14 +72,16 @@ export function BandejaServidor({ servidor }: { servidor: ServidorMcp }) {
             <dd>{n}</dd>
           </div>
         ))}
-        <div>
-          <dt>{t("srvQNext")}</dt>
-          <dd>
-            {resumen.proximaPublicacion
-              ? formatearFechaHora(resumen.proximaPublicacion, idioma)
-              : t("srvQNone")}
-          </dd>
-        </div>
+        {!multiuso && (
+          <div>
+            <dt>{t("srvQNext")}</dt>
+            <dd>
+              {resumen.proximaPublicacion
+                ? formatearFechaHora(resumen.proximaPublicacion, idioma)
+                : t("srvQNone")}
+            </dd>
+          </div>
+        )}
       </dl>
       <div className="actions" style={{ border: 0, paddingTop: 12 }}>
         <Link href="/inbox" className="btn">
