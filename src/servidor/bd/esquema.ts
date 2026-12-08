@@ -517,6 +517,29 @@ export const medidasCuenta = pgTable(
 );
 
 /**
+ * Declaraciones de una persona con la cuenta suspendida o bloqueada (DSA art. 17: poder dar su versión; RGPD 22:
+ * revisión humana). Es el único canal escrito que le queda. Cuelga de la medida que la motivó (`medida`) y se borra
+ * con la cuenta (son datos personales: el borrado definitivo es BE-14). Como mucho 3 por medida (lo impone el
+ * manejador dentro de una transacción con la cuenta bloqueada) y entre 20 y 2000 caracteres.
+ */
+export const declaracionesCuenta = pgTable(
+  "declaraciones_cuenta",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cuenta: text("cuenta")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    medida: uuid("medida").notNull(),
+    texto: text("texto").notNull(),
+    creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("declaraciones_cuenta_largo", sql`char_length(${t.texto}) between 20 and 2000`),
+    index("declaraciones_cuenta_por_cuenta").on(t.cuenta, t.creadaEn),
+  ],
+);
+
+/**
  * Huellas (hash) de los correos de cuentas expulsadas por incumplimiento (doc 11 §7): evitan el re-registro
  * inmediato de quien fue bloqueado y borrado. NO se guarda el correo, solo su huella. Una sola fila por huella.
  */

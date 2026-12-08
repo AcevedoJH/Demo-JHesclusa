@@ -15,6 +15,7 @@ import { and, eq } from "drizzle-orm";
 import {
   cookiesDe,
   exigirSesion,
+  exigirSesionLimitada,
   ipDe,
   json,
   leerJson,
@@ -150,7 +151,7 @@ export async function logout(req: Request, srv: Servidor): Promise<Response> {
 
 /** `GET /me`: el perfil de la persona con sesión (`401` si nadie ha entrado). */
 export async function yo(req: Request, srv: Servidor): Promise<Response> {
-  const s = await exigirSesion(req, srv);
+  const s = await exigirSesionLimitada(req, srv); // también con la cuenta suspendida: la interfaz necesita saber quién es
   const perfil = await obtenerPerfil(srv.bd, s.idUsuario, s.token);
   if (!perfil) throw new ErrorHttp(401, "unauthenticated");
   return json(perfil);
