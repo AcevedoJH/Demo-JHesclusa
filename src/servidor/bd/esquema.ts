@@ -175,6 +175,38 @@ export const ajustesUsuario = pgTable("ajustes_usuario", {
 });
 
 /* ------------------------------------------------------------------------------------------ */
+/* Servicios MCP de la plataforma (doc 36, F6 · 6.2b)                                         */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Un SERVICIO MCP compartido que opera el titular (hoy, el MCP multiuso). No es de nadie en concreto: NO lleva
+ * `propietario`. Guarda UNA sola credencial de servicio para todos los servidores que vivan en él (decisión del
+ * titular, «B con D»): el secreto maestro cifrado, del que el panel DERIVA un token distinto por servidor en cada
+ * petición (`mcp/tokenDerivado.ts`). Rotar el token de administración es cambiar UN valor, aquí.
+ */
+export const serviciosMcp = pgTable(
+  "servicios_mcp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Identificador corto y estable del servicio, p. ej. `multiuso`. */
+    slug: text("slug").notNull(),
+    /** Dirección INTERNA de la puerta de administración, p. ej. `http://multipurpose-mcp:3001`. Nunca sale al navegador. */
+    urlAdmin: text("url_admin").notNull(),
+    /** Dirección INTERNA de la puerta MCP (la de los agentes), p. ej. `http://multipurpose-mcp:3000`: la usa el gateway. */
+    urlMcp: text("url_mcp").notNull(),
+    /** `ADMIN_TOKEN` del servicio (el secreto maestro), CIFRADO con la bóveda (el contexto lo ata a esta fila). */
+    secretoMaestroCifrado: text("secreto_maestro_cifrado").notNull(),
+    /** Fecha (AAAA-MM-DD) en que se estableció el secreto actual: para avisar a los 30 días. `null` = sin anotar. */
+    rotadoEn: text("rotado_en"),
+    /** Sube con cada cambio (concurrencia optimista). */
+    version: integer("version").notNull().default(1),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("servicios_mcp_slug").on(t.slug)],
+);
+
+/* ------------------------------------------------------------------------------------------ */
 /* Servidores MCP (doc 04 §B)                                                                 */
 /* ------------------------------------------------------------------------------------------ */
 

@@ -34,7 +34,7 @@ export interface DatosServidorCola {
 }
 
 /** Comprueba que una dirección interna es http(s) y no lleva usuario ni contraseña dentro. */
-function validarUrlInterna(valor: string, nombre: string): void {
+export function validarUrlInterna(valor: string, nombre: string): void {
   let url: URL;
   try {
     url = new URL(valor);
