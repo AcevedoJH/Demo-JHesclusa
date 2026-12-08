@@ -9,7 +9,7 @@
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { medidasCuenta, user } from "../bd/esquema";
+import { declaracionesCuenta, medidasCuenta, user } from "../bd/esquema";
 import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { json, type Parametros, type Servidor } from "./contexto";
@@ -142,8 +142,21 @@ export async function usuarioObtener(
     .where(eq(medidasCuenta.cuenta, id))
     .orderBy(desc(medidasCuenta.creadaEn), desc(medidasCuenta.id))
     .limit(100);
+  const declaraciones = await srv.bd
+    .select()
+    .from(declaracionesCuenta)
+    .where(eq(declaracionesCuenta.cuenta, id))
+    .orderBy(desc(declaracionesCuenta.creadaEn))
+    .limit(50);
   return json({
     ...resumen(u),
+    // Lo que la persona escribió desde su cuenta suspendida o bloqueada (para la revisión humana).
+    statements: declaraciones.map((d) => ({
+      id: d.id,
+      measure_id: d.medida,
+      text: d.texto,
+      created_at: d.creadaEn.toISOString(),
+    })),
     // La interfaz no muestra botones de medida sobre uno mismo (y el servidor tampoco las acepta, b4).
     is_self: u.id === a.idUsuario,
     measures: historial.map((m) => ({

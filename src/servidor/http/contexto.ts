@@ -2,8 +2,10 @@
  * Lo que necesita cualquier manejador de la API (se crea una vez al arrancar, ver `arranque.ts`) y las
  * utilidades comunes: leer el cuerpo con Zod, exigir sesión y CSRF, y copiar las cookies de la librería.
  */
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Auth } from "../auth/auth";
+import { user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import type { Configuracion } from "../configuracion";
 import type { ConcentradorEventos } from "../mcp/concentradorEventos";
@@ -132,9 +134,29 @@ export interface SesionActual {
   token: string;
 }
 
-/** Devuelve la sesión de la petición o `401 unauthenticated`. */
-export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionActual> {
+/**
+ * SESIÓN LIMITADA: la de cualquier persona con sesión, esté su cuenta activa, suspendida o bloqueada. Solo la usan
+ * las rutas que una cuenta no activa SÍ puede tocar (`GET /me`, `account/status`, `account/statement`). `401` si no
+ * hay sesión.
+ */
+export async function exigirSesionLimitada(req: Request, srv: Servidor): Promise<SesionActual> {
   const s = await srv.auth.api.getSession({ headers: req.headers });
   if (!s) throw noAutenticado();
   return { idUsuario: s.user.id, token: s.session.token };
+}
+
+/**
+ * Devuelve la sesión de la petición o `401 unauthenticated`. Una cuenta suspendida o bloqueada PUEDE iniciar sesión
+ * (para ver el motivo y dar su versión), pero con esta función recibe `403 account_suspended` en todo lo demás: es
+ * el único sitio por el que pasan las rutas con sesión, así que ninguna se queda sin cerrar.
+ */
+export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionActual> {
+  const s = await exigirSesionLimitada(req, srv);
+  const [u] = await srv.bd
+    .select({ estado: user.estado })
+    .from(user)
+    .where(eq(user.id, s.idUsuario));
+  if (!u) throw noAutenticado();
+  if (u.estado !== "active") throw new ErrorHttp(403, "account_suspended");
+  return s;
 }
