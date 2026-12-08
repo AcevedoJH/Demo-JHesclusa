@@ -119,6 +119,43 @@ describe("una cuenta suspendida o bloqueada es intocable para su dueño (migraci
     }
   });
 
+  it("quien tuvo ALGUNA penalización (aunque ya esté activa) no puede borrarse: solo el titular", async () => {
+    // Historial de una suspensión ya levantada: la cuenta está activa, pero NO se puede borrar por sí misma.
+    await nuevaCuenta();
+    await medida({ tipo: "suspend" });
+    expect(await motivoDelRechazo(bd.delete(user).where(eq(user.id, "u1")))).toMatch(
+      /solo el titular puede borrarla/,
+    );
+    // Un aviso (penalización leve) vigente cuenta igual.
+    await bd.insert(user).values({ id: "u2", name: "Bea", email: "b@e.com", avisosN: 1 });
+    expect(await motivoDelRechazo(bd.delete(user).where(eq(user.id, "u2")))).toMatch(
+      /solo el titular puede borrarla/,
+    );
+    // El titular (con la marca de moderación) sí puede, bajo su responsabilidad.
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+      await tx.delete(user).where(eq(user.id, "u2"));
+    });
+    expect((await bd.select().from(user)).map((u) => u.id)).toEqual(["u1"]);
+  });
+
+  it("al purgarse el historial (12 meses), la cuenta vuelve a poder borrarse con normalidad", async () => {
+    await nuevaCuenta();
+    await medida({ tipo: "suspend" });
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL jah.retencion = 'on'`);
+      await tx.delete(medidasCuenta);
+    });
+    await bd.delete(user).where(eq(user.id, "u1"));
+    expect(await bd.select().from(user)).toHaveLength(0);
+  });
+
+  it("una cuenta SIN historial de penalización se borra con normalidad", async () => {
+    await nuevaCuenta();
+    await bd.delete(user).where(eq(user.id, "u1"));
+    expect(await bd.select().from(user)).toHaveLength(0);
+  });
+
   it("NO se pueden cambiar nombre, correo, imagen ni rol", async () => {
     await suspendida();
     for (const cambio of [
@@ -214,7 +251,10 @@ describe("historial de medidas (medidas_cuenta): solo añadir", () => {
   it("sobrevive al BORRADO de la cuenta (no hay clave foránea: es la prueba de la diligencia)", async () => {
     await nuevaCuenta();
     await medida();
-    await bd.delete(user).where(eq(user.id, "u1"));
+    await bd.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
+      await tx.delete(user).where(eq(user.id, "u1"));
+    });
     const filas = await bd.select().from(medidasCuenta);
     expect(filas).toHaveLength(1);
     // Solo queda la huella del correo, nunca el correo.

@@ -134,6 +134,13 @@
       "when": 1796727613132,
       "tag": "0018_cuenta_no_activa_intocable",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796729288916,
+      "tag": "0019_sin_borrado_con_penalizacion",
+      "breakpoints": true
     }
   ]
 }

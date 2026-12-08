@@ -28,11 +28,13 @@ export type Estado = "active" | "suspended" | "blocked";
 export type TipoMedida = "suspend" | "reactivate" | "block" | "delete";
 export type Gravedad = "critical" | "grave" | "light";
 
-/** Las 8 categorías de la plantilla de motivos (doc 11 §12.1) con su gravedad. Fuente única de verdad. */
+/** Las 9 categorías de la plantilla de motivos (doc 11 §12.1) con su gravedad. Fuente única de verdad. */
 export const CATEGORIAS = {
   security: "critical",
   illegal: "critical",
   fraud: "critical",
+  // Crear otra cuenta para eludir una suspensión o un bloqueo: crítica porque permite saltar directo al bloqueo.
+  evasion: "critical",
   third_data: "grave",
   minor: "grave",
   other: "grave",
