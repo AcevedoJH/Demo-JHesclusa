@@ -281,6 +281,33 @@ export interface SolicitudDenuncia {
   web: string;
 }
 
+/** Estado de una denuncia en la bandeja del titular: recibida → en revisión → resuelta o rechazada (final). */
+export type EstadoDenuncia = "received" | "under_review" | "resolved" | "rejected";
+
+/** Una denuncia recibida, tal como la ve el titular (BE-17; DSA art. 16). */
+export interface DenunciaRecibida {
+  id: string;
+  referencia: string;
+  contenido: string;
+  ubicacion: string;
+  motivo: string;
+  /** Quien avisó: nulos solo en avisos de abuso sexual infantil. */
+  nombre: string | null;
+  correo: string | null;
+  abusoInfantil: boolean;
+  estado: EstadoDenuncia;
+  recibidaEn: string;
+  decididaEn: string | null;
+  /** Decisión motivada comunicada a quien avisó (obligatoria al cerrar). */
+  decision: string | null;
+}
+
+/** Resultado de decidir: la denuncia actualizada y si el aviso a quien denunció llegó a salir por correo. */
+export interface ResultadoDecisionDenuncia {
+  denuncia: DenunciaRecibida;
+  avisado: boolean;
+}
+
 /** Acuse de recibo de una denuncia. */
 export interface AcuseDenuncia {
   /** Referencia para que quien avisa pueda citarla (p. ej. DEN-7K4Q9M). */

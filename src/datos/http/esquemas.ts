@@ -15,6 +15,7 @@ import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO } from "../tipos";
 import type {
   AcuseContacto,
   AcuseDenuncia,
+  DenunciaRecibida,
   AjustesUsuario,
   AvisoBuzon,
   AvisosBandeja,
@@ -900,6 +901,39 @@ export const aCaso = (d: z.infer<typeof EsquemaCaso>): CasoModeracion => ({
 /* ------------------------------------------------------------------ */
 /* Formularios públicos                                                */
 /* ------------------------------------------------------------------ */
+
+export const EsquemaDenunciaRecibida = z.object({
+  id: Texto,
+  reference: Texto,
+  content: z.string(),
+  location: z.string(),
+  reason: z.string(),
+  reporter_name: z.string().nullable(),
+  reporter_email: z.string().nullable(),
+  child_abuse: z.boolean(),
+  status: z.enum(["received", "under_review", "resolved", "rejected"]),
+  received_at: Texto,
+  decided_at: Texto.nullable(),
+  decision: z.string().nullable(),
+});
+export const EsquemaListaDenunciasRecibidas = z.object({ items: z.array(EsquemaDenunciaRecibida) });
+export const EsquemaDecisionDenuncia = EsquemaDenunciaRecibida.extend({ notified: z.boolean() });
+export const aDenunciaRecibida = (
+  d: z.infer<typeof EsquemaDenunciaRecibida>,
+): DenunciaRecibida => ({
+  id: d.id,
+  referencia: d.reference,
+  contenido: d.content,
+  ubicacion: d.location,
+  motivo: d.reason,
+  nombre: d.reporter_name,
+  correo: d.reporter_email,
+  abusoInfantil: d.child_abuse,
+  estado: d.status,
+  recibidaEn: d.received_at,
+  decididaEn: d.decided_at,
+  decision: d.decision,
+});
 
 export const EsquemaAcuse = z.object({ reference: Texto, received_at: FechaHora });
 export const aAcuseContacto = (d: z.infer<typeof EsquemaAcuse>): AcuseContacto => ({

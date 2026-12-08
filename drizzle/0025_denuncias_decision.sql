@@ -1,0 +1,2 @@
+ALTER TABLE "abuse_reports" ADD COLUMN "decision" text;--> statement-breakpoint
+ALTER TABLE "abuse_reports" ADD CONSTRAINT "denuncias_decision_motivada" CHECK ("abuse_reports"."estado" in ('received', 'under_review') or char_length(coalesce("abuse_reports"."decision", '')) between 10 and 1000);
