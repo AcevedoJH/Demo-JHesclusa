@@ -818,11 +818,11 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         await c.pedir({ metodo: "GET", ruta: `${API}/catalog`, esquema: EsquemaCatalogo }),
       );
     },
-    async activar(id) {
+    async activar(id, nombre = "") {
       await c.pedir({
         metodo: "POST",
-        ruta: `${API}/catalog/${id}/activate`,
-        cuerpo: {},
+        ruta: `${API}/catalog/${encodeURIComponent(id)}/activate`,
+        cuerpo: { name: nombre },
         esquema: null,
       });
       return catalogo.listar();

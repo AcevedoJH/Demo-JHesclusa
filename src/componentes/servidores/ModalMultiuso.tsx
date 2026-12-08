@@ -83,14 +83,17 @@ interface Props {
   abierto: boolean;
   onCerrar: () => void;
   /** Se llama al guardar, con los módulos activados. */
-  onGuardar: (modulos: string[]) => void;
+  onGuardar: (modulos: string[], nombre: string) => void;
+  /** Error del servidor sobre el nombre (p. ej. repetido), para enseñarlo junto al campo. */
+  errorNombre?: ClaveTexto | null;
 }
 
 /** Contenido: vive dentro del Modal, así que su estado se descarta al cerrarse. */
-function Formulario({ onCerrar, onGuardar }: Omit<Props, "abierto">) {
+function Formulario({ onCerrar, onGuardar, errorNombre }: Omit<Props, "abierto">) {
   const t = useTexto();
   const [activos, setActivos] = useState<string[]>([]);
   const [aprobacion, setAprobacion] = useState(true);
+  const [nombre, setNombre] = useState("");
 
   const herramientas = MODULOS.filter((m) => activos.includes(m.id)).flatMap((m) => m.herramientas);
 
@@ -103,6 +106,15 @@ function Formulario({ onCerrar, onGuardar }: Omit<Props, "abierto">) {
       <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
         {t("multiMockNote")}
       </Alerta>
+      <Campo
+        etiqueta={t("multiName")}
+        ayuda={t("multiNameHint")}
+        value={nombre}
+        maxLength={40}
+        autoComplete="off"
+        onChange={(e) => setNombre(e.target.value)}
+        error={errorNombre ? t(errorNombre) : undefined}
+      />
       <p className="muted small" style={{ margin: "0 0 10px" }}>
         {t("multiIntro")}
       </p>
@@ -164,8 +176,8 @@ function Formulario({ onCerrar, onGuardar }: Omit<Props, "abierto">) {
         <Boton
           variante="primary"
           alFinal
-          disabled={activos.length === 0}
-          onClick={() => onGuardar(activos)}
+          disabled={activos.length === 0 || nombre.trim() === ""}
+          onClick={() => onGuardar(activos, nombre.trim())}
         >
           {t("multiSave")}
         </Boton>
@@ -174,11 +186,11 @@ function Formulario({ onCerrar, onGuardar }: Omit<Props, "abierto">) {
   );
 }
 
-export function ModalMultiuso({ abierto, onCerrar, onGuardar }: Props) {
+export function ModalMultiuso({ abierto, onCerrar, onGuardar, errorNombre }: Props) {
   const t = useTexto();
   return (
     <Modal abierto={abierto} titulo={t("multiTitle")} onCerrar={onCerrar}>
-      <Formulario onCerrar={onCerrar} onGuardar={onGuardar} />
+      <Formulario onCerrar={onCerrar} onGuardar={onGuardar} errorNombre={errorNombre} />
     </Modal>
   );
 }

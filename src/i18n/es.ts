@@ -1047,6 +1047,12 @@ export const es = {
   susErrLen:
     "La declaración debe tener entre 20 y 2000 caracteres y no puede llevar caracteres de control.",
   msStatements: "Declaraciones de la persona",
+  multiName: "Nombre del servidor",
+  multiNameHint:
+    "Entre 1 y 40 caracteres. Sirve para distinguirlo si tienes varios (por ejemplo, dos negocios).",
+  multiNameInvalid:
+    "El nombre debe tener entre 1 y 40 caracteres y no puede llevar caracteres de control.",
+  multiNameTaken: "Ya tienes un servidor con ese nombre.",
   usrNever: "Nunca",
   usrBlocked: "Bloqueado",
   mcSecurity: "Seguridad (ataque o acceso indebido)",

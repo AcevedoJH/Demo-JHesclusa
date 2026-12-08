@@ -1071,10 +1071,11 @@ describe("tokens y catálogo", () => {
       ],
     };
     const f = fuente({
-      "POST /api/v1/catalog/x/activate": { estado: 204 },
+      "POST /api/v1/catalog/x/activate": { estado: 201, json: { id: "s1", name: "Tienda" } },
       "GET /api/v1/catalog": { json: seccion },
     });
-    const r = await f.datos.catalogo.activar("x");
+    const r = await f.datos.catalogo.activar("x", "Tienda");
+    expect(f.llamadas.find((l) => l.metodo === "POST")!.cuerpo).toEqual({ name: "Tienda" });
     expect(r[0]!.servidores[0]!.activado).toBe(true);
   });
 });

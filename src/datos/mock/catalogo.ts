@@ -9,6 +9,7 @@ import { LATENCIA_MS } from "./datosDemo";
 
 export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): FuenteCatalogo {
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latenciaMs));
+  const nombres = new Set<string>();
   // Solo el servidor multiuso (doc 28). El de Instagram del titular es PRIVADO: lo añade él en su cuenta.
   const secciones: SeccionCatalogo[] = [
     {
@@ -35,10 +36,17 @@ export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): Fuent
       await esperar();
       return structuredClone(secciones);
     },
-    async activar(id) {
+    async activar(id, nombre = "") {
       await esperar();
       const elemento = secciones.flatMap((s) => s.servidores).find((e) => e.id === id);
       if (!elemento) throw new ErrorFuente("no_existe");
+      // Mismas reglas que el servidor: nombre de 1 a 40 caracteres y único (sin distinguir mayúsculas).
+      const limpio = nombre.trim();
+      if (elemento.configurable) {
+        if ([...limpio].length < 1 || [...limpio].length > 40) throw new ErrorFuente("validacion");
+        if (nombres.has(limpio.toLowerCase())) throw new ErrorFuente("estado");
+        nombres.add(limpio.toLowerCase());
+      }
       elemento.activado = true;
       return structuredClone(secciones);
     },

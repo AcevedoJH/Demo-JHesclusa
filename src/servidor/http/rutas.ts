@@ -5,6 +5,7 @@
 import * as m from "./manejadores";
 import * as cuenta from "./manejadoresCuenta";
 import * as avisos from "./manejadoresAvisos";
+import * as catalogo from "./manejadoresCatalogo";
 import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
@@ -34,6 +35,8 @@ export const RUTAS = {
   "GET /account/status": cuenta.cuentaEstado,
   "POST /account/statement": cuenta.cuentaDeclaracion,
   "GET /sections": secciones.seccionesListar,
+  "GET /catalog": catalogo.catalogoListar,
+  "POST /catalog/:id/activate": catalogo.catalogoActivar,
   "GET /notices": avisos.avisosListar,
   "POST /notices/seen": avisos.avisosMarcarVistos,
   "POST /notices/:id/dismiss": avisos.avisoDescartar,

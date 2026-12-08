@@ -1039,6 +1039,12 @@ export const en: Record<ClaveTexto, string> = {
   susErrLen:
     "The statement must be 20 to 2000 characters long and cannot contain control characters.",
   msStatements: "Statements from the person",
+  multiName: "Server name",
+  multiNameHint:
+    "1 to 40 characters. It tells your servers apart if you have several (for example, two businesses).",
+  multiNameInvalid:
+    "The name must be 1 to 40 characters long and cannot contain control characters.",
+  multiNameTaken: "You already have a server with that name.",
   usrNever: "Never",
   usrBlocked: "Blocked",
   mcSecurity: "Security (attack or improper access)",

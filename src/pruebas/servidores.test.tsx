@@ -368,11 +368,30 @@ describe("Catálogo", () => {
     expect(modal).toHaveTextContent(
       "schedule_instagram_post, get_scheduled_post_status, save_note, list_notes",
     );
+    // Sin nombre no se puede guardar; con nombre sí.
+    expect(guardar).toBeDisabled();
+    await usuario.type(within(modal).getByLabelText("Nombre del servidor"), "Tienda");
     expect(guardar).toBeEnabled();
     await usuario.click(guardar);
     expect(await screen.findByText("Servidor multiuso configurado")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Activado")).toBeInTheDocument();
+  });
+});
+
+describe("Nombre del servidor multiuso", () => {
+  it("un nombre repetido se explica junto al campo y la ventana sigue abierta", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    await fuente.catalogo.activar("c-multiuso", "Tienda");
+    renderizar(<Catalogo />, fuente);
+    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
+    const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
+    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
+    await usuario.type(within(modal).getByLabelText("Nombre del servidor"), "tienda");
+    await usuario.click(within(modal).getByRole("button", { name: "Guardar y activar" }));
+    expect(await within(modal).findByText("Ya tienes un servidor con ese nombre.")).toBeVisible();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
 
