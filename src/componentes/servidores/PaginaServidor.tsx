@@ -30,9 +30,10 @@ import { BandejaServidor } from "./BandejaServidor";
 import { ListaHerramientas } from "./ListaHerramientas";
 import { ModalEliminarServidor } from "./ModalEliminarServidor";
 import { ModalReconfirmar } from "./ModalReconfirmar";
+import { ModulosServidor } from "./ModulosServidor";
 import { useHace } from "./useHace";
 
-type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja" | "ajustes";
+type Seccion = "resumen" | "herramientas" | "actividad" | "bandeja" | "modulos" | "ajustes";
 const ID_BASE = "srv";
 
 export function PaginaServidor({ id }: { id: string }) {
@@ -215,6 +216,9 @@ export function PaginaServidor({ id }: { id: string }) {
           ...(s.tipo === "approval-queue"
             ? [{ valor: "bandeja" as const, texto: t("srvTabInbox") }]
             : []),
+          ...(s.tipo === "multipurpose"
+            ? [{ valor: "modulos" as const, texto: t("srvTabModules") }]
+            : []),
           { valor: "ajustes", texto: t("srvTabSettings") },
         ]}
       />
@@ -359,6 +363,16 @@ export function PaginaServidor({ id }: { id: string }) {
               <BandejaServidor servidor={s} />
             )}
           </Tarjeta>
+        </div>
+      )}
+
+      {seccion === "modulos" && s.tipo === "multipurpose" && (
+        <div
+          role="tabpanel"
+          id={idPanel(ID_BASE, "modulos")}
+          aria-labelledby={idPestana(ID_BASE, "modulos")}
+        >
+          <ModulosServidor servidorId={s.id} />
         </div>
       )}
 

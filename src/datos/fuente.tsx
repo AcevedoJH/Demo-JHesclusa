@@ -10,6 +10,8 @@ import type {
   CambiosServidor,
   ExternoDePlataforma,
   HostBloqueado,
+  ModuloServidor,
+  ValoresModulo,
   DeclaracionFirmada,
   AjustesUsuario,
   CodigoDosFactores,
@@ -150,6 +152,20 @@ export interface FuenteServidores {
   listar(): Promise<ServidorMcp[]>;
   /** Secciones del menú por categoría (BE-8): solo con servidores conectados, con selector y contadores. */
   secciones(): Promise<SeccionServidores[]>;
+  /**
+   * Módulos de un servidor MULTIUSO con su esquema, en el idioma pedido. Los secretos solo dicen si están guardados.
+   * Errores: `no_existe` (no es multiuso o no es suyo), `estado` (desconectado), `servidor` (el MCP no contesta).
+   */
+  modulos(id: string, idioma: "es" | "en"): Promise<ModuloServidor[]>;
+  /** Activa o actualiza un módulo. Errores: `validacion` (con el campo y el motivo), `no_existe`, `servidor`. */
+  guardarModulo(
+    id: string,
+    modulo: string,
+    valores: ValoresModulo,
+    idioma: "es" | "en",
+  ): Promise<ModuloServidor>;
+  /** Desactiva un módulo y borra sus credenciales. */
+  quitarModulo(id: string, modulo: string): Promise<void>;
   /** Un servidor por id (con su versión, para editarlo). */
   obtener(id: string): Promise<ServidorMcp>;
   /**

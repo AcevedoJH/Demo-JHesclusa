@@ -12,6 +12,7 @@ import type {
   ExternoDePlataforma,
   HerramientaMcp,
   HostBloqueado,
+  ModuloServidor,
   SeccionServidores,
   ServidorMcp,
 } from "../tipos";
@@ -82,7 +83,96 @@ export interface OpcionesServidoresMock {
   ahora?: () => Date;
   /** Añade un servidor externo que cambió sus herramientas y requiere reconfirmar (por defecto, no). */
   externoCambiado?: boolean;
+  /** Añade un servidor multiuso («Mi servidor multiuso») para probar la pestaña «Módulos» (por defecto, no). */
+  multiuso?: boolean;
 }
+
+/** Módulos de ejemplo del servidor multiuso (mismo esquema que `GET /servers/:id/modules`). */
+const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
+  es: [
+    {
+      id: "notify",
+      nombre: "Avisos al móvil",
+      descripcion: "Tu agente te avisa en tu móvil por Telegram.",
+      activado: false,
+      herramientas: [{ nombre: "notify_me", descripcion: "Te envía un aviso" }],
+      campos: [
+        {
+          nombre: "telegram_token",
+          tipo: "texto",
+          secreto: true,
+          obligatorio: true,
+          max: 200,
+          etiqueta: "Token del bot de Telegram",
+          hostPermitido: null,
+          guardado: false,
+          valor: null,
+        },
+        {
+          nombre: "chat_id",
+          tipo: "texto",
+          secreto: false,
+          obligatorio: true,
+          max: 50,
+          etiqueta: "ID del chat",
+          hostPermitido: null,
+          guardado: false,
+          valor: null,
+        },
+      ],
+    },
+    {
+      id: "webhook",
+      nombre: "Webhook saliente",
+      descripcion: "Envía avisos a una dirección web que tú eliges (siempre con tu aprobación).",
+      activado: false,
+      herramientas: [{ nombre: "send_webhook", descripcion: "Propone un envío" }],
+      campos: [
+        {
+          nombre: "url",
+          tipo: "url",
+          secreto: false,
+          obligatorio: true,
+          max: 300,
+          etiqueta: "Dirección de destino",
+          hostPermitido: null,
+          guardado: false,
+          valor: null,
+        },
+        {
+          nombre: "signing_secret",
+          tipo: "texto",
+          secreto: true,
+          obligatorio: false,
+          max: 200,
+          etiqueta: "Secreto de firma (opcional)",
+          hostPermitido: null,
+          guardado: false,
+          valor: null,
+        },
+      ],
+    },
+  ],
+  en: [],
+};
+MODULOS_BASE.en = MODULOS_BASE.es.map((m) => ({
+  ...m,
+  nombre: m.id === "notify" ? "Mobile notifications" : "Outgoing webhook",
+  descripcion:
+    m.id === "notify"
+      ? "Your agent notifies you on your phone via Telegram."
+      : "Sends notices to a web address you choose (always with your approval).",
+  campos: m.campos.map((c) => ({
+    ...c,
+    etiqueta:
+      {
+        telegram_token: "Telegram bot token",
+        chat_id: "Chat ID",
+        url: "Destination address",
+        signing_secret: "Signing secret (optional)",
+      }[c.nombre] ?? c.etiqueta,
+  })),
+}));
 
 /** Crea una fuente de servidores NUEVA con su propio estado (cada prueba usa la suya). */
 export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {}): FuenteServidores {
@@ -129,6 +219,23 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     },
   ];
+  // Solo si se pide: un servidor multiuso para probar la pestaña «Módulos».
+  if (opciones.multiuso) {
+    servidores.push({
+      id: "s-multiuso",
+      nombre: "Mi servidor multiuso",
+      slug: "mi-servidor-multiuso",
+      origen: "platform",
+      tipo: "multipurpose",
+      transporte: "streamable-http",
+      estado: "online",
+      categoria: "otros",
+      conectado: true,
+      version: 1,
+      herramientas: null,
+      ultimaComprobacion: iso(t0 - 12_000),
+    });
+  }
   // Solo si se pide: un externo que cambió sus herramientas y hay que reconfirmar (BE-6, 6.6). Así las pruebas que
   // cuentan servidores no dependen de él.
   if (opciones.externoCambiado) {
@@ -206,6 +313,27 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
   /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
   const reintentos = new Map<string, number>();
 
+  // Estado de los módulos del multiuso: lo guardado por módulo (los secretos se «guardan» pero nunca se leen).
+  const guardados = new Map<string, { valores: Record<string, string | number | boolean> }>();
+  const requerirMultiuso = (id: string): ServidorMcp => {
+    const s = requerir(id);
+    if (s.tipo !== "multipurpose") throw new ErrorFuente("no_existe");
+    if (!s.conectado) throw new ErrorFuente("estado");
+    return s;
+  };
+  const verModulo = (id: string, base: ModuloServidor): ModuloServidor => {
+    const g = guardados.get(`${id}:${base.id}`);
+    return {
+      ...structuredClone(base),
+      activado: g !== undefined,
+      campos: base.campos.map((c) => ({
+        ...c,
+        guardado: c.secreto && g?.valores[c.nombre] !== undefined,
+        valor: c.secreto ? null : (g?.valores[c.nombre] ?? null),
+      })),
+    };
+  };
+
   const requerir = (id: string): ServidorMcp => {
     const s = servidores.find((x) => x.id === id);
     if (!s) throw new ErrorFuente("no_existe");
@@ -213,6 +341,31 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
   };
 
   return {
+    async modulos(id, idioma) {
+      await esperar();
+      requerirMultiuso(id);
+      return MODULOS_BASE[idioma].map((m) => verModulo(id, m));
+    },
+    async guardarModulo(id, modulo, valores, idioma) {
+      await esperar();
+      requerirMultiuso(id);
+      const base = MODULOS_BASE[idioma].find((m) => m.id === modulo);
+      if (!base) throw new ErrorFuente("no_existe");
+      const previo = guardados.get(`${id}:${modulo}`)?.valores ?? {};
+      const nuevos = { ...previo, ...valores };
+      // Mismas reglas que el MCP: los campos obligatorios, con valor (un secreto ya guardado vale).
+      const falta = base.campos.find(
+        (c) => c.obligatorio && (nuevos[c.nombre] === undefined || nuevos[c.nombre] === ""),
+      );
+      if (falta) throw new ErrorFuente("validacion", { campo: falta.nombre, motivo: "required" });
+      guardados.set(`${id}:${modulo}`, { valores: nuevos });
+      return verModulo(id, base);
+    },
+    async quitarModulo(id, modulo) {
+      await esperar();
+      requerirMultiuso(id);
+      guardados.delete(`${id}:${modulo}`);
+    },
     async listar() {
       await esperar();
       return structuredClone(servidores);

@@ -226,6 +226,62 @@ describe("servidores", () => {
     );
   });
 
+  it("un servidor multiuso (type «multipurpose») se lista sin romper el esquema", async () => {
+    const f = fuente({
+      "GET /api/v1/servers": {
+        json: { items: [servidor("m1", "multipurpose")], next_cursor: null },
+      },
+    });
+    expect((await f.datos.servidores.listar())[0]!.tipo).toBe("multipurpose");
+  });
+
+  it("módulos: lista, guarda solo lo enviado y un secreto nunca trae valor aunque el servidor lo mande", async () => {
+    const modulo = {
+      id: "notify",
+      name: "Avisos",
+      description: "d",
+      enabled: true,
+      tools: [{ name: "notify_me", description: "x" }],
+      fields: [
+        {
+          name: "telegram_token",
+          type: "texto",
+          secret: true,
+          required: true,
+          max: 200,
+          label: "Token",
+          allowed_host: null,
+          stored: true,
+          value: "FILTRADO",
+        },
+        {
+          name: "chat_id",
+          type: "texto",
+          secret: false,
+          required: true,
+          max: 50,
+          label: "Chat",
+          allowed_host: null,
+          value: "123",
+        },
+      ],
+    };
+    const f = fuente({
+      "GET /api/v1/servers/m1/modules?lang=en": { json: { modules: [modulo] } },
+      "PUT /api/v1/servers/m1/modules/notify?lang=es": { json: modulo },
+      "DELETE /api/v1/servers/m1/modules/notify": { json: { deleted: true } },
+    });
+    const [m] = await f.datos.servidores.modulos("m1", "en");
+    expect(m!.campos[0]).toMatchObject({ secreto: true, guardado: true, valor: null });
+    expect(m!.campos[1]).toMatchObject({ valor: "123", guardado: false });
+    await f.datos.servidores.guardarModulo("m1", "notify", { chat_id: "9" }, "es");
+    expect(f.llamadas.find((l) => l.metodo === "PUT")!.cuerpo).toEqual({
+      fields: { chat_id: "9" },
+    });
+    await f.datos.servidores.quitarModulo("m1", "notify");
+    expect(f.llamadas.at(-1)!.metodo).toBe("DELETE");
+  });
+
   it("añadir externo: reautentica con la contraseña y da de alta con la declaración", async () => {
     const f = fuente({
       "POST /api/v1/auth/reauth": { estado: 204 },

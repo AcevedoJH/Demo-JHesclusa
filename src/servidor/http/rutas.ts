@@ -12,6 +12,7 @@ import * as usuarios from "./manejadoresUsuarios";
 import * as medidas from "./manejadoresMedidas";
 import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
+import * as modulos from "./manejadoresModulos";
 import * as gateway from "./manejadoresGateway";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
@@ -52,6 +53,9 @@ export const RUTAS = {
   "PUT /servers/:sid/credentials": servidores.servidorRotarCredenciales,
   "POST /servers/:sid/disconnect": servidores.servidorDesconectar,
   "POST /servers/:sid/connect": servidores.servidorConectar,
+  "GET /servers/:sid/modules": modulos.modulosListar,
+  "PUT /servers/:sid/modules/:mid": modulos.moduloGuardar,
+  "DELETE /servers/:sid/modules/:mid": modulos.moduloQuitar,
   "GET /servers/:sid/reconfirmation": externos.servidorRevisarCambios,
   "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /admin/users": usuarios.usuariosListar,
