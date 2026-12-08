@@ -33,6 +33,7 @@ import {
 } from "@/lib/ordenBandeja";
 import { MiniaturaPublicacion } from "./MiniaturaPublicacion";
 import { DetallePublicacion, type AlertaBandeja } from "./DetallePublicacion";
+import { DetalleModulo } from "./DetalleModulo";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
 
@@ -361,29 +362,38 @@ export function Bandeja() {
                 </Alerta>
               )}
               {/* La «key» cambia al elegir otra publicación o al reiniciar: el borrador parte de cero. */}
-              <DetallePublicacion
-                key={`${seleccionada.id}-${reinicio}`}
-                publicacion={seleccionada}
-                onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
-                onReiniciar={() => setReinicio((n) => n + 1)}
-                onRestaurada={(restaurada) => {
-                  // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas, fallidas o todas.
-                  setFiltro(
-                    restaurada.estado === "pending_approval" ||
-                      restaurada.estado === "published" ||
-                      restaurada.estado === "rejected" ||
-                      restaurada.estado === "failed"
-                      ? restaurada.estado
-                      : "all",
-                  );
-                  setSeleccionId(restaurada.id);
-                }}
-                onDevuelta={(id) => {
-                  // Se muestra en «Pendientes» para que la persona la vea y pueda corregirla.
-                  setFiltro("pending_approval");
-                  setSeleccionId(id);
-                }}
-              />
+              {seleccionada.modulo === "webhook" || seleccionada.modulo === "email" ? (
+                <DetalleModulo
+                  key={`${seleccionada.id}-${reinicio}`}
+                  publicacion={seleccionada}
+                  onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
+                  onReiniciar={() => setReinicio((n) => n + 1)}
+                />
+              ) : (
+                <DetallePublicacion
+                  key={`${seleccionada.id}-${reinicio}`}
+                  publicacion={seleccionada}
+                  onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
+                  onReiniciar={() => setReinicio((n) => n + 1)}
+                  onRestaurada={(restaurada) => {
+                    // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas, fallidas o todas.
+                    setFiltro(
+                      restaurada.estado === "pending_approval" ||
+                        restaurada.estado === "published" ||
+                        restaurada.estado === "rejected" ||
+                        restaurada.estado === "failed"
+                        ? restaurada.estado
+                        : "all",
+                    );
+                    setSeleccionId(restaurada.id);
+                  }}
+                  onDevuelta={(id) => {
+                    // Se muestra en «Pendientes» para que la persona la vea y pueda corregirla.
+                    setFiltro("pending_approval");
+                    setSeleccionId(id);
+                  }}
+                />
+              )}
             </>
           ) : (
             <div className="empty">{t("emptyDetail")}</div>

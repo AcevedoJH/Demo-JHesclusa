@@ -6,6 +6,7 @@ import type { Publicacion } from "@/datos/tipos";
 import { usePreferencias, useTexto } from "@/i18n/proveedor";
 import { fechaCorta } from "@/lib/zonaHoraria";
 import { urgencia, type OrdenConcreto } from "@/lib/ordenBandeja";
+import { InsigniaModulo } from "./InsigniaModulo";
 import { MiniaturaPublicacion } from "./MiniaturaPublicacion";
 import { useCuando } from "./useCuando";
 
@@ -61,7 +62,12 @@ export function ListaPublicaciones({
                   <Etiqueta estado={p.estado}>{t(`st_${p.estado}` as const)}</Etiqueta>
                 )}
                 <span className="muted small">
-                  {p.medio.tipo} ·{" "}
+                  {p.modulo === "webhook" || p.modulo === "email" ? (
+                    <InsigniaModulo modulo={p.modulo} />
+                  ) : (
+                    p.medio.tipo
+                  )}{" "}
+                  ·{" "}
                   {orden.startsWith("created")
                     ? cuando(p.creadaEn)
                     : fechaCorta(p.publicarEn, idioma)}

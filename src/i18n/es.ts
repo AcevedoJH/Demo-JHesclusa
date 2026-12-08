@@ -1190,6 +1190,24 @@ export const es = {
     "Has modificado el texto: no se sobrescribirá al cambiar de categoría. Usa «Restaurar la plantilla» si quieres volver al original.",
   msPending:
     "La medida está aplicada, pero {n} servidor(es) de la persona aún no confirmaron la pausa en el MCP. Se reintenta sola cada pocos minutos.",
+  mqInstagram: "Instagram",
+  mqWebhook: "Webhook",
+  mqEmail: "Correo",
+  mqReadOnly:
+    "Solo lectura: esta propuesta no se edita. Si algo no convence, recházala con un motivo y el agente propondrá otra.",
+  mqEvent: "Evento",
+  mqPayload: "Contenido que se enviará",
+  mqTo: "Para",
+  mqSubject: "Asunto",
+  mqRecipients: "{n} destinatario(s)",
+  mqErased:
+    "Contenido borrado: por privacidad el servidor elimina el correo al rechazarlo, al caducar y a los 30 días.",
+  mqResult: "Resultado del envío",
+  mqReason: "Motivo",
+  mqApprove: "Aprobar y enviar",
+  mqApprovedToast: "Aprobada: se envía enseguida",
+  mqInboxIntro:
+    "Aquí llegan las propuestas de los módulos de este servidor (Instagram, webhook, correo). Se aprueban o rechazan desde la bandeja.",
 } as const;
 
 /** Todas las claves de texto válidas (las define el español). */

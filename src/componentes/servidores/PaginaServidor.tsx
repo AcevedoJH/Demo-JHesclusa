@@ -213,7 +213,7 @@ export function PaginaServidor({ id }: { id: string }) {
           { valor: "resumen", texto: t("srvTabSummary") },
           { valor: "herramientas", texto: t("srvTabTools") },
           { valor: "actividad", texto: t("srvTabActivity") },
-          ...(s.tipo === "approval-queue"
+          ...(s.tipo === "approval-queue" || s.tipo === "multipurpose"
             ? [{ valor: "bandeja" as const, texto: t("srvTabInbox") }]
             : []),
           ...(s.tipo === "multipurpose"
@@ -281,7 +281,7 @@ export function PaginaServidor({ id }: { id: string }) {
               <Boton disabled={comprobando || !s.conectado} onClick={() => void comprobar()}>
                 {t("srvCheckNow")}
               </Boton>
-              {s.tipo === "approval-queue" && s.conectado && (
+              {(s.tipo === "approval-queue" || s.tipo === "multipurpose") && s.conectado && (
                 <Link href="/inbox" className="btn">
                   {t("srvGoInbox")}
                 </Link>
@@ -350,7 +350,7 @@ export function PaginaServidor({ id }: { id: string }) {
         </div>
       )}
 
-      {seccion === "bandeja" && s.tipo === "approval-queue" && (
+      {seccion === "bandeja" && (s.tipo === "approval-queue" || s.tipo === "multipurpose") && (
         <div
           role="tabpanel"
           id={idPanel(ID_BASE, "bandeja")}
@@ -359,6 +359,14 @@ export function PaginaServidor({ id }: { id: string }) {
           <Tarjeta relleno>
             {!s.conectado ? (
               <p className="muted">{t("srvDisconnectedNote")}</p>
+            ) : s.tipo === "multipurpose" ? (
+              // Sin contadores todavía (6.5c): el MCP multiuso no los ofrece; se abre la bandeja directamente.
+              <>
+                <p className="muted">{t("mqInboxIntro")}</p>
+                <Link href="/inbox" className="btn">
+                  {t("srvGoInbox")}
+                </Link>
+              </>
             ) : (
               <BandejaServidor servidor={s} />
             )}

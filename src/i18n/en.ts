@@ -1179,4 +1179,22 @@ export const en: Record<ClaveTexto, string> = {
     "You edited the text: it will not be overwritten when you change category. Use “Restore the template” to go back to the original.",
   msPending:
     "The measure is applied, but {n} of the person's server(s) have not yet confirmed the pause in the MCP. It retries on its own every few minutes.",
+  mqInstagram: "Instagram",
+  mqWebhook: "Webhook",
+  mqEmail: "Email",
+  mqReadOnly:
+    "Read-only: this proposal cannot be edited. If something is wrong, reject it with a reason and the agent will propose another.",
+  mqEvent: "Event",
+  mqPayload: "Content to be sent",
+  mqTo: "To",
+  mqSubject: "Subject",
+  mqRecipients: "{n} recipient(s)",
+  mqErased:
+    "Content erased: for privacy the server deletes the email when it is rejected, when it expires and after 30 days.",
+  mqResult: "Send result",
+  mqReason: "Reason",
+  mqApprove: "Approve and send",
+  mqApprovedToast: "Approved: it is sent right away",
+  mqInboxIntro:
+    "Proposals from this server's modules (Instagram, webhook, email) arrive here. Approve or reject them from the inbox.",
 };
