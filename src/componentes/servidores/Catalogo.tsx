@@ -7,6 +7,7 @@
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -24,6 +25,7 @@ export function Catalogo() {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const avisar = useAviso();
+  const router = useRouter();
   const [secciones, setSecciones] = useState<SeccionCatalogo[] | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
@@ -47,13 +49,22 @@ export function Catalogo() {
     };
   }, [datos, intento]);
 
-  async function activar(id: string, aviso: ClaveTexto = "catActivatedOk", nombre?: string) {
+  async function activar(
+    id: string,
+    aviso: ClaveTexto = "catActivatedOk",
+    nombre?: string,
+    modulo?: string,
+  ) {
     setActivando(id);
     setErrorNombre(null);
     try {
-      setSecciones(await datos.catalogo.activar(id, nombre));
+      const r = await datos.catalogo.activar(id, nombre);
+      setSecciones(r.secciones);
       avisar(t(aviso));
       setConfigurando(null);
+      // Un servidor multiuso recién creado se abre en su pestaña «Módulos», con la función elegida.
+      if (r.servidorId && modulo)
+        router.push(`/servers/${r.servidorId}?modulo=${encodeURIComponent(modulo)}`);
     } catch (err) {
       // Los errores del nombre se enseñan junto al campo y la ventana sigue abierta para corregirlo.
       if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "estado")
@@ -135,8 +146,9 @@ export function Catalogo() {
           setConfigurando(null);
           setErrorNombre(null);
         }}
-        onGuardar={(_modulos, nombre) => {
-          if (configurando) void activar(configurando, "multiSaved", nombre);
+        ocupado={activando !== null}
+        onGuardar={(modulo, nombre) => {
+          if (configurando) void activar(configurando, "multiCreated", nombre, modulo);
         }}
       />
 

@@ -17,6 +17,7 @@ import { crearFuenteServidoresMock } from "@/datos/mock/servidores";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/servers/s-notas",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const TITULAR = { correo: "titular@ejemplo.com", nombre: "Titular", rol: "owner", permisos: [] };

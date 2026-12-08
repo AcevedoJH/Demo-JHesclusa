@@ -7,7 +7,7 @@
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -46,7 +46,9 @@ export function PaginaServidor({ id }: { id: string }) {
   const [servidor, setServidor] = useState<ServidorMcp | null | "no_existe">(null);
   const [error, setError] = useState<unknown>(null);
   const [intento, setIntento] = useState(0);
-  const [seccion, setSeccion] = useState<Seccion>("resumen");
+  // Al crear un servidor multiuso desde el catálogo se llega con `?modulo=…`: se abre «Módulos» con esa función.
+  const moduloElegido = useSearchParams()?.get("modulo") ?? null;
+  const [seccion, setSeccion] = useState<Seccion>(moduloElegido ? "modulos" : "resumen");
   const [comprobando, setComprobando] = useState(false);
   const router = useRouter();
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
@@ -372,7 +374,10 @@ export function PaginaServidor({ id }: { id: string }) {
           id={idPanel(ID_BASE, "modulos")}
           aria-labelledby={idPestana(ID_BASE, "modulos")}
         >
-          <ModulosServidor servidorId={s.id} />
+          <ModulosServidor
+            servidorId={s.id}
+            {...(moduloElegido ? { soloModulo: moduloElegido } : {})}
+          />
         </div>
       )}
 

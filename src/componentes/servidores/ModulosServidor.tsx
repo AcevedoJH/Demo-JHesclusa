@@ -194,7 +194,14 @@ function TarjetaModulo({
   );
 }
 
-export function ModulosServidor({ servidorId }: { servidorId: string }) {
+export function ModulosServidor({
+  servidorId,
+  soloModulo,
+}: {
+  servidorId: string;
+  /** Si se indica, solo se muestra la función elegida al crear el servidor (un servidor = una función). */
+  soloModulo?: string;
+}) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const [modulos, setModulos] = useState<ModuloServidor[] | null>(null);
@@ -240,26 +247,28 @@ export function ModulosServidor({ servidorId }: { servidorId: string }) {
   return (
     <div>
       <p className="muted">{t("modsIntro")}</p>
-      {modulos.map((m) => (
-        <TarjetaModulo
-          key={`${m.id}-${m.activado}-${m.campos.map((c) => c.guardado).join("")}`}
-          servidorId={servidorId}
-          modulo={m}
-          onCambio={(nuevo) =>
-            setModulos((lista) =>
-              (lista ?? []).map((x) =>
-                x.id === m.id
-                  ? (nuevo ?? {
-                      ...x,
-                      activado: false,
-                      campos: x.campos.map((c) => ({ ...c, guardado: false, valor: null })),
-                    })
-                  : x,
-              ),
-            )
-          }
-        />
-      ))}
+      {modulos
+        .filter((m) => soloModulo === undefined || m.id === soloModulo)
+        .map((m) => (
+          <TarjetaModulo
+            key={`${m.id}-${m.activado}-${m.campos.map((c) => c.guardado).join("")}`}
+            servidorId={servidorId}
+            modulo={m}
+            onCambio={(nuevo) =>
+              setModulos((lista) =>
+                (lista ?? []).map((x) =>
+                  x.id === m.id
+                    ? (nuevo ?? {
+                        ...x,
+                        activado: false,
+                        campos: x.campos.map((c) => ({ ...c, guardado: false, valor: null })),
+                      })
+                    : x,
+                ),
+              )
+            }
+          />
+        ))}
       {modulos.length === 0 && <p className="muted">{t("modsNone")}</p>}
     </div>
   );

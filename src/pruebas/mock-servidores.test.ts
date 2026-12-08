@@ -349,7 +349,8 @@ describe("catálogo de ejemplo", () => {
   it("activar marca el servidor como activado; uno inexistente da error", async () => {
     const f = crearFuenteCatalogoMock(0);
     const tras = await f.activar("c-multiuso", "Tienda");
-    expect(tras[0]?.servidores[0]?.activado).toBe(true);
+    expect(tras.secciones[0]?.servidores[0]?.activado).toBe(true);
+    expect(tras.servidorId).toBeNull();
     await expect(f.activar("no-existe", "x")).rejects.toMatchObject({ codigo: "no_existe" });
   });
 

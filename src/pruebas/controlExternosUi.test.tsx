@@ -13,6 +13,7 @@ import { crearFuenteDatosMock } from "@/datos/mock";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/servers",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const TITULAR = { correo: "titular@ejemplo.com", nombre: "Titular", rol: "owner", permisos: [] };

@@ -15,6 +15,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/servers/s-instagram",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 function renderizar(id = "s-instagram", fuente: FuenteDatos = crearFuenteDatosMock(0)) {

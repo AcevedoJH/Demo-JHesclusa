@@ -336,7 +336,8 @@ export const en: Record<ClaveTexto, string> = {
   multiTitle: "Configure multi-purpose server",
   multiMockNote:
     "Mockup example: this server will be built as a separate project after the beta. Only the experience is shown here.",
-  multiIntro: "Turn on the modules you need. Each module adds tools your agent can use.",
+  multiIntro:
+    "Each multi-purpose server does ONE thing. If you need something else (for example, Instagram and also email), create another multi-purpose server.",
   multiModIg: "Instagram",
   multiModIgD: "Propose Instagram posts with your own account, with your approval.",
   multiIgToken: "Instagram token",
@@ -358,6 +359,18 @@ export const en: Record<ClaveTexto, string> = {
   multiYourTools: "Tools your agent will see:",
   multiSecretsNote:
     "Your credentials are stored encrypted, used only for your calls and never mixed with other people’s.",
+  multiTipoLabel: "What this server will do",
+  multiTipoPh: "Choose an option…",
+  multiModAv: "Mobile notifications",
+  multiModAvD:
+    "Your agent notifies your phone via Telegram and/or ntfy. It arrives directly, without approval (it is your own phone). At most 30 per hour.",
+  multiModEm: "Outgoing email",
+  multiModEmD:
+    "Your agent drafts plain-text emails and you approve them before they go out, using your own provider (Brevo or Resend). Up to 5 recipients, 20 per day.",
+  multiNextStep:
+    "Once created, its “Modules” tab opens so you can fill in that function's details.",
+  multiCreate: "Create and configure",
+  multiCreated: "Server created: now fill in its details",
   multiSave: "Save and activate",
   multiSaved: "Multi-purpose server configured",
   catSec2: "Coming soon",
