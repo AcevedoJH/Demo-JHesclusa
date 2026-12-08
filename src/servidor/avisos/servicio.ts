@@ -19,13 +19,25 @@ import { avisos, servidoresMcp, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import type { Servidor } from "../http/contexto";
 import { conEstadoAlDia } from "../mcp/salud";
+import { clienteDelServicio, obtenerServicioMcp, SLUG_MULTIUSO } from "../mcp/servicioMcp";
+import type { EstadoMcp } from "../mcp/clienteMultiuso";
 import { diasRestantesToken } from "../mcp/tokenExterno";
 
 export type SeveridadAviso = "info" | "warn" | "critical";
 
 /** Tipos estables: la interfaz elige el texto según el tipo (y lo traduce); el servidor no manda frases. */
 export type TipoAviso =
-  "two_factor_missing" | "instagram_token_expiring" | "instagram_token_no_date" | "server_offline";
+  | "two_factor_missing"
+  | "instagram_token_expiring"
+  | "instagram_token_no_date"
+  | "server_offline"
+  | "mcp_admin_token_old"
+  | "mcp_admin_token_no_date"
+  | "mcp_rotation_unfinished";
+
+/** Plazo de rotación del token de administración del MCP (doc 36 · R3) y cuándo el retraso pasa a crítico. */
+export const AVISO_MCP_TOKEN_DIAS = 30;
+export const AVISO_MCP_TOKEN_CRITICO_DIAS = 45;
 
 /** Días a partir de los cuales se avisa de la caducidad del token de Instagram, y cuándo pasa a crítico. */
 export const AVISO_TOKEN_DIAS = 14;
@@ -50,10 +62,27 @@ export interface ServidorParaAvisos {
   tokenExternoEmitidoEn: string | null;
 }
 
+/**
+ * Lo que se sabe del servicio MCP multiuso (solo para el TITULAR, que es quien lo administra). `null` en `estado` =
+ * «no se pudo consultar ahora»: en ese caso no se inventa ningún aviso que dependa de ello.
+ */
+export interface ServicioParaAvisos {
+  /** Fecha (AAAA-MM-DD) anotada en el panel al establecer el secreto maestro; `null` = sin anotar. */
+  rotadoEn: string | null;
+  estado: EstadoMcp | null;
+}
+
 export interface EntradaCondiciones {
   dosFactores: boolean;
   servidores: ServidorParaAvisos[];
+  /** Solo si la persona es titular y existe el servicio multiuso. */
+  servicioMcp?: ServicioParaAvisos;
   ahora?: number;
+}
+
+/** Días completos transcurridos desde una fecha AAAA-MM-DD (0 si es hoy o futura). */
+function diasDesde(fecha: string, ahora: number): number {
+  return Math.max(0, Math.floor((ahora - Date.parse(`${fecha}T00:00:00Z`)) / 86_400_000));
 }
 
 /** Convierte el estado real de la cuenta en la lista de condiciones activas. Función PURA. */
@@ -105,13 +134,79 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
       });
     }
   }
+
+  // 4. Token de administración del MCP multiuso (solo el titular). Tres hechos distintos, tres avisos:
+  //    - la fecha (la del panel o la que el MCP dice tener) no consta → no se puede avisar de la caducidad;
+  //    - lleva más de 30 días → toca rotarlo;
+  //    - hay una rotación a medias (ADMIN_TOKEN_NEXT puesto y el panel ya usa el nuevo) → hay que terminarla.
+  const m = e.servicioMcp;
+  if (m) {
+    const ahora = e.ahora ?? Date.now();
+    const sinFecha = m.rotadoEn === null || m.estado?.admin_token.rotated_at === null;
+    if (sinFecha) {
+      lista.push({
+        clave: "mcp_token_sin_fecha",
+        tipo: "mcp_admin_token_no_date",
+        severidad: "warn",
+        datos: {},
+      });
+    }
+    if (m.rotadoEn !== null) {
+      const dias = diasDesde(m.rotadoEn, ahora);
+      if (dias > AVISO_MCP_TOKEN_DIAS) {
+        lista.push({
+          clave: "mcp_token_caducidad",
+          tipo: "mcp_admin_token_old",
+          severidad: dias > AVISO_MCP_TOKEN_CRITICO_DIAS ? "critical" : "warn",
+          datos: { days: dias },
+        });
+      }
+    }
+    if (m.estado?.admin_token.next_stale) {
+      lista.push({
+        clave: "mcp_rotacion_a_medias",
+        tipo: "mcp_rotation_unfinished",
+        severidad: "warn",
+        datos: {},
+      });
+    }
+  }
   return lista;
+}
+
+/** Cuánto dura la última respuesta de `/status` antes de volver a preguntar (los avisos se recalculan a menudo). */
+const CACHE_ESTADO_MS = 5 * 60_000;
+const cacheEstado = new Map<string, { hasta: number; estado: EstadoMcp | null }>();
+/** Solo para las pruebas: olvida lo consultado. */
+export function olvidarEstadoMcp(): void {
+  cacheEstado.clear();
+}
+
+/** Consulta `/status` con tiempo máximo y caché corta. Un fallo NO es un aviso aquí (de eso ya se ocupa «offline»). */
+async function estadoDelServicio(
+  srv: Servidor,
+  fila: NonNullable<Awaited<ReturnType<typeof obtenerServicioMcp>>>,
+): Promise<EstadoMcp | null> {
+  const ahora = Date.now();
+  const previo = cacheEstado.get(fila.id);
+  if (previo && previo.hasta > ahora) return previo.estado;
+  let estado: EstadoMcp | null = null;
+  try {
+    const peticionar = srv.fetchMcp ?? fetch;
+    const conLimite: typeof fetch = (url, init) =>
+      peticionar(url, { ...init, signal: AbortSignal.timeout(3000) });
+    estado = await clienteDelServicio(srv.boveda, fila, conLimite).estado();
+  } catch {
+    estado = null;
+  }
+  cacheEstado.set(fila.id, { hasta: ahora + CACHE_ESTADO_MS, estado });
+  return estado;
 }
 
 /** Lee el estado real de la persona y calcula sus condiciones (refresca la salud de los servidores vivos). */
 export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise<Condicion[]> {
   const [persona] = await srv.bd
-    .select({ dosFactores: user.twoFactorEnabled })
+    .select({ dosFactores: user.twoFactorEnabled, rol: user.rol })
     .from(user)
     .where(eq(user.id, idUsuario));
   const filas = await srv.bd
@@ -122,8 +217,15 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
   const alDia = await Promise.all(
     filas.map((f) => (f.conectado && !f.desactivadoPorTitular ? conEstadoAlDia(srv, f) : f)),
   );
+  // El servicio multiuso solo lo administra el titular: al resto de personas no se les habla de él.
+  const servicio =
+    persona?.rol === "owner" ? await obtenerServicioMcp(srv.bd, SLUG_MULTIUSO) : null;
+  const servicioMcp = servicio
+    ? { rotadoEn: servicio.rotadoEn, estado: await estadoDelServicio(srv, servicio) }
+    : undefined;
   return condicionesDe({
     dosFactores: persona?.dosFactores ?? false,
+    ...(servicioMcp ? { servicioMcp } : {}),
     servidores: alDia.map((f) => ({
       id: f.id,
       nombre: f.nombre,

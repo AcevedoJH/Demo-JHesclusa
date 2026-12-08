@@ -90,6 +90,17 @@ describe("presentar: del tipo del aviso al texto y la acción", () => {
       accion: { ruta: "/servers/x1" },
     });
   });
+
+  it("token de administración del MCP: tres tipos, tres textos", () => {
+    expect(presentar({ tipo: "mcp_admin_token_old", datos: { days: 33 } })).toMatchObject({
+      texto: "avMcpTokenOld",
+      variables: { n: 33 },
+    });
+    expect(presentar({ tipo: "mcp_admin_token_no_date", datos: {} }).texto).toBe(
+      "avMcpTokenNoDate",
+    );
+    expect(presentar({ tipo: "mcp_rotation_unfinished", datos: {} }).texto).toBe("avMcpRotation");
+  });
 });
 
 /** Fuente de ejemplo con el token lejos de caducar y sin servidores caídos, para controlar qué avisos hay. */

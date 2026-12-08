@@ -42,6 +42,12 @@ export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAv
         variables: { nombre: String(a.datos["server_name"] ?? "") },
         accion: { ruta: `/servers/${String(a.datos["server_id"] ?? "")}`, texto: "avServerOpen" },
       };
+    case "mcp_admin_token_old":
+      return { texto: "avMcpTokenOld", variables: { n: Number(a.datos["days"] ?? 0) } };
+    case "mcp_admin_token_no_date":
+      return { texto: "avMcpTokenNoDate" };
+    case "mcp_rotation_unfinished":
+      return { texto: "avMcpRotation" };
   }
 }
 

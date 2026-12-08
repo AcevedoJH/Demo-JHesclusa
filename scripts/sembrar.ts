@@ -11,6 +11,7 @@ import { leerArgumentos } from "../src/servidor/cli/argumentos";
 import {
   AYUDA,
   comandoRestablecerClave,
+  comandoRotarTokenMcp,
   comandoServidor,
   comandoTitular,
   comandoTokenInstagram,
@@ -66,6 +67,7 @@ async function principal(): Promise<number> {
     a.comando !== "servidor" &&
     a.comando !== "restablecer-clave" &&
     a.comando !== "token-instagram" &&
+    a.comando !== "rotar-token-mcp" &&
     a.comando !== "verificar-declaraciones"
   ) {
     console.log(AYUDA);
@@ -93,6 +95,7 @@ async function principal(): Promise<number> {
     if (a.comando === "titular") await comandoTitular(entorno, a);
     else if (a.comando === "restablecer-clave") await comandoRestablecerClave(entorno, a);
     else if (a.comando === "token-instagram") await comandoTokenInstagram(entorno, a);
+    else if (a.comando === "rotar-token-mcp") await comandoRotarTokenMcp(entorno, a);
     else if (a.comando === "verificar-declaraciones")
       await comandoVerificarDeclaraciones(entorno, a);
     else await comandoServidor(entorno, a);

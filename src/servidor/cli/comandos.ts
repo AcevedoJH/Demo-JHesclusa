@@ -17,6 +17,15 @@ import {
   comprobarManifiesto,
   ErrorComprobacion,
 } from "../mcp/comprobacionAlta";
+import { ClienteMultiuso, type EstadoMcp } from "../mcp/clienteMultiuso";
+import {
+  anotarFechaRotacion,
+  clienteDelServicio,
+  obtenerServicioMcp,
+  registrarServicioMcp,
+  SLUG_MULTIUSO,
+  validarDatosServicioMcp,
+} from "../mcp/servicioMcp";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
 import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
 import type { Boveda } from "../secretos/boveda";
@@ -103,6 +112,119 @@ export async function comandoTokenInstagram(e: EntornoCli, a: Argumentos): Promi
   e.decir(`✓ Fecha anotada. ${estado({ ...f, tokenExternoEmitidoEn: emitido })}`);
   e.decir(
     "Recuerda: la fecha es la de emisión o renovación del token EN META; el token en sí vive en el .env del MCP.",
+  );
+}
+
+/** Líneas legibles con el estado que el MCP dice de su token de administración y de lo que tiene en vuelo. */
+function describirEstadoMcp(est: EstadoMcp): string[] {
+  const t = est.admin_token;
+  const l: string[] = [];
+  l.push(
+    t.rotated_at === null
+      ? "MCP: no tiene anotada la fecha del token de administración (ADMIN_TOKEN_ROTATED_AT)."
+      : `MCP: token de administración de ${t.age_days} días (plazo ${t.max_age_days})${t.overdue ? " → HAY QUE ROTARLO" : ""}.`,
+  );
+  if (t.next_configured)
+    l.push(
+      t.next_stale
+        ? "MCP: rotación A MEDIAS (hay ADMIN_TOKEN_NEXT desde hace tiempo): termina el cambio."
+        : "MCP: rotación en curso (acepta el token actual y el siguiente).",
+    );
+  const v = est.in_flight;
+  l.push(
+    `MCP: envíos en vuelo ahora: ${v.total} (Instagram ${v.instagram}, webhook ${v.webhook}, correo ${v.email}).` +
+      (v.total > 0 ? " NO reinicies el MCP hasta que sea 0." : " Es seguro reiniciar el MCP."),
+  );
+  return l;
+}
+
+/**
+ * `rotar-token-mcp [--estado] [--solo-fecha] [--rotado AAAA-MM-DD] [--clave-file …]
+ *                  [--url-admin … --url-mcp …] [--sin-comprobar]`:
+ * da de alta o ROTA el secreto maestro del MCP multiuso (su `ADMIN_TOKEN`), cada 30 días.
+ *  - `--estado`: solo muestra la fecha anotada y lo que dice el MCP (incluidos los envíos en vuelo). No cambia nada.
+ *  - `--solo-fecha --rotado …`: corrige la fecha anotada sin tocar el secreto (p. ej. para quitar el aviso «sin fecha»).
+ *  - Sin esas opciones: pide el secreto NUEVO (por teclado o `--clave-file`), comprueba que el MCP ya lo acepta
+ *    (por eso se pone antes como `ADMIN_TOKEN_NEXT` o `ADMIN_TOKEN`) y solo entonces lo guarda cifrado.
+ *    Si el servicio aún no existe hacen falta `--url-admin` y `--url-mcp`.
+ */
+export async function comandoRotarTokenMcp(e: EntornoCli, a: Argumentos): Promise<void> {
+  const fila = await obtenerServicioMcp(e.bd, SLUG_MULTIUSO);
+  const rotado = texto(a, "rotado");
+  const peticionar = e.fetchMcp;
+
+  if (a.opciones["estado"] === true) {
+    if (!fila) throw new Error("Todavía no hay servicio MCP multiuso dado de alta.");
+    e.decir(`Panel: fecha anotada del token de administración: ${fila.rotadoEn ?? "SIN anotar"}.`);
+    for (const l of describirEstadoMcp(
+      await clienteDelServicio(e.boveda, fila, peticionar).estado(),
+    ))
+      e.decir(l);
+    return;
+  }
+
+  if (a.opciones["solo-fecha"] === true) {
+    if (rotado === undefined) throw new Error("Falta la opción --rotado AAAA-MM-DD");
+    if (!fechaEmisionValida(rotado))
+      throw new Error("La fecha debe ser AAAA-MM-DD y existir (p. ej. 2026-12-01).");
+    if (Date.parse(`${rotado}T00:00:00Z`) > Date.now() + 86_400_000)
+      throw new Error("La fecha no puede ser futura.");
+    if (!(await anotarFechaRotacion(e.bd, SLUG_MULTIUSO, rotado)))
+      throw new Error("Todavía no hay servicio MCP multiuso dado de alta.");
+    await anotar(e.bd, { actor: "sistema", accion: "servicio_mcp.fecha_rotacion" });
+    e.decir(`✓ Fecha anotada: ${rotado}. El secreto no se ha tocado.`);
+    return;
+  }
+
+  const urlAdmin = texto(a, "url-admin") ?? fila?.urlAdmin;
+  const urlMcp = texto(a, "url-mcp") ?? fila?.urlMcp;
+  if (urlAdmin === undefined || urlMcp === undefined)
+    throw new Error("El servicio es nuevo: indica --url-admin y --url-mcp (direcciones internas).");
+  const nuevo = await e.secreto(
+    "ADMIN_TOKEN NUEVO del MCP multiuso (mín. 32 caracteres)",
+    texto(a, "clave-file"),
+  );
+  const datos = {
+    slug: SLUG_MULTIUSO,
+    urlAdmin,
+    urlMcp,
+    secretoMaestro: nuevo,
+    ...(rotado !== undefined ? { rotadoEn: rotado } : {}),
+  };
+  validarDatosServicioMcp(datos);
+  if (rotado !== undefined && Date.parse(`${rotado}T00:00:00Z`) > Date.now() + 86_400_000)
+    throw new Error("La fecha no puede ser futura.");
+
+  // Antes de guardar: el MCP debe aceptar ya el secreto nuevo. Si no, el panel se quedaría sin acceso.
+  let estado: EstadoMcp | null = null;
+  if (a.opciones["sin-comprobar"] !== true) {
+    try {
+      estado = await new ClienteMultiuso(
+        { urlBase: urlAdmin.replace(/\/+$/, ""), secretoMaestro: nuevo },
+        peticionar,
+      ).estado();
+    } catch {
+      throw new Error(
+        "El MCP no acepta ese secreto (o no responde). Ponlo primero en el MCP como ADMIN_TOKEN_NEXT " +
+          "(o ADMIN_TOKEN), reinícialo cuando no haya envíos en vuelo, y repite; o usa --sin-comprobar.",
+      );
+    }
+  }
+  const r = await registrarServicioMcp(e.bd, e.boveda, datos);
+  await anotar(e.bd, {
+    actor: "sistema",
+    accion: r.creado ? "servicio_mcp.alta" : "servicio_mcp.rotacion",
+    referencia: r.id,
+  });
+  e.decir(
+    r.creado
+      ? "✓ Servicio MCP multiuso dado de alta."
+      : "✓ Secreto maestro rotado y fecha anotada en el panel.",
+  );
+  if (estado) for (const l of describirEstadoMcp(estado)) e.decir(l);
+  e.decir(
+    "Siguiente: en el MCP deja SOLO el secreto nuevo como ADMIN_TOKEN (quita ADMIN_TOKEN_NEXT), pon " +
+      "ADMIN_TOKEN_ROTATED_AT con la misma fecha y reinicia cuando los envíos en vuelo sean 0.",
   );
 }
 
@@ -293,6 +415,9 @@ export const AYUDA = `Administración de JHesclusa
 Uso:
   node dist-scripts/sembrar.mjs titular  --correo <correo> --nombre <nombre> [--clave-file <ruta>]
   node dist-scripts/sembrar.mjs token-instagram [--slug <slug>] [--emitido AAAA-MM-DD]
+  node dist-scripts/sembrar.mjs rotar-token-mcp [--estado] [--solo-fecha --rotado AAAA-MM-DD]
+                                         [--clave-file <ruta>] [--rotado AAAA-MM-DD] [--url-admin <url> --url-mcp <url>]
+                                         [--sin-comprobar]
   node dist-scripts/sembrar.mjs verificar-declaraciones [--correo <correo>]
   node dist-scripts/sembrar.mjs restablecer-clave --correo <correo del titular> [--clave-file <ruta>] [--quitar-2fa]
   node dist-scripts/sembrar.mjs servidor --nombre <nombre> --slug <slug> --url-admin <url interna>
@@ -304,5 +429,7 @@ Si no das --clave-file / --token-file / --mcp-token-file, el secreto se pide por
 con --quitar-2fa, también desactiva el 2FA (si perdiste el móvil y los códigos de recuperación).
 «token-instagram» muestra cuándo caduca el token de Instagram (~60 días) y, con --emitido, anota la fecha en
 que lo emitiste o renovaste en Meta (sin pedir ningún secreto).
+«rotar-token-mcp» da de alta o rota el ADMIN_TOKEN del MCP multiuso (cada 30 días): comprueba que el MCP ya acepta
+el secreto nuevo, lo guarda cifrado y anota la fecha. Con --estado solo muestra el estado y los envíos en vuelo.
 «verificar-declaraciones» comprueba que el registro de declaraciones de confianza no ha sido manipulado (solo lee).
 Los comandos son seguros de repetir.`;

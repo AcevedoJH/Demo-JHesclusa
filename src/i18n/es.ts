@@ -551,6 +551,12 @@ export const es = {
   avDismiss: "Descartar",
   avServerOffline: "El servidor <b>{nombre}</b> no responde ahora mismo.",
   avServerOpen: "Ver servidor",
+  avMcpTokenOld:
+    "El token de administración del MCP multiuso tiene <b>{n} días</b>: toca rotarlo (cada 30 días). Usa el comando «rotar-token-mcp» (guía de despliegue).",
+  avMcpTokenNoDate:
+    "No consta la fecha del token de administración del MCP multiuso, así que <b>no se puede avisar de cuándo rotarlo</b>. Anótala con el comando «rotar-token-mcp --rotado AAAA-MM-DD».",
+  avMcpRotation:
+    "Hay una <b>rotación del token de administración a medias</b>: el MCP aún acepta el token siguiente. Termina el cambio (promueve el nuevo y quita el siguiente) y reinicia cuando no haya envíos en curso.",
   selServidor: "Servidor",
   selSinConexion: "sin conexión",
   selPendientes: "{n} pendientes",

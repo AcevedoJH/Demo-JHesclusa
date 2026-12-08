@@ -549,6 +549,12 @@ export const en: Record<ClaveTexto, string> = {
   avDismiss: "Dismiss",
   avServerOffline: "The server <b>{nombre}</b> is not responding right now.",
   avServerOpen: "View server",
+  avMcpTokenOld:
+    "The multipurpose MCP admin token is <b>{n} days old</b>: it is time to rotate it (every 30 days). Use the “rotar-token-mcp” command (deployment guide).",
+  avMcpTokenNoDate:
+    "The issue date of the multipurpose MCP admin token is not recorded, so <b>we cannot warn you when to rotate it</b>. Record it with “rotar-token-mcp --rotado YYYY-MM-DD”.",
+  avMcpRotation:
+    "An <b>admin token rotation is half done</b>: the MCP still accepts the next token. Finish the change (promote the new one and remove the next one) and restart when nothing is in flight.",
   selServidor: "Server",
   selSinConexion: "offline",
   selPendientes: "{n} pending",
