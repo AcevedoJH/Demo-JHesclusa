@@ -540,6 +540,8 @@ export const en: Record<ClaveTexto, string> = {
   avTitle: "Notices",
   avEmpty: "You have no notices. All good.",
   avDismiss: "Dismiss",
+  avJobsFailed: "{n} send(s) failed on the server <b>{nombre}</b>.",
+  avJobsFailedOpen: "Open the inbox",
   avServerOffline: "The server <b>{nombre}</b> is not responding right now.",
   avServerOpen: "View server",
   avMcpTokenOld:

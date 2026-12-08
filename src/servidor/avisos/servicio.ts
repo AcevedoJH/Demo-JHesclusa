@@ -21,6 +21,7 @@ import type { Servidor } from "../http/contexto";
 import { conEstadoAlDia } from "../mcp/salud";
 import { clienteDelServicio, obtenerServicioMcp, SLUG_MULTIUSO } from "../mcp/servicioMcp";
 import type { EstadoMcp } from "../mcp/clienteMultiuso";
+import { clienteDeMultiuso } from "../mcp/servidorMultiuso";
 import { diasRestantesToken } from "../mcp/tokenExterno";
 
 export type SeveridadAviso = "info" | "warn" | "critical";
@@ -31,6 +32,7 @@ export type TipoAviso =
   | "instagram_token_expiring"
   | "instagram_token_no_date"
   | "server_offline"
+  | "jobs_failed"
   | "mcp_admin_token_old"
   | "mcp_admin_token_no_date"
   | "mcp_rotation_unfinished";
@@ -60,6 +62,8 @@ export interface ServidorParaAvisos {
   desactivadoPorTitular: boolean;
   ultimoEstado: string | null;
   tokenExternoEmitidoEn: string | null;
+  /** Solo multiuso: cuántas propuestas fallaron (`null`/ausente = no se pudo consultar: no se inventa el aviso). */
+  propuestasFallidas?: number | null;
 }
 
 /**
@@ -135,6 +139,19 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     }
   }
 
+  // 3b. Propuestas FALLIDAS de un servidor multiuso (un envío que no salió). Un aviso por servidor; desaparece
+  //     solo cuando ya no queda ninguna fallida (se reabre o se limpia en el MCP).
+  for (const s of vivos) {
+    if (s.tipo === "multipurpose" && (s.propuestasFallidas ?? 0) > 0) {
+      lista.push({
+        clave: `propuestas_fallidas:${s.id}`,
+        tipo: "jobs_failed",
+        severidad: "warn",
+        datos: { server_id: s.id, server_name: s.nombre, count: s.propuestasFallidas ?? 0 },
+      });
+    }
+  }
+
   // 4. Token de administración del MCP multiuso (solo el titular). Tres hechos distintos, tres avisos:
   //    - la fecha (la del panel o la que el MCP dice tener) no consta → no se puede avisar de la caducidad;
   //    - lleva más de 30 días → toca rotarlo;
@@ -203,6 +220,23 @@ async function estadoDelServicio(
   return estado;
 }
 
+/** Cuántas propuestas fallidas tiene un servidor multiuso (`null` = no se pudo consultar). */
+async function contarFallidas(
+  srv: Servidor,
+  fila: typeof servidoresMcp.$inferSelect,
+): Promise<number | null> {
+  try {
+    const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
+    const r = await Promise.race([
+      cliente.trabajos(perfil, { estado: "failed", limite: 100 }, "es"),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error("tiempo")), 3000)),
+    ]);
+    return r.jobs.length;
+  } catch {
+    return null;
+  }
+}
+
 /** Lee el estado real de la persona y calcula sus condiciones (refresca la salud de los servidores vivos). */
 export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise<Condicion[]> {
   const [persona] = await srv.bd
@@ -217,6 +251,14 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
   const alDia = await Promise.all(
     filas.map((f) => (f.conectado && !f.desactivadoPorTitular ? conEstadoAlDia(srv, f) : f)),
   );
+  // Propuestas fallidas de cada servidor multiuso vivo (con tiempo máximo; si no contesta, no se inventa el aviso).
+  const fallidas = await Promise.all(
+    alDia.map((f) =>
+      f.tipo === "multipurpose" && f.conectado && !f.desactivadoPorTitular
+        ? contarFallidas(srv, f)
+        : Promise.resolve(null),
+    ),
+  );
   // El servicio multiuso solo lo administra el titular: al resto de personas no se les habla de él.
   const servicio =
     persona?.rol === "owner" ? await obtenerServicioMcp(srv.bd, SLUG_MULTIUSO) : null;
@@ -226,7 +268,8 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
   return condicionesDe({
     dosFactores: persona?.dosFactores ?? false,
     ...(servicioMcp ? { servicioMcp } : {}),
-    servidores: alDia.map((f) => ({
+    servidores: alDia.map((f, i) => ({
+      propuestasFallidas: fallidas[i] ?? null,
       id: f.id,
       nombre: f.nombre,
       tipo: f.tipo,

@@ -541,6 +541,8 @@ export const es = {
   avTitle: "Avisos",
   avEmpty: "No tienes avisos. Todo en orden.",
   avDismiss: "Descartar",
+  avJobsFailed: "Al servidor <b>{nombre}</b> le han fallado {n} envío(s).",
+  avJobsFailedOpen: "Ver la bandeja",
   avServerOffline: "El servidor <b>{nombre}</b> no responde ahora mismo.",
   avServerOpen: "Ver servidor",
   avMcpTokenOld:

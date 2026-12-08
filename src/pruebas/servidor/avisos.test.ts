@@ -548,3 +548,41 @@ describe("avisos del token de administración del MCP (con base de datos)", () =
     expect(mf.peticiones.length).toBe(antes);
   });
 });
+
+describe("aviso de propuestas fallidas de un servidor multiuso (6.5c, lógica pura)", () => {
+  const multi: ServidorParaAvisos = {
+    ...srvBase,
+    id: "m1",
+    nombre: "Multi",
+    tipo: "multipurpose",
+    tokenExternoEmitidoEn: null,
+  };
+  it("avisa con el número de fallidas y no avisa si no hay o no se pudo consultar", () => {
+    const con = (n: number | null | undefined) =>
+      condicionesDe({
+        dosFactores: true,
+        servidores: [{ ...multi, ...(n === undefined ? {} : { propuestasFallidas: n }) }],
+        ahora: AHORA,
+      });
+    expect(con(2)).toEqual([
+      {
+        clave: "propuestas_fallidas:m1",
+        tipo: "jobs_failed",
+        severidad: "warn",
+        datos: { server_id: "m1", server_name: "Multi", count: 2 },
+      },
+    ]);
+    expect(con(0)).toEqual([]);
+    expect(con(null)).toEqual([]);
+    expect(con(undefined)).toEqual([]);
+  });
+  it("un servidor desconectado no da el aviso", () => {
+    expect(
+      condicionesDe({
+        dosFactores: true,
+        servidores: [{ ...multi, conectado: false, propuestasFallidas: 3 }],
+        ahora: AHORA,
+      }),
+    ).toEqual([]);
+  });
+});

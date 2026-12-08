@@ -20,10 +20,17 @@ export interface EventoParaCliente {
   datos: string;
 }
 
-export interface DestinoEventos {
-  cliente: ClienteCola;
-  nombre: string;
-}
+/**
+ * A dónde mirar. El MCP clásico emite eventos SSE (`cliente`). El MCP MULTIUSO no tiene canal de eventos: el
+ * panel pregunta por sus propuestas cada pocos segundos (`sondear`) y genera él mismo los eventos al ver
+ * cambios (propuesta nueva, otro estado, otra versión). Solo mientras haya alguien escuchando.
+ */
+export type DestinoEventos =
+  | { cliente: ClienteCola; nombre: string }
+  | { sondear: () => Promise<{ id: string; status: string; version: number }[]>; nombre: string };
+
+/** Cada cuánto se pregunta al MCP multiuso por cambios en su bandeja. */
+export const INTERVALO_SONDEO_MS = 10_000;
 
 const NOMBRES = new Set(["job.created", "job.updated", "job.status_changed", "job.deleted"]);
 const EsquemaEvento = z.object({ job: EsquemaJobMcp, previous_status: z.string().optional() });
@@ -65,6 +72,8 @@ export class ConcentradorEventos {
     private readonly resolver: (idServidor: string) => Promise<DestinoEventos | null>,
     private readonly espera: (ms: number) => Promise<void> = (ms) =>
       new Promise((r) => setTimeout(r, ms)),
+    /** Entre consultas al MCP multiuso (las pruebas lo acortan). */
+    private readonly intervaloSondeo: number = INTERVALO_SONDEO_MS,
   ) {}
 
   /** Se suscribe a los eventos de un servidor. Devuelve la función que cancela la suscripción. */
@@ -131,6 +140,11 @@ export class ConcentradorEventos {
       try {
         const destino = await this.resolver(idServidor);
         if (!destino) return; // el servidor ya no existe o está desconectado
+        if ("sondear" in destino) {
+          // Sin SSE: se compara cada respuesta con la anterior. Si la consulta falla, se espera y se reintenta.
+          await this.sondearBucle(idServidor, destino, s, senal);
+          return;
+        }
         const r = await destino.cliente.abrirEventos(senal);
         if (!r.body) throw new Error("sin cuerpo");
         intentos = 0;
@@ -150,6 +164,72 @@ export class ConcentradorEventos {
       if (senal.aborted) return;
       intentos += 1;
       await this.espera(Math.min(30_000, 1000 * 2 ** Math.min(intentos - 1, 5)));
+    }
+  }
+
+  private async sondearBucle(
+    idServidor: string,
+    destino: Extract<DestinoEventos, { sondear: unknown }>,
+    s: Servidor,
+    senal: AbortSignal,
+  ): Promise<void> {
+    // La primera lectura solo fija el punto de partida: lo que ya había no es «nuevo».
+    let previos: Map<string, { status: string; version: number }> | null = null;
+    while (!senal.aborted) {
+      try {
+        const trabajos = await destino.sondear();
+        if (previos !== null) {
+          for (const j of trabajos) {
+            const antes = previos.get(j.id);
+            const nombre = !antes
+              ? "job.created"
+              : antes.status !== j.status
+                ? "job.status_changed"
+                : antes.version !== j.version
+                  ? "job.updated"
+                  : null;
+            if (nombre === null) continue;
+            this.emitir(
+              idServidor,
+              destino.nombre,
+              nombre,
+              {
+                job: j,
+                ...(antes && antes.status !== j.status ? { previous_status: antes.status } : {}),
+              },
+              s,
+            );
+          }
+        }
+        previos = new Map(trabajos.map((j) => [j.id, { status: j.status, version: j.version }]));
+      } catch {
+        /* el MCP no contestó: se vuelve a intentar en el siguiente turno */
+      }
+      if (senal.aborted) return;
+      await this.espera(this.intervaloSondeo);
+    }
+  }
+
+  private emitir(
+    idServidor: string,
+    nombreServidor: string,
+    nombre: string,
+    contenido: { job: object; previous_status?: string },
+    s: Servidor,
+  ): void {
+    const salida: EventoParaCliente = {
+      nombre,
+      datos: JSON.stringify({
+        ...contenido,
+        job: { ...contenido.job, server_id: idServidor, server_name: nombreServidor },
+      }),
+    };
+    for (const oyente of s.oyentes) {
+      try {
+        oyente(salida);
+      } catch {
+        /* un oyente roto no afecta a los demás */
+      }
     }
   }
 
