@@ -13,6 +13,8 @@
  *   limite → 409 (tope de invitaciones pendientes o de reenvíos)
  *   no_autenticado → 401 (sin sesión o caducada) · demasiadas_peticiones → 429 (con Retry-After)
  *   cuenta_suspendida → 403 account_suspended · contenido_bloqueado → 422 content_blocked
+ *   ya_registrado / correo_bloqueado / invitacion_existente → 409 already_registered / email_blocked /
+ *     invitation_exists (solo al invitar: el titular sí puede saber por qué)
  *   invitacion_invalida / menor → 422 invalid_invitation / underage (solo el registro)
  *   red → no se pudo conectar · servidor → 5xx (incl. upstream_error) · respuesta_invalida → el servidor
  *   respondió con una forma que no cumple el contrato (Zod)
@@ -42,6 +44,9 @@ export type CodigoErrorFuente =
   | "invitacion_invalida"
   | "invitacion_bloqueada"
   | "menor"
+  | "ya_registrado"
+  | "correo_bloqueado"
+  | "invitacion_existente"
   | "red"
   | "servidor"
   | "respuesta_invalida"

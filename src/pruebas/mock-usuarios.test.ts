@@ -32,6 +32,7 @@ describe("usuarios de ejemplo", () => {
         "nombre",
         "permisos",
         "rol",
+        "senalesPendientes",
         "tiene2FA",
         "ultimaConexion",
       ].sort(),

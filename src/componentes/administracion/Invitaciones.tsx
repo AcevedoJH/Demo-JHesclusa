@@ -51,7 +51,11 @@ export function Invitaciones() {
   const [intento, setIntento] = useState(0);
   const [invitando, setInvitando] = useState(false);
   // Código que se muestra una sola vez (al crear o regenerar) y el aviso de éxito de esa ventana.
-  const [codigo, setCodigo] = useState<{ valor: string; mensaje: ClaveTexto } | null>(null);
+  const [codigo, setCodigo] = useState<{
+    valor: string | null;
+    enlace: string | null;
+    mensaje: ClaveTexto;
+  } | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -183,8 +187,15 @@ export function Invitaciones() {
                         })}
                         onClick={() =>
                           accion(async () => {
-                            await datos.invitaciones.reenviar(i.id);
-                            avisar(t("invResentToast"));
+                            const r = await datos.invitaciones.reenviar(i.id);
+                            // Sin servicio de correo, el enlace nuevo se le entrega al titular.
+                            if (r.enlace !== null)
+                              setCodigo({
+                                valor: null,
+                                enlace: r.enlace,
+                                mensaje: "invResentToast",
+                              });
+                            else avisar(t("invResentToast"));
                           })
                         }
                       >
@@ -196,7 +207,7 @@ export function Invitaciones() {
                         onClick={() =>
                           accion(async () => {
                             const r = await datos.invitaciones.regenerar(i.id);
-                            setCodigo({ valor: r.codigo, mensaje: "invRegenToast" });
+                            setCodigo({ valor: r.codigo, enlace: null, mensaje: "invRegenToast" });
                           })
                         }
                       >
@@ -230,7 +241,11 @@ export function Invitaciones() {
         onCerrar={() => setInvitando(false)}
         onCreada={(r) => {
           setInvitando(false);
-          setCodigo({ valor: r.codigo, mensaje: "invSentOk" });
+          setCodigo({
+            valor: r.codigo,
+            enlace: r.enlace,
+            mensaje: r.enlace === null ? "invSentOk" : "invCreatedNoMail",
+          });
           void recargar();
         }}
       />
@@ -250,7 +265,7 @@ export function Invitaciones() {
         <p className="small">{t("confRevokeInvText", { correo: aRevocar?.correo ?? "" })}</p>
       </ModalConfirmar>
       <ModalCodigoInvitacion
-        codigo={codigo?.valor ?? null}
+        contenido={codigo === null ? null : { codigo: codigo.valor, enlace: codigo.enlace }}
         mensaje={codigo?.mensaje ?? "invSentOk"}
         onCerrar={() => setCodigo(null)}
       />

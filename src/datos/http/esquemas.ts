@@ -28,6 +28,7 @@ import type {
   SeccionServidores,
   Invitacion,
   InvitacionConCodigo,
+  ResultadoReenvio,
   ListaInvitaciones,
   Publicacion,
   SeccionCatalogo,
@@ -682,6 +683,7 @@ export const EsquemaUsuarioListado = z.object({
   last_seen_at: FechaHora.nullable().default(null),
   joined_at: FechaHora,
   two_factor_enabled: z.boolean(),
+  pending_evasion_signals: z.number().int().min(0).default(0),
 });
 export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): UsuarioListado => ({
   id: d.id,
@@ -695,6 +697,7 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
   ultimaConexion: d.last_seen_at,
   alta: d.joined_at.slice(0, 10),
   tiene2FA: d.two_factor_enabled,
+  senalesPendientes: d.pending_evasion_signals,
 });
 
 const EstadoMod = z.enum(["active", "suspended", "blocked"]);
@@ -719,6 +722,20 @@ export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
   statements: z
     .array(z.object({ id: Texto, measure_id: Texto, text: Texto, created_at: Texto }))
     .default([]),
+  evasion_signals: z
+    .array(
+      z.object({
+        id: Texto,
+        level: z.enum(["exact", "network"]),
+        reason: z.enum(["register", "login"]),
+        measure_id: Texto,
+        measure_type: z.enum(["suspend", "reactivate", "block", "delete"]),
+        source_account_id: Texto,
+        created_at: Texto,
+        reviewed_at: Texto.nullable(),
+      }),
+    )
+    .default([]),
 });
 export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsuario => ({
   ...aUsuarioListado(d),
@@ -739,6 +756,16 @@ export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsua
     medida: x.measure_id,
     texto: x.text,
     creadaEn: x.created_at,
+  })),
+  senales: d.evasion_signals.map((s) => ({
+    id: s.id,
+    nivel: s.level,
+    momento: s.reason,
+    medida: s.measure_id,
+    tipoMedida: s.measure_type,
+    cuentaOrigen: s.source_account_id,
+    creadaEn: s.created_at,
+    revisadaEn: s.reviewed_at,
   })),
 });
 /** Respuesta de una medida: el estado nuevo (o `deleted`) y los servidores sin confirmar. */
@@ -781,12 +808,31 @@ export const aListaInvitaciones = (
   invitaciones: d.invitations.map(aInvitacion),
   usuariosActivos: d.active_users,
 });
-export const EsquemaInvitacionConCodigo = z.object({ invitation: EsquemaInvitacion, code: Texto });
+/** Crear y regenerar. `link` solo llega si el correo NO se entregó (BE-12 a2); al regenerar no hay envío. */
+export const EsquemaInvitacionConCodigo = z.object({
+  invitation: EsquemaInvitacion,
+  code: Texto,
+  delivered: z.boolean().optional(),
+  link: Texto.optional(),
+});
 export const aInvitacionConCodigo = (
   d: z.infer<typeof EsquemaInvitacionConCodigo>,
 ): InvitacionConCodigo => ({
   invitacion: aInvitacion(d.invitation),
   codigo: d.code,
+  enlace: d.delivered === false && d.link !== undefined ? d.link : null,
+});
+/** Revocar: `{invitation}`. */
+export const EsquemaInvitacionSola = z.object({ invitation: EsquemaInvitacion });
+/** Reenviar: `{invitation, delivered, link?}`. */
+export const EsquemaReenvio = z.object({
+  invitation: EsquemaInvitacion,
+  delivered: z.boolean(),
+  link: Texto.optional(),
+});
+export const aReenvio = (d: z.infer<typeof EsquemaReenvio>): ResultadoReenvio => ({
+  invitacion: aInvitacion(d.invitation),
+  enlace: !d.delivered && d.link !== undefined ? d.link : null,
 });
 
 export const EsquemaCaso = z.object({

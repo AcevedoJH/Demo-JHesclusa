@@ -92,7 +92,7 @@ export function crearFuenteInvitacionesMock(
         caducaRol: s.rol === "admin" ? s.caducaRol : null,
       };
       invitaciones.unshift(invitacion);
-      return { invitacion: structuredClone(invitacion), codigo: nuevoCodigo() };
+      return { invitacion: structuredClone(invitacion), codigo: nuevoCodigo(), enlace: null };
     },
 
     async reenviar(id) {
@@ -100,14 +100,14 @@ export function crearFuenteInvitacionesMock(
       const inv = pendiente(id);
       if (inv.envios >= MAX_ENVIOS) throw new ErrorFuente("limite");
       inv.envios += 1;
-      return structuredClone(inv);
+      return { invitacion: structuredClone(inv), enlace: null };
     },
 
     async regenerar(id) {
       await esperar();
       const inv = pendiente(id);
       // El código anterior deja de valer (en el servidor real, solo se guarda su huella).
-      return { invitacion: structuredClone(inv), codigo: nuevoCodigo() };
+      return { invitacion: structuredClone(inv), codigo: nuevoCodigo(), enlace: null };
     },
 
     async revocar(id) {

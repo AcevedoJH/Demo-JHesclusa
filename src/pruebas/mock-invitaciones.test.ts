@@ -97,8 +97,8 @@ describe("invitaciones de ejemplo", () => {
 
   it("reenviar: hasta 3 envíos; regenerar da un código nuevo; revocar la deja revocada", async () => {
     const f = nueva();
-    expect((await f.reenviar("i-1")).envios).toBe(2);
-    expect((await f.reenviar("i-1")).envios).toBe(3);
+    expect((await f.reenviar("i-1")).invitacion.envios).toBe(2);
+    expect((await f.reenviar("i-1")).invitacion.envios).toBe(3);
     await expect(f.reenviar("i-1")).rejects.toMatchObject({ codigo: "limite" });
     const r = await f.regenerar("i-1");
     expect(r.codigo).toMatch(/^JAH-/);

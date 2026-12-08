@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Registro } from "@/componentes/pantallas/Registro";
+import { VerificarCorreo } from "@/componentes/pantallas/VerificarCorreo";
 import { CuentaSuspendida } from "@/componentes/pantallas/CuentaSuspendida";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
@@ -50,6 +51,31 @@ async function rellenarRegistro(
 beforeEach(() => {
   empujar.mockClear();
   parametros = new URLSearchParams();
+});
+
+describe("Confirmar el correo", () => {
+  it("con el enlace bueno confirma, quita el token de la dirección y ofrece ir al acceso", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenVerificacion });
+    const reemplazar = vi.spyOn(window.history, "replaceState");
+    renderizar(<VerificarCorreo />);
+    expect(await screen.findByText(/Correo confirmado/)).toBeInTheDocument();
+    expect(reemplazar).toHaveBeenCalledWith(null, "", "/verify-email");
+    expect(screen.getByRole("link", { name: "Ir a iniciar sesión" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    reemplazar.mockRestore();
+  });
+
+  it("con un enlace que no vale, o sin token, da el mismo mensaje neutro", async () => {
+    parametros = new URLSearchParams({ t: "otro" });
+    const { unmount } = renderizar(<VerificarCorreo />);
+    expect(await screen.findByText(/no es válido, ha caducado o ya se usó/)).toBeInTheDocument();
+    unmount();
+    parametros = new URLSearchParams();
+    renderizar(<VerificarCorreo />);
+    expect(await screen.findByText(/no es válido, ha caducado o ya se usó/)).toBeInTheDocument();
+  });
 });
 
 describe("Registro", () => {
