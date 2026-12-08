@@ -21,6 +21,7 @@ import {
 import { ErrorHttp, noAutenticado, validacion } from "./errores";
 import type { Limitador } from "./limitador";
 import type { EnviadorCorreo } from "../correo/enviador";
+import type { LimiteEnvios, VerificadorCaptcha } from "../formularios/antiSpam";
 
 export interface Servidor {
   config: Configuracion;
@@ -40,6 +41,10 @@ export interface Servidor {
   avisos: EmisorAvisos;
   /** Envío de correo (hoy sin proveedor: ver `correo/enviador.ts`). */
   correo: EnviadorCorreo;
+  /** Token anti-bot de los formularios públicos (hoy abierto: ver `formularios/antiSpam.ts`). */
+  captcha: VerificadorCaptcha;
+  /** Límite de envíos por IP de los formularios públicos. */
+  limiteFormularios: LimiteEnvios;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
   /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */

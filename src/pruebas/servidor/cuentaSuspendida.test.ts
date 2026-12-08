@@ -115,6 +115,8 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/invitation/validate",
       "POST /auth/register",
       "POST /auth/verify-email",
+      "POST /contact",
+      "POST /abuse-reports",
       "POST /auth/login/2fa",
       "POST /auth/logout",
       "GET /me",
