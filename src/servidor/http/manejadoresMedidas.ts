@@ -21,6 +21,7 @@ import type { Bd } from "../bd/tipos";
 import { revocarDeclaraciones } from "../confianza/sello";
 import { poolDe } from "../gateway/traductor";
 import { darDeBajaPerfilMultiuso } from "../mcp/servidorMultiuso";
+import { cadenaLimpia } from "../moderacion/texto";
 import { conciliarPausaPersona } from "../moderacion/pausa";
 import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { decidir, type Aplicada, type Medida, type TipoMedida } from "../moderacion/transiciones";
@@ -28,8 +29,11 @@ import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 
-const Texto = z.string().max(5000);
-const Comunes = { explanation: Texto, internal_note: z.string().max(2000).optional() };
+const Texto = cadenaLimpia(z.string().max(5000));
+const Comunes = {
+  explanation: Texto,
+  internal_note: cadenaLimpia(z.string().max(2000)).optional(),
+};
 const Suspender = z.object({ category: z.string().max(50), ...Comunes }).strict();
 const Bloquear = z
   .object({ category: z.string().max(50), confirm_email: z.string().max(320), ...Comunes })
@@ -42,7 +46,7 @@ const Borrar = z
     // Las dos casillas de la ventana: han valorado conservar evidencia / denunciar, y entienden que no se deshace.
     evidence_considered: z.literal(true),
     irreversible: z.literal(true),
-    internal_note: z.string().max(2000).optional(),
+    internal_note: cadenaLimpia(z.string().max(2000)).optional(),
   })
   .strict();
 
