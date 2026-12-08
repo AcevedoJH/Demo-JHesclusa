@@ -716,6 +716,20 @@ export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
         to_status: EstadoMod.nullable(),
         warnings: z.number().int(),
         created_at: Texto,
+        retention: z
+          .object({
+            reason: z.enum([
+              "possible_crime",
+              "legal_request",
+              "court_order",
+              "ongoing_investigation",
+              "other",
+            ]),
+            note: z.string().nullable(),
+            since: z.string().nullable(),
+          })
+          .nullable()
+          .default(null),
       }),
     )
     .default([]),
@@ -750,6 +764,9 @@ export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsua
     a: m.to_status,
     avisos: m.warnings,
     creadaEn: m.created_at,
+    conservar: m.retention
+      ? { motivo: m.retention.reason, nota: m.retention.note, desde: m.retention.since }
+      : null,
   })),
   declaraciones: d.statements.map((x) => ({
     id: x.id,

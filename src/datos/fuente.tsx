@@ -30,6 +30,7 @@ import type {
   DeclaracionUsuario,
   EstadoCuenta,
   EstadoCuentaSuspendida,
+  MotivoConservacion,
   EventoBandeja,
   HerramientaMcp,
   PaginaActividad,
@@ -300,6 +301,10 @@ export interface FuenteUsuarios {
   ficha(id: string): Promise<FichaUsuario>;
   /** Marca una señal de posible evasión como revisada (solo el titular). Errores: `no_existe`, `estado` (ya revisada). */
   revisarSenal(id: string): Promise<void>;
+  /** Marca una medida como evidencia que se conserva (solo el titular). Error: `validacion` (otro sin nota), `no_existe`. */
+  conservarMedida(id: string, motivo: MotivoConservacion, nota?: string): Promise<void>;
+  /** Quita la marca de conservación. Error: `no_existe`. */
+  soltarMedida(id: string): Promise<void>;
   /**
    * Aplica una medida (suspender, reactivar, bloquear, borrar). Reconfirma la contraseña primero. Errores: `clave`
    * (contraseña incorrecta), `validacion` (explicación corta, correo que no coincide…), `estado` (la cuenta no admite

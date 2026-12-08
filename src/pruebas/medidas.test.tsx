@@ -226,3 +226,28 @@ describe("Señal de posible evasión (BE-12 a5)", () => {
     expect(screen.queryByTestId("senales-evasion")).not.toBeInTheDocument();
   });
 });
+
+describe("Conservar como evidencia (BE-14)", () => {
+  it("la medida se marca con un motivo de la lista («Otro» pide nota) y se puede soltar", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    await abrirFicha(u);
+    const v = await suspender(u);
+    await u.click(within(v).getByRole("button", { name: "Suspender…" }));
+    await u.click(await screen.findByRole("button", { name: "Conservar como evidencia" }));
+    // Sin motivo no se puede confirmar; «Otro» exige escribir una nota.
+    expect(screen.getByRole("button", { name: "Conservar" })).toBeDisabled();
+    await u.selectOptions(screen.getByLabelText("Motivo"), "Otro");
+    expect(screen.getByRole("button", { name: "Conservar" })).toBeDisabled();
+    await u.type(screen.getByLabelText(/Nota/), "Denuncia presentada");
+    expect(screen.getByRole("button", { name: "Conservar" })).toBeEnabled();
+    await u.selectOptions(screen.getByLabelText("Motivo"), "Posible delito");
+    expect(screen.queryByLabelText(/Nota/)).toBeNull();
+    await u.click(screen.getByRole("button", { name: "Conservar" }));
+    expect(await screen.findByText(/Conservada: Posible delito/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Soltar" }));
+    expect(
+      await screen.findByRole("button", { name: "Conservar como evidencia" }),
+    ).toBeInTheDocument();
+  });
+});

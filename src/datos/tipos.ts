@@ -135,6 +135,16 @@ export interface UsuarioListado {
 /** Las cuatro medidas que el titular puede aplicar a una cuenta (doc 11 §12). */
 export type TipoMedida = "suspend" | "reactivate" | "block" | "delete";
 
+/** Motivos (lista cerrada) para conservar una medida como evidencia; solo `other` pide nota. */
+export const MOTIVOS_CONSERVACION = [
+  "possible_crime",
+  "legal_request",
+  "court_order",
+  "ongoing_investigation",
+  "other",
+] as const;
+export type MotivoConservacion = (typeof MOTIVOS_CONSERVACION)[number];
+
 /** Una línea del historial de medidas de una cuenta (de solo añadir en el servidor). */
 export interface MedidaHistorial {
   id: string;
@@ -148,6 +158,8 @@ export interface MedidaHistorial {
   a: EstadoModeracion | null;
   avisos: number;
   creadaEn: string;
+  /** Marcada como evidencia: no se purga a los 12 meses del levantamiento ni el historial de esa cuenta. */
+  conservar: { motivo: MotivoConservacion; nota: string | null; desde: string | null } | null;
 }
 
 /** Lo que la persona escribió desde su cuenta suspendida o bloqueada, para la revisión humana. */
