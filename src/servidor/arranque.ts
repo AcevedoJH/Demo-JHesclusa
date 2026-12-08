@@ -15,6 +15,7 @@ import { Limitador } from "./http/limitador";
 import { ConcentradorEventos } from "./mcp/concentradorEventos";
 import { resolverDestinoEventos } from "./http/manejadoresCola";
 import { EmisorAvisos, sincronizarSuscritos } from "./avisos/emisor";
+import { purgarBajasVencidas } from "./cuentas/purga";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
 // El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
@@ -45,6 +46,8 @@ async function crear(): Promise<Servidor> {
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
   // Avisos en tiempo real (BE-9): cada minuto se revisan las condiciones de quien tiene la conexión abierta.
   programarPeriodica(() => sincronizarSuscritos(servidor), 60_000, 20_000);
+  // Bajas pedidas por las personas (BE-14 b2): cada hora se purgan las que ya cumplieron los 14 días de gracia.
+  programarPeriodica(() => purgarBajasVencidas(servidor), 60 * 60_000, 40_000);
   return servidor;
 }
 
