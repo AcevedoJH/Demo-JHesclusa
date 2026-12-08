@@ -28,6 +28,13 @@ import { ProveedorSesion } from "@/datos/sesion";
 import { claveDeError } from "@/i18n/errores";
 import { es } from "@/i18n/es";
 
+// En las pruebas no hay enrutador real de Next.js (el catálogo lo usa al crear un servidor).
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const TITULAR = {
   correo: "titular@ejemplo.com",
   nombre: "Titular",

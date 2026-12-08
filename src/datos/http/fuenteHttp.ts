@@ -847,13 +847,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
     async activar(id, nombre = "") {
-      await c.pedir({
+      const creado = await c.pedir({
         metodo: "POST",
         ruta: `${API}/catalog/${encodeURIComponent(id)}/activate`,
         cuerpo: { name: nombre },
-        esquema: null,
+        esquema: z.object({ id: z.string() }).passthrough(),
       });
-      return catalogo.listar();
+      return { secciones: await catalogo.listar(), servidorId: creado.id };
     },
   };
 

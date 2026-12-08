@@ -9,12 +9,12 @@ import { crearFuenteDatosMock } from "@/datos/mock";
 
 const SECRETO = "TOKEN-SECRETO-DE-TELEGRAM";
 
-function renderizar() {
+function renderizar(soloModulo?: string) {
   const fuente = crearFuenteDatosMock(0, { multiuso: true });
   render(
     <Proveedores>
       <ProveedorDatos fuente={fuente}>
-        <ModulosServidor servidorId="s-multiuso" />
+        <ModulosServidor servidorId="s-multiuso" {...(soloModulo ? { soloModulo } : {})} />
       </ProveedorDatos>
     </Proveedores>,
   );
@@ -25,6 +25,12 @@ const tarjeta = (nombre: string) => screen.getByRole("form", { name: nombre });
 beforeEach(() => localStorage.clear());
 
 describe("Módulos del servidor multiuso", () => {
+  it("con la función elegida al crear el servidor (un servidor = una función) solo sale esa", async () => {
+    renderizar("webhook");
+    expect(await screen.findByRole("form", { name: "Webhook saliente" })).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Avisos al móvil" })).toBeNull();
+  });
+
   it("genera un formulario por módulo con los campos del esquema; los secretos son contraseñas", async () => {
     renderizar();
     const avisos = await screen.findByRole("form", { name: "Avisos al móvil" });

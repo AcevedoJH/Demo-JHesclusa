@@ -48,7 +48,8 @@ export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): Fuent
         nombres.add(limpio.toLowerCase());
       }
       elemento.activado = true;
-      return structuredClone(secciones);
+      // En la demo no se crea un servidor real a donde llevar a la persona.
+      return { secciones: structuredClone(secciones), servidorId: null };
     },
   };
 }

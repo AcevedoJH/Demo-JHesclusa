@@ -275,7 +275,10 @@ export interface FuenteCatalogo {
    * un `nombre` (1–40 caracteres, único entre sus servidores) y se puede activar varias veces. Errores:
    * `validacion` (nombre no válido), `estado` (nombre repetido), `limite` (demasiados servidores).
    */
-  activar(id: string, nombre?: string): Promise<SeccionCatalogo[]>;
+  activar(
+    id: string,
+    nombre?: string,
+  ): Promise<{ secciones: SeccionCatalogo[]; servidorId: string | null }>;
 }
 
 /** Usuarios de la plataforma (SOLO el titular; doc 20 §3.10). */

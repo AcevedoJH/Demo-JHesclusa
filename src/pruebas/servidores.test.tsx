@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+
+// En las pruebas no hay enrutador real de Next.js.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/servers",
+  useSearchParams: () => new URLSearchParams(),
+}));
 import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
 import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 import { Catalogo } from "@/componentes/servidores/Catalogo";
@@ -352,28 +359,38 @@ describe("Catálogo", () => {
     expect(screen.queryByText(/RecuperaFit/)).not.toBeInTheDocument();
   });
 
-  it("configurar: las herramientas se resumen según los módulos activados y guardar exige uno", async () => {
+  it("configurar: el desplegable ofrece las 6 funciones, resume sus herramientas y exige nombre y función", async () => {
     const usuario = userEvent.setup();
     renderizar(<Catalogo />);
     await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
     const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
-    const guardar = within(modal).getByRole("button", { name: "Guardar y activar" });
-    expect(guardar).toBeDisabled();
-    // Los campos de un módulo solo aparecen al activarlo.
+    const crear = within(modal).getByRole("button", { name: "Crear y configurar" });
+    expect(crear).toBeDisabled();
+    const lista = within(modal).getByLabelText("Qué hará este servidor");
+    expect(
+      within(lista)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual([
+      "Elige una opción…",
+      "Instagram",
+      "Webhook saliente",
+      "Avisos al móvil",
+      "Consulta a una API",
+      "Correo saliente",
+      "Notas y recordatorios",
+    ]);
+    // Los datos de la función se piden después, en la pestaña «Módulos» (no aquí).
     expect(within(modal).queryByLabelText("Token de Instagram")).not.toBeInTheDocument();
-    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
-    expect(within(modal).getByLabelText("Token de Instagram")).toBeInTheDocument();
-    expect(within(modal).getByRole("checkbox", { name: /Requerir mi aprobación/ })).toBeChecked();
-    await usuario.click(within(modal).getByRole("checkbox", { name: /Notas y recordatorios/ }));
-    expect(modal).toHaveTextContent(
-      "schedule_instagram_post, get_scheduled_post_status, save_note, list_notes",
-    );
-    // Sin nombre no se puede guardar; con nombre sí.
-    expect(guardar).toBeDisabled();
+    await usuario.selectOptions(lista, "Instagram");
+    expect(modal).toHaveTextContent("schedule_instagram_post, get_scheduled_post_status");
+    await usuario.selectOptions(lista, "Notas y recordatorios");
+    expect(modal).toHaveTextContent("save_note, list_notes");
+    expect(crear).toBeDisabled(); // falta el nombre
     await usuario.type(within(modal).getByLabelText("Nombre del servidor"), "Tienda");
-    expect(guardar).toBeEnabled();
-    await usuario.click(guardar);
-    expect(await screen.findByText("Servidor multiuso configurado")).toBeInTheDocument();
+    expect(crear).toBeEnabled();
+    await usuario.click(crear);
+    expect(await screen.findByText("Servidor creado: rellena ahora sus datos")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Activado")).toBeInTheDocument();
   });
@@ -387,31 +404,14 @@ describe("Nombre del servidor multiuso", () => {
     renderizar(<Catalogo />, fuente);
     await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
     const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
-    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
+    await usuario.selectOptions(
+      within(modal).getByLabelText("Qué hará este servidor"),
+      "Instagram",
+    );
     await usuario.type(within(modal).getByLabelText("Nombre del servidor"), "tienda");
-    await usuario.click(within(modal).getByRole("button", { name: "Guardar y activar" }));
+    await usuario.click(within(modal).getByRole("button", { name: "Crear y configurar" }));
     expect(await within(modal).findByText("Ya tienes un servidor con ese nombre.")).toBeVisible();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-  });
-});
-
-describe("Campos secretos del servidor multiuso y del alta de servidor", () => {
-  it("el token de Instagram y la clave del webhook están ocultos y tienen su botón «Ver»", async () => {
-    const usuario = userEvent.setup();
-    renderizar(<Catalogo />);
-    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
-    const modal = await screen.findByRole("dialog", { name: "Configurar servidor multiuso" });
-    await usuario.click(within(modal).getByRole("checkbox", { name: /Instagram/ }));
-    await usuario.click(within(modal).getByRole("checkbox", { name: /Webhook saliente/ }));
-    for (const etiqueta of ["Token de Instagram", "Secreto de firma (opcional)"]) {
-      expect(within(modal).getByLabelText(etiqueta)).toHaveAttribute("type", "password");
-    }
-    expect(within(modal).getAllByRole("button", { name: /^Ver \d s$/ })).toHaveLength(2);
-    // El dato que no es secreto (ID de la cuenta) se ve normal.
-    expect(within(modal).getByLabelText("ID de la cuenta de Instagram")).toHaveAttribute(
-      "type",
-      "text",
-    );
   });
 });
 

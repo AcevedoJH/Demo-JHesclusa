@@ -1132,7 +1132,8 @@ describe("tokens y catálogo", () => {
     });
     const r = await f.datos.catalogo.activar("x", "Tienda");
     expect(f.llamadas.find((l) => l.metodo === "POST")!.cuerpo).toEqual({ name: "Tienda" });
-    expect(r[0]!.servidores[0]!.activado).toBe(true);
+    expect(r.secciones[0]!.servidores[0]!.activado).toBe(true);
+    expect(r.servidorId).toBe("s1");
   });
 });
 

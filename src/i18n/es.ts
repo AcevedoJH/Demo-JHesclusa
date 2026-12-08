@@ -338,7 +338,7 @@ export const es = {
   multiMockNote:
     "Ejemplo de la maqueta: este servidor se construirá como proyecto aparte, después de la beta. Aquí solo se muestra la experiencia.",
   multiIntro:
-    "Activa los módulos que necesites. Cada módulo añade herramientas que tu agente podrá usar.",
+    "Cada servidor multiuso hace UNA cosa. Si necesitas otra (por ejemplo, Instagram y además correo), crea otro servidor multiuso.",
   multiModIg: "Instagram",
   multiModIgD: "Propón publicaciones de Instagram con tu propia cuenta, con tu aprobación.",
   multiIgToken: "Token de Instagram",
@@ -360,6 +360,18 @@ export const es = {
   multiYourTools: "Herramientas que verá tu agente:",
   multiSecretsNote:
     "Tus credenciales se guardan cifradas, solo se usan para tus llamadas y nunca se mezclan con las de otras personas.",
+  multiTipoLabel: "Qué hará este servidor",
+  multiTipoPh: "Elige una opción…",
+  multiModAv: "Avisos al móvil",
+  multiModAvD:
+    "Tu agente te avisa en el móvil por Telegram y/o ntfy. Llega directo, sin aprobación (es tu propio móvil). Máximo 30 por hora.",
+  multiModEm: "Correo saliente",
+  multiModEmD:
+    "Tu agente redacta correos de texto plano y tú los apruebas antes de que salgan, con tu propio proveedor (Brevo o Resend). Hasta 5 destinatarios, 20 al día.",
+  multiNextStep:
+    "Al crearlo se abrirá su pestaña «Módulos» para rellenar los datos de esa función.",
+  multiCreate: "Crear y configurar",
+  multiCreated: "Servidor creado: rellena ahora sus datos",
   multiSave: "Guardar y activar",
   multiSaved: "Servidor multiuso configurado",
   catSec2: "Próximamente",
