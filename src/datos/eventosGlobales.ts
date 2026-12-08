@@ -7,6 +7,8 @@ import type { ErrorFuente } from "./errores";
 
 export const EVENTO_SESION_CADUCADA = "jah:sesion-caducada";
 export const EVENTO_CUENTA_SUSPENDIDA = "jah:cuenta-suspendida";
+/** La cuenta tiene la baja programada: la sesión está limitada hasta que la persona pulse «Reactivar». */
+export const EVENTO_BAJA_PENDIENTE = "jah:baja-pendiente";
 
 /** Lo llama el cliente HTTP ante cada error; solo los globales generan evento. */
 export function avisarErrorGlobal(err: ErrorFuente): void {
@@ -14,4 +16,5 @@ export function avisarErrorGlobal(err: ErrorFuente): void {
   if (err.codigo === "no_autenticado") window.dispatchEvent(new Event(EVENTO_SESION_CADUCADA));
   else if (err.codigo === "cuenta_suspendida")
     window.dispatchEvent(new Event(EVENTO_CUENTA_SUSPENDIDA));
+  else if (err.codigo === "baja_pendiente") window.dispatchEvent(new Event(EVENTO_BAJA_PENDIENTE));
 }

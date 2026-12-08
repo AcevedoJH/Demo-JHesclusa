@@ -61,7 +61,7 @@ describe("pedir la baja", () => {
     const r = await pedirBaja();
     expect(r.status).toBe(200);
     expect(r.cuerpo.deletion_scheduled_for).toBe(enDias(DIAS_DE_GRACIA_BAJA));
-    expect((await ana.pedir("GET /me")).cuerpo.deletion_scheduled_for).toBe(enDias(14));
+    expect((await fila()).bajaProgramadaEn).not.toBeNull();
     const acciones = (await bd.select().from(auditoria)).map((a) => a.accion);
     expect(acciones).toContain("cuenta.baja_solicitar");
   });
@@ -69,8 +69,9 @@ describe("pedir la baja", () => {
   it("pedirla otra vez no mueve la fecha ni duplica la auditoría", async () => {
     await pedirBaja();
     const antes = (await fila()).bajaProgramadaEn!.getTime();
-    const r = await pedirBaja();
-    expect(r.status).toBe(200);
+    // La petición cerró las sesiones: repetirla sin volver a entrar da 401 y no mueve nada.
+    const r = await ana.pedir("DELETE /me", { password: CLAVE_PRUEBA });
+    expect(r.status).toBe(401);
     expect((await fila()).bajaProgramadaEn!.getTime()).toBe(antes);
     const n = (await bd.select().from(auditoria)).filter(
       (a) => a.accion === "cuenta.baja_solicitar",
@@ -86,8 +87,41 @@ describe("pedir la baja", () => {
 });
 
 describe("cancelar la baja", () => {
-  it("la quita, es idempotente y deja rastro una sola vez", async () => {
+  it("pedirla cierra todas las sesiones de la persona", async () => {
     await pedirBaja();
+    expect(await bd.select().from(session).where(eq(session.userId, idAna))).toHaveLength(0);
+    expect((await ana.pedir("GET /me")).status).toBe(401);
+  });
+
+  it("volver a entrar NO la cancela: la sesión queda limitada (403 deletion_pending) pero ve /me y puede salir", async () => {
+    await pedirBaja();
+    const r = await ana.pedir("POST /auth/login", { email: CORREO_ANA, password: CLAVE_PRUEBA });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo.deletion_scheduled_for).toBe(enDias(DIAS_DE_GRACIA_BAJA));
+    expect((await fila()).bajaProgramadaEn).not.toBeNull();
+    // Todo lo demás exige reactivar primero.
+    const otra = await ana.pedir("GET /servers");
+    expect([otra.status, otra.cuerpo.code]).toEqual([403, "deletion_pending"]);
+    expect((await ana.pedir("GET /me")).status).toBe(200);
+    // «Seguir con la baja»: cerrar sesión no toca la fecha.
+    expect((await ana.pedir("POST /auth/logout", {})).status).toBeLessThan(300);
+    expect((await fila()).bajaProgramadaEn).not.toBeNull();
+  });
+
+  it("«Reactivar cuenta» (botón explícito tras entrar) la cancela y desbloquea la sesión; una sola anotación", async () => {
+    await pedirBaja();
+    await ana.pedir("POST /auth/login", { email: CORREO_ANA, password: CLAVE_PRUEBA });
+    expect((await ana.pedir("POST /me/cancel-deletion", {})).status).toBe(204);
+    expect((await fila()).bajaProgramadaEn).toBeNull();
+    expect((await ana.pedir("GET /servers")).status).toBe(200);
+    const n = (await bd.select().from(auditoria)).filter(
+      (a) => a.accion === "cuenta.baja_cancelar",
+    );
+    expect(n).toHaveLength(1);
+  });
+
+  it("cancelar es idempotente", async () => {
+    await bd.update(user).set({ bajaProgramadaEn: new Date() }).where(eq(user.id, idAna));
     expect((await ana.pedir("POST /me/cancel-deletion", {})).status).toBe(204);
     expect((await fila()).bajaProgramadaEn).toBeNull();
     expect((await ana.pedir("POST /me/cancel-deletion", {})).status).toBe(204);
@@ -95,7 +129,6 @@ describe("cancelar la baja", () => {
       (a) => a.accion === "cuenta.baja_cancelar",
     );
     expect(n).toHaveLength(1);
-    expect((await ana.pedir("GET /me")).cuerpo.deletion_scheduled_for).toBeNull();
   });
 });
 

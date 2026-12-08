@@ -25,6 +25,7 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   owner_immutable: "prohibido",
   two_factor_required: "prohibido",
   account_suspended: "cuenta_suspendida",
+  deletion_pending: "baja_pendiente",
   not_found: "no_existe",
   validation_failed: "validacion",
   invalid_code: "validacion",

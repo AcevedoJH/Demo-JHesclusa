@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Registro } from "@/componentes/pantallas/Registro";
 import { VerificarCorreo } from "@/componentes/pantallas/VerificarCorreo";
+import { Reactivar } from "@/componentes/pantallas/Reactivar";
 import { CuentaSuspendida } from "@/componentes/pantallas/CuentaSuspendida";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
@@ -13,9 +14,10 @@ import { INVITACION_DEMO } from "@/datos/mock/datosDemo";
 
 // --- Simulación de la navegación de Next.js (en las pruebas no hay enrutador real) ---
 const empujar = vi.fn();
+const reemplazar = vi.fn();
 let parametros = new URLSearchParams();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: empujar, back: vi.fn() }),
+  useRouter: () => ({ push: empujar, replace: reemplazar, back: vi.fn() }),
   useSearchParams: () => parametros,
 }));
 
@@ -213,5 +215,30 @@ describe("CuentaSuspendida", () => {
     await usuario.type(screen.getByLabelText("Tu declaración"), "Fue un error.");
     await usuario.click(screen.getByRole("button", { name: "Enviar a revisión humana" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("entre 20 y 2000 caracteres");
+  });
+});
+
+describe("Reactivar (baja programada)", () => {
+  it("ofrece reactivar o seguir con la baja; salir cierra la sesión y lleva al acceso", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    await fuente.cuenta.programarBaja("cualquiera");
+    reemplazar.mockClear();
+    renderizar(<Reactivar />, fuente);
+    expect(
+      await screen.findByRole("heading", { name: "Tu cuenta está pendiente de baja" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reactivar cuenta" })).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Seguir con la baja y salir" }));
+    await waitFor(() => expect(reemplazar).toHaveBeenCalledWith("/login"));
+    // La baja sigue programada.
+    expect((await fuente.cuenta.obtener()).bajaProgramadaPara).not.toBeNull();
+  });
+
+  it("sin baja pendiente no hay nada que decidir: va al panel", async () => {
+    reemplazar.mockClear();
+    renderizar(<Reactivar />);
+    await waitFor(() => expect(reemplazar).toHaveBeenCalledWith("/inbox"));
   });
 });

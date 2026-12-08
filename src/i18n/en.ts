@@ -425,7 +425,7 @@ export const en: Record<ClaveTexto, string> = {
   accDelete: "Delete my account",
   delTitle: "Delete my account",
   delText:
-    "Your sessions and tokens will be closed and the deletion of your data scheduled in 14 days. If you sign in before then, the deletion is cancelled. Only the minimum required by law or needed to defend claims will be kept.",
+    "Your sessions will be closed and the deletion of your data scheduled in 14 days. Your servers and tokens keep working until then. If you sign in before then, the deletion is cancelled. Only the minimum required by law or needed to defend claims will be kept.",
   delCheck: "I understand that my servers, tokens and account data will be deleted.",
   delConfirm: "Schedule deletion",
   delToast: "Deletion scheduled in 14 days",
@@ -777,6 +777,12 @@ export const en: Record<ClaveTexto, string> = {
   accDeletionBanner:
     "Deletion scheduled: your account and data will be erased on {fecha}. Until then you can cancel it.",
   accCancelDeletion: "Cancel deletion",
+  reaTitle: "Your account is pending deletion",
+  reaText:
+    "You asked to delete your account and it will be erased on {fecha}. If you signed in by mistake, nothing happens: you can go on with the deletion. If you want to keep your account, reactivate it.",
+  reaReactivate: "Reactivate account",
+  reaKeep: "Keep the deletion and sign out",
+  reaDone: "Account reactivated",
   accDeletionCancelled: "Deletion cancelled",
   accEmailTitle: "Change email",
   accNewEmail: "New email",
