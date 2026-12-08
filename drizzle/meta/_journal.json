@@ -113,6 +113,13 @@
       "when": 1796721500342,
       "tag": "0015_moderacion_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796726223902,
+      "tag": "0016_pausa_servidores",
+      "breakpoints": true
     }
   ]
 }

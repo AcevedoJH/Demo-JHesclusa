@@ -12,6 +12,7 @@ import { servidoresMcp, user } from "../bd/esquema";
 import type { Servidor } from "../http/contexto";
 import { clienteDe, contextoTokenMcp } from "../http/manejadoresCola";
 import { marcarSiCambio } from "../confianza/reconfirmacion";
+import { conciliarPausaTodas } from "../moderacion/pausa";
 import { clienteDelServicio, obtenerServicioMcpPorId } from "./servicioMcp";
 import { TIPO_MULTIUSO } from "./servidorMultiuso";
 import { fetchDeExterno, sondearExterno } from "./sondaExterna";
@@ -144,6 +145,12 @@ export async function conEstadoAlDia(
  * demás. Devuelve cuántos se comprobaron.
  */
 export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()): Promise<number> {
+  // Moderación: reintenta las pausas/reanudaciones que el MCP no pudo atender cuando se tomó la medida.
+  try {
+    await conciliarPausaTodas(deps, new Date(ahora));
+  } catch {
+    console.error(JSON.stringify({ nivel: "error", mensaje: "pausa_no_conciliada" }));
+  }
   const candidatas = await deps.bd
     .select()
     .from(servidoresMcp)

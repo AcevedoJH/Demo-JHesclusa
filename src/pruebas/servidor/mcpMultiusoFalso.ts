@@ -44,6 +44,8 @@ export class McpMultiusoFalso {
   };
   enVuelo = { total: 0, instagram: 0, webhook: 0, email: 0 };
   readonly perfilesVivos = new Set<string>();
+  /** Perfiles pausados por moderación (`POST /profiles/{id}/pause`). */
+  readonly pausados = new Set<string>();
   private contador = 0;
   /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
   readonly modulos = new Map<
@@ -132,13 +134,19 @@ export class McpMultiusoFalso {
       });
       return;
     }
-    const m = /^\/profiles\/([^/]+)(\/rotate-token)?$/.exec(ruta);
+    const m = /^\/profiles\/([^/]+)(\/rotate-token|\/pause|\/resume)?$/.exec(ruta);
     if (m) {
       if (this.perfilesUnicos && !this.perfilesVivos.has(m[1] ?? "")) {
         this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
         return;
       }
-      if (m[2] && req.method === "POST") {
+      if ((m[2] === "/pause" || m[2] === "/resume") && req.method === "POST") {
+        if (m[2] === "/pause") this.pausados.add(m[1] ?? "");
+        else this.pausados.delete(m[1] ?? "");
+        this.json(res, 200, { profile_id: m[1], paused: m[2] === "/pause" });
+        return;
+      }
+      if (m[2] === "/rotate-token" && req.method === "POST") {
         this.json(res, 200, { profile_id: m[1], token: "mpm_token_nuevo" });
         return;
       }
