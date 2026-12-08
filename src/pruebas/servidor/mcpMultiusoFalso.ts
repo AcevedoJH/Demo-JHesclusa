@@ -1,0 +1,196 @@
+/**
+ * Un MCP MULTIUSO FALSO para las pruebas del cliente: un servidor HTTP de verdad que cumple el contrato del doc 37
+ * y que COMPRUEBA el token derivado igual que el MCP real (ámbito = perfil o `service`). Si el cliente enviara otro
+ * token (o el maestro tal cual), contesta 403 y la prueba falla.
+ */
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import {
+  AMBITO_SERVICIO,
+  FORMATO_PERFIL_MCP,
+  derivarTokenAdmin,
+} from "@/servidor/mcp/tokenDerivado";
+
+export const MAESTRO_PRUEBA = "k".repeat(40);
+export const PERFIL_A = `prf_${"A".repeat(22)}`;
+export const PERFIL_B = `prf_${"B".repeat(22)}`;
+
+export interface PeticionVista {
+  metodo: string;
+  ruta: string;
+  autorizacion: string | undefined;
+  perfil: string | undefined;
+  idioma: string | undefined;
+  cuerpo: unknown;
+}
+
+export class McpMultiusoFalso {
+  readonly peticiones: PeticionVista[] = [];
+  /** Respuesta forzada para la siguiente petición (para probar errores). */
+  forzar: { status: number; cuerpo?: unknown; cabeceras?: Record<string, string> } | undefined;
+  /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
+  readonly modulos = new Map<
+    string,
+    { id: string; config: Record<string, unknown>; secretos: string[] }[]
+  >();
+  private servidor: Server | undefined;
+  url = "";
+
+  async iniciar(): Promise<void> {
+    this.servidor = createServer((req, res) => void this.atender(req, res));
+    await new Promise<void>((ok) => this.servidor?.listen(0, "127.0.0.1", ok));
+    this.url = `http://127.0.0.1:${(this.servidor.address() as AddressInfo).port}`;
+  }
+
+  async cerrar(): Promise<void> {
+    this.servidor?.closeAllConnections();
+    await new Promise((ok) => this.servidor?.close(ok));
+  }
+
+  private json(
+    res: ServerResponse,
+    status: number,
+    cuerpo: unknown,
+    extra: Record<string, string> = {},
+  ) {
+    res.writeHead(status, { "content-type": "application/json", ...extra });
+    res.end(JSON.stringify(cuerpo));
+  }
+
+  private async atender(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const ruta = new URL(req.url ?? "/", "http://x").pathname;
+    const texto = await new Promise<string>((ok) => {
+      let t = "";
+      req.on("data", (c: Buffer) => (t += c.toString()));
+      req.on("end", () => ok(t));
+    });
+    const perfilCab = req.headers["x-profile-id"];
+    const vista: PeticionVista = {
+      metodo: req.method ?? "",
+      ruta,
+      autorizacion: req.headers.authorization,
+      perfil: typeof perfilCab === "string" ? perfilCab : undefined,
+      idioma: req.headers["accept-language"],
+      cuerpo: texto ? (JSON.parse(texto) as unknown) : undefined,
+    };
+    this.peticiones.push(vista);
+
+    if (this.forzar) {
+      const f = this.forzar;
+      this.forzar = undefined;
+      this.json(res, f.status, f.cuerpo ?? {}, f.cabeceras);
+      return;
+    }
+
+    // Autenticación: el mismo cálculo de ámbito que el MCP real.
+    const enRuta = /^\/profiles\/([^/]+)/.exec(ruta)?.[1];
+    const esServicio = ruta === "/status" || ruta === "/profiles";
+    const candidato = enRuta ?? vista.perfil;
+    const ambito = esServicio
+      ? AMBITO_SERVICIO
+      : candidato !== undefined && FORMATO_PERFIL_MCP.test(candidato)
+        ? candidato
+        : AMBITO_SERVICIO;
+    const esperado = `Bearer ${derivarTokenAdmin(MAESTRO_PRUEBA, ambito)}`;
+    if (vista.autorizacion !== esperado) {
+      this.json(res, 403, { error: { code: "forbidden", params: {}, message: "forbidden" } });
+      return;
+    }
+
+    if (ruta === "/status" && req.method === "GET") {
+      this.json(res, 200, {
+        admin_token: {
+          rotated_at: "2026-12-01T00:00:00.000Z",
+          age_days: 7,
+          max_age_days: 30,
+          overdue: false,
+          next_configured: false,
+          next_stale: false,
+        },
+        in_flight: { total: 0, instagram: 0, webhook: 0, email: 0 },
+      });
+      return;
+    }
+    if (ruta === "/profiles" && req.method === "POST") {
+      this.json(res, 201, { profile_id: PERFIL_A, token: "mpm_token_de_agente_de_prueba" });
+      return;
+    }
+    const m = /^\/profiles\/([^/]+)(\/rotate-token)?$/.exec(ruta);
+    if (m) {
+      if (m[2] && req.method === "POST") {
+        this.json(res, 200, { profile_id: m[1], token: "mpm_token_nuevo" });
+        return;
+      }
+      if (!m[2] && req.method === "DELETE") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+    }
+    if (ruta === "/modules" && req.method === "GET") {
+      this.json(res, 200, {
+        modules: [
+          {
+            id: "notify",
+            name: vista.idioma === "en" ? "Mobile notifications" : "Avisos al móvil",
+            description: "d",
+            enabled: false,
+            fields: [
+              {
+                name: "telegram_token",
+                type: "string",
+                secret: true,
+                required: false,
+                max: 200,
+                label: "Token",
+                allowed_host: null,
+              },
+            ],
+            tools: [{ name: "notify_me", description: "Avisa" }],
+          },
+        ],
+      });
+      return;
+    }
+    if (ruta === "/profile/modules" && req.method === "GET") {
+      const lista = this.modulos.get(vista.perfil ?? "") ?? [];
+      this.json(res, 200, {
+        modules: lista.map((x) => ({
+          id: x.id,
+          config: x.config,
+          secrets: Object.fromEntries(x.secretos.map((k) => [k, { stored: true }])),
+        })),
+      });
+      return;
+    }
+    const mm = /^\/profile\/modules\/([^/]+)$/.exec(ruta);
+    if (mm && req.method === "PUT") {
+      const campos =
+        (vista.cuerpo as { fields?: Record<string, unknown> } | undefined)?.fields ?? {};
+      if (campos["telegram_token"] === "invalido") {
+        this.json(res, 422, {
+          error: {
+            code: "validation_error",
+            params: { field: "telegram_token", problem: "invalid_format" },
+            message: "x",
+          },
+        });
+        return;
+      }
+      const guardado = { id: mm[1] ?? "", config: {}, secretos: Object.keys(campos) };
+      this.modulos.set(vista.perfil ?? "", [guardado]);
+      this.json(res, 200, {
+        id: guardado.id,
+        config: {},
+        secrets: Object.fromEntries(guardado.secretos.map((k) => [k, { stored: true }])),
+      });
+      return;
+    }
+    if (mm && req.method === "DELETE") {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
+  }
+}
