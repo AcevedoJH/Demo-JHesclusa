@@ -33,8 +33,9 @@ import { edadCumplida, EDAD_MINIMA, fechaNacimientoValida } from "../invitacione
 import { hashToken, hmacCodigo, huellasIguales } from "../invitaciones/credenciales";
 import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { demasiadasPeticiones, ErrorHttp, validacion } from "./errores";
-import { ipDe, json, leerJson, type Servidor } from "./contexto";
+import { idiomaDe, ipDe, json, leerJson, type Servidor } from "./contexto";
 import { MAX_USUARIOS_ACTIVOS } from "./manejadoresInvitaciones";
+import { emitirVerificacion } from "./manejadoresVerificacionCorreo";
 
 /** Fallos de código antes de bloquear la invitación (doc 23, I3). */
 export const MAX_INTENTOS_CODIGO = 5;
@@ -194,6 +195,8 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   });
 
   if (resultado.tipo === "ok") {
+    // Mejor esfuerzo: sin proveedor de correo no se entrega, y la persona puede pedirlo de nuevo con sesión.
+    await emitirVerificacion(srv, resultado.idUsuario, correo, idiomaDe(req));
     return json({ registered: true }, 201);
   }
   srv.limitador.registrarFallo(ip, sinCuenta());

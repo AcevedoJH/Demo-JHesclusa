@@ -89,6 +89,7 @@ describe("perfil (GET /me)", () => {
       permissions: ["invitations", "moderation"],
       two_factor_enabled: false,
       pending_email: null,
+      email_verified: true,
       deletion_scheduled_for: null,
     });
     expect(perfil!.sessions).toHaveLength(1);

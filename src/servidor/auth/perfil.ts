@@ -15,6 +15,8 @@ export interface Perfil {
   role: Rol;
   permissions: Permiso[];
   pending_email: string | null;
+  /** ¿Ha confirmado el correo con el enlace que se le mandó? (BE-12 a4) */
+  email_verified: boolean;
   /** Fecha (AAAA-MM-DD) de la declaración de mayoría de edad; vacío si no hay (el titular no la hace). */
   age_declared_on: string;
   two_factor_enabled: boolean;
@@ -79,6 +81,7 @@ export async function obtenerPerfil(
     role: rol,
     permissions: permisosDe(rol),
     pending_email: null,
+    email_verified: persona.emailVerified,
     age_declared_on: "",
     two_factor_enabled: persona.twoFactorEnabled ?? false,
     passkeys: [],
