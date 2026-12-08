@@ -548,3 +548,67 @@ export const correosBloqueados = pgTable("correos_bloqueados", {
   categoria: text("categoria").notNull(),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ------------------------------------------------------------------ */
+/* Invitaciones y registro (BE-12, doc 23)                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Invitación de la beta cerrada. Del enlace solo se guarda el HASH del token y del código solo un HMAC: nunca los
+ * valores. El correo del invitado es un dato personal de alguien que aún no es usuario: se borra (`email` = null) a
+ * los 30 días de usarse, caducar o revocarse (doc 23 §2.4). `estado`: `pending` → `used` | `expired` | `revoked` |
+ * `locked` (5 intentos de código fallidos).
+ */
+export const invitaciones = pgTable(
+  "invitaciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email"),
+    /** Huella HMAC del correo (con alias colapsados): permite comprobar duplicados y bloqueos sin guardar el correo. */
+    huellaCorreo: text("huella_correo").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    codigoHmac: text("codigo_hmac").notNull(),
+    /** `user` o `admin` (delegado). Los permisos y su caducidad pasan a `admin_grants` al activar el 2FA. */
+    rol: text("rol").notNull().default("user"),
+    permisosAdmin: text("permisos_admin")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    adminCaducaEn: timestamp("admin_caduca_en", { withTimezone: true }),
+    creadaPor: text("creada_por").notNull(),
+    creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
+    caducaEn: timestamp("caduca_en", { withTimezone: true }).notNull(),
+    estado: text("estado").notNull().default("pending"),
+    /** Intentos de código fallidos (a 5 la invitación se bloquea). */
+    intentos: integer("intentos").notNull().default(0),
+    /** Veces que se ha enviado el enlace (el primero cuenta; máx. 3 REenvíos). */
+    envios: integer("envios").notNull().default(1),
+    ultimoEnvioEn: timestamp("ultimo_envio_en", { withTimezone: true }).notNull().defaultNow(),
+    usadaPor: text("usada_por"),
+    usadaEn: timestamp("usada_en", { withTimezone: true }),
+    nota: text("nota"),
+  },
+  (t) => [
+    check(
+      "invitaciones_estado_valido",
+      sql`${t.estado} in ('pending', 'used', 'expired', 'revoked', 'locked')`,
+    ),
+    check("invitaciones_rol_valido", sql`${t.rol} in ('user', 'admin')`),
+    check("invitaciones_nota_larga", sql`${t.nota} is null or char_length(${t.nota}) <= 200`),
+    index("invitaciones_por_estado").on(t.estado, t.caducaEn),
+    index("invitaciones_por_huella").on(t.huellaCorreo),
+  ],
+);
+
+/**
+ * Constancia de la autodeclaración de mayoría de edad (doc 11 §3). NUNCA documentos de identidad. A quien
+ * declara ser menor NO se le guarda nada (ni esta fila ni la cuenta).
+ */
+export const declaracionesEdad = pgTable("declaraciones_edad", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cuenta: text("cuenta").notNull(),
+  fechaNacimiento: text("fecha_nacimiento").notNull(),
+  declaradaEn: timestamp("declarada_en", { withTimezone: true }).notNull().defaultNow(),
+  versionTerminos: text("version_terminos").notNull(),
+  versionPrivacidad: text("version_privacidad").notNull(),
+});
