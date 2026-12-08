@@ -141,6 +141,13 @@
       "when": 1796729288916,
       "tag": "0019_sin_borrado_con_penalizacion",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796741617912,
+      "tag": "0020_invitaciones_y_registro",
+      "breakpoints": true
     }
   ]
 }
