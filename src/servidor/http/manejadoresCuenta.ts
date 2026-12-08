@@ -15,12 +15,13 @@ import { z } from "zod";
 import { anotar } from "../auditoria";
 import { declaracionesCuenta, medidasCuenta, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
+import { cadenaLimpia } from "../moderacion/texto";
 import { ErrorHttp, noEncontrado } from "./errores";
 import { exigirSesionLimitada, ipDe, json, leerJson, type Servidor } from "./contexto";
 
 /** Máximo de declaraciones por medida (evita que el canal se use para inundar al titular). */
 export const DECLARACIONES_MAX = 3;
-const Declaracion = z.object({ text: z.string().trim().min(20).max(2000) }).strict();
+const Declaracion = z.object({ text: cadenaLimpia(z.string().trim().min(20).max(2000)) }).strict();
 
 /** La medida vigente: la última suspensión o bloqueo de la cuenta (la que motiva el estado actual). */
 async function medidaVigente(srv: Servidor, idCuenta: string) {
