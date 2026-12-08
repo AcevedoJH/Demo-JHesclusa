@@ -144,14 +144,70 @@ describe("acceso", () => {
     expect(await mal.datos.acceso.completarDosFactores({ codigo: "000000" })).toBeNull();
   });
 
-  it("cuenta suspendida: nivel de aviso y declaración", async () => {
+  it("cuenta suspendida: motivo comunicado, declaraciones y envío (solo texto)", async () => {
     const f = fuente({
-      "GET /api/v1/account/status": { json: { level: 2 } },
-      "POST /api/v1/account/statement": { estado: 204 },
+      "GET /api/v1/account/status": {
+        json: {
+          status: "suspended",
+          warnings: 0,
+          measure: {
+            type: "suspend",
+            category: "third_data",
+            explanation: "Texto del titular.",
+            decided_at: "2026-12-09T10:00:00.000Z",
+            decided_by_person: true,
+          },
+          statements: [{ id: "d1", text: "Mi versión", created_at: "2026-12-09T11:00:00.000Z" }],
+          can_submit_statement: true,
+          statements_max: 3,
+        },
+      },
+      "POST /api/v1/account/statement": { estado: 201, json: { id: "d2", created_at: "x" } },
     });
-    expect(await f.datos.acceso.estadoCuentaSuspendida()).toEqual({ aviso: 2 });
-    await f.datos.acceso.enviarDeclaracion({ texto: "hola", correo: "a@b.es" });
-    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ text: "hola", contact_email: "a@b.es" });
+    expect(await f.datos.acceso.estadoCuentaSuspendida()).toEqual({
+      estado: "suspended",
+      avisos: 0,
+      medida: {
+        tipo: "suspend",
+        categoria: "third_data",
+        explicacion: "Texto del titular.",
+        decididaEn: "2026-12-09T10:00:00.000Z",
+      },
+      declaraciones: [{ id: "d1", texto: "Mi versión", creadaEn: "2026-12-09T11:00:00.000Z" }],
+      puedeDeclarar: true,
+      maxDeclaraciones: 3,
+    });
+    await f.datos.acceso.enviarDeclaracion({ texto: "hola" });
+    // Solo `text`: el servidor rechaza campos de más (esquema estricto).
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ text: "hola" });
+  });
+
+  it("cuenta activa: solo estado y avisos, sin medida", async () => {
+    const f = fuente({
+      "GET /api/v1/account/status": { json: { status: "active", warnings: 1 } },
+    });
+    expect(await f.datos.acceso.estadoCuentaSuspendida()).toMatchObject({
+      estado: "active",
+      avisos: 1,
+      medida: null,
+      declaraciones: [],
+      puedeDeclarar: false,
+    });
+  });
+
+  it("declaraciones: el tope de 3 es «limite» y un texto inválido «validacion»", async () => {
+    const tope = fuente({
+      "POST /api/v1/account/statement": { estado: 409, json: { code: "limit_reached" } },
+    });
+    await expect(tope.datos.acceso.enviarDeclaracion({ texto: "hola" })).rejects.toMatchObject({
+      codigo: "limite",
+    });
+    const mala = fuente({
+      "POST /api/v1/account/statement": { estado: 422, json: { code: "validation_failed" } },
+    });
+    await expect(mala.datos.acceso.enviarDeclaracion({ texto: "hola" })).rejects.toMatchObject({
+      codigo: "validacion",
+    });
   });
 });
 
@@ -1032,8 +1088,9 @@ describe("administración", () => {
     permissions: ["moderation"],
     role_expires_on: "2027-01-01",
     status: "active",
-    last_connection_at: AHORA,
-    joined_on: "2026-01-01",
+    warnings: 0,
+    last_seen_at: AHORA,
+    joined_at: "2026-01-01T00:00:00Z",
     two_factor_enabled: true,
   };
   it("usuarios: listar y cambiar rol", async () => {
@@ -1051,6 +1108,57 @@ describe("administración", () => {
       role: "admin",
       permissions: ["moderation"],
       expires_on: "2027-01-01",
+    });
+  });
+  it("usuarios: ficha y medidas (reconfirma la contraseña y manda el cuerpo del servidor)", async () => {
+    const f = fuente({
+      "GET /api/v1/admin/users/u1": {
+        json: {
+          ...u,
+          is_self: false,
+          measures: [],
+          statements: [
+            { id: "d1", measure_id: "m1", text: "Fue un error mío.", created_at: AHORA },
+          ],
+        },
+      },
+      "POST /api/v1/auth/reauth": { json: {} },
+      "POST /api/v1/admin/users/u1/suspend": {
+        json: { id: "u1", status: "suspended", warnings: 0, servers_pending: 2 },
+      },
+      "POST /api/v1/admin/users/u1/delete": { json: { id: "u1", deleted: true } },
+    });
+    const ficha = await f.datos.usuarios.ficha("u1");
+    expect(ficha.esUno).toBe(false);
+    expect(ficha.declaraciones[0]!.texto).toBe("Fue un error mío.");
+    const r = await f.datos.usuarios.aplicarMedida("u1", {
+      tipo: "suspend",
+      categoria: "spam",
+      explicacion: "x".repeat(25),
+      nota: " dato interno ",
+      clave: "la-clave",
+    });
+    expect(r).toEqual({ estado: "suspended", avisos: 0, servidoresPendientes: 2 });
+    const llamadas = f.llamadas.map((l) => `${l.metodo} ${new URL(l.url, "http://x").pathname}`);
+    expect(llamadas.slice(-2)).toEqual([
+      "POST /api/v1/auth/reauth",
+      "POST /api/v1/admin/users/u1/suspend",
+    ]);
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+      category: "spam",
+      explanation: "x".repeat(25),
+      internal_note: "dato interno",
+    });
+    const b = await f.datos.usuarios.aplicarMedida("u1", {
+      tipo: "delete",
+      categoria: "fraud",
+      confirmarCorreo: "n@b.es",
+      clave: "la-clave",
+    });
+    expect(b.estado).toBe("deleted");
+    expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({
+      evidence_considered: true,
+      irreversible: true,
     });
   });
   it("invitaciones: listar, crear (con código), reenviar, regenerar y revocar", async () => {

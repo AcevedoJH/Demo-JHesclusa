@@ -8,7 +8,14 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteUsuarios } from "../fuente";
-import type { PermisoAdmin, UsuarioListado } from "../tipos";
+import type {
+  MedidaHistorial,
+  PermisoAdmin,
+  ResultadoMedida,
+  SolicitudMedida,
+  UsuarioListado,
+} from "../tipos";
+import { CATEGORIAS_MODERACION } from "@/lib/categoriasModeracion";
 import { fechaEnZona, sumarDias } from "@/lib/fechas";
 import { LATENCIA_MS } from "./datosDemo";
 
@@ -66,6 +73,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         permisos: [] as PermisoAdmin[],
         caducaRol: null,
         estado: n % 13 === 5 ? ("suspended" as const) : ("active" as const),
+        avisos: 0,
         ultimaConexion: new Date(ahora.getTime() - ((n * 9) % 400) * 86_400_000).toISOString(),
         alta: sumarDias(ahora, -(60 + n * 7)),
         tiene2FA: n % 3 !== 0,
@@ -88,12 +96,93 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     permisos: ["invitations", "moderation"],
     caducaRol: null,
     estado: "active",
+    avisos: 0,
     ultimaConexion: ahora.toISOString(),
     alta: "2026-01-10",
     tiene2FA: true,
   });
 
+  /** Historial de medidas por cuenta (en memoria). */
+  const historial = new Map<string, MedidaHistorial[]>();
+  const CRITICAS = new Set<string>(
+    CATEGORIAS_MODERACION.filter((c) => c.gravedad === "critical").map((c) => c.id),
+  );
+  const CATEGORIAS = new Set<string>(CATEGORIAS_MODERACION.map((c) => c.id));
+
   return {
+    async ficha(id) {
+      await esperar();
+      const u = usuarios.find((x) => x.id === id);
+      if (!u) throw new ErrorFuente("no_existe");
+      return structuredClone({
+        ...u,
+        esUno: u.rol === "owner",
+        medidas: historial.get(id) ?? [],
+        declaraciones: [],
+      });
+    },
+
+    /**
+     * Las MISMAS reglas que el motor del servidor (`moderacion/transiciones.ts`): suspender solo desde activa; bloquear
+     * desde suspendida o, si es crítica, desde activa; reactivar con aviso hasta el segundo; borrar solo bloqueada.
+     */
+    async aplicarMedida(id, s: SolicitudMedida): Promise<ResultadoMedida> {
+      await esperar();
+      if (s.clave === "incorrecta") throw new ErrorFuente("clave");
+      const u = usuarios.find((x) => x.id === id);
+      if (!u) throw new ErrorFuente("no_existe");
+      if (u.rol === "owner") throw new ErrorFuente("prohibido");
+      const mal = (campo: string) =>
+        new ErrorFuente("validacion", { problemas: [{ campo, codigo: "invalid" }] as never });
+      if (s.tipo !== "reactivate" && !CATEGORIAS.has(s.categoria)) throw mal("category");
+      if (s.tipo !== "delete" && (s.explicacion.trim().length < 20 || s.explicacion.length > 1500))
+        throw mal("explanation");
+      if (
+        (s.tipo === "block" || s.tipo === "delete") &&
+        s.confirmarCorreo.trim().toLowerCase() !== u.correo.toLowerCase()
+      )
+        throw mal("confirm_email");
+
+      const antes = u.estado;
+      let despues: UsuarioListado["estado"] | null = antes;
+      if (s.tipo === "suspend") {
+        if (antes !== "active") throw new ErrorFuente("estado");
+        despues = "suspended";
+      } else if (s.tipo === "block") {
+        if (antes === "blocked") throw new ErrorFuente("estado");
+        if (antes === "active" && !CRITICAS.has(s.categoria)) throw new ErrorFuente("estado");
+        despues = "blocked";
+      } else if (s.tipo === "reactivate") {
+        if (antes === "active") throw new ErrorFuente("estado");
+        if (s.resultado === "warn") {
+          if (u.avisos >= 2) throw new ErrorFuente("estado"); // el tercero toca bloquear
+          u.avisos += 1;
+        }
+        despues = "active";
+      } else {
+        if (antes !== "blocked") throw new ErrorFuente("estado");
+        despues = null;
+      }
+      const linea: MedidaHistorial = {
+        id: `m-${Date.now()}-${(historial.get(id)?.length ?? 0) + 1}`,
+        tipo: s.tipo,
+        categoria: s.tipo === "reactivate" ? null : s.categoria,
+        explicacion: s.tipo === "delete" ? null : s.explicacion.trim(),
+        notaInterna: s.nota?.trim() || null,
+        de: antes,
+        a: despues,
+        avisos: u.avisos,
+        creadaEn: reloj().toISOString(),
+      };
+      historial.set(id, [linea, ...(historial.get(id) ?? [])]);
+      if (despues === null) {
+        usuarios.splice(usuarios.indexOf(u), 1);
+        return { estado: "deleted", avisos: u.avisos, servidoresPendientes: 0 };
+      }
+      u.estado = despues;
+      return { estado: despues, avisos: u.avisos, servidoresPendientes: 0 };
+    },
+
     async listar() {
       await esperar();
       // Orden alfabético (con las reglas del español: la «Á» va con la «A»).

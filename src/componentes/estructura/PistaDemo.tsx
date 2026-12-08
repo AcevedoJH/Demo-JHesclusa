@@ -20,8 +20,8 @@ export function PistaDemo() {
         {t("demoCodeLbl")} <span className="mono">{INVITACION_DEMO.codigo}</span>
       </div>
       <div>
-        {t("demoSeeAs")} <Link href="/suspended?aviso=1">1</Link> ·{" "}
-        <Link href="/suspended?aviso=2">2</Link> · <Link href="/suspended?aviso=3">3</Link>
+        {t("demoSeeAs")} <Link href="/suspended?estado=suspended">{t("usrSuspended")}</Link> ·{" "}
+        <Link href="/suspended?estado=blocked">{t("usrBlocked")}</Link>
       </div>
     </aside>
   );

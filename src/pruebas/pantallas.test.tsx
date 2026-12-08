@@ -133,32 +133,59 @@ describe("Registro", () => {
 });
 
 describe("CuentaSuspendida", () => {
-  it("el aviso 1 habla de suspensión TEMPORAL, no de bloqueo", async () => {
-    parametros = new URLSearchParams({ aviso: "1" });
+  it("una suspensión habla de suspensión TEMPORAL, con su motivo y que decidió una persona", async () => {
+    parametros = new URLSearchParams({ estado: "suspended" });
     renderizar(<CuentaSuspendida />);
     expect(
       await screen.findByRole("heading", { name: "Cuenta suspendida temporalmente" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Cuenta bloqueada")).not.toBeInTheDocument();
+    // Motivo (DSA art. 17): categoría, explicación, quién decidió y cómo reclamar.
+    expect(screen.getByText(/Datos personales de terceros/)).toBeInTheDocument();
+    expect(screen.getByText(/Hemos comprobado contenido con datos personales/)).toBeInTheDocument();
+    expect(screen.getByText(/Decisión tomada por una persona/)).toBeInTheDocument();
+    expect(screen.getByText(/dura hasta que una persona termine la revisión/)).toBeInTheDocument();
+    expect(screen.getByText(/Tienes derecho a reclamar/)).toBeInTheDocument();
   });
 
-  it("el aviso 3 indica el bloqueo tras revisión humana", async () => {
-    parametros = new URLSearchParams({ aviso: "3" });
+  it("un bloqueo lo dice con claridad y no promete una revisión sin fecha de fin", async () => {
+    parametros = new URLSearchParams({ estado: "blocked" });
     renderizar(<CuentaSuspendida />);
     expect(await screen.findByRole("heading", { name: "Cuenta bloqueada" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Aviso 3 de 3/ })).toBeInTheDocument();
+    expect(screen.getByText(/Estafa \/ phishing/)).toBeInTheDocument();
+    expect(screen.queryByText(/dura hasta que una persona termine/)).not.toBeInTheDocument();
+  });
+
+  it("no pide correo de contacto: otro medio se pide en el propio texto de la declaración", async () => {
+    parametros = new URLSearchParams({ estado: "suspended" });
+    renderizar(<CuentaSuspendida />);
+    await screen.findByRole("heading", { name: "Cuenta suspendida temporalmente" });
+    expect(screen.queryByLabelText("Correo de contacto")).not.toBeInTheDocument();
+    expect(screen.getByText(/escríbelo aquí y pídelo expresamente/)).toBeInTheDocument();
   });
 
   it("exige escribir la declaración antes de enviarla y luego confirma", async () => {
-    parametros = new URLSearchParams({ aviso: "2" });
+    parametros = new URLSearchParams({ estado: "suspended" });
     const usuario = userEvent.setup();
     renderizar(<CuentaSuspendida />);
     await screen.findByRole("heading", { name: "Cuenta suspendida temporalmente" });
     await usuario.click(screen.getByRole("button", { name: "Enviar a revisión humana" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Escribe tu declaración");
-    await usuario.type(screen.getByLabelText("Tu declaración"), "Fue un error mío.");
-    await usuario.type(screen.getByLabelText("Correo de contacto"), "ana@ejemplo.com");
+    await usuario.type(
+      screen.getByLabelText("Tu declaración"),
+      "Fue un error mío: esa imagen era de mi negocio.",
+    );
     await usuario.click(screen.getByRole("button", { name: "Enviar a revisión humana" }));
     expect(await screen.findByText(/Hemos recibido tu declaración/)).toBeInTheDocument();
+  });
+
+  it("una declaración demasiado corta no la acepta el servidor", async () => {
+    parametros = new URLSearchParams({ estado: "suspended" });
+    const usuario = userEvent.setup();
+    renderizar(<CuentaSuspendida />);
+    await screen.findByRole("heading", { name: "Cuenta suspendida temporalmente" });
+    await usuario.type(screen.getByLabelText("Tu declaración"), "Fue un error.");
+    await usuario.click(screen.getByRole("button", { name: "Enviar a revisión humana" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("entre 20 y 2000 caracteres");
   });
 });

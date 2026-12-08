@@ -40,6 +40,7 @@ import type {
   TokenGateway,
   Usuario,
   UsuarioListado,
+  FichaUsuario,
 } from "../tipos";
 
 /* ------------------------------------------------------------------ */
@@ -117,8 +118,22 @@ export const EsquemaLogin = z.union([
 ]);
 
 export const EsquemaInvitacionPublica = z.object({ email: Texto });
+/** `GET /account/status`: con la cuenta activa solo trae `status` y `warnings`; con una medida, el resto. */
 export const EsquemaEstadoSuspendida = z.object({
-  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  status: z.enum(["active", "suspended", "blocked"]),
+  warnings: z.number().int().min(0),
+  measure: z
+    .object({
+      type: z.enum(["suspend", "block"]),
+      category: z.string().nullable(),
+      explanation: z.string().nullable(),
+      decided_at: Texto,
+      decided_by_person: z.literal(true),
+    })
+    .nullish(),
+  statements: z.array(z.object({ id: Texto, text: Texto, created_at: Texto })).default([]),
+  can_submit_statement: z.boolean().default(false),
+  statements_max: z.number().int().default(3),
 });
 export const EsquemaInicio2FA = z.object({ secret: Texto });
 export const EsquemaConfirmar2FA = z.object({ recovery_codes: z.array(Texto) });
@@ -564,6 +579,10 @@ export const aCatalogo = (d: z.infer<typeof EsquemaCatalogo>): SeccionCatalogo[]
 /* Administración: usuarios, invitaciones y moderación                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * `GET /admin/users` (BE-16 b2): lo mínimo de cada cuenta. Los permisos y la caducidad del rol de administrador
+ * llegarán con BE-13 (`admin_grants`); hasta entonces vienen vacíos.
+ */
 export const EsquemaUsuarioListado = z.object({
   id: Texto,
   name: Texto,
@@ -571,9 +590,10 @@ export const EsquemaUsuarioListado = z.object({
   role: Rol,
   permissions: z.array(Permiso).default([]),
   role_expires_on: Fecha.nullable().default(null),
-  status: z.enum(["active", "suspended"]),
-  last_connection_at: FechaHora,
-  joined_on: Fecha,
+  status: z.enum(["active", "suspended", "blocked"]),
+  warnings: z.number().int().min(0).default(0),
+  last_seen_at: FechaHora.nullable().default(null),
+  joined_at: FechaHora,
   two_factor_enabled: z.boolean(),
 });
 export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): UsuarioListado => ({
@@ -584,9 +604,62 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
   permisos: d.role === "user" ? [] : d.permissions,
   caducaRol: d.role_expires_on,
   estado: d.status,
-  ultimaConexion: d.last_connection_at,
-  alta: d.joined_on,
+  avisos: d.warnings,
+  ultimaConexion: d.last_seen_at,
+  alta: d.joined_at.slice(0, 10),
   tiene2FA: d.two_factor_enabled,
+});
+
+const EstadoMod = z.enum(["active", "suspended", "blocked"]);
+/** `GET /admin/users/{id}`: la ficha con el historial de medidas y las declaraciones de la persona. */
+export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
+  is_self: z.boolean(),
+  measures: z
+    .array(
+      z.object({
+        id: Texto,
+        type: z.enum(["suspend", "reactivate", "block", "delete"]),
+        category: z.string().nullable(),
+        explanation: z.string().nullable(),
+        internal_note: z.string().nullable(),
+        from_status: EstadoMod,
+        to_status: EstadoMod.nullable(),
+        warnings: z.number().int(),
+        created_at: Texto,
+      }),
+    )
+    .default([]),
+  statements: z
+    .array(z.object({ id: Texto, measure_id: Texto, text: Texto, created_at: Texto }))
+    .default([]),
+});
+export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsuario => ({
+  ...aUsuarioListado(d),
+  esUno: d.is_self,
+  medidas: d.measures.map((m) => ({
+    id: m.id,
+    tipo: m.type,
+    categoria: m.category,
+    explicacion: m.explanation,
+    notaInterna: m.internal_note,
+    de: m.from_status,
+    a: m.to_status,
+    avisos: m.warnings,
+    creadaEn: m.created_at,
+  })),
+  declaraciones: d.statements.map((x) => ({
+    id: x.id,
+    medida: x.measure_id,
+    texto: x.text,
+    creadaEn: x.created_at,
+  })),
+});
+/** Respuesta de una medida: el estado nuevo (o `deleted`) y los servidores sin confirmar. */
+export const EsquemaResultadoMedida = z.object({
+  status: EstadoMod.optional(),
+  deleted: z.boolean().optional(),
+  warnings: z.number().int().optional(),
+  servers_pending: z.number().int().optional(),
 });
 
 export const EsquemaInvitacion = z.object({

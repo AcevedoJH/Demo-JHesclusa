@@ -24,6 +24,7 @@ describe("usuarios de ejemplo", () => {
     expect(Object.keys(lista[0]!).sort()).toEqual(
       [
         "alta",
+        "avisos",
         "caducaRol",
         "correo",
         "estado",

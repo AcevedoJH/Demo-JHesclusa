@@ -61,7 +61,8 @@ export function Usuarios() {
   }, [datos, intento]);
 
   /** «hoy», «hace 9 días», «hace 3 meses», «hace más de un año». */
-  function ultimaConexion(iso: string): string {
+  function ultimaConexion(iso: string | null): string {
+    if (iso === null) return t("usrNever");
     const dias = Math.max(0, Math.floor((ahora - Date.parse(iso)) / DIA_MS));
     if (dias === 0) return t("usrToday");
     if (dias === 1) return t("usrYesterday");
@@ -72,7 +73,8 @@ export function Usuarios() {
   }
 
   /** Baja automática por inactividad: 12 meses después de la última conexión. */
-  function bajaPrevista(iso: string): string {
+  function bajaPrevista(iso: string | null): string {
+    if (iso === null) return "—";
     const fecha = new Date(Date.parse(iso));
     fecha.setFullYear(fecha.getFullYear() + 1);
     return fechaEnZona(fecha);
@@ -176,7 +178,13 @@ export function Usuarios() {
                 <td>{textoRol(u.rol, u.permisos, u.caducaRol)}</td>
                 <td>
                   <Etiqueta estado={u.estado === "active" ? "online" : "rejected"}>
-                    {t(u.estado === "active" ? "usrActive" : "usrSuspended")}
+                    {t(
+                      u.estado === "active"
+                        ? "usrActive"
+                        : u.estado === "blocked"
+                          ? "usrBlocked"
+                          : "usrSuspended",
+                    )}
                   </Etiqueta>
                 </td>
                 <td className="muted">{ultimaConexion(u.ultimaConexion)}</td>
@@ -229,6 +237,21 @@ export function Usuarios() {
           // Se sustituye la cuenta en la lista y se cierra la ventana.
           setUsuarios((lista) => lista?.map((u) => (u.id === guardado.id ? guardado : u)) ?? lista);
           setGestionando(null);
+        }}
+        onMedida={(id, res) => {
+          // Borrada: sale de la lista y se cierra la ficha. Si no, se actualizan estado y avisos.
+          if (res.estado === "deleted") {
+            setUsuarios((lista) => lista?.filter((u) => u.id !== id) ?? lista);
+            setGestionando(null);
+          } else {
+            const estado = res.estado;
+            setUsuarios(
+              (lista) =>
+                lista?.map((u) => (u.id === id ? { ...u, estado, avisos: res.avisos } : u)) ??
+                lista,
+            );
+            setGestionando((g) => (g && g.id === id ? { ...g, estado, avisos: res.avisos } : g));
+          }
         }}
         ultimaConexion={ultimaConexion}
         bajaPrevista={bajaPrevista}
