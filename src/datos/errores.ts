@@ -12,7 +12,7 @@
  *   clave → 403 (la contraseña que confirma una acción delicada no es correcta)
  *   limite → 409 (tope de invitaciones pendientes o de reenvíos)
  *   no_autenticado → 401 (sin sesión o caducada) · demasiadas_peticiones → 429 (con Retry-After)
- *   cuenta_suspendida → 403 account_suspended · contenido_bloqueado → 422 content_blocked
+ *   cuenta_suspendida → 403 account_suspended · baja_pendiente → 403 deletion_pending · contenido_bloqueado → 422 content_blocked
  *   ya_registrado / correo_bloqueado / invitacion_existente → 409 already_registered / email_blocked /
  *     invitation_exists (solo al invitar: el titular sí puede saber por qué)
  *   baja_no_disponible → 409 deletion_blocked_by_penalty (quien tiene o tuvo una penalización no se da de baja solo)
@@ -41,6 +41,7 @@ export type CodigoErrorFuente =
   | "no_autenticado"
   | "demasiadas_peticiones"
   | "cuenta_suspendida"
+  | "baja_pendiente"
   | "contenido_bloqueado"
   | "invitacion_invalida"
   | "invitacion_bloqueada"

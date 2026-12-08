@@ -426,7 +426,7 @@ export const es = {
   accDelete: "Borrar mi cuenta",
   delTitle: "Borrar mi cuenta",
   delText:
-    "Se cerrarán tus sesiones y tokens y se programará la eliminación de tus datos en 14 días. Si inicias sesión antes, la baja se cancela. Se conservará solo lo mínimo exigido por ley o necesario para defender reclamaciones.",
+    "Se cerrarán tus sesiones y se programará la eliminación de tus datos en 14 días. Tus servidores y tokens seguirán funcionando hasta entonces. Si inicias sesión antes, la baja se cancela. Se conservará solo lo mínimo exigido por ley o necesario para defender reclamaciones.",
   delCheck: "Entiendo que se eliminarán mis servidores, tokens y datos de la cuenta.",
   delConfirm: "Programar la baja",
   delToast: "Baja programada para dentro de 14 días",
@@ -779,6 +779,12 @@ export const es = {
   accDeletionBanner:
     "Baja programada: tu cuenta y tus datos se eliminarán el {fecha}. Hasta entonces puedes cancelarla.",
   accCancelDeletion: "Cancelar la baja",
+  reaTitle: "Tu cuenta está pendiente de baja",
+  reaText:
+    "Pediste borrar tu cuenta y se eliminará el {fecha}. Si entraste por error, no pasa nada: puedes seguir con la baja. Si quieres conservar tu cuenta, reactívala.",
+  reaReactivate: "Reactivar cuenta",
+  reaKeep: "Seguir con la baja y salir",
+  reaDone: "Cuenta reactivada",
   accDeletionCancelled: "Baja cancelada",
   accEmailTitle: "Cambiar correo",
   accNewEmail: "Nuevo correo",

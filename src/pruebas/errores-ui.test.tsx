@@ -189,6 +189,11 @@ describe("errores globales", () => {
     expect(caducada).toHaveBeenCalledTimes(1);
     avisarErrorGlobal(new ErrorFuente("cuenta_suspendida"));
     expect(suspendida).toHaveBeenCalledTimes(1);
+    const bajaPendiente = vi.fn();
+    window.addEventListener("jah:baja-pendiente", bajaPendiente);
+    avisarErrorGlobal(new ErrorFuente("baja_pendiente"));
+    expect(bajaPendiente).toHaveBeenCalledTimes(1);
+    window.removeEventListener("jah:baja-pendiente", bajaPendiente);
     window.removeEventListener(EVENTO_SESION_CADUCADA, caducada);
     window.removeEventListener(EVENTO_CUENTA_SUSPENDIDA, suspendida);
   });

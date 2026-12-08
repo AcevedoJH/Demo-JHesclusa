@@ -156,11 +156,14 @@ export async function exigirSesionLimitada(req: Request, srv: Servidor): Promise
 export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionActual> {
   const s = await exigirSesionLimitada(req, srv);
   const [u] = await srv.bd
-    .select({ estado: user.estado })
+    .select({ estado: user.estado, baja: user.bajaProgramadaEn })
     .from(user)
     .where(eq(user.id, s.idUsuario));
   if (!u) throw noAutenticado();
   if (u.estado !== "active") throw new ErrorHttp(403, "account_suspended");
+  // Con la baja programada entrar NO la cancela: la sesión queda limitada hasta que la persona pulse «Reactivar»
+  // (evita reactivar sin querer, p. ej. con el acceso automático del móvil). Solo `/me`, la reactivación y salir funcionan.
+  if (u.baja) throw new ErrorHttp(403, "deletion_pending");
   return s;
 }
 

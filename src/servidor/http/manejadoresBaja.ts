@@ -1,7 +1,8 @@
 /**
  * Baja de la cuenta por la propia persona (BE-14 b1, doc 20 §3.8):
  *   - `DELETE /me`                 pide la baja: se programa para dentro de 14 días (periodo de gracia).
- *   - `POST /me/cancel-deletion`   la cancela mientras dure ese plazo.
+ *   - `POST /me/cancel-deletion`   la cancela mientras dure ese plazo («Reactivar cuenta»). Iniciar sesión NO la
+ *     cancela sola: con la baja pendiente la sesión queda limitada (`403 deletion_pending`) hasta que se pulse ese botón.
  * La purga real al vencer el plazo es el paso b2.
  *
  * Reglas:
@@ -16,12 +17,14 @@
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { anotar } from "../auditoria";
-import { medidasCuenta, user } from "../bd/esquema";
+import { cancelarBajaPendiente } from "../cuentas/cancelarBaja";
+import { medidasCuenta, session, user } from "../bd/esquema";
 import { z } from "zod";
 import { ErrorHttp } from "./errores";
 import {
   exigirMutacion,
   exigirSesion,
+  exigirSesionLimitada,
   ipDe,
   json,
   leerJson,
@@ -64,22 +67,19 @@ export async function bajaSolicitar(req: Request, srv: Servidor): Promise<Respon
       ip: ipDe(req),
     });
   }
+  // Se cierran todas sus sesiones (también esta): para seguir hay que volver a entrar, y entrar cancela la baja.
+  // Sus servidores y tokens siguen funcionando hasta la purga.
+  await srv.bd.delete(session).where(eq(session.userId, u.id));
   return json({ deletion_scheduled_for: fecha.toISOString().slice(0, 10) });
 }
 
 export async function bajaCancelar(req: Request, srv: Servidor): Promise<Response> {
   exigirMutacion(req, srv);
-  const s = await exigirSesion(req, srv);
+  const s = await exigirSesionLimitada(req, srv);
   const [u] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!u) throw new ErrorHttp(401, "unauthenticated");
-  if (u.bajaProgramadaEn) {
-    await srv.bd.update(user).set({ bajaProgramadaEn: null }).where(eq(user.id, u.id));
-    await anotar(srv.bd, {
-      actor: u.id,
-      propietario: u.id,
-      accion: "cuenta.baja_cancelar",
-      ip: ipDe(req),
-    });
-  }
+  // Es la única ruta que admite la sesión «con baja pendiente»; una cuenta suspendida o bloqueada sigue siendo intocable.
+  if (u.estado !== "active") throw new ErrorHttp(403, "account_suspended");
+  await cancelarBajaPendiente(srv, u.id, ipDe(req));
   return sinContenido();
 }
