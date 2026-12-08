@@ -1346,6 +1346,19 @@ describe("administración", () => {
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({});
   });
 
+  it("conservar una medida como evidencia: PUT con el motivo (y la nota solo si hay) y DELETE para soltarla", async () => {
+    const f = fuente({
+      "PUT /api/v1/admin/measures/m1/retention": { estado: 204 },
+      "DELETE /api/v1/admin/measures/m1/retention": { estado: 204 },
+    });
+    await f.datos.usuarios.conservarMedida("m1", "possible_crime");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ reason: "possible_crime" });
+    await f.datos.usuarios.conservarMedida("m1", "other", "Denuncia presentada");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ reason: "other", note: "Denuncia presentada" });
+    await f.datos.usuarios.soltarMedida("m1");
+    expect(f.llamadas.at(-1)!.metodo).toBe("DELETE");
+  });
+
   it("moderación: la decisión de la interfaz se traduce a la de la API", async () => {
     const caso = {
       id: "c1",

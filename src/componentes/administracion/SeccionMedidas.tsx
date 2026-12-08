@@ -6,13 +6,21 @@
  * tienen sentido en cada estado (el servidor lo vuelve a comprobar):
  *   activa → suspender · bloquear (rojo)   |   suspendida → reactivar · bloquear   |   bloqueada → reactivar · borrar
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { useDatos } from "@/datos/fuente";
-import type { FichaUsuario, ResultadoMedida, TipoMedida, UsuarioListado } from "@/datos/tipos";
+import {
+  MOTIVOS_CONSERVACION,
+  type FichaUsuario,
+  type MedidaHistorial,
+  type MotivoConservacion,
+  type ResultadoMedida,
+  type TipoMedida,
+  type UsuarioListado,
+} from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -174,6 +182,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
             <li key={m.id}>
               <b>{t(NOMBRE_MEDIDA[m.tipo])}</b> · {fechaEnZona(new Date(m.creadaEn))} · {t("msBy")}
               {m.categoria && <> · {t(claveDeCategoria(m.categoria))}</>}
+              <Conservar medida={m} onCambio={() => setRecarga((n) => n + 1)} />
             </li>
           ))}
         </ul>
@@ -205,5 +214,125 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
         }}
       />
     </section>
+  );
+}
+
+const CLAVE_MOTIVO: Record<MotivoConservacion, ClaveTexto> = {
+  possible_crime: "keepPossibleCrime",
+  legal_request: "keepLegalRequest",
+  court_order: "keepCourtOrder",
+  ongoing_investigation: "keepInvestigation",
+  other: "keepOther",
+};
+
+/**
+ * Conservar una medida como evidencia (BE-14, doc 11 §12.4): no se purga a los 12 meses del levantamiento, ni el
+ * historial de esa cuenta. Motivo de una lista cerrada; solo «Otro» pide escribir una nota.
+ */
+function Conservar({ medida, onCambio }: { medida: MedidaHistorial; onCambio: () => void }) {
+  const { t } = usePreferencias();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const [abierto, setAbierto] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoConservacion | "">("");
+  const [nota, setNota] = useState("");
+  const [error, setError] = useState<ClaveTexto | null>(null);
+  const id = useId();
+
+  async function accion(f: () => Promise<void>, aviso: ClaveTexto) {
+    setError(null);
+    try {
+      await f();
+      avisar(t(aviso));
+      setAbierto(false);
+      setMotivo("");
+      setNota("");
+      onCambio();
+    } catch (err) {
+      setError(claveDeError(err));
+    }
+  }
+
+  if (medida.conservar)
+    return (
+      <>
+        {" "}
+        <Etiqueta estado="pending">
+          {t("keepKept")}: {t(CLAVE_MOTIVO[medida.conservar.motivo])}
+        </Etiqueta>
+        {medida.conservar.nota && <span className="muted"> · {medida.conservar.nota}</span>}{" "}
+        <Boton
+          type="button"
+          pequeno
+          onClick={() => accion(() => datos.usuarios.soltarMedida(medida.id), "keepReleasedToast")}
+        >
+          {t("keepRelease")}
+        </Boton>
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </>
+    );
+
+  if (!abierto)
+    return (
+      <>
+        {" "}
+        <Boton type="button" pequeno onClick={() => setAbierto(true)}>
+          {t("keepButton")}
+        </Boton>
+      </>
+    );
+
+  const falta = motivo === "" || (motivo === "other" && nota.trim().length < 5);
+  return (
+    <div className="form" style={{ marginTop: 6 }}>
+      <p className="hint">{t("keepHelp")}</p>
+      <div className="field">
+        <label htmlFor={`${id}-m`}>{t("keepReason")}</label>
+        <select
+          id={`${id}-m`}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value as MotivoConservacion | "")}
+        >
+          <option value="">{t("keepPick")}</option>
+          {MOTIVOS_CONSERVACION.map((m) => (
+            <option key={m} value={m}>
+              {t(CLAVE_MOTIVO[m])}
+            </option>
+          ))}
+        </select>
+      </div>
+      {motivo === "other" && (
+        <div className="field">
+          <label htmlFor={`${id}-n`}>{t("keepNote")}</label>
+          <input
+            id={`${id}-n`}
+            type="text"
+            maxLength={500}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+          />
+        </div>
+      )}
+      {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      <div className="actions" style={{ border: 0, padding: 0 }}>
+        <Boton type="button" pequeno onClick={() => setAbierto(false)}>
+          {t("cancel")}
+        </Boton>
+        <Boton
+          type="button"
+          pequeno
+          variante="primary"
+          disabled={falta}
+          onClick={() =>
+            accion(
+              () => datos.usuarios.conservarMedida(medida.id, motivo as MotivoConservacion, nota),
+              "keepKeptToast",
+            )
+          }
+        >
+          {t("keepConfirm")}
+        </Boton>
+      </div>
+    </div>
   );
 }

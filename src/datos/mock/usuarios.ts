@@ -198,6 +198,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         a: despues,
         avisos: u.avisos,
         creadaEn: reloj().toISOString(),
+        conservar: null,
       };
       historial.set(id, [linea, ...(historial.get(id) ?? [])]);
       if (despues === null) {
@@ -216,6 +217,29 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
           .map((u) => ({ ...u, senalesPendientes: pendientes(u.id) }))
           .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
       );
+    },
+
+    async conservarMedida(id, motivo, nota) {
+      await esperar();
+      if (motivo === "other" && (nota ?? "").trim().length < 5) throw new ErrorFuente("validacion");
+      for (const lista of historial.values()) {
+        const m = lista.find((x) => x.id === id);
+        if (!m) continue;
+        m.conservar = { motivo, nota: nota?.trim() || null, desde: reloj().toISOString() };
+        return;
+      }
+      throw new ErrorFuente("no_existe");
+    },
+
+    async soltarMedida(id) {
+      await esperar();
+      for (const lista of historial.values()) {
+        const m = lista.find((x) => x.id === id);
+        if (!m?.conservar) continue;
+        m.conservar = null;
+        return;
+      }
+      throw new ErrorFuente("no_existe");
     },
 
     async revisarSenal(id) {

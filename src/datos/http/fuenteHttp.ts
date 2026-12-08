@@ -904,6 +904,23 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
+    async conservarMedida(id, motivo, nota) {
+      await c.pedir({
+        metodo: "PUT",
+        ruta: `${API}/admin/measures/${encodeURIComponent(id)}/retention`,
+        cuerpo: nota ? { reason: motivo, note: nota } : { reason: motivo },
+        esquema: null,
+      });
+    },
+
+    async soltarMedida(id) {
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/admin/measures/${encodeURIComponent(id)}/retention`,
+        esquema: null,
+      });
+    },
+
     async revisarSenal(id) {
       await c.pedir({
         metodo: "POST",
