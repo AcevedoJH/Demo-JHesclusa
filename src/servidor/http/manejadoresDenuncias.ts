@@ -110,6 +110,7 @@ export async function denunciaDecidir(
     try {
       const r = await srv.correo.enviar({
         para: f.correo,
+        tipo: "report_ack",
         asunto: `Decisión sobre tu aviso ${f.referencia}`,
         texto: `Sobre tu aviso ${f.referencia}: ${c.status === "resolved" ? "lo hemos atendido" : "no hemos actuado"}.\n\n${decision}`,
       });

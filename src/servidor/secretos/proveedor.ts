@@ -8,7 +8,7 @@
  */
 
 /** Nombres de secretos que existen. Añadir uno nuevo exige añadirlo aquí (y al inventario del doc 24 §5). */
-export type NombreSecreto = "ENCRYPTION_KEY" | "BETTER_AUTH_SECRET";
+export type NombreSecreto = "ENCRYPTION_KEY" | "BETTER_AUTH_SECRET" | "AVISOS_SIGNING_SECRET";
 
 export interface ProveedorSecretos {
   /** Devuelve el valor del secreto, o lanza `ErrorSecretoNoEncontrado` si no existe. */

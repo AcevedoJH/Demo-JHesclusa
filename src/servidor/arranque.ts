@@ -5,7 +5,8 @@
  * Si falta algo (configuración, secreto, base de datos), falla con un error claro en el PRIMER
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
-import { EnviadorSinProveedor } from "./correo/enviador";
+import { EnviadorSinProveedor, type EnviadorCorreo } from "./correo/enviador";
+import { EnviadorWorker } from "./correo/enviadorWorker";
 import { LimiteEnvios, VerificadorCaptchaAbierto } from "./formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
@@ -25,6 +26,23 @@ import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/sal
 // ruta por separado o recargue módulos en desarrollo (dos conexiones a la base de datos, dos bóvedas… no).
 const global = globalThis as { __jahServidor?: Promise<Servidor> | null };
 
+/**
+ * Correo real si hay Worker de avisos configurado (`AVISOS_WORKER_URL` + secreto de firma); si no, el panel sigue
+ * funcionando SIN enviar correos (invitaciones: enlace a mano para el titular). Si la URL está puesta pero falta el
+ * secreto, arrancar falla con un error claro: es una configuración a medias.
+ */
+async function crearEnviador(
+  config: Awaited<ReturnType<typeof iniciarBase>>["config"],
+  proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
+): Promise<EnviadorCorreo> {
+  if (!config.AVISOS_WORKER_URL) return new EnviadorSinProveedor();
+  return new EnviadorWorker({
+    urlBase: config.AVISOS_WORKER_URL,
+    secreto: await proveedor.obtener("AVISOS_SIGNING_SECRET"),
+    ...(config.AVISOS_SIGNING_KEY_ID ? { idClave: config.AVISOS_SIGNING_KEY_ID } : {}),
+  });
+}
+
 async function crear(): Promise<Servidor> {
   const { config, proveedor, bd, boveda } = await iniciarBase();
   const secreto = await proveedor.obtener("BETTER_AUTH_SECRET");
@@ -42,7 +60,7 @@ async function crear(): Promise<Servidor> {
     // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
-    correo: new EnviadorSinProveedor(),
+    correo: await crearEnviador(config, proveedor),
     captcha: new VerificadorCaptchaAbierto(),
     limiteFormularios: new LimiteEnvios(),
   };
