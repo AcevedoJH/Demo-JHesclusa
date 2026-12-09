@@ -143,7 +143,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Quién más accede a tus datos",
         texto:
-          "• Cloudflare: nos da el túnel de acceso, el DNS y el control de acceso, y aloja el guardián de secretos y las copias de seguridad cifradas. Como termina el cifrado en su red, puede ver el tráfico que pasa por ella. Actúa como encargado nuestro.\n• Nuestro servidor: el panel y su base de datos funcionan en un servidor del propio titular, en España.\n• Proveedor de correo electrónico: enviará las invitaciones, los avisos y los correos de recuperación de contraseña. Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Proveedores de acceso (Google, Microsoft, GitHub) y reCAPTCHA: se explican en sus secciones.\n\nNo vendemos ni cedemos tus datos a nadie con fines comerciales. Solo los comunicamos a una autoridad cuando una norma nos obliga a ello.",
+          "• Cloudflare: nos da el túnel de acceso, el DNS y el control de acceso, y aloja el guardián de secretos y las copias de seguridad cifradas. Como termina el cifrado en su red, puede ver el tráfico que pasa por ella. Actúa como encargado nuestro.\n• Nuestro servidor: el panel y su base de datos funcionan en un servidor del propio titular, en España.\n• Brevo (empresa francesa, con servidores en la Unión Europea): enviará las invitaciones, los avisos y los correos de recuperación de contraseña. Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Proveedores de acceso (Google, Microsoft, GitHub) y reCAPTCHA: se explican en sus secciones.\n\nNo vendemos ni cedemos tus datos a nadie con fines comerciales. Solo los comunicamos a una autoridad cuando una norma nos obliga a ello.",
         normas: ["rgpd"],
       },
       {
@@ -536,7 +536,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Who else has access to your data",
         texto:
-          "• Cloudflare: provides the access tunnel, DNS and access control, and hosts the secrets guardian and the encrypted backups. Because encryption terminates on its network, it can see the traffic that passes through it. It acts as our processor.\n• Our server: the panel and its database run on a server belonging to the owner, in Spain.\n• Email provider: it will send invitations, notices and password recovery emails. It acts as our processor, under the contract required by article 28 GDPR.\n• Sign-in providers (Google, Microsoft, GitHub) and reCAPTCHA: explained in their own sections.\n\nWe do not sell or transfer your data to anyone for commercial purposes. We disclose it to an authority only when a rule obliges us to.",
+          "• Cloudflare: provides the access tunnel, DNS and access control, and hosts the secrets guardian and the encrypted backups. Because encryption terminates on its network, it can see the traffic that passes through it. It acts as our processor.\n• Our server: the panel and its database run on a server belonging to the owner, in Spain.\n• Brevo (a French company, with servers in the European Union): it will send invitations, notices and password recovery emails. It acts as our processor, under the contract required by article 28 GDPR.\n• Sign-in providers (Google, Microsoft, GitHub) and reCAPTCHA: explained in their own sections.\n\nWe do not sell or transfer your data to anyone for commercial purposes. We disclose it to an authority only when a rule obliges us to.",
         normas: ["rgpd"],
       },
       {
