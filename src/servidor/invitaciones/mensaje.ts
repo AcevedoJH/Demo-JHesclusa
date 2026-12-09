@@ -15,6 +15,8 @@ export function mensajeInvitacion(
   if (idioma === "en")
     return {
       para,
+      tipo: "invitation",
+      idioma: "en",
       asunto: "Your invitation to JHesclusa",
       texto: [
         "You have been invited to JHesclusa (closed beta).",
@@ -28,6 +30,8 @@ export function mensajeInvitacion(
     };
   return {
     para,
+    tipo: "invitation",
+    idioma: "es",
     asunto: "Tu invitación a JHesclusa",
     texto: [
       "Te han invitado a JHesclusa (beta cerrada).",

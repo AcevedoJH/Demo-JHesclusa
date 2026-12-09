@@ -8,11 +8,32 @@
  *
  * El texto de un mensaje NUNCA se registra (lleva enlaces con tokens).
  */
+/**
+ * Tipo de aviso: lista CERRADA que el Worker de avisos también conoce (doc 39 §2, `KINDS`). Sirve para los
+ * límites y las estadísticas del Worker; nunca cambia el contenido. Las dos últimas son emergencias: pueden usar
+ * la reserva de los últimos 20 correos del día.
+ */
+export type TipoAviso =
+  | "verify_email"
+  | "invitation"
+  | "moderation"
+  | "password_reset"
+  | "inactivity"
+  | "new_device"
+  | "report_ack"
+  | "server_down"
+  | "emergency"
+  | "quota_warning";
+
 export interface MensajeCorreo {
   para: string;
   asunto: string;
   /** Texto plano. */
   texto: string;
+  /** Qué clase de aviso es (obligatorio: cada llamada debe decirlo). */
+  tipo: TipoAviso;
+  /** Idioma del texto; por defecto `es` (los mensajes bilingües, como el aviso de medida, van como `es`). */
+  idioma?: "es" | "en";
 }
 
 export interface EnviadorCorreo {

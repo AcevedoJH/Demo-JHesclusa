@@ -291,7 +291,8 @@ async function avisarPorCorreo(
   let entregado = false;
   try {
     const { asunto, texto } = componerAvisoMedida(datos);
-    entregado = (await srv.correo.enviar({ para: correo, asunto, texto })).entregado;
+    entregado = (await srv.correo.enviar({ para: correo, asunto, texto, tipo: "moderation" }))
+      .entregado;
   } catch {
     entregado = false;
   }

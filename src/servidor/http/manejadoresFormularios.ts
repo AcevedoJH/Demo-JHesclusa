@@ -68,7 +68,8 @@ async function filtrar(
 /** Intenta un correo sin que un fallo (o la falta de proveedor) rompa la petición. */
 async function intentarCorreo(srv: Servidor, para: string, asunto: string, texto: string) {
   try {
-    await srv.correo.enviar({ para, asunto, texto });
+    // Acuses y avisos de formularios: todos son «report_ack» para el Worker (límites y estadísticas).
+    await srv.correo.enviar({ para, asunto, texto, tipo: "report_ack" });
   } catch {
     /* el registro ya está guardado: el correo es un extra */
   }

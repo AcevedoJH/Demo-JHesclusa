@@ -15,6 +15,13 @@ const Esquema = z.object({
   /** Dirección pública del panel (se usa para cookies, enlaces y orígenes permitidos). */
   APP_URL: z.url().default("http://localhost:3000"),
   /** Entorno de ejecución. En producción se exigen más cosas (ver `leerConfiguracion`). */
+  /**
+   * Dirección del Worker de avisos (doc 39). Si no se define, el panel NO envía correos (`EnviadorSinProveedor`).
+   * Si se define, hace falta también el secreto `AVISOS_SIGNING_SECRET`.
+   */
+  AVISOS_WORKER_URL: z.url().optional(),
+  /** `current` normalmente; `next` solo durante una rotación del secreto de firma (doc 39 §4). */
+  AVISOS_SIGNING_KEY_ID: z.enum(["current", "next"]).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 

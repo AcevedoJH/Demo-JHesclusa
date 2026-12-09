@@ -11,6 +11,8 @@ export function mensajeVerificacion(
   if (idioma === "en")
     return {
       para,
+      tipo: "verify_email",
+      idioma: "en",
       asunto: "Confirm your email address on JHesclusa",
       texto: [
         "Open this link to confirm your email address:",
@@ -21,6 +23,8 @@ export function mensajeVerificacion(
     };
   return {
     para,
+    tipo: "verify_email",
+    idioma: "es",
     asunto: "Confirma tu correo en JHesclusa",
     texto: [
       "Abre este enlace para confirmar tu dirección de correo:",
