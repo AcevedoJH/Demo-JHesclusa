@@ -236,3 +236,17 @@ describe("ficha", () => {
     expect(nada.status).toBe(404);
   });
 });
+
+describe("aviso de inactividad en la ficha", () => {
+  it("muestra la fecha del aviso entregado y null si no hay", async () => {
+    const id = await crearPersona("ana@ejemplo.com", "Ana");
+    const antes = await titular.pedir("GET /admin/users/:id", undefined, { params: { id } });
+    expect(antes.cuerpo.inactivity_notice_at).toBeNull();
+    await bd
+      .update(user)
+      .set({ avisoInactividadEn: new Date("2026-12-01T09:00:00Z") })
+      .where(eq(user.id, id));
+    const r = await titular.pedir("GET /admin/users/:id", undefined, { params: { id } });
+    expect(r.cuerpo.inactivity_notice_at).toBe("2026-12-01T09:00:00.000Z");
+  });
+});

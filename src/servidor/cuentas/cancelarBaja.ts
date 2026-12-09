@@ -16,7 +16,8 @@ export async function cancelarBajaPendiente(
 ): Promise<boolean> {
   const r = await srv.bd
     .update(user)
-    .set({ bajaProgramadaEn: null })
+    // Si la baja venía de la inactividad, también se borra el aviso: el reloj de los 12 meses empieza de nuevo.
+    .set({ bajaProgramadaEn: null, avisoInactividadEn: null })
     .where(and(eq(user.id, idUsuario), isNotNull(user.bajaProgramadaEn)))
     .returning({ id: user.id });
   if (r.length === 0) return false;

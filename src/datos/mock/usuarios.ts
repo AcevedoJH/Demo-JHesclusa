@@ -140,6 +140,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       return structuredClone({
         ...u,
         esUno: u.rol === "owner",
+        avisoInactividadEn: null,
         medidas: historial.get(id) ?? [],
         declaraciones: [],
         senales: senales.get(id) ?? [],

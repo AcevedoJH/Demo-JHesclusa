@@ -175,7 +175,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Borrar tu cuenta y tus datos",
         texto:
-          "Puedes pedir el borrado de tu cuenta desde el propio panel. Tiene 14 días de gracia, en los que puedes cancelarlo. Pasado ese plazo se borran tus datos. Desaparecen también de las copias de seguridad al rotarse (hasta unos 95 días). Solo conservamos, bloqueado, lo estrictamente necesario para cumplir una obligación legal o defendernos de reclamaciones, y solo durante el tiempo en que podrían exigirse responsabilidades.",
+          "Puedes pedir el borrado de tu cuenta desde el propio panel. Tiene 14 días de gracia, en los que puedes cancelarlo. Pasado ese plazo se borran tus datos. Si pasas 12 meses sin iniciar sesión, te avisamos por correo a los 11 meses (con al menos 30 días de antelación); si no entras, la cuenta pasa a baja con esos mismos 14 días de gracia. Con iniciar sesión basta para que vuelva a contar como activa. Desaparecen también de las copias de seguridad al rotarse (hasta unos 95 días). Solo conservamos, bloqueado, lo estrictamente necesario para cumplir una obligación legal o defendernos de reclamaciones, y solo durante el tiempo en que podrían exigirse responsabilidades.",
         normas: ["rgpd"],
       },
       {
@@ -568,7 +568,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Deleting your account and your data",
         texto:
-          "You can ask for your account to be deleted from the panel itself. It has a 14-day grace period in which you can cancel it. After that period your data is deleted. It also disappears from backups as they rotate (up to about 95 days). We keep, blocked, only what is strictly necessary to comply with a legal obligation or defend against claims, and only for as long as liability could be claimed.",
+          "You can ask for your account to be deleted from the panel itself. It has a 14-day grace period in which you can cancel it. After that period your data is deleted. If you go 12 months without signing in, we email you at 11 months (at least 30 days in advance); if you do not sign in, the account goes into deletion with that same 14-day grace period. Just signing in is enough for it to count as active again. It also disappears from backups as they rotate (up to about 95 days). We keep, blocked, only what is strictly necessary to comply with a legal obligation or defend against claims, and only for as long as liability could be claimed.",
         normas: ["rgpd"],
       },
       {

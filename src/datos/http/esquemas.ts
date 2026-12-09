@@ -79,6 +79,8 @@ export const EsquemaYo = z.object({
   role: Rol,
   permissions: z.array(Permiso).default([]),
   pending_email: Texto.nullable().default(null),
+  // Un servidor que no lo diga se trata como «verificado»: no se molesta a nadie con un aviso que no podemos comprobar.
+  email_verified: z.boolean().default(true),
   age_declared_on: Fecha.default(""),
   two_factor_enabled: z.boolean().default(false),
   passkeys: z.array(z.object({ id: Texto, name: Texto, created_on: Fecha })).default([]),
@@ -88,6 +90,7 @@ export const EsquemaYo = z.object({
     )
     .default([]),
   deletion_scheduled_for: Fecha.nullable().default(null),
+  deletion_reason: z.enum(["user", "inactivity"]).nullable().default(null),
 });
 export type Yo = z.infer<typeof EsquemaYo>;
 
@@ -102,6 +105,7 @@ export const aUsuario = (d: Yo): Usuario => ({
 export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
   correo: d.email,
   correoPendiente: d.pending_email,
+  correoVerificado: d.email_verified,
   edadDeclaradaEl: d.age_declared_on,
   dosFactores: d.two_factor_enabled,
   passkeys: d.passkeys.map((p) => ({ id: p.id, nombre: p.name, creada: p.created_on })),
@@ -112,6 +116,7 @@ export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
     actual: s.current,
   })),
   bajaProgramadaPara: d.deletion_scheduled_for,
+  bajaPorInactividad: d.deletion_reason === "inactivity",
 });
 
 /** Respuesta de `POST /auth/login`: el perfil, o «falta el código del 2FA» (no se abre sesión). */
@@ -705,6 +710,7 @@ const EstadoMod = z.enum(["active", "suspended", "blocked"]);
 /** `GET /admin/users/{id}`: la ficha con el historial de medidas y las declaraciones de la persona. */
 export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
   is_self: z.boolean(),
+  inactivity_notice_at: Texto.nullable().default(null),
   measures: z
     .array(
       z.object({
@@ -755,6 +761,7 @@ export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
 export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsuario => ({
   ...aUsuarioListado(d),
   esUno: d.is_self,
+  avisoInactividadEn: d.inactivity_notice_at,
   medidas: d.measures.map((m) => ({
     id: m.id,
     tipo: m.type,
@@ -989,6 +996,7 @@ export const EsquemaAviso = z.object({
     "mcp_admin_token_old",
     "mcp_admin_token_no_date",
     "mcp_rotation_unfinished",
+    "inactivity_unnotified",
   ]),
   severity: z.enum(["info", "warn", "critical"]),
   data: z.record(z.string(), z.union([z.string(), z.number()])),

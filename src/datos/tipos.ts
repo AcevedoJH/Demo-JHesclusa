@@ -191,6 +191,8 @@ export interface SenalEvasion {
 export interface FichaUsuario extends UsuarioListado {
   /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */
   esUno: boolean;
+  /** Fecha y hora (ISO) en que se le entregó el aviso de inactividad de 12 meses; `null` = no hay. */
+  avisoInactividadEn: string | null;
   medidas: MedidaHistorial[];
   declaraciones: DeclaracionRecibida[];
   /** Coincidencias de IP con cuentas penalizadas (BE-12 a5). */
@@ -344,6 +346,8 @@ export interface EstadoCuenta {
   correo: string;
   /** Nuevo correo pendiente de confirmar (se confirma con un enlace enviado a él), o null. */
   correoPendiente: string | null;
+  /** ¿Ha confirmado ya su correo con el enlace que se le envió? (si no, se le ofrece reenviarlo) */
+  correoVerificado: boolean;
   /** Fecha (AAAA-MM-DD) en que declaró ser mayor de edad (se conserva como constancia). */
   edadDeclaradaEl: string;
   dosFactores: boolean;
@@ -351,6 +355,8 @@ export interface EstadoCuenta {
   sesiones: SesionAbierta[];
   /** Fecha (AAAA-MM-DD) en que se borrará la cuenta si no se cancela la baja, o null. */
   bajaProgramadaPara: string | null;
+  /** La baja la programó el sistema por 12 meses de inactividad (no la pidió la persona). */
+  bajaPorInactividad: boolean;
 }
 
 /** Lo que muestra el servidor al empezar a activar la verificación en dos pasos. */
@@ -600,7 +606,8 @@ export type TipoAviso =
   | "jobs_failed"
   | "mcp_admin_token_old"
   | "mcp_admin_token_no_date"
-  | "mcp_rotation_unfinished";
+  | "mcp_rotation_unfinished"
+  | "inactivity_unnotified";
 
 /** Un aviso del buzón tal como lo ve la interfaz. `datos` solo lleva lo necesario para el texto (sin secretos). */
 export interface AvisoBuzon {

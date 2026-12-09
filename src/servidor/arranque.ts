@@ -18,6 +18,7 @@ import { ConcentradorEventos } from "./mcp/concentradorEventos";
 import { resolverDestinoEventos } from "./http/manejadoresCola";
 import { EmisorAvisos, sincronizarSuscritos } from "./avisos/emisor";
 import { purgarBajasVencidas } from "./cuentas/purga";
+import { revisarInactividad } from "./cuentas/inactividad";
 import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
@@ -74,6 +75,8 @@ async function crear(): Promise<Servidor> {
   // Historial de medidas: a los 12 meses de levantada la sanción (una vez al día basta).
   programarPeriodica(() => purgarHistorialAntiguo(servidor), 24 * 60 * 60_000, 50_000);
   programarPeriodica(() => purgarFormulariosAntiguos(servidor), 24 * 60 * 60_000, 60_000);
+  // Inactividad de 12 meses (doc 20 §3.8b): aviso a los 11 meses y baja a los 12, una pasada al día.
+  programarPeriodica(() => revisarInactividad(servidor), 24 * 60 * 60_000, 70_000);
   return servidor;
 }
 

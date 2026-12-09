@@ -57,6 +57,12 @@ export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAv
       return { texto: "avMcpTokenNoDate" };
     case "mcp_rotation_unfinished":
       return { texto: "avMcpRotation" };
+    case "inactivity_unnotified":
+      return {
+        texto: "avInactivityUnnotified",
+        variables: { n: Number(a.datos["count"] ?? 0) },
+        accion: { ruta: "/admin/users", texto: "avInactivityOpen" },
+      };
   }
 }
 

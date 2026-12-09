@@ -91,6 +91,7 @@ describe("perfil (GET /me)", () => {
       pending_email: null,
       email_verified: true,
       deletion_scheduled_for: null,
+      deletion_reason: null,
     });
     expect(perfil!.sessions).toHaveLength(1);
     expect(perfil!.sessions[0]).toMatchObject({ device: "Chrome en Linux", current: true });

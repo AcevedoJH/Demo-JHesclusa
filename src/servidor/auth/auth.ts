@@ -13,6 +13,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins/two-factor";
+import { eq } from "drizzle-orm";
 import * as esquema from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import { hashContrasena, verificarContrasena } from "./contrasenas";
@@ -63,6 +64,24 @@ export function crearAuth({ bd, secreto, urlBase, permitirAltas = false }: Opcio
       },
     },
     session: { expiresIn: SIETE_DIAS, updateAge: 60 * 60 * 24 },
+    databaseHooks: {
+      session: {
+        create: {
+          // Iniciar sesión cuenta como actividad (inactividad de 12 meses, doc 20 §3.8b). Se anota en la propia
+          // cuenta porque las sesiones se borran al cerrarlas o caducar. Un fallo aquí NUNCA debe impedir entrar.
+          after: async (sesion) => {
+            try {
+              await bd
+                .update(esquema.user)
+                .set({ ultimoAccesoEn: new Date() })
+                .where(eq(esquema.user.id, sesion.userId));
+            } catch {
+              /* la tarea diaria lo corrige con la sesión más reciente */
+            }
+          },
+        },
+      },
+    },
     advanced: {
       // En producción las cookies solo viajan por HTTPS.
       useSecureCookies: produccion,

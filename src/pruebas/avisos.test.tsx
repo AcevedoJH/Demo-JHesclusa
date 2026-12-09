@@ -100,6 +100,10 @@ describe("presentar: del tipo del aviso al texto y la acción", () => {
       "avMcpTokenNoDate",
     );
     expect(presentar({ tipo: "mcp_rotation_unfinished", datos: {} }).texto).toBe("avMcpRotation");
+    expect(presentar({ tipo: "inactivity_unnotified", datos: { count: 3 } })).toMatchObject({
+      texto: "avInactivityUnnotified",
+      variables: { n: 3 },
+    });
   });
 });
 

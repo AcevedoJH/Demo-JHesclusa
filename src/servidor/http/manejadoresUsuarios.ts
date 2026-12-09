@@ -72,6 +72,7 @@ const resumen = (u: {
   twoFactorEnabled: boolean | null;
   ultima: Date | string | null;
   senales: number | string;
+  avisoInactividadEn?: Date | null;
 }) => ({
   id: u.id,
   name: u.name,
@@ -96,6 +97,7 @@ const columnas = {
   createdAt: user.createdAt,
   twoFactorEnabled: user.twoFactorEnabled,
   ultima: ultimaConexion,
+  avisoInactividadEn: user.avisoInactividadEn,
   senales: sql<number>`(select count(*) from "senales_evasion" se where se."cuenta" = "user"."id" and se."revisada_en" is null)`,
 };
 
@@ -168,6 +170,8 @@ export async function usuarioObtener(
     .orderBy(desc(senalesEvasion.creadaEn));
   return json({
     ...resumen(u),
+    // Aviso de inactividad (12 meses) entregado: fecha en que se envió, o null si no hay.
+    inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
     // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
     evasion_signals: senales.map(({ s, tipo, origen }) => ({
       id: s.id,

@@ -1095,6 +1095,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       cambiar("POST", `${API}/auth/2fa/disable`, { password: clave }),
     anadirPasskey: (nombre) => cambiar("POST", `${API}/auth/passkeys`, { name: nombre }),
     cerrarOtrasSesiones: () => cambiar("POST", `${API}/auth/logout-others`, {}),
+    reenviarVerificacion: async () => {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/verify-email/resend`,
+        cuerpo: {},
+        esquema: z.object({ delivered: z.boolean() }),
+      });
+      return { entregado: r.delivered };
+    },
     cerrarSesion: (id) =>
       cambiar("DELETE", `${API}/me/sessions/${encodeURIComponent(id)}`, undefined),
     programarBaja: (clave) => cambiar("DELETE", `${API}/me`, { password: clave }),
