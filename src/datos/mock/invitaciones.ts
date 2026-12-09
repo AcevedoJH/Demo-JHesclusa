@@ -122,8 +122,8 @@ export function crearFuenteInvitacionesMock(
       const i = invitaciones.findIndex((x) => x.id === id);
       const inv = invitaciones[i];
       if (!inv) throw new ErrorFuente("no_existe");
-      // Solo las «muertas»: una pendiente se revoca primero y una usada es el rastro de quién entró.
-      if (inv.estado !== "revoked" && inv.estado !== "expired") throw new ErrorFuente("estado");
+      // Todas menos la pendiente (esa se revoca primero: aún permitiría registrarse).
+      if (inv.estado === "pending") throw new ErrorFuente("estado");
       invitaciones.splice(i, 1);
     },
   };

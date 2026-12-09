@@ -99,6 +99,9 @@ async function cargar(srv: Servidor, id: string): Promise<Fila> {
 }
 
 /** Enlace de registro. El token va en la URL solo aquí y en el correo; `GET /register` lo retira de la barra. */
+/** Estados en los que la invitación ya no puede usarse y, por tanto, se puede borrar del todo. */
+const ESTADOS_BORRABLES = ["revoked", "expired", "locked", "used"];
+
 const enlaceDe = (srv: Servidor, token: string) => `${srv.origenPanel}/register?i=${token}`;
 
 /** Intenta enviar el correo con el enlace; si no hay proveedor devuelve el enlace para entregarlo a mano. */
@@ -298,10 +301,12 @@ export async function invitacionRevocar(
 }
 
 /**
- * `DELETE /admin/invitations/:id/permanent` → `204`. Borra la fila de una invitación MUERTA (revocada o caducada)
- * para limpiar la pantalla. No se puede borrar una pendiente (primero se revoca) ni una usada (es el rastro de
- * quién entró y con qué rol). Una revocada no se «reactiva»: si hace falta, se crea una nueva. El borrado queda en
- * la auditoría con el id, nunca con el correo.
+ * `DELETE /admin/invitations/:id/permanent` → `204`. Borra la fila de una invitación que ya no sirve (revocada,
+ * caducada, bloqueada o USADA) para limpiar la pantalla. Una usada se puede borrar porque nada depende de ella:
+ * la cuenta creada no apunta a la invitación (`usada_por` es solo texto) y la moderación usa su propia huella en
+ * `medidas_cuenta`. No se puede borrar una pendiente (primero se revoca: aún permitiría registrarse). Una
+ * revocada no se «reactiva»: si hace falta, se crea una nueva. El borrado queda en la auditoría con el id,
+ * nunca con el correo.
  */
 export async function invitacionBorrar(
   req: Request,
@@ -314,7 +319,7 @@ export async function invitacionBorrar(
   // El estado se vuelve a comprobar en el propio DELETE: si otra petición la cambió entre medias, no se borra.
   const borradas = await srv.bd
     .delete(invitaciones)
-    .where(and(eq(invitaciones.id, f.id), inArray(invitaciones.estado, ["revoked", "expired"])))
+    .where(and(eq(invitaciones.id, f.id), inArray(invitaciones.estado, ESTADOS_BORRABLES)))
     .returning({ id: invitaciones.id });
   if (borradas.length === 0) throw new ErrorHttp(409, "invalid_state");
   await anotar(srv.bd, {

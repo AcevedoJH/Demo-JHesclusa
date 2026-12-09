@@ -248,7 +248,7 @@ describe("reenviar, regenerar el código y revocar", () => {
     }
   });
 
-  it("borrar: solo una revocada o caducada desaparece (204); una pendiente da 409; deja rastro sin el correo", async () => {
+  it("borrar: una revocada desaparece (204); una pendiente da 409; deja rastro sin el correo", async () => {
     const r = await crear();
     const id = r.cuerpo.invitation.id as string;
     // Pendiente: no se puede borrar (primero se revoca).
@@ -275,6 +275,17 @@ describe("reenviar, regenerar el código y revocar", () => {
     expect(JSON.stringify(filas)).not.toContain("nueva@ejemplo.com");
   });
 
+  it("borrar una USADA o bloqueada también vale: nada depende de ella (la cuenta sigue)", async () => {
+    for (const estado of ["used", "locked"]) {
+      const r = await crear();
+      const id = r.cuerpo.invitation.id as string;
+      await bd.update(invitaciones).set({ estado }).where(eq(invitaciones.id, id));
+      const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
+      expect(v.status, estado).toBe(204);
+      expect(await bd.select().from(invitaciones).where(eq(invitaciones.id, id))).toHaveLength(0);
+    }
+  });
+
   it("borrar una caducada también vale", async () => {
     const r = await crear();
     const id = r.cuerpo.invitation.id as string;
@@ -284,15 +295,6 @@ describe("reenviar, regenerar el código y revocar", () => {
       .where(eq(invitaciones.id, id));
     const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
     expect(v.status).toBe(204);
-  });
-
-  it("una usada no se puede borrar (es el rastro de quién entró)", async () => {
-    const r = await crear();
-    const id = r.cuerpo.invitation.id as string;
-    await bd.update(invitaciones).set({ estado: "used" }).where(eq(invitaciones.id, id));
-    const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
-    expect(v.status).toBe(409);
-    expect(await bd.select().from(invitaciones)).toHaveLength(1);
   });
 
   it("un id inexistente o mal formado da 404", async () => {
