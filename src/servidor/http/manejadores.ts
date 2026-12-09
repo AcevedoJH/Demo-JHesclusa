@@ -10,7 +10,7 @@ import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { obtenerPerfil, type Rol } from "../auth/perfil";
 import { verificarContrasena } from "../auth/contrasenas";
 import { marcarReautenticada } from "../auth/reautenticacion";
-import { account, user } from "../bd/esquema";
+import { account, session, user } from "../bd/esquema";
 import { and, eq } from "drizzle-orm";
 import { comprobarEvasion, DIAS_DE_VIGILANCIA } from "../moderacion/evasion";
 import {
@@ -21,10 +21,11 @@ import {
   json,
   leerJson,
   sinContenido,
+  type Parametros,
   type Servidor,
 } from "./contexto";
 import { nombreCookieCsrf, nuevoValorCsrf, leerCookie, tokenCsrf } from "./csrf";
-import { ErrorHttp, demasiadasPeticiones, prohibido, validacion } from "./errores";
+import { ErrorHttp, demasiadasPeticiones, noEncontrado, prohibido, validacion } from "./errores";
 
 /** Respuesta del servidor de acceso cuando algo sale mal → nuestro error. */
 async function errorDeLibreria(r: Response, porDefecto: ErrorHttp): Promise<ErrorHttp> {
@@ -336,6 +337,34 @@ export async function cerrarOtrasSesiones(req: Request, srv: Servidor): Promise<
     ip: ipDe(req),
   });
   return sinContenido(cookiesDe(r));
+}
+
+/**
+ * `DELETE /me/sessions/:id`: cierra UNA sesión concreta de la lista de «Mi cuenta» (p. ej. el móvil que se perdió).
+ * Reglas: solo se pueden cerrar sesiones PROPIAS (si el id es de otra persona, o no existe, la respuesta es la misma
+ * `404`, para no revelar qué ids existen) y la sesión actual no (para salir de esta está `POST /auth/logout`;
+ * `409 current_session`). No pide contraseña: es una acción que solo reduce acceso. Respuesta `204`.
+ */
+export async function cerrarSesion(
+  req: Request,
+  srv: Servidor,
+  params: Parametros,
+): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const [objetivo] = await srv.bd
+    .select({ id: session.id, token: session.token })
+    .from(session)
+    .where(and(eq(session.id, params.id ?? ""), eq(session.userId, s.idUsuario)));
+  if (!objetivo) throw noEncontrado();
+  if (objetivo.token === s.token) throw new ErrorHttp(409, "current_session");
+  await srv.bd.delete(session).where(eq(session.id, objetivo.id));
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "sesiones.cerrar_una",
+    ip: ipDe(req),
+  });
+  return sinContenido();
 }
 
 /* ------------------------------------------------------------------------------------------ */

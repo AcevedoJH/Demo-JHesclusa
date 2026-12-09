@@ -309,6 +309,22 @@ describe("contraseña y sesiones", () => {
     expect((await a.pedir("GET /me")).cuerpo.sessions).toHaveLength(1);
     expect((await b.pedir("GET /me")).status).toBe(401);
   });
+
+  it("cerrar UNA sesión: la de otro dispositivo sí; la actual (409), una ajena o inexistente (404) no", async () => {
+    const a = await entrar();
+    const b = await entrar();
+    const lista = (await a.pedir("GET /me")).cuerpo.sessions as { id: string; current: boolean }[];
+    const otra = lista.find((x) => !x.current)!;
+    const actual = lista.find((x) => x.current)!;
+    const cerrar = (id: string) =>
+      a.pedir("DELETE /me/sessions/:id", undefined, { params: { id } });
+    expect((await cerrar(actual.id)).status).toBe(409);
+    expect((await cerrar("no-existe")).status).toBe(404);
+    expect((await cerrar(otra.id)).status).toBe(204);
+    expect((await a.pedir("GET /me")).cuerpo.sessions).toHaveLength(1);
+    expect((await b.pedir("GET /me")).status).toBe(401);
+    expect((await cerrar(otra.id)).status).toBe(404);
+  });
 });
 
 describe("ajustes", () => {

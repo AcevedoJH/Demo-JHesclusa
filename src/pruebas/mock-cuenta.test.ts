@@ -97,6 +97,13 @@ describe("cuenta de ejemplo", () => {
     expect((await f.cerrarOtrasSesiones()).sesiones.map((s) => s.actual)).toEqual([true]);
   });
 
+  it("cerrar una sesión concreta: la de otro dispositivo sí; la actual y las inexistentes no", async () => {
+    const f = nueva();
+    await expect(f.cerrarSesion("s-1")).rejects.toMatchObject({ codigo: "estado" });
+    await expect(f.cerrarSesion("nada")).rejects.toMatchObject({ codigo: "no_existe" });
+    expect((await f.cerrarSesion("s-2")).sesiones.map((s) => s.id)).toEqual(["s-1"]);
+  });
+
   it("la baja: pide contraseña, se programa a 14 días y se puede cancelar", async () => {
     const f = nueva();
     await expect(f.programarBaja("incorrecta")).rejects.toMatchObject({ codigo: "clave" });

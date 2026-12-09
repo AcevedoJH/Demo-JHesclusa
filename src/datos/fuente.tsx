@@ -365,6 +365,8 @@ export interface FuenteCuenta {
   anadirPasskey(nombre: string): Promise<EstadoCuenta>;
   /** Cierra todas las sesiones menos la actual. */
   cerrarOtrasSesiones(): Promise<EstadoCuenta>;
+  /** Cierra UNA sesión de la lista. Errores: `no_existe` (ya no existe) y `estado` (es la actual). */
+  cerrarSesion(id: string): Promise<EstadoCuenta>;
   /** Programa la baja con 14 días de gracia. Error: `clave`. */
   programarBaja(clave: string): Promise<EstadoCuenta>;
   /** Cancela la baja programada. */

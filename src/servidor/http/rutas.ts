@@ -43,6 +43,7 @@ export const RUTAS = {
   "POST /auth/2fa/disable": m.dosFactoresDesactivar,
   "POST /auth/password/change": m.cambiarClave,
   "POST /auth/logout-others": m.cerrarOtrasSesiones,
+  "DELETE /me/sessions/:id": m.cerrarSesion,
   "GET /me/settings": m.ajustesObtener,
   "PUT /me/settings": m.ajustesGuardar,
   "POST /auth/reauth": m.reautenticar,

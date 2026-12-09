@@ -804,6 +804,9 @@ export const en: Record<ClaveTexto, string> = {
   accPasskeyNone: "None",
   accPasskeyAdded: "Passkey added",
   accSessionsClosed: "The other sessions were closed",
+  accSessionClose: "Sign out",
+  accSessionCloseOf: "Sign out the session on {dispositivo}",
+  accSessionClosedOne: "Session closed",
   accDeclNone: "You have not signed any trust declaration yet.",
   accExported: "File downloaded",
   accDeletionBanner:
