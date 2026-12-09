@@ -199,6 +199,16 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     await waitFor(() => expect(screen.queryByText("ana@ejemplo.com")).not.toBeInTheDocument());
   });
 
+  it("una usada también se puede borrar (la cuenta creada no depende de ella)", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Borrar: luis@ejemplo.com" }));
+    const ventana = await screen.findByRole("dialog", { name: "Borrar invitación" });
+    await usuario.click(within(ventana).getByRole("button", { name: "Borrar" }));
+    expect(await screen.findByText("Invitación borrada")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("luis@ejemplo.com")).not.toBeInTheDocument());
+  });
+
   it("una pendiente no tiene botón «Borrar» (primero se revoca)", async () => {
     renderizar();
     await screen.findByRole("button", { name: "Revocar: ana@ejemplo.com" });

@@ -228,8 +228,8 @@ export function Invitaciones() {
                       </Boton>
                     </div>
                   )}
-                  {/* Revocadas y caducadas: solo se pueden borrar (limpiar la lista). No se reactivan. */}
-                  {(i.estado === "revoked" || i.estado === "expired") && (
+                  {/* Revocadas, caducadas y usadas: solo se pueden borrar (limpiar la lista). No se reactivan. */}
+                  {i.estado !== "pending" && (
                     <Boton
                       pequeno
                       variante="danger"
