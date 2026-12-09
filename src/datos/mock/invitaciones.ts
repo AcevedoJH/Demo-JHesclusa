@@ -3,7 +3,7 @@
  *  - el enlace y el código caducan en 1–7 días (lo elige el titular),
  *  - el código se muestra UNA sola vez (al crear o regenerar) y nunca se guarda en la lista,
  *  - máximo 10 invitaciones pendientes y 3 envíos por invitación,
- *  - reenviar, regenerar y revocar solo valen para las pendientes,
+ *  - reenviar, regenerar y revocar solo valen para las pendientes; borrar, solo para las revocadas o caducadas,
  *  - se puede invitar como usuario normal o como administrador con permisos (el permiso entra en
  *    vigor cuando la persona se registra y activa la verificación en dos pasos, doc 20 §3.10).
  */
@@ -115,6 +115,16 @@ export function crearFuenteInvitacionesMock(
       const inv = pendiente(id);
       inv.estado = "revoked";
       return structuredClone(inv);
+    },
+
+    async borrar(id) {
+      await esperar();
+      const i = invitaciones.findIndex((x) => x.id === id);
+      const inv = invitaciones[i];
+      if (!inv) throw new ErrorFuente("no_existe");
+      // Solo las «muertas»: una pendiente se revoca primero y una usada es el rastro de quién entró.
+      if (inv.estado !== "revoked" && inv.estado !== "expired") throw new ErrorFuente("estado");
+      invitaciones.splice(i, 1);
     },
   };
 }

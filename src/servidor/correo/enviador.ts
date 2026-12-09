@@ -28,8 +28,10 @@ export type TipoAviso =
 export interface MensajeCorreo {
   para: string;
   asunto: string;
-  /** Texto plano. */
+  /** Texto plano. Siempre se envía: es la alternativa del HTML y lo que ven los clientes sin formato. */
   texto: string;
+  /** Versión con formato (opcional), hecha con `correoHtml()` de `plantillaHtml.ts`. */
+  html?: string;
   /** Qué clase de aviso es (obligatorio: cada llamada debe decirlo). */
   tipo: TipoAviso;
   /** Idioma del texto; por defecto `es` (los mensajes bilingües, como el aviso de medida, van como `es`). */

@@ -6,13 +6,14 @@
  *   - `POST   /admin/invitations/:id/resend`           reenvía el enlace (máx. 3 reenvíos, espera de 10 min).
  *   - `POST   /admin/invitations/:id/regenerate-code`  código nuevo (el anterior deja de valer), una sola vez.
  *   - `DELETE /admin/invitations/:id`                  revoca.
+ *   - `DELETE /admin/invitations/:id/permanent`        borra del todo una revocada o caducada (limpiar la lista).
  *
  * Hoy solo el titular (los delegados con el permiso `invitations` llegan con BE-13). Del token y del código solo se
  * guardan sus huellas. Mientras el panel no tenga proveedor de correo (BE-17), si el mensaje no se pudo entregar la
  * respuesta lleva además `link` (UNA vez) para que el titular lo haga llegar por otro canal.
  */
 import { randomUUID } from "node:crypto";
-import { and, count, eq, lt, sql } from "drizzle-orm";
+import { and, count, eq, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
 import { correosBloqueados, invitaciones, user } from "../bd/esquema";
@@ -22,7 +23,15 @@ import { generarCodigo, generarToken, hashToken, hmacCodigo } from "../invitacio
 import { mensajeInvitacion } from "../invitaciones/mensaje";
 import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
-import { idiomaDe, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
+import {
+  idiomaDe,
+  ipDe,
+  json,
+  leerJson,
+  sinContenido,
+  type Parametros,
+  type Servidor,
+} from "./contexto";
 
 /** Topes de la beta (doc 23 §2.5). */
 export const MAX_USUARIOS_ACTIVOS = 20;
@@ -97,8 +106,21 @@ async function entregar(srv: Servidor, req: Request, f: Fila, token: string) {
   const enlace = enlaceDe(srv, token);
   let entregado = false;
   try {
+    // El nombre de quien creó la invitación va en el correo («Javier te ha invitado…»). Si esa cuenta ya no existe,
+    // el correo sale con la redacción neutra.
+    const [quien] = await srv.bd
+      .select({ nombre: user.name })
+      .from(user)
+      .where(eq(user.id, f.creadaPor));
     ({ entregado } = await srv.correo.enviar(
-      mensajeInvitacion(f.email ?? "", enlace, srv.origenPanel, f.caducaEn, idiomaDe(req)),
+      mensajeInvitacion(
+        f.email ?? "",
+        enlace,
+        srv.origenPanel,
+        f.caducaEn,
+        idiomaDe(req),
+        quien?.nombre ?? null,
+      ),
     ));
   } catch {
     entregado = false; // un fallo del proveedor no debe perder la invitación
@@ -273,4 +295,33 @@ export async function invitacionRevocar(
     ip: ipDe(req),
   });
   return json({ invitation: aApi(g) });
+}
+
+/**
+ * `DELETE /admin/invitations/:id/permanent` → `204`. Borra la fila de una invitación MUERTA (revocada o caducada)
+ * para limpiar la pantalla. No se puede borrar una pendiente (primero se revoca) ni una usada (es el rastro de
+ * quién entró y con qué rol). Una revocada no se «reactiva»: si hace falta, se crea una nueva. El borrado queda en
+ * la auditoría con el id, nunca con el correo.
+ */
+export async function invitacionBorrar(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await exigirTitular(req, srv);
+  await caducarVencidas(srv);
+  const f = await cargar(srv, p.id ?? "");
+  // El estado se vuelve a comprobar en el propio DELETE: si otra petición la cambió entre medias, no se borra.
+  const borradas = await srv.bd
+    .delete(invitaciones)
+    .where(and(eq(invitaciones.id, f.id), inArray(invitaciones.estado, ["revoked", "expired"])))
+    .returning({ id: invitaciones.id });
+  if (borradas.length === 0) throw new ErrorHttp(409, "invalid_state");
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    accion: "invitacion.borrar",
+    referencia: f.id,
+    ip: ipDe(req),
+  });
+  return sinContenido();
 }

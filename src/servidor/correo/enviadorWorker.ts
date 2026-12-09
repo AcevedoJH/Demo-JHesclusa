@@ -98,6 +98,7 @@ export class EnviadorWorker implements EnviadorCorreo {
         to: m.para,
         subject: m.asunto,
         text: m.texto,
+        ...(m.html !== undefined && { html: m.html }),
         lang: m.idioma ?? "es",
         kind: m.tipo,
       }),

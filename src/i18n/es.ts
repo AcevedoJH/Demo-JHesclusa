@@ -271,7 +271,7 @@ export const es = {
   verBad:
     "El enlace no es válido, ha caducado o ya se usó. Inicia sesión y pide uno nuevo desde tu cuenta.",
   verGoLogin: "Ir a iniciar sesión",
-  regOk: "Cuenta creada. Revisa tu correo para confirmar la dirección.",
+  regOk: "Cuenta creada. Revisa tu correo (y la carpeta de spam) para confirmar la dirección.",
   susTitle1: "Cuenta suspendida temporalmente",
   susTitle3: "Cuenta bloqueada",
   susMsgLabel: "Tu declaración",
@@ -300,7 +300,8 @@ export const es = {
   invNotePh: "Quién es / para qué",
   invDays: "días de validez",
   invCreate: "Crear y enviar enlace",
-  invSentOk: "Invitación creada y enlace enviado por correo.",
+  invSentOk:
+    "Invitación creada y enlace enviado por correo. Si la persona no lo ve, que revise la carpeta de spam.",
   invCodeIntro:
     "Código de invitación. Entrégaselo a la persona por otro canal distinto del correo:",
   invCodeWarn:
@@ -323,9 +324,11 @@ export const es = {
   invResend: "Reenviar enlace",
   invRegen: "Regenerar código",
   invRevoke: "Revocar",
-  invResentToast: "Enlace reenviado",
+  invResentToast: "Enlace reenviado. Si no le llega, que revise la carpeta de spam.",
   invRegenToast: "Código nuevo generado; el anterior ya no vale",
   invRevokedToast: "Invitación revocada",
+  invDelete: "Borrar",
+  invDeletedToast: "Invitación borrada",
   invCreatedToast: "Invitación creada",
   invCaps: "Usuarios activos: {u} de 20 · Invitaciones pendientes: {p} de 10",
   invEmailReq: "Escribe un correo válido",
@@ -643,6 +646,9 @@ export const es = {
   confRevokeTokenTitle: "Revocar token",
   confRevokeTokenText:
     "Vas a revocar el token «{nombre}». Dejará de valer al instante: el agente que lo usa no podrá conectarse hasta que le des otro.",
+  confDeleteInvTitle: "Borrar invitación",
+  confDeleteInvText:
+    "Se borrará del todo la invitación de {correo}. No se puede deshacer; si hace falta invitar de nuevo, se crea otra.",
   confRevokeInvTitle: "Revocar invitación",
   confRevokeInvText:
     "Vas a revocar la invitación de {correo}. Su enlace y su código dejarán de valer. Podrás crear otra cuando quieras.",

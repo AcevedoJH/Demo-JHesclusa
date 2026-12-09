@@ -272,7 +272,7 @@ export const en: Record<ClaveTexto, string> = {
   verBad:
     "The link is not valid, has expired or was already used. Sign in and ask for a new one from your account.",
   verGoLogin: "Go to sign in",
-  regOk: "Account created. Check your email to confirm your address.",
+  regOk: "Account created. Check your email (and your spam folder) to confirm your address.",
   susTitle1: "Account temporarily suspended",
   susTitle3: "Account blocked",
   susMsgLabel: "Your statement",
@@ -301,7 +301,8 @@ export const en: Record<ClaveTexto, string> = {
   invNotePh: "Who they are / what for",
   invDays: "days valid",
   invCreate: "Create and send link",
-  invSentOk: "Invitation created and link emailed.",
+  invSentOk:
+    "Invitation created and link emailed. If the person does not see it, ask them to check their spam folder.",
   invCodeIntro: "Invitation code. Give it to the person through a channel other than email:",
   invCodeWarn: "Shown only now. If lost, you can regenerate it (the old one stops working).",
   invCopy: "Copy code",
@@ -322,9 +323,11 @@ export const en: Record<ClaveTexto, string> = {
   invResend: "Resend link",
   invRegen: "Regenerate code",
   invRevoke: "Revoke",
-  invResentToast: "Link resent",
+  invResentToast: "Link resent. If it does not arrive, ask them to check their spam folder.",
   invRegenToast: "New code generated; the old one is void",
   invRevokedToast: "Invitation revoked",
+  invDelete: "Delete",
+  invDeletedToast: "Invitation deleted",
   invCreatedToast: "Invitation created",
   invCaps: "Active users: {u} of 20 · Pending invitations: {p} of 10",
   invEmailReq: "Enter a valid email",
@@ -644,6 +647,9 @@ export const en: Record<ClaveTexto, string> = {
   confRevokeTokenTitle: "Revoke token",
   confRevokeTokenText:
     "You are about to revoke the token “{nombre}”. It stops working immediately: the agent using it will not be able to connect until you give it another one.",
+  confDeleteInvTitle: "Delete invitation",
+  confDeleteInvText:
+    "The invitation for {correo} will be permanently deleted. This cannot be undone; to invite again, create a new one.",
   confRevokeInvTitle: "Revoke invitation",
   confRevokeInvText:
     "You are about to revoke the invitation for {correo}. Its link and code will stop working. You can create another whenever you like.",
