@@ -33,7 +33,7 @@ concurrency:
 
 env:
   # Nombre de la imagen en GHCR. Debe ir en minúsculas (GitHub exige minúsculas en el registro).
-  IMAGEN: ghcr.io/acevedojh/jhesclusa-panel
+  IMAGEN: ghcr.io/jhesclusa/jhesclusa-panel
 
 jobs:
   calidad:
