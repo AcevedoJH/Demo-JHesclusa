@@ -223,6 +223,21 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                     {s.dispositivo}
                     {s.actual ? ` · ${t("accSessionCurrent")}` : ""} ·{" "}
                     <span className="muted">{formatearFechaHora(s.ultimaActividad, idioma)}</span>
+                    {!s.actual && (
+                      <>
+                        {" "}
+                        <Boton
+                          pequeno
+                          variante="danger"
+                          aria-label={t("accSessionCloseOf", { dispositivo: s.dispositivo })}
+                          onClick={() =>
+                            accion(() => datos.cuenta.cerrarSesion(s.id), "accSessionClosedOne")
+                          }
+                        >
+                          {t("accSessionClose")}
+                        </Boton>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>

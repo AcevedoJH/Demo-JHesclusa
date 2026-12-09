@@ -805,6 +805,9 @@ export const es = {
   accPasskeyNone: "Ninguna",
   accPasskeyAdded: "Passkey añadida",
   accSessionsClosed: "Se han cerrado las demás sesiones",
+  accSessionClose: "Cerrar",
+  accSessionCloseOf: "Cerrar la sesión de {dispositivo}",
+  accSessionClosedOne: "Sesión cerrada",
   accDeclNone: "Aún no has firmado ninguna declaración de confianza.",
   accExported: "Archivo descargado",
   accDeletionBanner:

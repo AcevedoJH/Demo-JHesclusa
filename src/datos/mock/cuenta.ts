@@ -145,6 +145,15 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
+    async cerrarSesion(id) {
+      await esperar();
+      const objetivo = estado.sesiones.find((s) => s.id === id);
+      if (!objetivo) throw new ErrorFuente("no_existe");
+      if (objetivo.actual) throw new ErrorFuente("estado");
+      estado.sesiones = estado.sesiones.filter((s) => s.id !== id);
+      return copia();
+    },
+
     async programarBaja(clave) {
       await esperar();
       comprobarClave(clave);
