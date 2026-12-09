@@ -1038,6 +1038,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         ).invitation,
       );
     },
+    async borrar(id) {
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/admin/invitations/${id}/permanent`,
+        esquema: null,
+      });
+    },
   };
 
   const moderacion: FuenteModeracion = {

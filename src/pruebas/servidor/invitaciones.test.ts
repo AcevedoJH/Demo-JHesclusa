@@ -6,6 +6,7 @@ import { crearAuth } from "@/servidor/auth/auth";
 import { SECRETO_PRUEBA } from "./ayudasAuth";
 import { auditoria, correosBloqueados, invitaciones, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
+import type { MensajeCorreo } from "@/servidor/correo/enviador";
 import type { Servidor } from "@/servidor/http/contexto";
 import { huellaCorreo } from "@/servidor/moderacion/huellaCorreo";
 import { hashToken, hmacCodigo } from "@/servidor/invitaciones/credenciales";
@@ -46,6 +47,29 @@ const crear = (extra?: Record<string, unknown>) =>
   c.pedir("POST /admin/invitations", cuerpo(extra));
 const params = (id: string) => ({ params: { id } });
 const tokenDe = (link: string) => new URL(link).searchParams.get("i")!;
+
+describe("el correo lleva el nombre de quien invita", () => {
+  it("al crear y al reenviar, el asunto y el HTML dicen «<nombre del titular> te ha invitado»; el correo del titular no sale", async () => {
+    const enviados: MensajeCorreo[] = [];
+    srv.correo = {
+      enviar: (m) => {
+        enviados.push(m);
+        return Promise.resolve({ entregado: true });
+      },
+    };
+    const r = await crear();
+    expect(r.cuerpo.delivered).toBe(true);
+    await bd.update(invitaciones).set({ ultimoEnvioEn: new Date(Date.now() - 11 * 60_000) });
+    await c.pedir("POST /admin/invitations/:id/resend", {}, params(r.cuerpo.invitation.id));
+    expect(enviados).toHaveLength(2);
+    for (const m of enviados) {
+      expect(m.asunto).toBe("Titular te ha invitado a JHesclusa");
+      expect(m.html).toContain("Titular te ha invitado a la beta cerrada de JHesclusa");
+      expect(m.texto).not.toContain(CORREO_TITULAR);
+      expect(m.html).not.toContain(CORREO_TITULAR);
+    }
+  });
+});
 
 describe("crear una invitación", () => {
   it("devuelve el código una sola vez y el enlace (aún no hay proveedor de correo); no guarda ninguno", async () => {
@@ -222,6 +246,53 @@ describe("reenviar, regenerar el código y revocar", () => {
       expect(x.status, clave).toBe(409);
       expect(x.cuerpo.code).toBe("invalid_state");
     }
+  });
+
+  it("borrar: solo una revocada o caducada desaparece (204); una pendiente da 409; deja rastro sin el correo", async () => {
+    const r = await crear();
+    const id = r.cuerpo.invitation.id as string;
+    // Pendiente: no se puede borrar (primero se revoca).
+    const pendiente = await c.pedir(
+      "DELETE /admin/invitations/:id/permanent",
+      undefined,
+      params(id),
+    );
+    expect(pendiente.status).toBe(409);
+    expect(pendiente.cuerpo.code).toBe("invalid_state");
+    await c.pedir("DELETE /admin/invitations/:id", undefined, params(id));
+    const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
+    expect(v.status).toBe(204);
+    expect(await bd.select().from(invitaciones)).toHaveLength(0);
+    // Ya no existe: 404.
+    expect(
+      (await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id))).status,
+    ).toBe(404);
+    const filas = (await bd.select().from(auditoria)).filter(
+      (f) => f.accion === "invitacion.borrar",
+    );
+    expect(filas).toHaveLength(1);
+    expect(filas[0]!.referencia).toBe(id);
+    expect(JSON.stringify(filas)).not.toContain("nueva@ejemplo.com");
+  });
+
+  it("borrar una caducada también vale", async () => {
+    const r = await crear();
+    const id = r.cuerpo.invitation.id as string;
+    await bd
+      .update(invitaciones)
+      .set({ caducaEn: new Date(Date.now() - 1000) })
+      .where(eq(invitaciones.id, id));
+    const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
+    expect(v.status).toBe(204);
+  });
+
+  it("una usada no se puede borrar (es el rastro de quién entró)", async () => {
+    const r = await crear();
+    const id = r.cuerpo.invitation.id as string;
+    await bd.update(invitaciones).set({ estado: "used" }).where(eq(invitaciones.id, id));
+    const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
+    expect(v.status).toBe(409);
+    expect(await bd.select().from(invitaciones)).toHaveLength(1);
   });
 
   it("un id inexistente o mal formado da 404", async () => {

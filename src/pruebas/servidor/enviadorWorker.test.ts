@@ -87,6 +87,19 @@ describe("EnviadorWorker", () => {
     expect(cabecera(l, "idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it("si el mensaje trae HTML, va en el cuerpo firmado como `html`; sin HTML, el campo no existe", async () => {
+    const { peticion, llamadas } = servidorFalso(json(202, { id: "x" }));
+    const { e } = enviador(peticion);
+    await e.enviar({ ...MENSAJE, html: "<p>Hola</p>" });
+    await e.enviar(MENSAJE);
+    const [con, sin] = llamadas.map(
+      (l) =>
+        JSON.parse(Buffer.from(l.init.body as Uint8Array).toString()) as Record<string, unknown>,
+    );
+    expect(con).toMatchObject({ html: "<p>Hola</p>", text: MENSAJE.texto });
+    expect(sin).not.toHaveProperty("html");
+  });
+
   it("200 (duplicado) también cuenta como entregado; el idioma por defecto es es", async () => {
     const { peticion, llamadas } = servidorFalso(json(200, { id: "x", duplicate: true }));
     const { e } = enviador(peticion);

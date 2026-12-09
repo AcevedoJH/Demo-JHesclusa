@@ -44,7 +44,7 @@ async function registrarNueva(correo: string) {
     permissions: [],
     role_expires_on: null,
   });
-  const mail = buzon.find((x) => x.para === correo && x.asunto.includes("invitación"))!;
+  const mail = buzon.find((x) => x.para === correo && x.tipo === "invitation")!;
   const enlace = /https?:\/\/\S+/.exec(mail.texto)![0];
   return anonimo.pedir("POST /auth/register", {
     invitation_token: new URL(enlace).searchParams.get("i"),

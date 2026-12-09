@@ -75,6 +75,8 @@ export function Invitaciones() {
   /** Vuelve a pedir la lista (para actualizar contadores y estados tras una acción). */
   // Invitación que se va a revocar (a la espera de la segunda confirmación).
   const [aRevocar, setARevocar] = useState<Invitacion | null>(null);
+  // Invitación muerta que se va a borrar del todo (siempre pide confirmación: no se puede deshacer).
+  const [aBorrar, setABorrar] = useState<Invitacion | null>(null);
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
   /** Revoca la invitación (después de confirmar, o directamente si la persona lo desactivó). */
@@ -226,6 +228,17 @@ export function Invitaciones() {
                       </Boton>
                     </div>
                   )}
+                  {/* Revocadas y caducadas: solo se pueden borrar (limpiar la lista). No se reactivan. */}
+                  {(i.estado === "revoked" || i.estado === "expired") && (
+                    <Boton
+                      pequeno
+                      variante="danger"
+                      aria-label={t("invActionsFor", { accion: t("invDelete"), correo: i.correo })}
+                      onClick={() => setABorrar(i)}
+                    >
+                      {t("invDelete")}
+                    </Boton>
+                  )}
                 </td>
               </tr>
             ))}
@@ -263,6 +276,25 @@ export function Invitaciones() {
         }}
       >
         <p className="small">{t("confRevokeInvText", { correo: aRevocar?.correo ?? "" })}</p>
+      </ModalConfirmar>
+      {/* Borrar del todo no se puede deshacer: sin casilla de «no volver a preguntar». */}
+      <ModalConfirmar
+        abierto={aBorrar !== null}
+        titulo={t("confDeleteInvTitle")}
+        textoAccion={t("invDelete")}
+        conCasilla={false}
+        onCerrar={() => setABorrar(null)}
+        onConfirmar={() => {
+          const inv = aBorrar;
+          setABorrar(null);
+          if (inv)
+            void accion(async () => {
+              await datos.invitaciones.borrar(inv.id);
+              avisar(t("invDeletedToast"));
+            });
+        }}
+      >
+        <p className="small">{t("confDeleteInvText", { correo: aBorrar?.correo ?? "" })}</p>
       </ModalConfirmar>
       <ModalCodigoInvitacion
         contenido={codigo === null ? null : { codigo: codigo.valor, enlace: codigo.enlace }}

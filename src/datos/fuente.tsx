@@ -402,6 +402,11 @@ export interface FuenteInvitaciones {
   /** Genera un código nuevo; el anterior deja de valer. Solo las pendientes (`estado`). */
   regenerar(id: string): Promise<InvitacionConCodigo>;
   revocar(id: string): Promise<Invitacion>;
+  /**
+   * Borra del todo una invitación revocada o caducada (limpiar la lista). Las pendientes y las usadas no se pueden
+   * borrar (`estado`). Una revocada no se reactiva: se crea otra.
+   */
+  borrar(id: string): Promise<void>;
 }
 
 /** Preferencias de la persona (de momento, el plazo de borrado automático de la papelera). */

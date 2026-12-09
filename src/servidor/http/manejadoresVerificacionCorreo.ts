@@ -55,7 +55,13 @@ export async function emitirVerificacion(
   });
   try {
     return await srv.correo.enviar(
-      mensajeVerificacion(correo, `${srv.origenPanel}/verify-email?t=${token}`, caduca, idioma),
+      mensajeVerificacion(
+        correo,
+        `${srv.origenPanel}/verify-email?t=${token}`,
+        caduca,
+        idioma,
+        srv.origenPanel,
+      ),
     );
   } catch {
     return { entregado: false }; // un fallo del proveedor no debe romper el registro

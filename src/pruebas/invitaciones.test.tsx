@@ -149,7 +149,7 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     await usuario.click(
       await screen.findByRole("button", { name: "Reenviar enlace: ana@ejemplo.com" }),
     );
-    expect(await screen.findByText("Enlace reenviado")).toBeInTheDocument();
+    expect(await screen.findByText(/^Enlace reenviado/)).toBeInTheDocument();
     const fila = () => screen.getByRole("row", { name: /ana@ejemplo.com/ });
     await waitFor(() => expect(within(fila()).getByText("2/3")).toBeInTheDocument());
     await usuario.click(boton());
@@ -175,7 +175,36 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("Invitación revocada")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("Revocada")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: /ana@ejemplo.com/ })).not.toBeInTheDocument();
+    // Revocada: ya no hay reenviar, regenerar ni revocar; solo «Borrar».
+    for (const accion of ["Reenviar", "Regenerar código", "Revocar"]) {
+      expect(
+        screen.queryByRole("button", { name: `${accion}: ana@ejemplo.com` }),
+      ).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: "Borrar: ana@ejemplo.com" })).toBeInTheDocument();
+  });
+
+  it("una revocada se puede borrar del todo: pide confirmación (sin casilla) y desaparece de la lista", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Revocar: ana@ejemplo.com" }));
+    const revocar = await screen.findByRole("dialog", { name: "Revocar invitación" });
+    await usuario.click(within(revocar).getByRole("button", { name: "Revocar" }));
+    await usuario.click(await screen.findByRole("button", { name: "Borrar: ana@ejemplo.com" }));
+    const ventana = await screen.findByRole("dialog", { name: "Borrar invitación" });
+    // Borrar no se puede deshacer: no ofrece «No volver a mostrar esta ventana».
+    expect(within(ventana).queryByRole("checkbox")).not.toBeInTheDocument();
+    await usuario.click(within(ventana).getByRole("button", { name: "Borrar" }));
+    expect(await screen.findByText("Invitación borrada")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("ana@ejemplo.com")).not.toBeInTheDocument());
+  });
+
+  it("una pendiente no tiene botón «Borrar» (primero se revoca)", async () => {
+    renderizar();
+    await screen.findByRole("button", { name: "Revocar: ana@ejemplo.com" });
+    expect(
+      screen.queryByRole("button", { name: "Borrar: ana@ejemplo.com" }),
+    ).not.toBeInTheDocument();
   });
 });
 
