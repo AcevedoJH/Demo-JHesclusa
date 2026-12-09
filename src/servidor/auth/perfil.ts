@@ -23,6 +23,8 @@ export interface Perfil {
   passkeys: { id: string; name: string; created_on: string }[];
   sessions: { id: string; device: string; last_activity_at: string; current: boolean }[];
   deletion_scheduled_for: string | null;
+  /** Por qué hay baja programada: la pidió la persona o la programó el sistema por inactividad (12 meses). */
+  deletion_reason: "user" | "inactivity" | null;
 }
 
 /** Nombre legible del dispositivo a partir del `User-Agent` (sin librerías: lo justo para reconocerlo). */
@@ -94,5 +96,10 @@ export async function obtenerPerfil(
     deletion_scheduled_for: persona.bajaProgramadaEn
       ? persona.bajaProgramadaEn.toISOString().slice(0, 10)
       : null,
+    deletion_reason: !persona.bajaProgramadaEn
+      ? null
+      : persona.avisoInactividadEn
+        ? "inactivity"
+        : "user",
   };
 }

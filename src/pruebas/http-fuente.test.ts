@@ -1406,6 +1406,18 @@ describe("cuenta y formularios", () => {
       password: "pw",
     });
   });
+  it("reenviar la verificación del correo: lee `email_verified` de /me y llama a /auth/verify-email/resend", async () => {
+    const f = fuente({
+      "GET /api/v1/me": { json: yo({ email_verified: false }) },
+      "POST /api/v1/auth/verify-email/resend": { estado: 202, json: { delivered: true } },
+    });
+    expect((await f.datos.cuenta.obtener()).correoVerificado).toBe(false);
+    expect(await f.datos.cuenta.reenviarVerificacion()).toEqual({ entregado: true });
+    const f2 = fuente({
+      "POST /api/v1/auth/verify-email/resend": { estado: 202, json: { delivered: false } },
+    });
+    expect(await f2.datos.cuenta.reenviarVerificacion()).toEqual({ entregado: false });
+  });
   it("2FA: secreto, confirmación con códigos de recuperación", async () => {
     const f = fuente({
       "POST /api/v1/auth/2fa/start": { json: { secret: "JBSW" } },

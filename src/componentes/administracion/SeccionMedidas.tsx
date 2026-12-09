@@ -115,6 +115,11 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
         </Etiqueta>{" "}
         <span className="small">{t("msWarnings", { n: ficha.avisos })}</span>
       </p>
+      {ficha.avisoInactividadEn && (
+        <p className="small">
+          {t("msInactivityNotice", { fecha: ficha.avisoInactividadEn.slice(0, 10) })}
+        </p>
+      )}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {botones.map((b) => (
           <Boton

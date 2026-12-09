@@ -609,6 +609,9 @@ export const en: Record<ClaveTexto, string> = {
     "The issue date of the multipurpose MCP admin token is not recorded, so <b>we cannot warn you when to rotate it</b>. Record it with “rotar-token-mcp --rotado YYYY-MM-DD”.",
   avMcpRotation:
     "An <b>admin token rotation is half done</b>: the MCP still accepts the next token. Finish the change (promote the new one and remove the next one) and restart when nothing is in flight.",
+  avInactivityUnnotified:
+    "<b>{n}</b> account(s) have been inactive for 11 months and the deletion notice <b>could not be delivered</b>. Their deletion is NOT scheduled: decide what to do (for example, contact them another way).",
+  avInactivityOpen: "View people",
   selServidor: "Server",
   selSinConexion: "offline",
   selPendientes: "{n} pending",
@@ -804,6 +807,11 @@ export const en: Record<ClaveTexto, string> = {
   accPasskeyNone: "None",
   accPasskeyAdded: "Passkey added",
   accSessionsClosed: "The other sessions were closed",
+  accEmailUnverified:
+    "You have not confirmed your email yet. We sent you a link when you signed up; if it did not arrive, you can ask for another one.",
+  accResendVerify: "Resend link",
+  accVerifySent: "Link sent. Check your email (and your spam folder).",
+  accVerifyNotSent: "We could not send the email right now. Please try again later.",
   accSessionClose: "Sign out",
   accSessionCloseOf: "Sign out the session on {dispositivo}",
   accSessionClosedOne: "Session closed",
@@ -811,10 +819,14 @@ export const en: Record<ClaveTexto, string> = {
   accExported: "File downloaded",
   accDeletionBanner:
     "Deletion scheduled: your account and data will be erased on {fecha}. Until then you can cancel it.",
+  accDeletionInactivityBanner:
+    "Deletion for inactivity: your account and data will be erased on {fecha}. Since you signed in, you can cancel it.",
   accCancelDeletion: "Cancel deletion",
   reaTitle: "Your account is pending deletion",
   reaText:
     "You asked to delete your account and it will be erased on {fecha}. If you signed in by mistake, nothing happens: you can go on with the deletion. If you want to keep your account, reactivate it.",
+  reaTextInactivity:
+    "Your account had been inactive for over 12 months (we emailed you at 11 months) and will be deleted on {fecha}. Since you just signed in, you can keep it: reactivate it and the clock starts again.",
   reaReactivate: "Reactivate account",
   reaKeep: "Keep the deletion and sign out",
   reaDone: "Account reactivated",
@@ -1164,6 +1176,7 @@ export const en: Record<ClaveTexto, string> = {
   msTitle: "Account measures",
   msIntro:
     "Owner only. Every measure asks you to type your password again (your account already has 2FA), is written to the audit log (append-only) and is communicated to the person with its reason. You cannot act on your own account.",
+  msInactivityNotice: "Inactivity notice sent on {fecha}.",
   msWarnings: "Warnings: {n} of 3 (expire after 12 months)",
   msSuspend: "Suspend…",
   msReactivate: "Reactivate…",

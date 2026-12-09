@@ -94,6 +94,17 @@ export const user = pgTable(
      * (14 días de gracia). `null` = sin baja pedida. Una suspensión o un bloqueo la cancelan.
      */
     bajaProgramadaEn: timestamp("baja_programada_en", { withTimezone: true }),
+    /**
+     * Última actividad de la persona (inactividad de 12 meses, doc 20 §3.8b): se actualiza al iniciar sesión y una
+     * vez al día se pone al día con su sesión o su token de gateway más recientes. NO es la «última conexión» que
+     * ve el titular (esa sale de la sesión más reciente): esta sobrevive aunque se cierren las sesiones.
+     */
+    ultimoAccesoEn: timestamp("ultimo_acceso_en", { withTimezone: true }),
+    /**
+     * Cuándo se le ENTREGÓ el aviso de inactividad (a los 11 meses). Solo se rellena si el correo se entregó de
+     * verdad: sin aviso entregado nunca se programa una baja por inactividad. Se borra si la persona vuelve.
+     */
+    avisoInactividadEn: timestamp("aviso_inactividad_en", { withTimezone: true }),
   },
   (t) => [
     check("user_estado_valido", sql`${t.estado} in ('active', 'suspended', 'blocked')`),

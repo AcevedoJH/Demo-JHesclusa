@@ -20,6 +20,7 @@ describe("cuenta de ejemplo", () => {
       dosFactores: false,
       passkeys: [],
       bajaProgramadaPara: null,
+      bajaPorInactividad: false,
       correoPendiente: null,
     });
     expect(c.sesiones.map((s) => s.actual)).toEqual([true, false]);
@@ -95,6 +96,14 @@ describe("cuenta de ejemplo", () => {
     ]);
     await expect(f.anadirPasskey("  ")).rejects.toMatchObject({ codigo: "validacion" });
     expect((await f.cerrarOtrasSesiones()).sesiones.map((s) => s.actual)).toEqual([true]);
+  });
+
+  it("correo sin verificar: solo se ofrece reenviar si falta; con la dirección «sinverificar…» de la demo", async () => {
+    expect((await nueva().obtener()).correoVerificado).toBe(true);
+    await expect(nueva().reenviarVerificacion()).rejects.toMatchObject({ codigo: "estado" });
+    const f = crearFuenteCuentaMock({ latenciaMs: 0, correo: () => "sinverificar@ejemplo.com" });
+    expect((await f.obtener()).correoVerificado).toBe(false);
+    expect(await f.reenviarVerificacion()).toEqual({ entregado: true });
   });
 
   it("cerrar una sesión concreta: la de otro dispositivo sí; la actual y las inexistentes no", async () => {

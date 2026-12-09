@@ -40,6 +40,20 @@ describe("condiciones de los avisos (lógica pura)", () => {
     expect(condicionesDe({ dosFactores: true, servidores: [srvBase], ahora: AHORA })).toEqual([]);
   });
 
+  it("cuentas inactivas sin aviso entregado: aviso de advertencia solo si hay alguna", () => {
+    const base = { dosFactores: true, servidores: [], ahora: AHORA };
+    expect(claves(condicionesDe({ ...base, inactivasSinAviso: 0 }))).toEqual([]);
+    const c = condicionesDe({ ...base, inactivasSinAviso: 2 });
+    expect(c).toEqual([
+      {
+        clave: "inactividad_sin_aviso",
+        tipo: "inactivity_unnotified",
+        severidad: "warn",
+        datos: { count: 2 },
+      },
+    ]);
+  });
+
   it("sin 2FA hay un aviso de advertencia", () => {
     const c = condicionesDe({ dosFactores: false, servidores: [], ahora: AHORA });
     expect(c).toEqual([

@@ -98,6 +98,15 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     }
   }
 
+  async function reenviarVerificacion() {
+    try {
+      const { entregado } = await datos.cuenta.reenviarVerificacion();
+      avisar(t(entregado ? "accVerifySent" : "accVerifyNotSent"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
+    }
+  }
+
   async function descargarMisDatos() {
     try {
       descargarJson("mis-datos-jhesclusa.json", await exportarMisDatos(datos));
@@ -124,7 +133,9 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     <section>
       {cuenta.bajaProgramadaPara && (
         <Alerta tipo="warn" style={{ marginBottom: 16 }}>
-          {t("accDeletionBanner", { fecha: cuenta.bajaProgramadaPara })}{" "}
+          {t(cuenta.bajaPorInactividad ? "accDeletionInactivityBanner" : "accDeletionBanner", {
+            fecha: cuenta.bajaProgramadaPara,
+          })}{" "}
           <Boton
             pequeno
             onClick={() => accion(() => datos.cuenta.cancelarBaja(), "accDeletionCancelled")}
@@ -144,6 +155,14 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 {t("accChangeEmail")}
               </Boton>
             </p>
+            {!cuenta.correoVerificado && (
+              <Alerta tipo="warn">
+                {t("accEmailUnverified")}{" "}
+                <Boton pequeno onClick={() => void reenviarVerificacion()}>
+                  {t("accResendVerify")}
+                </Boton>
+              </Alerta>
+            )}
             {cuenta.correoPendiente && (
               <Alerta tipo="info">
                 {t("accEmailPending", { correo: cuenta.correoPendiente })}

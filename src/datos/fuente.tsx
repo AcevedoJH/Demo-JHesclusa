@@ -365,6 +365,11 @@ export interface FuenteCuenta {
   anadirPasskey(nombre: string): Promise<EstadoCuenta>;
   /** Cierra todas las sesiones menos la actual. */
   cerrarOtrasSesiones(): Promise<EstadoCuenta>;
+  /**
+   * Manda otro enlace de verificación al correo de la cuenta. `entregado: false` = el servidor no pudo enviarlo ahora.
+   * Errores: `estado` (ya está verificado) y `demasiadas_peticiones` (hay que esperar 10 minutos entre envíos).
+   */
+  reenviarVerificacion(): Promise<{ entregado: boolean }>;
   /** Cierra UNA sesión de la lista. Errores: `no_existe` (ya no existe) y `estado` (es la actual). */
   cerrarSesion(id: string): Promise<EstadoCuenta>;
   /** Programa la baja con 14 días de gracia. Error: `clave`. */

@@ -60,6 +60,8 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
   const estado: EstadoCuenta = {
     correo: (opciones.correo ?? (() => sesionDemo().correo))(),
     correoPendiente: null,
+    // Para ver el aviso en la demo: entra con un correo que empiece por «sinverificar».
+    correoVerificado: !/^sinverificar/i.test((opciones.correo ?? (() => sesionDemo().correo))()),
     edadDeclaradaEl: "2026-11-27",
     dosFactores: false,
     passkeys: [],
@@ -68,6 +70,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       { id: "s-2", dispositivo: "Firefox en Windows", ultimaActividad: new Date(ahora.getTime() - 2 * 86_400_000).toISOString(), actual: false },
     ],
     bajaProgramadaPara: null,
+    bajaPorInactividad: false,
   }; // prettier-ignore
   const copia = () => structuredClone(estado);
   /** Comprueba la contraseña que confirma una acción delicada. */
@@ -143,6 +146,12 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       await esperar();
       estado.sesiones = estado.sesiones.filter((s) => s.actual);
       return copia();
+    },
+
+    async reenviarVerificacion() {
+      await esperar();
+      if (estado.correoVerificado) throw new ErrorFuente("estado");
+      return { entregado: true };
     },
 
     async cerrarSesion(id) {

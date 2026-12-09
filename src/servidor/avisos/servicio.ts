@@ -14,6 +14,7 @@
  * Las condiciones se calculan con una función pura (`condicionesDe`): mismas entradas, mismas condiciones; por eso
  * se prueba fácil y no toca la red ni la base de datos.
  */
+import { contarSinAviso } from "../cuentas/inactividad";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { avisos, servidoresMcp, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -35,7 +36,8 @@ export type TipoAviso =
   | "jobs_failed"
   | "mcp_admin_token_old"
   | "mcp_admin_token_no_date"
-  | "mcp_rotation_unfinished";
+  | "mcp_rotation_unfinished"
+  | "inactivity_unnotified";
 
 /** Plazo de rotación del token de administración del MCP (doc 36 · R3) y cuándo el retraso pasa a crítico. */
 export const AVISO_MCP_TOKEN_DIAS = 30;
@@ -81,6 +83,11 @@ export interface EntradaCondiciones {
   servidores: ServidorParaAvisos[];
   /** Solo si la persona es titular y existe el servicio multiuso. */
   servicioMcp?: ServicioParaAvisos;
+  /**
+   * Solo el TITULAR: cuántas cuentas llevan ≥ 11 meses inactivas y NO se les pudo entregar el aviso (doc 20 §3.8b).
+   * No se programa su baja; decide el titular (p. ej. contactarlas por otra vía).
+   */
+  inactivasSinAviso?: number;
   ahora?: number;
 }
 
@@ -188,6 +195,15 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
       });
     }
   }
+  // 5. Cuentas inactivas a las que no se pudo avisar (solo titular): su baja queda parada hasta que él decida.
+  if ((e.inactivasSinAviso ?? 0) > 0) {
+    lista.push({
+      clave: "inactividad_sin_aviso",
+      tipo: "inactivity_unnotified",
+      severidad: "warn",
+      datos: { count: e.inactivasSinAviso ?? 0 },
+    });
+  }
   return lista;
 }
 
@@ -265,8 +281,10 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
   const servicioMcp = servicio
     ? { rotadoEn: servicio.rotadoEn, estado: await estadoDelServicio(srv, servicio) }
     : undefined;
+  const inactivasSinAviso = persona?.rol === "owner" ? await contarSinAviso(srv.bd, new Date()) : 0;
   return condicionesDe({
     dosFactores: persona?.dosFactores ?? false,
+    inactivasSinAviso,
     ...(servicioMcp ? { servicioMcp } : {}),
     servidores: alDia.map((f, i) => ({
       propuestasFallidas: fallidas[i] ?? null,

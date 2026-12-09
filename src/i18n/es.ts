@@ -608,6 +608,9 @@ export const es = {
     "No consta la fecha del token de administración del MCP multiuso, así que <b>no se puede avisar de cuándo rotarlo</b>. Anótala con el comando «rotar-token-mcp --rotado AAAA-MM-DD».",
   avMcpRotation:
     "Hay una <b>rotación del token de administración a medias</b>: el MCP aún acepta el token siguiente. Termina el cambio (promueve el nuevo y quita el siguiente) y reinicia cuando no haya envíos en curso.",
+  avInactivityUnnotified:
+    "<b>{n}</b> cuenta(s) llevan 11 meses sin actividad y <b>no se les pudo entregar el aviso</b> de borrado por inactividad. No se programa su baja: decide qué hacer (por ejemplo, contactarlas por otra vía).",
+  avInactivityOpen: "Ver personas",
   selServidor: "Servidor",
   selSinConexion: "sin conexión",
   selPendientes: "{n} pendientes",
@@ -805,6 +808,11 @@ export const es = {
   accPasskeyNone: "Ninguna",
   accPasskeyAdded: "Passkey añadida",
   accSessionsClosed: "Se han cerrado las demás sesiones",
+  accEmailUnverified:
+    "Todavía no has confirmado tu correo. Te enviamos un enlace al registrarte; si no te llegó, puedes pedir otro.",
+  accResendVerify: "Reenviar enlace",
+  accVerifySent: "Enlace enviado. Revisa tu correo (y la carpeta de spam).",
+  accVerifyNotSent: "No hemos podido enviar el correo ahora mismo. Inténtalo más tarde.",
   accSessionClose: "Cerrar",
   accSessionCloseOf: "Cerrar la sesión de {dispositivo}",
   accSessionClosedOne: "Sesión cerrada",
@@ -812,10 +820,14 @@ export const es = {
   accExported: "Archivo descargado",
   accDeletionBanner:
     "Baja programada: tu cuenta y tus datos se eliminarán el {fecha}. Hasta entonces puedes cancelarla.",
+  accDeletionInactivityBanner:
+    "Baja por inactividad: tu cuenta y tus datos se eliminarán el {fecha}. Como has entrado, puedes cancelarla.",
   accCancelDeletion: "Cancelar la baja",
   reaTitle: "Tu cuenta está pendiente de baja",
   reaText:
     "Pediste borrar tu cuenta y se eliminará el {fecha}. Si entraste por error, no pasa nada: puedes seguir con la baja. Si quieres conservar tu cuenta, reactívala.",
+  reaTextInactivity:
+    "Tu cuenta llevaba más de 12 meses sin actividad (te avisamos por correo a los 11 meses) y se eliminará el {fecha}. Como acabas de entrar, puedes conservarla: reactívala y el reloj empieza de nuevo.",
   reaReactivate: "Reactivar cuenta",
   reaKeep: "Seguir con la baja y salir",
   reaDone: "Cuenta reactivada",
@@ -1171,6 +1183,7 @@ export const es = {
   msTitle: "Medidas sobre la cuenta",
   msIntro:
     "Solo el titular. Cada medida te pide escribir de nuevo tu contraseña (tu cuenta ya tiene 2FA), queda en el registro de auditoría (solo se añade, no se edita) y se comunica a la persona con su motivo. No puedes actuar sobre tu propia cuenta.",
+  msInactivityNotice: "Aviso de inactividad enviado el {fecha}.",
   msWarnings: "Avisos: {n} de 3 (caducan a los 12 meses)",
   msSuspend: "Suspender…",
   msReactivate: "Reactivar…",

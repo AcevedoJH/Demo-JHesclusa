@@ -59,7 +59,10 @@ export async function bajaSolicitar(req: Request, srv: Servidor): Promise<Respon
 
   const fecha = u.bajaProgramadaEn ?? new Date(Date.now() + DIAS_DE_GRACIA_BAJA * DIA_MS);
   if (!u.bajaProgramadaEn) {
-    await srv.bd.update(user).set({ bajaProgramadaEn: fecha }).where(eq(user.id, u.id));
+    await srv.bd
+      .update(user)
+      .set({ bajaProgramadaEn: fecha, avisoInactividadEn: null })
+      .where(eq(user.id, u.id));
     await anotar(srv.bd, {
       actor: u.id,
       propietario: u.id,

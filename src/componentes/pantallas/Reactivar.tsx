@@ -26,6 +26,7 @@ export function Reactivar() {
   const router = useRouter();
   const { cerrar } = useSesion();
   const [fecha, setFecha] = useState<string | null>(null);
+  const [porInactividad, setPorInactividad] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -36,7 +37,10 @@ export function Reactivar() {
         if (!activo) return;
         // Sin baja pendiente no hay nada que decidir: al panel.
         if (c.bajaProgramadaPara === null) router.replace("/inbox");
-        else setFecha(c.bajaProgramadaPara);
+        else {
+          setFecha(c.bajaProgramadaPara);
+          setPorInactividad(c.bajaPorInactividad);
+        }
       },
       (e) => activo && setError(e),
     );
@@ -73,7 +77,9 @@ export function Reactivar() {
         {error !== null && <Alerta tipo="err">{t(claveDeError(error))}</Alerta>}
         {fecha !== null && (
           <>
-            <p className="small">{t("reaText", { fecha })}</p>
+            <p className="small">
+              {t(porInactividad ? "reaTextInactivity" : "reaText", { fecha })}
+            </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Boton variante="primary" onClick={reactivar} disabled={ocupado}>
                 {t("reaReactivate")}
