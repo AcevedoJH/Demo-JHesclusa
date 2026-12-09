@@ -28,11 +28,13 @@ describe("esc", () => {
 });
 
 describe("correoHtml", () => {
-  it("lleva logo (https), título, párrafo, UN botón con el enlace, aviso legal y el idioma", () => {
+  it("lleva la marca en texto (sin imagen), título, párrafo, UN botón con el enlace, aviso legal y el idioma", () => {
     const h = correoHtml(base);
     expect(h).toContain('<html lang="es">');
-    expect(h).toContain(`src="${ORIGEN}/correo/logo.png"`);
-    expect(h).toContain('alt="JHesclusa"');
+    // La marca es texto: nunca una imagen remota (se veía como icono roto en Gmail y Yahoo).
+    expect(h).toContain(">JHesclusa</span>");
+    expect(h).not.toContain("<img");
+    expect(h).not.toContain("logo.png");
     expect(h).toContain(">Hola</h1>");
     expect(h).toContain("Un párrafo.");
     expect(h.match(/<a /g)!.length).toBe(3); // botón + Términos + Privacidad
@@ -66,7 +68,7 @@ describe("correoHtml", () => {
     expect(h).not.toMatch(/javascript:|data:|\bon[a-z]+=|@import/i);
   });
 
-  it("con un origen que no es https (desarrollo) no pone imagen ni enlaces, pero sí el logo en texto", () => {
+  it("con un origen que no es https (desarrollo) no pone enlaces, pero sí la marca en texto", () => {
     const h = correoHtml({ ...base, origen: "http://localhost:3000" });
     expect(h).not.toContain("<img");
     expect(urls(h).filter((u) => !u.startsWith("https://"))).toEqual([]);
@@ -140,8 +142,8 @@ describe("nombre de quien invita", () => {
       "es",
       '<img src="https://malo.es/x">',
     );
-    // La única imagen es el logo de la plantilla.
-    expect(m.html!.match(/<img /g)).toHaveLength(1);
+    // El correo no lleva ninguna imagen (ni la de la plantilla ni la colada por el texto).
+    expect(m.html!).not.toContain("<img");
     expect(m.asunto).not.toContain("<");
     expect(urls(m.html!)).not.toContain("https://malo.es/x");
   });

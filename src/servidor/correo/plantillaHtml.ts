@@ -7,7 +7,7 @@
  * (`multipart/alternative`): mejora la entrega y es lo que ven los clientes sin HTML.
  *
  * Reglas para que NO se vaya a «Promociones» ni a spam (se comprobaron a mano; ver doc 39 §«Correos con formato»):
- *   - Más texto que imagen: UNA sola imagen pequeña (el logo, ~3 KB, 122 px de ancho) y nada más. Nada de banners.
+ *   - Sin imágenes: la marca es texto («JHesclusa» en negrita). Ni logo remoto ni banners ni píxeles de seguimiento.
  *   - Sin JavaScript, formularios, iframes, `<style>` externos ni fuentes web: solo tablas y estilos «en línea», que es
  *     lo único que todos los clientes de correo respetan (el Worker de avisos rechaza lo demás).
  *   - Enlaces solo `https`, con el dominio del propio panel (el mismo que el remitente): nada de acortadores.
@@ -73,10 +73,9 @@ export function correoHtml(d: DatosCorreoHtml): string {
   const t = TEXTO[d.idioma];
   const conHttps = esHttps(d.origen);
 
-  // Logo: solo con https (el Worker no admite otra cosa) y con texto alternativo por si el cliente bloquea imágenes.
-  const logo = conHttps
-    ? `<img src="${esc(d.origen)}/correo/logo.png" width="122" height="32" alt="JHesclusa" style="display:block;border:0;font-family:${FUENTE};font-size:18px;font-weight:700;color:#0b1b4a">`
-    : `<span style="font-family:${FUENTE};font-size:18px;font-weight:700;color:#0b1b4a">JHesclusa</span>`;
+  // Marca: SOLO TEXTO, sin imagen. Una imagen remota depende de que el cliente de correo (o su proxy, como el de
+  // Gmail) pueda descargarla y, si falla, sale un icono roto; con texto siempre se ve y además suma a la entrega.
+  const logo = `<span style="font-family:${FUENTE};font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.2px;color:#0b1b4a">JHesclusa</span>`;
 
   const parrafos = d.parrafos
     .map(
