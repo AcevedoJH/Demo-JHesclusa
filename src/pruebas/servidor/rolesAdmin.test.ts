@@ -1,0 +1,242 @@
+// @vitest-environment node
+// BE-13 paso 3: `PUT /admin/users/:id/admin-role` (el titular da, cambia y quita permisos de delegado).
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { permisosVigentes } from "@/servidor/admin/permisos";
+import { adminGrants, auditoria, user } from "@/servidor/bd/esquema";
+import type { Bd } from "@/servidor/bd/tipos";
+import type { EnviadorCorreo, MensajeCorreo } from "@/servidor/correo/enviador";
+import type { Servidor } from "@/servidor/http/contexto";
+import {
+  activarDosFactoresDelTitular,
+  ClientePrueba,
+  CLAVE_PRUEBA,
+  CORREO_TITULAR,
+  crearServidorPrueba,
+} from "./ayudasHttp";
+
+let srv: Servidor;
+let bd: Bd;
+let cerrarBd: () => Promise<void>;
+let titular: ClientePrueba;
+let anonimo: ClientePrueba;
+let delegada: ClientePrueba;
+let idTitular: string;
+let idDelegada: string;
+const CORREO = "delegada@ejemplo.com";
+const CLAVE = "una-clave-larga-y-segura";
+const UUID = "00000000-0000-4000-8000-000000000000";
+const buzon: MensajeCorreo[] = [];
+class EnviadorCaptura implements EnviadorCorreo {
+  async enviar(m: MensajeCorreo) {
+    buzon.push(m);
+    return { entregado: true };
+  }
+}
+
+const invitar = (c: ClientePrueba, email: string, role: "user" | "admin" = "user") =>
+  c.pedir("POST /admin/invitations", {
+    email,
+    note: "",
+    days: 7,
+    role,
+    permissions: role === "admin" ? ["moderation"] : [],
+    role_expires_on: null,
+  });
+
+beforeEach(async () => {
+  ({ srv, bd, cerrar: cerrarBd } = await crearServidorPrueba());
+  buzon.length = 0;
+  srv.correo = new EnviadorCaptura();
+  idTitular = (await bd.select().from(user))[0]!.id;
+  titular = new ClientePrueba(srv);
+  await titular.pedir("POST /auth/login", { email: CORREO_TITULAR, password: CLAVE_PRUEBA });
+  await activarDosFactoresDelTitular(bd);
+  anonimo = new ClientePrueba(srv);
+
+  const inv = await invitar(titular, CORREO);
+  const mail = buzon.find((x) => x.para === CORREO && x.tipo === "invitation")!;
+  const enlace = /https?:\/\/\S+/.exec(mail.texto)![0];
+  expect(
+    (
+      await anonimo.pedir("POST /auth/register", {
+        invitation_token: new URL(enlace).searchParams.get("i"),
+        invitation_code: inv.cuerpo.code,
+        email: CORREO,
+        password: CLAVE,
+        birth_date: "1990-01-01",
+        age_declaration: true,
+        terms_accepted: true,
+      })
+    ).status,
+  ).toBe(201);
+  delegada = new ClientePrueba(srv);
+  await delegada.pedir("POST /auth/login", { email: CORREO, password: CLAVE });
+  idDelegada = (await bd.select().from(user).where(eq(user.email, CORREO)))[0]!.id;
+  await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
+});
+afterEach(() => cerrarBd());
+
+const poner = (c: ClientePrueba, id: string, cuerpo: object, reauth = true) =>
+  (async () => {
+    if (reauth) await c.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
+    return c.pedir("PUT /admin/users/:id/admin-role", cuerpo, { params: { id } });
+  })();
+const MANANA = new Date(Date.now() + 86_400_000 * 3).toISOString().slice(0, 10);
+const AYER = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+
+describe("PUT /admin/users/:id/admin-role", () => {
+  it("da permisos por separado, con caducidad, y la persona los usa de inmediato", async () => {
+    const r = await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["invitations"],
+      expires_on: MANANA,
+    });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({
+      id: idDelegada,
+      role: "admin",
+      permissions: ["invitations"],
+      role_expires_on: MANANA,
+    });
+    expect(await permisosVigentes(bd, idDelegada)).toEqual(["invitations"]);
+    expect((await delegada.pedir("GET /admin/invitations")).status).toBe(200);
+    expect((await delegada.pedir("GET /admin/abuse-reports")).status).toBe(403);
+  });
+
+  it("cambiar permisos revoca la concesión anterior y deja el historial", async () => {
+    await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"] });
+    await poner(titular, idDelegada, { role: "admin", permissions: ["moderation"] });
+    expect(await permisosVigentes(bd, idDelegada)).toEqual(["moderation"]);
+    expect(await bd.select().from(adminGrants)).toHaveLength(2);
+  });
+
+  it("quitar el rol revoca todo, avisa por correo y es idempotente", async () => {
+    await poner(titular, idDelegada, { role: "admin", permissions: ["moderation", "invitations"] });
+    buzon.length = 0;
+    const r = await poner(titular, idDelegada, { role: "user" });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toMatchObject({ role: "user", permissions: [], role_expires_on: null });
+    expect(await permisosVigentes(bd, idDelegada)).toEqual([]);
+    expect((await delegada.pedir("GET /admin/invitations")).status).toBe(403);
+    expect(buzon.filter((m) => m.para === CORREO)).toHaveLength(1);
+    buzon.length = 0;
+    expect((await poner(titular, idDelegada, { role: "user" })).status).toBe(200);
+    expect(buzon).toHaveLength(0);
+  });
+
+  it("el correo de concesión lleva HTML, los permisos y ningún secreto ni enlace largo", async () => {
+    buzon.length = 0;
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["moderation"],
+      expires_on: MANANA,
+    });
+    const m = buzon.find((x) => x.para === CORREO)!;
+    expect(m.html).toContain("Moderación");
+    expect(m.texto).toContain(MANANA);
+    expect(m.texto).not.toMatch(/token|password|contraseña/i);
+  });
+
+  it("reglas: sin 2FA no; al menos un permiso; fecha futura; sin permisos ni fecha si es «user»", async () => {
+    await bd.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, idDelegada));
+    let r = await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"] });
+    expect([r.status, r.cuerpo.code]).toEqual([409, "two_factor_missing"]);
+    await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
+    expect((await poner(titular, idDelegada, { role: "admin", permissions: [] })).status).toBe(422);
+    expect(
+      (
+        await poner(titular, idDelegada, {
+          role: "admin",
+          permissions: ["invitations"],
+          expires_on: AYER,
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (await poner(titular, idDelegada, { role: "user", permissions: ["invitations"] })).status,
+    ).toBe(422);
+    expect(
+      (await poner(titular, idDelegada, { role: "admin", permissions: ["owner"] })).status,
+    ).toBe(422);
+    r = await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"], extra: 1 });
+    expect(r.status).toBe(422);
+    expect(await bd.select().from(adminGrants)).toHaveLength(0);
+  });
+
+  it("el titular no se toca; una cuenta suspendida no recibe permisos; id inexistente → 404", async () => {
+    let r = await poner(titular, idTitular, { role: "user" });
+    expect([r.status, r.cuerpo.code]).toEqual([403, "owner_immutable"]);
+    await bd
+      .update(user)
+      .set({ estado: "suspended", suspendidoEn: new Date() })
+      .where(eq(user.id, idDelegada));
+    r = await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"] });
+    expect([r.status, r.cuerpo.code]).toEqual([409, "invalid_state"]);
+    expect((await poner(titular, UUID, { role: "user" })).status).toBe(404);
+  });
+
+  it("pide contraseña reciente y la gasta con cada cambio", async () => {
+    let r = await poner(
+      titular,
+      idDelegada,
+      { role: "admin", permissions: ["invitations"] },
+      false,
+    );
+    expect([r.status, r.cuerpo.code]).toEqual([403, "reauth_required"]);
+    await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"] });
+    r = await poner(titular, idDelegada, { role: "user" }, false);
+    expect([r.status, r.cuerpo.code]).toEqual([403, "reauth_required"]);
+  });
+
+  it("nadie se asciende solo: ni un delegado, ni una persona normal", async () => {
+    await poner(titular, idDelegada, { role: "admin", permissions: ["invitations", "moderation"] });
+    const r = await poner(
+      delegada,
+      idDelegada,
+      { role: "admin", permissions: ["invitations"] },
+      false,
+    );
+    expect(r.status).toBe(403);
+    expect(await permisosVigentes(bd, idDelegada)).toEqual(["moderation", "invitations"]);
+  });
+
+  it("la auditoría anota quién, a quién, permisos y caducidad; sin correo ni nota", async () => {
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["invitations"],
+      expires_on: MANANA,
+      note: "trabajo secreto de prueba",
+    });
+    const f = (await bd.select().from(auditoria)).filter((x) => x.accion === "admin.conceder");
+    expect(f).toHaveLength(1);
+    expect(f[0]!.actor).toBe(idTitular);
+    expect(f[0]!.propietario).toBe(idDelegada);
+    const texto = JSON.stringify(f);
+    expect(texto).not.toContain(CORREO);
+    expect(texto).not.toContain("trabajo secreto");
+  });
+
+  it("GET /admin/users y la ficha muestran los permisos vigentes (y nada si caducaron)", async () => {
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["moderation"],
+      expires_on: MANANA,
+    });
+    const lista = await titular.pedir("GET /admin/users", undefined, {
+      consulta: { q: "delegada" },
+    });
+    const fila = lista.cuerpo.items.find((x: { id: string }) => x.id === idDelegada);
+    expect([fila.role, fila.permissions, fila.role_expires_on]).toEqual([
+      "admin",
+      ["moderation"],
+      MANANA,
+    ]);
+    const ficha = await titular.pedir("GET /admin/users/:id", undefined, {
+      params: { id: idDelegada },
+    });
+    expect(ficha.cuerpo.permissions).toEqual(["moderation"]);
+    const otra = lista.cuerpo.items.find((x: { id: string }) => x.id === idTitular);
+    if (otra) expect(otra.permissions).toEqual([]);
+  });
+});

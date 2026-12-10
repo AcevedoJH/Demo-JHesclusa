@@ -9,6 +9,7 @@ import * as catalogo from "./manejadoresCatalogo";
 import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
+import * as rolesAdmin from "./manejadoresRolesAdmin";
 import * as medidas from "./manejadoresMedidas";
 import * as listaDenuncias from "./manejadoresDenuncias";
 import * as formularios from "./manejadoresFormularios";
@@ -81,6 +82,7 @@ export const RUTAS = {
   "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /admin/users": usuarios.usuariosListar,
   "GET /admin/users/:id": usuarios.usuarioObtener,
+  "PUT /admin/users/:id/admin-role": rolesAdmin.rolAdminCambiar,
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,
   "PATCH /admin/abuse-reports/:id": listaDenuncias.denunciaDecidir,
