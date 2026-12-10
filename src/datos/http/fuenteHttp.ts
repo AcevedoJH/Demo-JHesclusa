@@ -245,6 +245,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       });
     },
 
+    async confirmarCambioCorreo(token) {
+      return gastarEnlace(`${API}/auth/email-change/confirm`, token);
+    },
+
+    async revertirCambioCorreo(token) {
+      return gastarEnlace(`${API}/auth/email-change/revert`, token);
+    },
+
     async restablecerClave(token, nuevaClave, mantenerSesiones = false) {
       try {
         await c.pedir({
@@ -1096,6 +1104,17 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   const cambiar = async (metodo: "POST" | "PATCH" | "DELETE", ruta: string, cuerpo: unknown) => {
     await c.pedir({ metodo, ruta, cuerpo, esquema: null });
     return yo();
+  };
+  /** Gasta un enlace de correo (un solo uso): `true` si valía; `false` si no (neutro: desconocido, caducado o gastado). */
+  const gastarEnlace = async (ruta: string, token: string): Promise<boolean> => {
+    try {
+      await c.pedir({ metodo: "POST", ruta, cuerpo: { token }, esquema: null });
+      return true;
+    } catch (err) {
+      if (err instanceof ErrorFuente && ["validacion", "no_existe"].includes(err.codigo))
+        return false;
+      throw err;
+    }
   };
   const cuenta: FuenteCuenta = {
     obtener: yo,

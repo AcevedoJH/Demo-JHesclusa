@@ -22,6 +22,7 @@ import * as baja from "./manejadoresBaja";
 import * as registro from "./manejadoresRegistro";
 import * as verificacion from "./manejadoresVerificacionCorreo";
 import * as recuperacion from "./manejadoresRecuperacion";
+import * as cambioCorreo from "./manejadoresCambioCorreo";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -37,7 +38,10 @@ export const RUTAS = {
   "POST /auth/login/2fa": m.loginDosFactores,
   "POST /auth/logout": m.logout,
   "GET /me": m.yo,
+  "PATCH /me": cambioCorreo.cambioCorreoPedir,
   "DELETE /me": baja.bajaSolicitar,
+  "POST /auth/email-change/confirm": cambioCorreo.cambioCorreoConfirmar,
+  "POST /auth/email-change/revert": cambioCorreo.cambioCorreoRevertir,
   "POST /me/cancel-deletion": baja.bajaCancelar,
   "POST /auth/2fa/start": m.dosFactoresIniciar,
   "POST /auth/2fa/confirm": m.dosFactoresConfirmar,

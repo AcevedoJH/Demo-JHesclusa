@@ -3,7 +3,7 @@
  * Forma de la respuesta = lo que valida el frontend (`EsquemaYo`): campos en `snake_case`.
  */
 import { and, desc, eq, gt } from "drizzle-orm";
-import { session, user } from "../bd/esquema";
+import { cambiosCorreo, session, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
 export type Rol = "owner" | "admin" | "user";
@@ -76,13 +76,23 @@ export async function obtenerPerfil(
     .from(session)
     .where(and(eq(session.userId, idUsuario), gt(session.expiresAt, new Date())))
     .orderBy(desc(session.updatedAt));
+  const [pendiente] = await bd
+    .select({ correoNuevo: cambiosCorreo.correoNuevo })
+    .from(cambiosCorreo)
+    .where(
+      and(
+        eq(cambiosCorreo.userId, idUsuario),
+        eq(cambiosCorreo.estado, "pending"),
+        gt(cambiosCorreo.caducaEn, new Date()),
+      ),
+    );
   const rol = persona.rol as Rol;
   return {
     email: persona.email,
     name: persona.name,
     role: rol,
     permissions: permisosDe(rol),
-    pending_email: null,
+    pending_email: pendiente?.correoNuevo ?? null,
     email_verified: persona.emailVerified,
     age_declared_on: "",
     two_factor_enabled: persona.twoFactorEnabled ?? false,

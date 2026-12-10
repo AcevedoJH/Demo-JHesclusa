@@ -81,6 +81,10 @@ export interface FuenteAcceso {
    * puede fallar es `demasiadas_peticiones` (límite por IP).
    */
   solicitarRecuperacion(correo: string): Promise<void>;
+  /** Gasta el enlace del correo NUEVO y aplica el cambio de correo. `false` = desconocido, caducado o ya usado. */
+  confirmarCambioCorreo(token: string): Promise<boolean>;
+  /** Gasta el enlace del correo ANTIGUO (7 días) y deshace el cambio; cierra todas las sesiones. `false` = no vale. */
+  revertirCambioCorreo(token: string): Promise<boolean>;
   /** Gasta el enlace de recuperación y fija la contraseña nueva. `false` = enlace desconocido, caducado o ya usado. */
   restablecerClave(token: string, nuevaClave: string, mantenerSesiones?: boolean): Promise<boolean>;
   /** Crea la cuenta. El servidor repite SIEMPRE todas las comprobaciones. */

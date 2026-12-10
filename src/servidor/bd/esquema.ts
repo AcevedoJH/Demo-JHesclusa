@@ -763,3 +763,39 @@ export const denuncias = pgTable(
     index("abuse_reports_por_fecha").on(t.recibidaEn),
   ],
 );
+
+/* ------------------------------------------------------------------ */
+/* Cambio de correo (BE-2, doc 20 §3.4)                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Cambio de la dirección de correo de una cuenta, en dos tiempos:
+ *   1. `pending`: la persona lo pidió (con su contraseña); se manda un enlace al correo NUEVO (vale 24 h).
+ *   2. `confirmed`: abrió ese enlace; el cambio ya vale y se avisa al correo ANTIGUO con un enlace para REVERTIRLO
+ *      durante 7 días (`revertirHasta`). Pasado ese plazo (o al revertir) la fila deja de servir y se borra.
+ * De los enlaces solo se guarda el hash SHA-256. Las direcciones son datos personales: la fila vive lo mínimo.
+ */
+export const cambiosCorreo = pgTable(
+  "cambios_correo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    correoAntiguo: text("correo_antiguo").notNull(),
+    correoNuevo: text("correo_nuevo").notNull(),
+    tokenConfirmarHash: text("token_confirmar_hash").notNull().unique(),
+    tokenRevertirHash: text("token_revertir_hash").unique(),
+    estado: text("estado").notNull().default("pending"),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    /** Hasta cuándo vale el enlace de confirmación (24 h). */
+    caducaEn: timestamp("caduca_en", { withTimezone: true }).notNull(),
+    confirmadoEn: timestamp("confirmado_en", { withTimezone: true }),
+    /** Hasta cuándo se puede revertir (7 días desde la confirmación). */
+    revertirHasta: timestamp("revertir_hasta", { withTimezone: true }),
+  },
+  (t) => [
+    check("cambios_correo_estado_valido", sql`${t.estado} in ('pending', 'confirmed')`),
+    index("cambios_correo_usuario").on(t.userId),
+  ],
+);
