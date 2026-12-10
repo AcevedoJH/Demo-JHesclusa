@@ -267,3 +267,18 @@ describe("lo personal es solo de cada cuenta", () => {
     expect((await titular.pedir("GET /me")).status).toBe(200);
   });
 });
+
+describe("revisión de abuso: tamaño de los cuerpos", () => {
+  it("un cuerpo JSON mayor que el tope se rechaza con 413, sin llegar a validarse", async () => {
+    const r = await titular.pedir("POST /gateway-tokens", {
+      name: "x".repeat(300 * 1024),
+      scope: "all",
+    });
+    expect([r.status, r.cuerpo.code]).toEqual([413, "payload_too_large"]);
+  });
+
+  it("un cuerpo normal sigue pasando por la validación (422 si es inválido, no 413)", async () => {
+    const r = await titular.pedir("POST /gateway-tokens", { name: "", scope: "all" });
+    expect(r.status).toBe(422);
+  });
+});
