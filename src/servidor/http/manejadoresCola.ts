@@ -50,6 +50,8 @@ export interface Autorizado {
   rol: string;
   /** Token de la sesión actual (para saber si acaba de confirmar su contraseña). */
   sesion: string;
+  /** Si la persona tiene el 2FA activado (un permiso de administración delegado no vale sin él). */
+  dosFactores: boolean;
 }
 
 /** Sesión + 2FA para quien administra. */
@@ -65,6 +67,7 @@ export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado
     actor: persona.email.slice(0, 100),
     rol: persona.rol,
     sesion: s.token,
+    dosFactores: persona.twoFactorEnabled === true,
   };
 }
 

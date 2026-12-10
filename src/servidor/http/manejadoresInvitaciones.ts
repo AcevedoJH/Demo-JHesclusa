@@ -8,7 +8,7 @@
  *   - `DELETE /admin/invitations/:id`                  revoca.
  *   - `DELETE /admin/invitations/:id/permanent`        borra del todo una revocada o caducada (limpiar la lista).
  *
- * Hoy solo el titular (los delegados con el permiso `invitations` llegan con BE-13). Del token y del código solo se
+ * El titular y los delegados con el permiso `invitations` vigente (BE-13; invitar a un ADMINISTRADOR, solo el titular). Del token y del código solo se
  * guardan sus huellas. Mientras el panel no tenga proveedor de correo (BE-17), si el mensaje no se pudo entregar la
  * respuesta lleva además `link` (UNA vez) para que el titular lo haga llegar por otro canal.
  */
@@ -21,7 +21,7 @@ import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { cadenaLimpia } from "../moderacion/texto";
 import { generarCodigo, generarToken, hashToken, hmacCodigo } from "../invitaciones/credenciales";
 import { mensajeInvitacion } from "../invitaciones/mensaje";
-import { autorizar } from "./manejadoresCola";
+import { exigirPermiso } from "./permisosAdmin";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import {
   idiomaDe,
@@ -41,11 +41,8 @@ export const MAX_REENVIOS = 3;
 export const ESPERA_REENVIO_MS = 10 * 60_000;
 const DIA_MS = 86_400_000;
 
-async function exigirTitular(req: Request, srv: Servidor) {
-  const a = await autorizar(req, srv);
-  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
-  return a;
-}
+/** Titular o delegado con el permiso `invitations` vigente (BE-13). */
+const exigirInvitaciones = (req: Request, srv: Servidor) => exigirPermiso(req, srv, "invitations");
 
 type Fila = typeof invitaciones.$inferSelect;
 
@@ -132,7 +129,7 @@ async function entregar(srv: Servidor, req: Request, f: Fila, token: string) {
 }
 
 export async function invitacionesListar(req: Request, srv: Servidor): Promise<Response> {
-  await exigirTitular(req, srv);
+  await exigirInvitaciones(req, srv);
   await caducarVencidas(srv);
   const filas = await srv.bd
     .select()
@@ -142,8 +139,10 @@ export async function invitacionesListar(req: Request, srv: Servidor): Promise<R
 }
 
 export async function invitacionCrear(req: Request, srv: Servidor): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirInvitaciones(req, srv);
   const c = await leerJson(req, Crear);
+  // Nadie se asciende solo (doc 20 §3.10, regla 3): invitar a un ADMINISTRADOR es cosa del titular.
+  if (c.role === "admin" && a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
   const nota = c.note.trim();
   // Un delegado necesita al menos un permiso y una fecha de caducidad futura (o ninguna).
   if (c.role === "admin" && c.permissions.length === 0)
@@ -219,7 +218,7 @@ export async function invitacionReenviar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirInvitaciones(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   if (f.estado !== "pending") throw new ErrorHttp(409, "invalid_state");
@@ -256,7 +255,7 @@ export async function invitacionRegenerarCodigo(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirInvitaciones(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   if (f.estado !== "pending") throw new ErrorHttp(409, "invalid_state");
@@ -282,7 +281,7 @@ export async function invitacionRevocar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirInvitaciones(req, srv);
   const f = await cargar(srv, p.id ?? "");
   // Revocar una ya usada no tendría sentido (la cuenta existe); una caducada o revocada, tampoco. Solo pendientes.
   const [g] = await srv.bd
@@ -313,7 +312,7 @@ export async function invitacionBorrar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirInvitaciones(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   // El estado se vuelve a comprobar en el propio DELETE: si otra petición la cambió entre medias, no se borra.
