@@ -70,12 +70,15 @@ el doc 25; las fases del proyecto siguen el doc 07.
 
 > Última actualización: 2026-12-02. **Hito 1 cerrado: desplegado y verificado en el servidor del titular** (panel en `jhesclusa.acevedojavier.dev`, detrás de Cloudflare Access; 2FA activado; MCP de Instagram registrado). Lo que falta, en orden, está marcado abajo; el detalle de cada bloque está en el doc 32.
 
+> **Avances posteriores (2026-12-10, commits locales aún sin push; detalle en los docs 15, 20 y 32):** recuperación de contraseña por correo (30 min, un solo uso; cierra **todas** las sesiones por defecto, con casilla para mantenerlas) · cambio de correo con reversión de 7 días · **BE-18** suite de aislamiento por propietario sobre toda la tabla de rutas + tope de 256 KiB en cuerpos JSON · **BE-13** administradores delegados (`admin_grants` de solo añadir; permisos `moderation` e `invitations` por separado; se comprueban en cada petición con 2FA obligatorio; `PUT /admin/users/{id}/admin-role`; aviso 7 días antes de caducar) · **correo de acceso desde un dispositivo nuevo** (huella de cookie, sin guardar IP) · **`GET /me/export`** (descargar mis datos, sin secretos) · cabeceras de seguridad y CSP en `next.config.mjs`. Las migraciones 0027–0029 se aplican al desplegar. Pendiente de BE-13: validar el JWT de Cloudflare Access.
+
 **Hito 1 — Panel real del titular**
 
 - [x] **BE-1 — Base y cifrado** (PostgreSQL + Drizzle, cifrado de sobre AES-256-GCM, auditoría de solo añadir)
 - [ ] **BE-2 — Acceso y cuenta** (parcial)
   - [x] Contraseña argon2id, registro cerrado, 2FA con códigos de recuperación, CSRF, límite de intentos, errores RFC 9457
-  - [ ] Cambio de correo (necesita correo → BE-11) · baja de la cuenta · passkeys reales · lista y cierre de **una** sesión · exportar mis datos · reautenticación reciente
+  - [x] Cambio de correo · recuperación de contraseña · exportar mis datos (`GET /me/export`) · aviso de dispositivo nuevo _(2026-12-10)_
+  - [ ] Passkeys reales · lista y cierre de **una** sesión
 - [x] **BE-3 — Bandeja real contra el MCP** (14 rutas; una conexión SSE por servidor; 2FA exigido; auditoría sin contenido)
   - [x] Pestaña «Rechazadas» y botón «Volver a pendiente» (reabrir un rechazo; MCP v1.4.0, MCP-08)
 - [x] **BE-4 — Despliegue del hito 1** _(hito 1 cerrado el 2026-12-02)_
