@@ -920,8 +920,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     async listar() {
       return (await todos(`${API}/admin/users`, EsquemaUsuarioListado)).map(aUsuarioListado);
     },
-    // (propuesta) PUT del rol de administrador con permisos y caducidad.
+    // PUT del rol de administrador con permisos y caducidad. Antes se reconfirma la contraseña (el servidor la gasta).
     async cambiarRol(id, cambio) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: cambio.clave },
+        esquema: null,
+      });
       return aUsuarioListado(
         await c.pedir({
           metodo: "PUT",

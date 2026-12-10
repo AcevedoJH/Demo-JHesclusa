@@ -106,6 +106,8 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     await usuario.click(
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
     );
+    expect(guardar).toBeDisabled(); // falta la contraseña
+    await usuario.type(within(modal).getByLabelText("Tu contraseña"), "mi-clave");
     expect(guardar).toBeEnabled();
     await usuario.click(within(modal).getByRole("button", { name: "1 mes" }));
     expect((within(modal).getByLabelText(/caduca el/) as HTMLInputElement).value).toMatch(
@@ -137,6 +139,7 @@ describe("Usuarios: gestionar permisos de administrador", () => {
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
     ).toBeChecked();
     await usuario.click(within(modal).getByRole("radio", { name: "Usuario" }));
+    await usuario.type(within(modal).getByLabelText("Tu contraseña"), "mi-clave");
     await usuario.click(within(modal).getByRole("button", { name: "Guardar permisos" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const fila = screen.getAllByRole("row")[1]!;
@@ -152,6 +155,7 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     );
     expect(within(modal).getByRole("button", { name: "Guardar permisos" })).toBeDisabled();
     await usuario.click(within(modal).getByRole("checkbox", { name: "Puede invitar a gente" }));
+    await usuario.type(within(modal).getByLabelText("Tu contraseña"), "mi-clave");
     await usuario.click(within(modal).getByRole("button", { name: "Guardar permisos" }));
     expect(await screen.findByText(/Administrador \(Invitaciones/)).toBeInTheDocument();
   });

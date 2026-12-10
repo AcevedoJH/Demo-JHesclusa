@@ -467,6 +467,8 @@ export interface CambioRol {
   permisos: PermisoAdmin[];
   /** Solo para `admin`: fecha (AAAA-MM-DD) de caducidad, o null para no caducar. */
   caduca: string | null;
+  /** Contraseña del titular: el servidor la pide de nuevo para cada cambio de permisos (se gasta). */
+  clave: string;
 }
 
 /* ------------------------------------------------------------------ */

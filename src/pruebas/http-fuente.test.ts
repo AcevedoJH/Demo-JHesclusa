@@ -1197,6 +1197,7 @@ describe("administración", () => {
   it("usuarios: listar y cambiar rol", async () => {
     const f = fuente({
       "GET /api/v1/admin/users": { json: { items: [u] } },
+      "POST /api/v1/auth/reauth": { estado: 204 },
       "PUT /api/v1/admin/users/u1/admin-role": { json: u },
     });
     expect((await f.datos.usuarios.listar())[0]!.caducaRol).toBe("2027-01-01");
@@ -1204,8 +1205,12 @@ describe("administración", () => {
       rol: "admin",
       permisos: ["moderation"],
       caduca: "2027-01-01",
+      clave: "x",
     });
-    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+    // Primero reconfirma la contraseña; el servidor la gasta con cada cambio de permisos.
+    const [reauth, put] = f.llamadas.slice(-2);
+    expect([reauth!.url, reauth!.cuerpo]).toEqual(["/api/v1/auth/reauth", { password: "x" }]);
+    expect(put!.cuerpo).toEqual({
       role: "admin",
       permissions: ["moderation"],
       expires_on: "2027-01-01",
