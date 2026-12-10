@@ -109,7 +109,12 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
 
   async function descargarMisDatos() {
     try {
-      descargarJson("mis-datos-jhesclusa.json", await exportarMisDatos(datos));
+      descargarJson(
+        "mis-datos-jhesclusa.json",
+        datos.cuenta.exportarMisDatos
+          ? await datos.cuenta.exportarMisDatos()
+          : await exportarMisDatos(datos),
+      );
       avisar(t("accExported"));
     } catch (err) {
       avisar(t(claveDeError(err)));

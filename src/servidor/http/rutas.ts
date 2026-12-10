@@ -9,6 +9,7 @@ import * as catalogo from "./manejadoresCatalogo";
 import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
+import * as exportacion from "./manejadoresExportacion";
 import * as rolesAdmin from "./manejadoresRolesAdmin";
 import * as medidas from "./manejadoresMedidas";
 import * as listaDenuncias from "./manejadoresDenuncias";
@@ -107,6 +108,7 @@ export const RUTAS = {
   "POST /admin/blocked-hosts": control.hostBloquear,
   "DELETE /admin/blocked-hosts/:host": control.hostDesbloquear,
   "GET /trust-declarations": declaraciones.declaracionesListar,
+  "GET /me/export": exportacion.miExportacion,
   "GET /trust-declarations/export": declaraciones.declaracionesExportar,
   "GET /stats": cola.estadisticas,
   "GET /events": cola.eventos,
