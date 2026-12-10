@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { guardarAjustes, obtenerAjustes, ErrorAjustesNoValidos } from "../ajustes/servicio";
+import { registrarAcceso } from "../cuentas/dispositivos";
 import { anotar } from "../auditoria";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { obtenerPerfil, type Rol } from "../auth/perfil";
@@ -73,6 +74,17 @@ async function vigilarPrimerosAccesos(srv: Servidor, idUsuario: string, ip: stri
     await comprobarEvasion(srv.bd, srv.claveSello, idUsuario, ip, "login");
 }
 
+/** Aviso de dispositivo nuevo: pone la cookie del navegador (si hace falta) y, si procede, manda el correo. */
+async function marcarDispositivo(
+  srv: Servidor,
+  req: Request,
+  idUsuario: string,
+  cabeceras: Headers,
+): Promise<void> {
+  const cookie = await registrarAcceso(srv, req, idUsuario);
+  if (cookie) cabeceras.append("set-cookie", cookie);
+}
+
 export async function login(req: Request, srv: Servidor): Promise<Response> {
   const { email, password } = await leerJson(req, Credenciales);
   const ip = ipDe(req);
@@ -111,6 +123,7 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
     ip,
   });
   await vigilarPrimerosAccesos(srv, cuerpo.user!.id, ip);
+  await marcarDispositivo(srv, req, cuerpo.user!.id, cabeceras);
   return json(perfil, 200, cabeceras);
 }
 
@@ -152,6 +165,7 @@ export async function loginDosFactores(req: Request, srv: Servidor): Promise<Res
     accion: "acceso.login_2fa",
     ip,
   });
+  await marcarDispositivo(srv, req, datos.user!.id, cabeceras);
   return json(perfil, 200, cabeceras);
 }
 

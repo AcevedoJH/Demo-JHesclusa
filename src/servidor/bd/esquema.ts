@@ -835,3 +835,23 @@ export const cambiosCorreo = pgTable(
     index("cambios_correo_usuario").on(t.userId),
   ],
 );
+
+/**
+ * Dispositivos desde los que la persona ha entrado (aviso de «dispositivo nuevo», BE-9/doc 20). Cada navegador lleva
+ * una cookie larga y aleatoria; aquí solo se guarda su HUELLA (HMAC con clave) y un resumen corto del navegador
+ * («Firefox en Linux»). NUNCA la IP ni el User-Agent entero. Máx. 20 por persona (se borran los más antiguos).
+ */
+export const dispositivos = pgTable(
+  "dispositivos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    huella: text("huella").notNull(),
+    resumen: text("resumen").notNull(),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    vistoEn: timestamp("visto_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dispositivos_persona_huella").on(t.userId, t.huella)],
+);
