@@ -10,6 +10,9 @@ export const INVITACION_DEMO = {
   tokenVerificacion: "demo-verificacion",
   /** Enlace de recuperación de contraseña (`/reset-password?t=`) que da por bueno el modo demo. */
   tokenRecuperacion: "demo-recuperacion",
+  /** Enlaces del cambio de correo (`/confirm-email-change?t=` y `/revert-email-change?t=`) que da por buenos el modo demo. */
+  tokenCambioCorreo: "demo-cambio-correo",
+  tokenRevertirCorreo: "demo-revertir-correo",
 } as const;
 
 /** Intentos de código permitidos por invitación antes de bloquearla (doc 23 §2.3). */

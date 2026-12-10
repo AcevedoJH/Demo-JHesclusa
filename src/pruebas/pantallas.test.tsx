@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Registro } from "@/componentes/pantallas/Registro";
+import { EnlaceCambioCorreo } from "@/componentes/pantallas/EnlaceCambioCorreo";
 import { OlvideClave } from "@/componentes/pantallas/OlvideClave";
 import { RestablecerClave } from "@/componentes/pantallas/RestablecerClave";
 import { VerificarCorreo } from "@/componentes/pantallas/VerificarCorreo";
@@ -55,6 +56,39 @@ async function rellenarRegistro(
 beforeEach(() => {
   empujar.mockClear();
   parametros = new URLSearchParams();
+});
+
+describe("Enlaces del cambio de correo", () => {
+  it("confirmar con el enlace bueno: lo dice, quita el token de la dirección y ofrece ir al acceso", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenCambioCorreo });
+    const reemplazar = vi.spyOn(window.history, "replaceState");
+    renderizar(<EnlaceCambioCorreo modo="confirmar" />);
+    expect(await screen.findByText(/este es ahora el correo de tu cuenta/)).toBeInTheDocument();
+    expect(reemplazar).toHaveBeenCalledWith(null, "", "/confirm-email-change");
+    reemplazar.mockRestore();
+  });
+
+  it("revertir con el enlace bueno: avisa de cambiar la contraseña y enlaza a recuperarla", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRevertirCorreo });
+    renderizar(<EnlaceCambioCorreo modo="revertir" />);
+    expect(await screen.findByText(/se ha devuelto el correo anterior/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "¿Has olvidado tu contraseña?" })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
+  it("un enlace que no vale, o sin token, da el mismo mensaje neutro; y el de confirmar no vale para revertir", async () => {
+    parametros = new URLSearchParams();
+    const { unmount } = renderizar(<EnlaceCambioCorreo modo="confirmar" />);
+    expect(await screen.findByText(/no es válido, ha caducado o ya se usó/)).toBeInTheDocument();
+    unmount();
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenCambioCorreo });
+    renderizar(<EnlaceCambioCorreo modo="revertir" />);
+    expect(
+      await screen.findByText(/no es válido, ha caducado \(valía 7 días\)/),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("Recuperar la contraseña", () => {

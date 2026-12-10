@@ -271,6 +271,14 @@ export const es = {
   verBad:
     "El enlace no es válido, ha caducado o ya se usó. Inicia sesión y pide uno nuevo desde tu cuenta.",
   verGoLogin: "Ir a iniciar sesión",
+  ecConfTitle: "Confirmar el nuevo correo",
+  ecConfOk: "Listo: este es ahora el correo de tu cuenta. Inicia sesión con él.",
+  ecConfBad:
+    "El enlace no es válido, ha caducado o ya se usó. Pide el cambio de nuevo desde Mi cuenta.",
+  ecRevTitle: "Deshacer el cambio de correo",
+  ecRevOk:
+    "Hecho: se ha devuelto el correo anterior y se han cerrado todas las sesiones. Cambia ahora tu contraseña con «¿Has olvidado tu contraseña?».",
+  ecRevBad: "El enlace no es válido, ha caducado (valía 7 días) o ya se usó.",
   forgotLink: "¿Has olvidado tu contraseña?",
   forgotTitle: "Recuperar la contraseña",
   forgotSub:

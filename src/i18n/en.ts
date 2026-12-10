@@ -272,6 +272,14 @@ export const en: Record<ClaveTexto, string> = {
   verBad:
     "The link is not valid, has expired or was already used. Sign in and ask for a new one from your account.",
   verGoLogin: "Go to sign in",
+  ecConfTitle: "Confirm the new email",
+  ecConfOk: "Done: this is now the email of your account. Sign in with it.",
+  ecConfBad:
+    "The link is not valid, has expired or was already used. Ask for the change again from My account.",
+  ecRevTitle: "Undo the email change",
+  ecRevOk:
+    "Done: the previous email was restored and all sessions were closed. Now change your password with “Forgot your password?”.",
+  ecRevBad: "The link is not valid, has expired (it lasted 7 days) or was already used.",
   forgotLink: "Forgot your password?",
   forgotTitle: "Recover your password",
   forgotSub:

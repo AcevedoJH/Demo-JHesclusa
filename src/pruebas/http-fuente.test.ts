@@ -98,6 +98,20 @@ describe("acceso", () => {
     expect(await mal.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(false);
   });
 
+  it("cambio de correo: confirmar y revertir gastan su enlace (bueno = true; inválido = false)", async () => {
+    const ok = fuente({
+      "POST /api/v1/auth/email-change/confirm": { estado: 204 },
+      "POST /api/v1/auth/email-change/revert": { estado: 204 },
+    });
+    expect(await ok.datos.acceso.confirmarCambioCorreo("tok")).toBe(true);
+    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({ token: "tok" });
+    expect(await ok.datos.acceso.revertirCambioCorreo("tok")).toBe(true);
+    const mal = fuente({
+      "POST /api/v1/auth/email-change/confirm": { estado: 422, json: { code: "invalid_token" } },
+    });
+    expect(await mal.datos.acceso.confirmarCambioCorreo("tok")).toBe(false);
+  });
+
   it("registrar: éxito, y cada motivo de fallo conocido", async () => {
     const solicitud = {
       tokenInvitacion: "t",
