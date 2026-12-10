@@ -124,6 +124,7 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/login/2fa",
       "POST /auth/logout",
       "GET /me",
+      "GET /me/export", // derecho de acceso: también con la cuenta suspendida (doc 10 §9)
       "GET /account/status",
       "POST /account/statement",
     ]);

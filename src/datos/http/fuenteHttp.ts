@@ -1123,6 +1123,10 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     }
   };
   const cuenta: FuenteCuenta = {
+    // «Descargar mis datos»: lo arma el servidor (nunca lleva secretos).
+    async exportarMisDatos() {
+      return c.pedir({ metodo: "GET", ruta: `${API}/me/export`, esquema: z.unknown() });
+    },
     obtener: yo,
     cambiarCorreo: (nuevo, clave) =>
       cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),

@@ -358,6 +358,11 @@ export interface FuenteDenuncias {
 /** Mi cuenta y Privacidad y datos (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
 export interface FuenteCuenta {
   obtener(): Promise<EstadoCuenta>;
+  /**
+   * «Descargar mis datos» tal como lo arma el SERVIDOR (`GET /me/export`: perfil, servidores sin credenciales, tokens
+   * sin valor, sesiones, medidas, historial…). Solo la fuente HTTP lo tiene; la de demostración usa `lib/exportacion.ts`.
+   */
+  exportarMisDatos?(): Promise<unknown>;
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */

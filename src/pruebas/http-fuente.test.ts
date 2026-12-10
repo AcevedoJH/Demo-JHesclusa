@@ -1194,6 +1194,14 @@ describe("administración", () => {
     joined_at: "2026-01-01T00:00:00Z",
     two_factor_enabled: true,
   };
+  it("cuenta: «descargar mis datos» pide el archivo al servidor", async () => {
+    const f = fuente({
+      "GET /api/v1/me/export": { json: { exported_at: AHORA, profile: { id: "u1" } } },
+    });
+    const datos = (await f.datos.cuenta.exportarMisDatos!()) as { profile: { id: string } };
+    expect(datos.profile.id).toBe("u1");
+    expect(f.llamadas.at(-1)!.url).toBe("/api/v1/me/export");
+  });
   it("usuarios: listar y cambiar rol", async () => {
     const f = fuente({
       "GET /api/v1/admin/users": { json: { items: [u] } },
