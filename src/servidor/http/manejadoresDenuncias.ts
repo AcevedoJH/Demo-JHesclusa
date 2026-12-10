@@ -2,7 +2,7 @@
  * Bandeja de DENUNCIAS de terceros para el titular (BE-17; doc 11 §8, DSA art. 16).
  *   - `GET /admin/abuse-reports?status=`          lista (las abiertas y las de abuso sexual infantil primero).
  *   - `PATCH /admin/abuse-reports/:id`            {status: under_review | resolved | rejected, decision?}.
- * Solo el titular (con 2FA) hasta que existan los administradores delegados con el permiso `moderation` (BE-13).
+ * El titular y los delegados con el permiso `moderation` vigente (BE-13), con 2FA.
  * Flujo: recibida → en revisión → resuelta o rechazada (final). «Resuelta» y «rechazada» exigen una DECISIÓN MOTIVADA
  * (10–1000 caracteres) porque se comunica a quien avisó (art. 16.5); si dejó correo se le escribe por `EnviadorCorreo`
  * (si no hay proveedor o falla, la decisión queda guardada igual y la respuesta dice `notified: false`).
@@ -13,7 +13,7 @@ import { z } from "zod";
 import { anotar } from "../auditoria";
 import { denuncias } from "../bd/esquema";
 import { cadenaLimpia } from "../moderacion/texto";
-import { autorizar } from "./manejadoresCola";
+import { exigirPermiso } from "./permisosAdmin";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { exigirMutacion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 
@@ -26,11 +26,8 @@ const Cuerpo = z
   })
   .strict();
 
-async function titular(req: Request, srv: Servidor) {
-  const a = await autorizar(req, srv);
-  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
-  return a;
-}
+/** Titular o delegado con el permiso `moderation` vigente (BE-13). */
+const exigirModeracion = (req: Request, srv: Servidor) => exigirPermiso(req, srv, "moderation");
 
 const aJson = (d: typeof denuncias.$inferSelect) => ({
   id: d.id,
@@ -48,7 +45,7 @@ const aJson = (d: typeof denuncias.$inferSelect) => ({
 });
 
 export async function denunciasListar(req: Request, srv: Servidor): Promise<Response> {
-  await titular(req, srv);
+  await exigirModeracion(req, srv);
   const q = Consulta.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!q.success) throw validacion([{ field: "status", code: "invalid" }]);
   const filas = await srv.bd
@@ -71,7 +68,7 @@ export async function denunciaDecidir(
   p: Parametros,
 ): Promise<Response> {
   exigirMutacion(req, srv);
-  const a = await titular(req, srv);
+  const a = await exigirModeracion(req, srv);
   const id = p.id ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw noEncontrado();
   const c = await leerJson(req, Cuerpo);

@@ -547,6 +547,42 @@ export const medidasCuenta = pgTable(
 );
 
 /**
+ * Permisos de administrador DELEGADO (BE-13, doc 20 §3.10). De solo añadir: cambiar permisos o caducidad = REVOCAR
+ * la concesión vigente y crear otra; lo único que se puede modificar de una fila es rellenar `revocada_*` una vez
+ * (disparador de la migración 0028). Vigente = no revocada y no caducada, y se evalúa en CADA petición.
+ * El titular (`user.rol = 'owner'`) no aparece aquí: lo crea solo el script de siembra. Sin clave foránea, para que
+ * el rastro sobreviva a la baja de la cuenta (como `medidas_cuenta`).
+ */
+export const adminGrants = pgTable(
+  "admin_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    /** `moderation` y/o `invitations`, por separado (mínimo privilegio, decisión A1). */
+    permisos: text("permisos").array().notNull(),
+    concedidaPor: text("concedida_por").notNull(),
+    concedidaEn: timestamp("concedida_en", { withTimezone: true }).notNull().defaultNow(),
+    /** Nula = sin caducidad. */
+    caducaEn: timestamp("caduca_en", { withTimezone: true }),
+    revocadaEn: timestamp("revocada_en", { withTimezone: true }),
+    revocadaPor: text("revocada_por"),
+    /** Motivo o trabajo concreto (opcional, ≤ 200). */
+    nota: text("nota"),
+  },
+  (t) => [
+    check(
+      "admin_grants_permisos_validos",
+      sql`cardinality(${t.permisos}) between 1 and 2 and ${t.permisos} <@ array['moderation', 'invitations']::text[]`,
+    ),
+    check(
+      "admin_grants_revocacion_coherente",
+      sql`(${t.revocadaEn} is null) = (${t.revocadaPor} is null)`,
+    ),
+    index("admin_grants_por_persona").on(t.userId, t.concedidaEn),
+  ],
+);
+
+/**
  * Declaraciones de una persona con la cuenta suspendida o bloqueada (DSA art. 17: poder dar su versión; RGPD 22:
  * revisión humana). Es el único canal escrito que le queda. Cuelga de la medida que la motivó (`medida`) y se borra
  * con la cuenta (son datos personales: el borrado definitivo es BE-14). Como mucho 3 por medida (lo impone el
