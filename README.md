@@ -69,12 +69,15 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 
 > Last updated: 2026-12-02. **Milestone 1 is closed: deployed and verified on the owner's server** (panel at `jhesclusa.acevedojavier.dev`, behind Cloudflare Access; 2FA on; Instagram MCP registered). What is missing, in order, is ticked below; each block is detailed in doc 32.
 
+> **Progress since then (2026-12-10, local commits, not pushed yet; details in docs 15, 20 and 32):** password recovery by email (30 min, single use; closes **all** sessions by default, with an opt-out checkbox) · email change with 7-day revert · **BE-18** owner-isolation suite over the whole route table + 256 KiB JSON body cap · **BE-13** delegated admins (`admin_grants`, append-only; `moderation` and `invitations` permissions separately; checked on every request, 2FA required; `PUT /admin/users/{id}/admin-role`; expiry notice 7 days before) · **new-device sign-in email** (cookie fingerprint, no IP stored) · **`GET /me/export`** (download my data, no secrets) · security headers and CSP in `next.config.mjs`. Migrations 0027–0029 apply on deploy. Still pending for BE-13: Cloudflare Access JWT validation.
+
 **Milestone 1 — Owner's real panel**
 
 - [x] **BE-1 — Database and encryption** (PostgreSQL + Drizzle, AES-256-GCM envelope encryption, append-only audit)
 - [ ] **BE-2 — Sign-in and account** (partial)
   - [x] argon2id passwords, closed registration, 2FA with recovery codes, CSRF, attempt limits, RFC 9457 errors
-  - [ ] Email change (needs mail → BE-11) · account deletion · real passkeys · list/close **one** session · export my data · recent re-authentication
+  - [x] Email change · password recovery · export my data (`GET /me/export`) · new-device notice _(2026-12-10)_
+  - [ ] Real passkeys · list/close **one** session
 - [x] **BE-3 — Real inbox against the MCP** (14 routes; one SSE connection per server; 2FA required; content-free audit)
   - [x] “Rejected” tab and “Move back to pending” button (reopen a rejection; MCP v1.4.0, MCP-08)
 - [x] **BE-4 — Milestone 1 deployment** _(milestone 1 closed on 2026-12-02)_

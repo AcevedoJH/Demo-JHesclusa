@@ -1,10 +1,61 @@
 // Configuración de Next.js. Es un archivo .mjs (y no .ts) a propósito: así `next start` en producción
 // no necesita TypeScript instalado (la imagen de Docker solo lleva las dependencias de producción).
 
+const produccion = process.env.NODE_ENV === "production";
+
+/**
+ * Política de seguridad de contenido (CSP). Qué permite y por qué:
+ *  - `script-src 'self' 'unsafe-inline'`: Next inyecta scripts en línea para arrancar y hidratar, y el layout lleva un
+ *    pequeño script de tema/idioma. (Quitar `unsafe-inline` exigiría nonces por petición, incompatibles con las
+ *    páginas en caché de `cacheComponents`.) En desarrollo también `unsafe-eval` (recarga en caliente).
+ *  - reCAPTCHA (formularios de contacto y denuncias): scripts y marcos de google.com/recaptcha y gstatic.com/recaptcha.
+ *  - `img-src https:` y `media-src https:`: las publicaciones apuntan a imágenes y vídeos públicos de cualquier https.
+ *  - Todo lo demás, solo de nosotros: `connect-src 'self'` (la API y los avisos en vivo son del mismo origen),
+ *    `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` y `frame-ancestors 'none'` (nadie puede incrustar el
+ *    panel en un marco: anti-«clickjacking»).
+ */
+const RECAPTCHA_SCRIPT = "https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/";
+export const politicaCsp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${produccion ? "" : " 'unsafe-eval'"} ${RECAPTCHA_SCRIPT}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://www.google.com/recaptcha/",
+  "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+/** Cabeceras de seguridad de TODAS las respuestas (el túnel de Cloudflare añade las suyas, estas no estorban). */
+export const cabecerasSeguridad = [
+  { key: "Content-Security-Policy", value: politicaCsp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  },
+  // HSTS solo en producción (en local, sobre http, no tiene sentido y puede molestar).
+  ...(produccion
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // El servidor no presume de tecnología (menos información para quien busca versiones vulnerables).
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: cabecerasSeguridad }];
+  },
 };
 
 export default nextConfig;
