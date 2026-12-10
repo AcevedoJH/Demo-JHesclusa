@@ -19,6 +19,7 @@ import { CamposPermisos } from "@/componentes/administracion/CamposPermisos";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { Campo } from "@/componentes/ui/Campo";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
@@ -61,11 +62,13 @@ function Formulario({
   const [esAdmin, setEsAdmin] = useState(usuario.rol === "admin");
   const [permisos, setPermisos] = useState<PermisoAdmin[]>(usuario.permisos);
   const [caduca, setCaduca] = useState(usuario.caducaRol ?? "");
+  const [clave, setClave] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
   // Sin 2FA o sin ningún permiso no se puede dar el rol de administrador.
   const falta2FA = esAdmin && !usuario.tiene2FA;
-  const puedeGuardar = !enviando && (!esAdmin || (usuario.tiene2FA && permisos.length > 0));
+  const puedeGuardar =
+    !enviando && clave !== "" && (!esAdmin || (usuario.tiene2FA && permisos.length > 0));
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -77,11 +80,13 @@ function Formulario({
         rol: esAdmin ? "admin" : "user",
         permisos: esAdmin ? permisos : [],
         caduca: esAdmin && caduca !== "" ? caduca : null,
+        clave,
       });
       onGuardado(guardado);
       avisar(t("usrSaved"));
     } catch (err) {
-      if (err instanceof ErrorFuente && err.codigo === "sin_2fa") setError("perm2faMissing");
+      if (err instanceof ErrorFuente && err.codigo === "clave") setError("msErrAuth");
+      else if (err instanceof ErrorFuente && err.codigo === "sin_2fa") setError("perm2faMissing");
       else if (err instanceof ErrorFuente && err.codigo === "prohibido") setError("errForbidden");
       else if (err instanceof ErrorFuente && err.codigo === "validacion")
         setError(permisos.length === 0 ? "errPermNone" : "errDateFuture");
@@ -154,6 +159,14 @@ function Formulario({
               )}
             </CamposPermisos>
           )}
+
+          <Campo
+            etiqueta={t("msPw")}
+            type="password"
+            autoComplete="current-password"
+            value={clave}
+            onChange={(e) => setClave(e.target.value)}
+          />
 
           {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}
         </div>
