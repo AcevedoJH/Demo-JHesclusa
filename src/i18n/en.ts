@@ -284,6 +284,8 @@ export const en: Record<ClaveTexto, string> = {
   resetSave: "Save the password",
   resetOk:
     "Password changed and sessions closed. You can now sign in with the new one (if you use two-step verification, you will still be asked for the code).",
+  resetOkKeep:
+    "Password changed. Your open sessions stay open. Sign in with the new one wherever it asks you.",
   resetBad:
     "The link is not valid, has expired or was already used. Ask for a new one with “Forgot your password?”.",
   resetNoToken:
@@ -862,7 +864,11 @@ export const en: Record<ClaveTexto, string> = {
   pwCurrent: "Current password",
   pwNew: "New password",
   pwNewHint: "At least 12 characters.",
-  pwChanged: "Password changed; the other sessions were closed",
+  pwChanged: "Password changed. Your sessions stay open.",
+  pwChangedRelogin: "Password changed. All sessions were closed: sign in with the new one.",
+  pwKeep: "Keep my sessions open on all my devices",
+  pwKeepHint:
+    "Tick the box only if you want to keep them. Otherwise all of them will be closed (this one too) and you will have to sign in with the new password.",
   errPwWrong: "The password is not correct.",
   errPwShort: "The new password must have at least 12 characters and differ from the current one.",
   errEmailBad: "Enter a valid email, different from the current one.",

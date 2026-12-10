@@ -244,9 +244,18 @@ export async function dosFactoresDesactivar(req: Request, srv: Servidor): Promis
 const CambioClave = z.object({
   current_password: z.string().min(1).max(128),
   new_password: z.string().min(LONGITUD_MINIMA_CONTRASENA).max(128),
+  /**
+   * Decisión de la persona (doc 20 §3.6). Por defecto, `false`: se cierran TODAS las sesiones, también la de este
+   * dispositivo, y hay que volver a entrar con la contraseña nueva. Con `true` (casilla «Mantener abiertas mis
+   * sesiones») no se cierra ninguna.
+   */
+  keep_sessions: z.boolean().default(false),
 });
 
-/** `POST /auth/password/change`: cambia la contraseña y CIERRA las demás sesiones (doc 20 §3.6). */
+/**
+ * `POST /auth/password/change`: cambia la contraseña. Por defecto CIERRA TODAS las sesiones (también esta) y la persona
+ * vuelve a entrar con la nueva; con `keep_sessions: true` las mantiene todas abiertas (doc 20 §3.6).
+ */
 export async function cambiarClave(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const cuerpo = await leerJson(req, CambioClave);
@@ -257,7 +266,7 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
     body: {
       currentPassword: cuerpo.current_password,
       newPassword: cuerpo.new_password,
-      revokeOtherSessions: true,
+      revokeOtherSessions: !cuerpo.keep_sessions,
     },
     headers: req.headers,
     asResponse: true,
@@ -267,10 +276,22 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
   await anotar(srv.bd, {
     actor: s.idUsuario,
     propietario: s.idUsuario,
-    accion: "password.cambiar",
+    accion: cuerpo.keep_sessions ? "password.cambiar_conservando_sesiones" : "password.cambiar",
     ip: ipDe(req),
   });
-  return sinContenido(cookiesDe(r));
+  if (cuerpo.keep_sessions) return sinContenido(cookiesDe(r));
+  // Se cierra también ESTA sesión: la librería acaba de abrir una nueva para este dispositivo (cookie en `r`); se usa
+  // esa misma cookie para cerrarla con las vías normales y se borra cualquier resto, de modo que no queda ninguna.
+  const cookieNueva = r.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const cabeceras = new Headers(req.headers);
+  cabeceras.set("cookie", cookieNueva);
+  const fuera = await srv.auth.api.signOut({ headers: cabeceras, asResponse: true });
+  await fuera.body?.cancel();
+  await srv.bd.delete(session).where(eq(session.userId, s.idUsuario));
+  return sinContenido(cookiesDe(fuera));
 }
 
 /**

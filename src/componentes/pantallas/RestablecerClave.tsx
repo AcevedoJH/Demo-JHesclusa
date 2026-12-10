@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
+import { Casilla } from "@/componentes/ui/Casilla";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
@@ -29,6 +30,8 @@ export function RestablecerClave() {
   const [token] = useState<string | null>(() => parametros.get("t"));
   const [clave, setClave] = useState("");
   const [clave2, setClave2] = useState("");
+  // Por defecto desmarcada: se cierran todas las sesiones abiertas de la cuenta.
+  const [mantener, setMantener] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<"ok" | "mal" | null>(token ? null : "mal");
   const [error, setError] = useState<ClaveTexto | null>(null);
@@ -47,7 +50,7 @@ export function RestablecerClave() {
     }
     setEnviando(true);
     try {
-      setResultado((await datos.acceso.restablecerClave(token, clave)) ? "ok" : "mal");
+      setResultado((await datos.acceso.restablecerClave(token, clave, mantener)) ? "ok" : "mal");
     } catch (err) {
       setError(claveDeError(err));
     } finally {
@@ -80,6 +83,10 @@ export function RestablecerClave() {
                 value={clave2}
                 onChange={(e) => setClave2(e.target.value)}
               />
+              <Casilla checked={mantener} onChange={(e) => setMantener(e.target.checked)}>
+                {t("pwKeep")}
+              </Casilla>
+              <p className="muted small">{t("pwKeepHint")}</p>
               <Boton variante="primary" type="submit" disabled={enviando}>
                 {t("resetSave")}
               </Boton>
@@ -88,7 +95,15 @@ export function RestablecerClave() {
         ) : (
           <div role="status" aria-live="polite">
             <Alerta tipo={resultado === "ok" ? "ok" : "err"}>
-              {t(resultado === "ok" ? "resetOk" : token ? "resetBad" : "resetNoToken")}
+              {t(
+                resultado === "ok"
+                  ? mantener
+                    ? "resetOkKeep"
+                    : "resetOk"
+                  : token
+                    ? "resetBad"
+                    : "resetNoToken",
+              )}
             </Alerta>
           </div>
         )}

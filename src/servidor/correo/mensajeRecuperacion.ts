@@ -71,8 +71,16 @@ export function mensajeClaveCambiada(
   cuando: Date,
   idioma: "es" | "en",
   origen: string,
+  /** `true` si se cerraron todas las sesiones; `false` si la persona eligió mantenerlas abiertas. */
+  sesionesCerradas: boolean,
 ): MensajeCorreo {
   const a = hastaTexto(cuando);
+  const sesionesEn = sesionesCerradas
+    ? "All your open sessions were closed."
+    : "Your open sessions were kept open, as you chose. If it was not you, close them from My account.";
+  const sesionesEs = sesionesCerradas
+    ? "Se cerraron todas tus sesiones abiertas."
+    : "Tus sesiones abiertas se mantuvieron, como elegiste. Si no has sido tú, ciérralas desde Mi cuenta.";
   if (idioma === "en")
     return {
       para,
@@ -80,17 +88,17 @@ export function mensajeClaveCambiada(
       idioma: "en",
       asunto: "Your JHesclusa password has changed",
       texto: [
-        `Your JHesclusa password was changed on ${a}, and all your open sessions were closed.`,
+        `Your JHesclusa password was changed on ${a}. ${sesionesEn}`,
         "",
-        "If it was you, there is nothing else to do. If it was not you, write to us from the contact form of JHesclusa as soon as possible.",
+        "If it was not you, change it again and write to us from the contact form of JHesclusa as soon as possible.",
       ].join("\n"),
       html: correoHtml({
         idioma: "en",
         origen,
         titulo: "Your password has changed",
         parrafos: [
-          `Your JHesclusa password was changed on ${a}, and all your open sessions were closed.`,
-          "If it was you, there is nothing else to do. If it was not you, write to us from the contact form of JHesclusa as soon as possible.",
+          `Your JHesclusa password was changed on ${a}. ${sesionesEn}`,
+          "If it was not you, change it again and write to us from the contact form of JHesclusa as soon as possible.",
         ],
       }),
     };
@@ -100,17 +108,17 @@ export function mensajeClaveCambiada(
     idioma: "es",
     asunto: "Tu contraseña de JHesclusa ha cambiado",
     texto: [
-      `Tu contraseña de JHesclusa se cambió el ${a} y se cerraron todas tus sesiones abiertas.`,
+      `Tu contraseña de JHesclusa se cambió el ${a}. ${sesionesEs}`,
       "",
-      "Si has sido tú, no tienes que hacer nada. Si no has sido tú, escríbenos cuanto antes desde el formulario de contacto de JHesclusa.",
+      "Si no has sido tú, cámbiala de nuevo y escríbenos cuanto antes desde el formulario de contacto de JHesclusa.",
     ].join("\n"),
     html: correoHtml({
       idioma: "es",
       origen,
       titulo: "Tu contraseña ha cambiado",
       parrafos: [
-        `Tu contraseña de JHesclusa se cambió el ${a} y se cerraron todas tus sesiones abiertas.`,
-        "Si has sido tú, no tienes que hacer nada. Si no has sido tú, escríbenos cuanto antes desde el formulario de contacto de JHesclusa.",
+        `Tu contraseña de JHesclusa se cambió el ${a}. ${sesionesEs}`,
+        "Si no has sido tú, cámbiala de nuevo y escríbenos cuanto antes desde el formulario de contacto de JHesclusa.",
       ],
     }),
   };

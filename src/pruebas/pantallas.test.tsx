@@ -79,6 +79,21 @@ describe("Recuperar la contraseña", () => {
     reemplazar.mockRestore();
   });
 
+  it("la casilla «Mantener abiertas mis sesiones» sale desmarcada y cambia el mensaje final", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
+    const usuario = userEvent.setup();
+    renderizar(<RestablecerClave />);
+    const casilla = screen.getByLabelText(
+      "Mantener abiertas mis sesiones en todos mis dispositivos",
+    );
+    expect(casilla).not.toBeChecked();
+    await usuario.click(casilla);
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    expect(await screen.findByText(/Tus sesiones abiertas se mantienen/)).toBeInTheDocument();
+  });
+
   it("contraseñas distintas o cortas no llegan al servidor", async () => {
     parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
     const usuario = userEvent.setup();

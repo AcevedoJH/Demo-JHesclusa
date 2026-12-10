@@ -82,7 +82,7 @@ export interface FuenteAcceso {
    */
   solicitarRecuperacion(correo: string): Promise<void>;
   /** Gasta el enlace de recuperación y fija la contraseña nueva. `false` = enlace desconocido, caducado o ya usado. */
-  restablecerClave(token: string, nuevaClave: string): Promise<boolean>;
+  restablecerClave(token: string, nuevaClave: string, mantenerSesiones?: boolean): Promise<boolean>;
   /** Crea la cuenta. El servidor repite SIEMPRE todas las comprobaciones. */
   registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro>;
   /** Estado de la cuenta suspendida de la persona con sesión (aviso 1, 2 o 3). */
@@ -357,7 +357,15 @@ export interface FuenteCuenta {
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
-  cambiarClave(actual: string, nueva: string): Promise<EstadoCuenta>;
+  /**
+   * Cambia la contraseña. Por defecto se cierran TODAS las sesiones (también esta): devuelve `null` y la persona debe
+   * volver a entrar. Con `mantenerSesiones` no se cierra ninguna y devuelve el estado de la cuenta.
+   */
+  cambiarClave(
+    actual: string,
+    nueva: string,
+    mantenerSesiones?: boolean,
+  ): Promise<EstadoCuenta | null>;
   /**
    * Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación.
    * Pide la contraseña (reautenticación: con una sesión robada no se puede ligar otro móvil). Error: `clave`.

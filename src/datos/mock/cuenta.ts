@@ -94,12 +94,15 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
-    async cambiarClave(actual, nueva) {
+    async cambiarClave(actual, nueva, mantenerSesiones = false) {
       await esperar();
       comprobarClave(actual);
       if (!claveValida(nueva) || nueva === actual) throw new ErrorFuente("validacion");
-      // Al cambiar la contraseña se cierran las demás sesiones (doc 20 §3.6).
-      estado.sesiones = estado.sesiones.filter((s) => s.actual);
+      // Por defecto se cierran TODAS las sesiones, también esta (doc 20 §3.6): hay que volver a entrar.
+      if (!mantenerSesiones) {
+        estado.sesiones = [];
+        return null;
+      }
       return copia();
     },
 

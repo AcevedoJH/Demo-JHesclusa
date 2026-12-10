@@ -78,7 +78,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     expect(screen.getByText(/yo@ejemplo.com/)).toBeInTheDocument(); // el actual sigue valiendo
   });
 
-  it("cambiar la contraseña: contraseña equivocada y nueva demasiado corta se avisan; al acabar se cierran las demás sesiones", async () => {
+  it("cambiar la contraseña: contraseña equivocada y nueva demasiado corta se avisan; al acabar, por defecto, se cierran TODAS las sesiones", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
@@ -97,10 +97,28 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
     expect(
-      await screen.findByText(/Contraseña cambiada; se han cerrado las demás sesiones/),
+      await screen.findByText(/Contraseña cambiada. Se han cerrado todas las sesiones/),
+    ).toBeInTheDocument();
+  });
+
+  it("cambiar la contraseña con «Mantener abiertas mis sesiones»: la casilla sale desmarcada y las sesiones siguen", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    const modal = await screen.findByRole("dialog", { name: "Cambiar contraseña" });
+    const casilla = within(modal).getByLabelText(
+      "Mantener abiertas mis sesiones en todos mis dispositivos",
+    );
+    expect(casilla).not.toBeChecked();
+    await usuario.click(casilla);
+    await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(
+      await screen.findByText(/Contraseña cambiada. Tus sesiones siguen abiertas/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Firefox en Windows/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Firefox en Windows/)).toBeInTheDocument();
   });
 
   it("activar el 2FA: código malo no activa; el bueno muestra los 10 códigos de recuperación una vez", async () => {
