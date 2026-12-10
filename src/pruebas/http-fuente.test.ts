@@ -87,7 +87,11 @@ describe("acceso", () => {
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ email: "a@b.es" });
     const ok = fuente({ "POST /api/v1/auth/password/reset": { estado: 204 } });
     expect(await ok.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(true);
-    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({ token: "tok", new_password: "una-clave-larga-9" });
+    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({
+      token: "tok",
+      new_password: "una-clave-larga-9",
+      keep_sessions: false,
+    });
     const mal = fuente({
       "POST /api/v1/auth/password/reset": { estado: 422, json: { code: "invalid_token" } },
     });
@@ -1444,6 +1448,25 @@ describe("cuenta y formularios", () => {
     const r = await f.datos.cuenta.confirmarDosFactores("123456");
     expect(r.codigosRecuperacion).toEqual(["a", "b"]);
     expect(r.estado.dosFactores).toBe(true);
+  });
+  it("cambiar la contraseña: por defecto manda keep_sessions=false y devuelve null (todas las sesiones cerradas)", async () => {
+    const f = fuente({ "POST /api/v1/auth/password/change": { estado: 204 } });
+    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9")).toBeNull();
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({
+      current_password: "a",
+      new_password: "una-clave-larga-9",
+      keep_sessions: false,
+    });
+  });
+  it("cambiar la contraseña manteniendo las sesiones: manda keep_sessions=true y relee /me", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/password/change": { estado: 204 },
+      "GET /api/v1/me": { json: yo() },
+    });
+    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9", true)).not.toBeNull();
+    expect(f.llamadas.find((l) => l.url.endsWith("/password/change"))!.cuerpo).toMatchObject({
+      keep_sessions: true,
+    });
   });
   it("contraseña mala al cambiar → «clave»", async () => {
     const f = fuente({

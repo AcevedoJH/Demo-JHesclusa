@@ -283,6 +283,8 @@ export const es = {
   resetSave: "Guardar la contraseña",
   resetOk:
     "Contraseña cambiada y sesiones cerradas. Ya puedes iniciar sesión con la nueva (si tienes la verificación en dos pasos, se te seguirá pidiendo el código).",
+  resetOkKeep:
+    "Contraseña cambiada. Tus sesiones abiertas se mantienen. Inicia sesión con la nueva donde te lo pida.",
   resetBad:
     "El enlace no es válido, ha caducado o ya se usó. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
   resetNoToken: "Falta el enlace del correo. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
@@ -862,7 +864,12 @@ export const es = {
   pwCurrent: "Contraseña actual",
   pwNew: "Contraseña nueva",
   pwNewHint: "Mínimo 12 caracteres.",
-  pwChanged: "Contraseña cambiada; se han cerrado las demás sesiones",
+  pwChanged: "Contraseña cambiada. Tus sesiones siguen abiertas.",
+  pwChangedRelogin:
+    "Contraseña cambiada. Se han cerrado todas las sesiones: inicia sesión con la nueva.",
+  pwKeep: "Mantener abiertas mis sesiones en todos mis dispositivos",
+  pwKeepHint:
+    "Marca la casilla solo si quieres mantenerlas. Si no, se cerrarán todas (también esta) y tendrás que iniciar sesión con la nueva contraseña.",
   errPwWrong: "La contraseña no es correcta.",
   errPwShort: "La contraseña nueva debe tener al menos 12 caracteres y ser distinta de la actual.",
   errEmailBad: "Escribe un correo válido y distinto del actual.",

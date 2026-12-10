@@ -41,7 +41,7 @@ describe("cuenta de ejemplo", () => {
     expect(c).toMatchObject({ correo: "yo@ejemplo.com", correoPendiente: "nuevo@ejemplo.com" });
   });
 
-  it("cambiar la contraseña: pide la actual, la nueva ≥ 12 y distinta, y cierra las demás sesiones", async () => {
+  it("cambiar la contraseña: pide la actual, la nueva ≥ 12 y distinta, y por defecto cierra todas las sesiones", async () => {
     const f = nueva();
     await expect(f.cambiarClave("incorrecta", "una-clave-larga-1")).rejects.toMatchObject({
       codigo: "clave",
@@ -50,9 +50,15 @@ describe("cuenta de ejemplo", () => {
     await expect(f.cambiarClave("una-clave-larga-1", "una-clave-larga-1")).rejects.toMatchObject({
       codigo: "validacion",
     });
-    const c = await f.cambiarClave("vieja", "una-clave-larga-1");
-    expect(c.sesiones).toHaveLength(1);
-    expect(c.sesiones[0]?.actual).toBe(true);
+    // Por defecto se cierran TODAS las sesiones (también esta): no hay estado que devolver.
+    expect(await f.cambiarClave("vieja", "una-clave-larga-1")).toBeNull();
+  });
+
+  it("cambiar la contraseña con «mantener mis sesiones» no cierra ninguna", async () => {
+    const f = nueva();
+    const antes = (await f.obtener()).sesiones.length;
+    const c = await f.cambiarClave("vieja", "una-clave-larga-1", true);
+    expect(c?.sesiones).toHaveLength(antes);
   });
 
   it("2FA: se confirma con el código; da 10 códigos de recuperación distintos; un código malo no activa nada", async () => {

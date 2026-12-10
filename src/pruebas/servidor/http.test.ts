@@ -11,7 +11,7 @@ import {
   EsquemaInicio2FA,
   EsquemaYo,
 } from "@/datos/http/esquemas";
-import { auditoria } from "@/servidor/bd/esquema";
+import { auditoria, session } from "@/servidor/bd/esquema";
 import { manejar } from "@/servidor/http/enrutador";
 import { ErrorHttp } from "@/servidor/http/errores";
 import { RUTAS } from "@/servidor/http/rutas";
@@ -280,7 +280,7 @@ describe("contraseña y sesiones", () => {
     expect(igual.status).toBe(422);
   });
 
-  it("al cambiarla se cierran las DEMÁS sesiones y la nueva contraseña ya es la válida", async () => {
+  it("por defecto al cambiarla se cierran TODAS las sesiones (también esta) y la nueva contraseña ya es la válida", async () => {
     const a = await entrar();
     const b = await entrar(); // otro dispositivo
     const r = await a.pedir("POST /auth/password/change", {
@@ -288,8 +288,9 @@ describe("contraseña y sesiones", () => {
       new_password: "una-clave-nueva-1",
     });
     expect(r.status).toBe(204);
-    expect((await a.pedir("GET /me")).status).toBe(200);
+    expect((await a.pedir("GET /me")).status).toBe(401);
     expect((await b.pedir("GET /me")).status).toBe(401);
+    expect(await bd.select().from(session)).toEqual([]);
     expect((await new ClientePrueba(srv).pedir("POST /auth/login", credenciales)).status).toBe(401);
     expect(
       (
@@ -299,6 +300,31 @@ describe("contraseña y sesiones", () => {
         })
       ).status,
     ).toBe(200);
+  });
+
+  it("con «mantener mis sesiones» no se cierra ninguna, y queda anotado", async () => {
+    const a = await entrar();
+    const b = await entrar();
+    const r = await a.pedir("POST /auth/password/change", {
+      current_password: CLAVE_PRUEBA,
+      new_password: "una-clave-nueva-1",
+      keep_sessions: true,
+    });
+    expect(r.status).toBe(204);
+    expect((await a.pedir("GET /me")).status).toBe(200);
+    expect((await b.pedir("GET /me")).status).toBe(200);
+    const acciones = (await bd.select().from(auditoria)).map((f) => f.accion);
+    expect(acciones).toContain("password.cambiar_conservando_sesiones");
+  });
+
+  it("keep_sessions solo admite verdadero o falso", async () => {
+    const c = await entrar();
+    const r = await c.pedir("POST /auth/password/change", {
+      current_password: CLAVE_PRUEBA,
+      new_password: "una-clave-nueva-1",
+      keep_sessions: "si",
+    });
+    expect(r.status).toBe(422);
   });
 
   it("«cerrar las demás sesiones» deja solo la actual", async () => {

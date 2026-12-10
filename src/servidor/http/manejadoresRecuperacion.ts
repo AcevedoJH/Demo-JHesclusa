@@ -11,7 +11,7 @@
  *     una espera de 5 minutos entre enlaces de la misma cuenta.
  *   - Solo cuentas con contraseña propia y no bloqueadas. Una cuenta suspendida SÍ puede recuperar su contraseña (puede
  *     entrar con sesión limitada para ver su estado y apelar).
- *   - Al cambiarla se CIERRAN TODAS las sesiones y se AVISA por correo. El 2FA NO se salta: con él activado, entrar con la
+ *   - Al cambiarla se CIERRAN TODAS las sesiones (salvo que la persona marque «mantener abiertas mis sesiones») y se AVISA por correo. El 2FA NO se salta: con él activado, entrar con la
  *     contraseña nueva sigue pidiendo el código.
  *   - Un token desconocido, caducado o ya gastado da el mismo `invalid_token`; los fallos cuentan contra la IP (mismo
  *     límite progresivo que el acceso).
@@ -97,11 +97,13 @@ const Cambio = z
   .object({
     token: z.string().min(20).max(100),
     new_password: z.string().min(LONGITUD_MINIMA_CONTRASENA).max(128),
+    /** Por defecto `false`: se cierran todas las sesiones. Con `true` (casilla «Mantener abiertas mis sesiones») no. */
+    keep_sessions: z.boolean().default(false),
   })
   .strict();
 
 export async function recuperarCambiar(req: Request, srv: Servidor): Promise<Response> {
-  const { token, new_password } = await leerJson(req, Cambio);
+  const { token, new_password, keep_sessions } = await leerJson(req, Cambio);
   const ip = ipDe(req);
   const clave = `sin-cuenta:${randomUUID()}`;
   const espera = srv.limitador.bloqueo(ip, clave);
@@ -129,18 +131,18 @@ export async function recuperarCambiar(req: Request, srv: Servidor): Promise<Res
       .where(and(eq(account.userId, u.id), eq(account.providerId, "credential")))
       .returning({ id: account.id });
     if (filas.length === 0) throw new ErrorHttp(422, "invalid_token");
-    await tx.delete(session).where(eq(session.userId, u.id));
+    if (!keep_sessions) await tx.delete(session).where(eq(session.userId, u.id));
     await tx.delete(verification).where(eq(verification.identifier, PREFIJO + u.id));
   });
   await anotar(srv.bd, {
     actor: u.id,
     propietario: u.id,
-    accion: "password.recuperar",
+    accion: keep_sessions ? "password.recuperar_conservando_sesiones" : "password.recuperar",
     ip,
   });
   try {
     await srv.correo.enviar(
-      mensajeClaveCambiada(u.email, new Date(), idiomaDe(req), srv.origenPanel),
+      mensajeClaveCambiada(u.email, new Date(), idiomaDe(req), srv.origenPanel, !keep_sessions),
     );
   } catch {
     // El aviso es un extra: si falla, la contraseña ya está cambiada.

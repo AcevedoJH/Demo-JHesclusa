@@ -18,6 +18,7 @@ import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
+import { useSesion } from "@/datos/sesion";
 import type { EstadoCuenta } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
@@ -170,6 +171,9 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
   const avisar = useAviso();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
+  // Por defecto desmarcada: se cierran TODAS las sesiones (también esta) y hay que volver a entrar.
+  const [mantener, setMantener] = useState(false);
+  const { caducar } = useSesion();
   const { enviando, error, setError, enviar } = useEnvio();
 
   function guardar(e: FormEvent) {
@@ -177,9 +181,16 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
     if (!claveValida(nueva) || nueva === actual) return setError("errPwShort");
     void enviar(
       async () => {
-        onCambio(await datos.cuenta.cambiarClave(actual, nueva));
-        avisar(t("pwChanged"));
-        onCerrar();
+        const estado = await datos.cuenta.cambiarClave(actual, nueva, mantener);
+        if (estado) {
+          onCambio(estado);
+          avisar(t("pwChanged"));
+          onCerrar();
+        } else {
+          // Todas las sesiones cerradas: la interfaz vuelve al acceso.
+          avisar(t("pwChangedRelogin"));
+          caducar();
+        }
       },
       (err) =>
         err.codigo === "clave"
@@ -208,6 +219,10 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
           value={nueva}
           onChange={(e) => setNueva(e.target.value)}
         />
+        <Casilla checked={mantener} onChange={(e) => setMantener(e.target.checked)}>
+          {t("pwKeep")}
+        </Casilla>
+        <p className="muted small">{t("pwKeepHint")}</p>
         {error && <Alerta tipo="err">{t(error)}</Alerta>}
       </div>
       <Acciones

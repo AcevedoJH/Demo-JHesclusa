@@ -195,6 +195,33 @@ describe("cambiar la contraseña con el enlace", () => {
     expect([otra.status, otra.cuerpo.code]).toEqual([422, "invalid_token"]);
   });
 
+  it("con «mantener mis sesiones» las sesiones abiertas siguen valiendo, queda anotado y el correo lo dice", async () => {
+    const abierta = new ClientePrueba(srv);
+    await abierta.pedir("POST /auth/login", { email: CORREO, password: CLAVE_VIEJA });
+    const token = await conEnlace();
+    const r = await anonimo.pedir("POST /auth/password/reset", {
+      token,
+      new_password: CLAVE_NUEVA,
+      keep_sessions: true,
+    });
+    expect(r.status).toBe(204);
+    expect((await abierta.pedir("GET /me")).status).toBe(200);
+    expect((await bd.select().from(auditoria)).map((a) => a.accion)).toContain(
+      "password.recuperar_conservando_sesiones",
+    );
+    const aviso = deRecuperacion().find((m) => m.asunto.includes("ha cambiado"));
+    expect(aviso?.texto).toContain("se mantuvieron");
+  });
+
+  it("por defecto el correo de aviso dice que se cerraron todas las sesiones", async () => {
+    await anonimo.pedir("POST /auth/password/reset", {
+      token: await conEnlace(),
+      new_password: CLAVE_NUEVA,
+    });
+    const aviso = deRecuperacion().find((m) => m.asunto.includes("ha cambiado"));
+    expect(aviso?.texto).toContain("Se cerraron todas tus sesiones");
+  });
+
   it("deja rastro en la auditoría sin correo ni contraseñas", async () => {
     await anonimo.pedir("POST /auth/password/reset", {
       token: await conEnlace(),

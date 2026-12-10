@@ -245,12 +245,12 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       });
     },
 
-    async restablecerClave(token, nuevaClave) {
+    async restablecerClave(token, nuevaClave, mantenerSesiones = false) {
       try {
         await c.pedir({
           metodo: "POST",
           ruta: `${API}/auth/password/reset`,
-          cuerpo: { token, new_password: nuevaClave },
+          cuerpo: { token, new_password: nuevaClave, keep_sessions: mantenerSesiones },
           esquema: null,
         });
         return true;
@@ -1101,11 +1101,17 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     obtener: yo,
     cambiarCorreo: (nuevo, clave) =>
       cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),
-    cambiarClave: (actual, nueva) =>
-      cambiar("POST", `${API}/auth/password/change`, {
+    async cambiarClave(actual, nueva, mantenerSesiones = false) {
+      const cuerpo = {
         current_password: actual,
         new_password: nueva,
-      }),
+        keep_sessions: mantenerSesiones,
+      };
+      if (mantenerSesiones) return cambiar("POST", `${API}/auth/password/change`, cuerpo);
+      // Se cierran todas las sesiones: ya no hay sesión desde la que releer `/me`.
+      await c.pedir({ metodo: "POST", ruta: `${API}/auth/password/change`, cuerpo, esquema: null });
+      return null;
+    },
     async iniciarDosFactores(clave) {
       const r = await c.pedir({
         metodo: "POST",
