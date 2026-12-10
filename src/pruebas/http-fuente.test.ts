@@ -79,6 +79,21 @@ describe("acceso", () => {
     expect(await mal.datos.acceso.verificarCorreo("tok")).toBe(false);
   });
 
+  it("recuperar la contraseña: pedir el enlace y gastarlo (bueno = true; inválido = false)", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/password/forgot": { estado: 202, json: { accepted: true } },
+    });
+    await f.datos.acceso.solicitarRecuperacion("a@b.es");
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ email: "a@b.es" });
+    const ok = fuente({ "POST /api/v1/auth/password/reset": { estado: 204 } });
+    expect(await ok.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(true);
+    expect(ok.llamadas.at(-1)!.cuerpo).toEqual({ token: "tok", new_password: "una-clave-larga-9" });
+    const mal = fuente({
+      "POST /api/v1/auth/password/reset": { estado: 422, json: { code: "invalid_token" } },
+    });
+    expect(await mal.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(false);
+  });
+
   it("registrar: éxito, y cada motivo de fallo conocido", async () => {
     const solicitud = {
       tokenInvitacion: "t",

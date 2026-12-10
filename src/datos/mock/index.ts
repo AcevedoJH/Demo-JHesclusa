@@ -75,6 +75,15 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       return token === INVITACION_DEMO.tokenVerificacion;
     },
 
+    async solicitarRecuperacion() {
+      await esperar(latenciaMs);
+    },
+
+    async restablecerClave(token) {
+      await esperar(latenciaMs);
+      return token === INVITACION_DEMO.tokenRecuperacion;
+    },
+
     async registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro> {
       await esperar(latenciaMs);
 

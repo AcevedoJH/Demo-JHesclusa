@@ -76,6 +76,13 @@ export interface FuenteAcceso {
    * usado (un único resultado neutro).
    */
   verificarCorreo(token: string): Promise<boolean>;
+  /**
+   * «Olvidé mi contraseña»: pide el enlace por correo. SIEMPRE termina igual (exista o no la cuenta); lo único que
+   * puede fallar es `demasiadas_peticiones` (límite por IP).
+   */
+  solicitarRecuperacion(correo: string): Promise<void>;
+  /** Gasta el enlace de recuperación y fija la contraseña nueva. `false` = enlace desconocido, caducado o ya usado. */
+  restablecerClave(token: string, nuevaClave: string): Promise<boolean>;
   /** Crea la cuenta. El servidor repite SIEMPRE todas las comprobaciones. */
   registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro>;
   /** Estado de la cuenta suspendida de la persona con sesión (aviso 1, 2 o 3). */

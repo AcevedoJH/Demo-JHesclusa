@@ -272,6 +272,23 @@ export const en: Record<ClaveTexto, string> = {
   verBad:
     "The link is not valid, has expired or was already used. Sign in and ask for a new one from your account.",
   verGoLogin: "Go to sign in",
+  forgotLink: "Forgot your password?",
+  forgotTitle: "Recover your password",
+  forgotSub:
+    "Enter your email and, if there is an account with that address, we will send you a link to choose a new password.",
+  forgotSend: "Send the link",
+  forgotDone:
+    "If there is an account with that email, we have sent you a link (valid for 30 minutes). Check your spam folder too.",
+  forgotTooMany: "You have asked for too many links. Wait a while and try again.",
+  resetTitle: "Choose a new password",
+  resetSave: "Save the password",
+  resetOk:
+    "Password changed and sessions closed. You can now sign in with the new one (if you use two-step verification, you will still be asked for the code).",
+  resetBad:
+    "The link is not valid, has expired or was already used. Ask for a new one with “Forgot your password?”.",
+  resetNoToken:
+    "The link from the email is missing. Ask for a new one with “Forgot your password?”.",
+  resetErrFields: "The password must have at least 12 characters and both must match.",
   regOk: "Account created. Check your email (and your spam folder) to confirm your address.",
   susTitle1: "Account temporarily suspended",
   susTitle3: "Account blocked",

@@ -4,6 +4,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Registro } from "@/componentes/pantallas/Registro";
+import { OlvideClave } from "@/componentes/pantallas/OlvideClave";
+import { RestablecerClave } from "@/componentes/pantallas/RestablecerClave";
 import { VerificarCorreo } from "@/componentes/pantallas/VerificarCorreo";
 import { Reactivar } from "@/componentes/pantallas/Reactivar";
 import { CuentaSuspendida } from "@/componentes/pantallas/CuentaSuspendida";
@@ -53,6 +55,59 @@ async function rellenarRegistro(
 beforeEach(() => {
   empujar.mockClear();
   parametros = new URLSearchParams();
+});
+
+describe("Recuperar la contraseña", () => {
+  it("pedir el enlace da el mismo mensaje con cualquier correo", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<OlvideClave />);
+    await usuario.type(screen.getByLabelText("Correo electrónico"), "cualquiera@ejemplo.com");
+    await usuario.click(screen.getByRole("button", { name: "Enviar el enlace" }));
+    expect(await screen.findByText(/Si hay una cuenta con ese correo/)).toBeInTheDocument();
+  });
+
+  it("con el enlace bueno guarda la contraseña nueva y quita el token de la dirección", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
+    const reemplazar = vi.spyOn(window.history, "replaceState");
+    const usuario = userEvent.setup();
+    renderizar(<RestablecerClave />);
+    expect(reemplazar).toHaveBeenCalledWith(null, "", "/reset-password");
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    expect(await screen.findByText(/Contraseña cambiada y sesiones cerradas/)).toBeInTheDocument();
+    reemplazar.mockRestore();
+  });
+
+  it("contraseñas distintas o cortas no llegan al servidor", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
+    const usuario = userEvent.setup();
+    renderizar(<RestablecerClave />);
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "otra-distinta-larga");
+    await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    expect(
+      await screen.findByText(/al menos 12 caracteres y las dos deben coincidir/),
+    ).toBeInTheDocument();
+  });
+
+  it("un enlace que no vale, o sin token, da el mismo mensaje y ofrece pedir otro", async () => {
+    parametros = new URLSearchParams();
+    const { unmount } = renderizar(<RestablecerClave />);
+    expect(screen.getByText(/Falta el enlace del correo/)).toBeInTheDocument();
+    unmount();
+    parametros = new URLSearchParams({ t: "otro" });
+    const usuario = userEvent.setup();
+    renderizar(<RestablecerClave />);
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    expect(await screen.findByText(/no es válido, ha caducado o ya se usó/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "¿Has olvidado tu contraseña?" })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
 });
 
 describe("Confirmar el correo", () => {

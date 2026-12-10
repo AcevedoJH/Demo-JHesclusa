@@ -64,6 +64,7 @@ async function crear(): Promise<Servidor> {
     correo: await crearEnviador(config, proveedor),
     captcha: new VerificadorCaptchaAbierto(),
     limiteFormularios: new LimiteEnvios(),
+    limiteRecuperacion: new LimiteEnvios(3),
   };
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
