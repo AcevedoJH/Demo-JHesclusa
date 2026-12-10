@@ -10,7 +10,7 @@
  * Las reglas de negocio (2FA, titular intocable, fecha futura) las aplica quien llama (la ruta); aquí solo se
  * guarda y se lee, con la base de datos como última barrera (restricciones y disparador de la migración 0028).
  */
-import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { adminGrants } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
@@ -99,4 +99,38 @@ export async function concederPermisos(bd: Bd, e: EntradaConcesion): Promise<Fil
     })
     .returning();
   return fila;
+}
+
+export interface ResumenPermisos {
+  permisos: PermisoAdmin[];
+  /** La caducidad más lejana entre las concesiones vigentes (nula si alguna no caduca). */
+  caducaEn: Date | null;
+}
+
+/** Permisos vigentes de varias personas de una vez (listados): `id → resumen`; quien no es delegada no aparece. */
+export async function resumenesVigentes(
+  bd: Bd,
+  ids: string[],
+  ahora: Date = new Date(),
+): Promise<Map<string, ResumenPermisos>> {
+  const salida = new Map<string, ResumenPermisos>();
+  if (ids.length === 0) return salida;
+  const filas = await bd
+    .select()
+    .from(adminGrants)
+    .where(and(inArray(adminGrants.userId, ids), vigente(ahora)));
+  for (const f of filas) {
+    const previo = salida.get(f.userId);
+    const permisos = new Set<string>([...(previo?.permisos ?? []), ...f.permisos]);
+    const caducaEn =
+      previo === undefined
+        ? f.caducaEn
+        : previo.caducaEn === null || f.caducaEn === null
+          ? null
+          : previo.caducaEn > f.caducaEn
+            ? previo.caducaEn
+            : f.caducaEn;
+    salida.set(f.userId, { permisos: PERMISOS_ADMIN.filter((p) => permisos.has(p)), caducaEn });
+  }
+  return salida;
 }

@@ -9,6 +9,7 @@
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { resumenesVigentes, type ResumenPermisos } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import { declaracionesCuenta, medidasCuenta, senalesEvasion, user } from "../bd/esquema";
 import { autorizar } from "./manejadoresCola";
@@ -61,23 +62,27 @@ const ultimaConexion = sql<
   Date | string | null
 >`(select max(s."updated_at") from "session" s where s."user_id" = "user"."id")`;
 
-const resumen = (u: {
-  id: string;
-  name: string;
-  email: string;
-  rol: string;
-  estado: string;
-  avisosN: number;
-  createdAt: Date;
-  twoFactorEnabled: boolean | null;
-  ultima: Date | string | null;
-  senales: number | string;
-  avisoInactividadEn?: Date | null;
-}) => ({
+export const resumen = (
+  u: {
+    id: string;
+    name: string;
+    email: string;
+    rol: string;
+    estado: string;
+    avisosN: number;
+    createdAt: Date;
+    twoFactorEnabled: boolean | null;
+    ultima: Date | string | null;
+    senales: number | string;
+    avisoInactividadEn?: Date | null;
+  },
+  admin?: ResumenPermisos,
+) => ({
   id: u.id,
   name: u.name,
   email: u.email,
-  role: u.rol,
+  // `admin` = delegado con algún permiso VIGENTE (BE-13); si caducó o se revocó, vuelve a verse como `user`.
+  role: admin && admin.permisos.length > 0 ? "admin" : u.rol,
   status: u.estado,
   warnings: u.avisosN,
   two_factor_enabled: u.twoFactorEnabled === true,
@@ -85,9 +90,12 @@ const resumen = (u: {
   last_seen_at: u.ultima ? new Date(u.ultima).toISOString() : null,
   // Señales de posible evasión SIN revisar (BE-12 a5): solo un aviso para el titular, nunca una medida.
   pending_evasion_signals: Number(u.senales),
+  // Permisos de administración delegada VIGENTES (BE-13): vacío si no es delegada o si caducaron/se revocaron.
+  permissions: admin?.permisos ?? [],
+  role_expires_on: admin?.caducaEn ? admin.caducaEn.toISOString().slice(0, 10) : null,
 });
 
-const columnas = {
+export const columnas = {
   id: user.id,
   name: user.name,
   email: user.email,
@@ -133,8 +141,12 @@ export async function usuariosListar(req: Request, srv: Servidor): Promise<Respo
 
   const pagina = filas.slice(0, limit);
   const ultima = pagina.at(-1);
+  const permisos = await resumenesVigentes(
+    srv.bd,
+    pagina.map((u) => u.id),
+  );
   return json({
-    items: pagina.map(resumen),
+    items: pagina.map((u) => resumen(u, permisos.get(u.id))),
     next_cursor: filas.length > limit && ultima ? escribirCursor(ultima.clave, ultima.id) : null,
   });
 }
@@ -168,8 +180,9 @@ export async function usuarioObtener(
     .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
     .where(eq(senalesEvasion.cuenta, id))
     .orderBy(desc(senalesEvasion.creadaEn));
+  const permisos = await resumenesVigentes(srv.bd, [u.id]);
   return json({
-    ...resumen(u),
+    ...resumen(u, permisos.get(u.id)),
     // Aviso de inactividad (12 meses) entregado: fecha en que se envió, o null si no hay.
     inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
     // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
