@@ -166,6 +166,9 @@ export default function PaginaLogin() {
             </div>
             <AccesoSocial />
             <p className="small login-enlace">
+              <Link href="/forgot-password">{t("forgotLink")}</Link>
+            </p>
+            <p className="small login-enlace">
               <Link href="/register">{t("goRegister")}</Link>
             </p>
             <PistaDemo />

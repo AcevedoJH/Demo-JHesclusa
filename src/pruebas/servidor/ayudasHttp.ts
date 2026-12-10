@@ -70,6 +70,7 @@ export async function crearServidorPrueba() {
     correo: new EnviadorSinProveedor(),
     captcha: new VerificadorCaptchaAbierto(),
     limiteFormularios: new LimiteEnvios(),
+    limiteRecuperacion: new LimiteEnvios(3),
   };
   srv.eventos = new ConcentradorEventos(
     (id) => resolverDestinoEventos(srv, id),

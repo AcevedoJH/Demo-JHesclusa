@@ -21,6 +21,7 @@ import * as invitaciones from "./manejadoresInvitaciones";
 import * as baja from "./manejadoresBaja";
 import * as registro from "./manejadoresRegistro";
 import * as verificacion from "./manejadoresVerificacionCorreo";
+import * as recuperacion from "./manejadoresRecuperacion";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -42,6 +43,8 @@ export const RUTAS = {
   "POST /auth/2fa/confirm": m.dosFactoresConfirmar,
   "POST /auth/2fa/disable": m.dosFactoresDesactivar,
   "POST /auth/password/change": m.cambiarClave,
+  "POST /auth/password/forgot": recuperacion.recuperarSolicitar,
+  "POST /auth/password/reset": recuperacion.recuperarCambiar,
   "POST /auth/logout-others": m.cerrarOtrasSesiones,
   "DELETE /me/sessions/:id": m.cerrarSesion,
   "GET /me/settings": m.ajustesObtener,

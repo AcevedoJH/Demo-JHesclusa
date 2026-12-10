@@ -271,6 +271,22 @@ export const es = {
   verBad:
     "El enlace no es válido, ha caducado o ya se usó. Inicia sesión y pide uno nuevo desde tu cuenta.",
   verGoLogin: "Ir a iniciar sesión",
+  forgotLink: "¿Has olvidado tu contraseña?",
+  forgotTitle: "Recuperar la contraseña",
+  forgotSub:
+    "Escribe tu correo y, si hay una cuenta con esa dirección, te enviaremos un enlace para elegir una contraseña nueva.",
+  forgotSend: "Enviar el enlace",
+  forgotDone:
+    "Si hay una cuenta con ese correo, te hemos enviado un enlace (vale 30 minutos). Revisa también la carpeta de spam.",
+  forgotTooMany: "Has pedido demasiados enlaces. Espera un rato e inténtalo de nuevo.",
+  resetTitle: "Elige una contraseña nueva",
+  resetSave: "Guardar la contraseña",
+  resetOk:
+    "Contraseña cambiada y sesiones cerradas. Ya puedes iniciar sesión con la nueva (si tienes la verificación en dos pasos, se te seguirá pidiendo el código).",
+  resetBad:
+    "El enlace no es válido, ha caducado o ya se usó. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
+  resetNoToken: "Falta el enlace del correo. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
+  resetErrFields: "La contraseña debe tener al menos 12 caracteres y las dos deben coincidir.",
   regOk: "Cuenta creada. Revisa tu correo (y la carpeta de spam) para confirmar la dirección.",
   susTitle1: "Cuenta suspendida temporalmente",
   susTitle3: "Cuenta bloqueada",

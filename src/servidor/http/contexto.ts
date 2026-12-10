@@ -45,6 +45,8 @@ export interface Servidor {
   captcha: VerificadorCaptcha;
   /** Límite de envíos por IP de los formularios públicos. */
   limiteFormularios: LimiteEnvios;
+  /** Límite de peticiones de «olvidé mi contraseña» por IP (3 por hora; en memoria). */
+  limiteRecuperacion: LimiteEnvios;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
   fetchMcp?: typeof fetch;
   /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */

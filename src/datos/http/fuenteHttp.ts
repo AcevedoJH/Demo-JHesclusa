@@ -236,6 +236,32 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       }
     },
 
+    async solicitarRecuperacion(correo) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/password/forgot`,
+        cuerpo: { email: correo },
+        esquema: null,
+      });
+    },
+
+    async restablecerClave(token, nuevaClave) {
+      try {
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/auth/password/reset`,
+          cuerpo: { token, new_password: nuevaClave },
+          esquema: null,
+        });
+        return true;
+      } catch (err) {
+        // Enlace inválido, caducado o gastado: un único resultado neutro (422 invalid_token → validación).
+        if (err instanceof ErrorFuente && ["validacion", "no_existe"].includes(err.codigo))
+          return false;
+        throw err;
+      }
+    },
+
     async registrar(s) {
       try {
         await c.pedir({
