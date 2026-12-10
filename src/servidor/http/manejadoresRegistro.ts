@@ -17,6 +17,7 @@
 import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
+import { concederPermisos, esPermisoAdmin } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import { hashContrasena } from "../auth/contrasenas";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
@@ -185,6 +186,35 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
       .update(invitaciones)
       .set({ estado: "used", usadaPor: idUsuario, usadaEn: new Date() })
       .where(and(eq(invitaciones.id, f.id), eq(invitaciones.estado, "pending")));
+    // Invitación de ADMINISTRADOR (BE-13): la concesión se crea ya, pero NO se puede usar hasta que la persona active
+    // el 2FA (`exigirPermiso` lo comprueba en cada petición): así «entra en vigor al activar el 2FA» sin enganchar
+    // nada en la librería de acceso. Si la caducidad ya pasó, no se crea.
+    const permisosInv = f.permisosAdmin.filter(esPermisoAdmin);
+    if (
+      f.rol === "admin" &&
+      permisosInv.length > 0 &&
+      (f.adminCaducaEn === null || f.adminCaducaEn.getTime() > Date.now())
+    ) {
+      await concederPermisos(tx as unknown as typeof srv.bd, {
+        userId: idUsuario,
+        permisos: permisosInv,
+        por: f.creadaPor,
+        caducaEn: f.adminCaducaEn,
+        nota: "invitación",
+      });
+      await anotar(tx as unknown as typeof srv.bd, {
+        actor: f.creadaPor,
+        propietario: idUsuario,
+        accion: "admin.conceder",
+        referencia: f.id,
+        detalles: {
+          permisos: permisosInv,
+          caduca: f.adminCaducaEn?.toISOString() ?? null,
+          origen: "invitacion",
+        },
+        ip,
+      });
+    }
     await anotar(tx as unknown as typeof srv.bd, {
       actor: idUsuario,
       propietario: idUsuario,

@@ -2,6 +2,7 @@
 // BE-13 paso 3: `PUT /admin/users/:id/admin-role` (el titular da, cambia y quita permisos de delegado).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { avisarCaducidades } from "@/servidor/admin/avisoCaducidad";
 import { permisosVigentes } from "@/servidor/admin/permisos";
 import { adminGrants, auditoria, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
@@ -238,5 +239,95 @@ describe("PUT /admin/users/:id/admin-role", () => {
     expect(ficha.cuerpo.permissions).toEqual(["moderation"]);
     const otra = lista.cuerpo.items.find((x: { id: string }) => x.id === idTitular);
     if (otra) expect(otra.permissions).toEqual([]);
+  });
+});
+
+describe("invitación de administrador: los permisos entran en vigor al activar el 2FA", () => {
+  async function registrarAdmin(extra: object = {}) {
+    const correo = "nueva-admin@ejemplo.com";
+    const inv = await titular.pedir("POST /admin/invitations", {
+      email: correo,
+      note: "",
+      days: 7,
+      role: "admin",
+      permissions: ["invitations"],
+      role_expires_on: null,
+      ...extra,
+    });
+    const mail = buzon.find((x) => x.para === correo && x.tipo === "invitation")!;
+    const enlace = /https?:\/\/\S+/.exec(mail.texto)![0];
+    const r = await new ClientePrueba(srv).pedir("POST /auth/register", {
+      invitation_token: new URL(enlace).searchParams.get("i"),
+      invitation_code: inv.cuerpo.code,
+      email: correo,
+      password: CLAVE,
+      birth_date: "1990-01-01",
+      age_declaration: true,
+      terms_accepted: true,
+    });
+    expect(r.status).toBe(201);
+    const nueva = new ClientePrueba(srv);
+    await nueva.pedir("POST /auth/login", { email: correo, password: CLAVE });
+    const [fila] = await bd.select().from(user).where(eq(user.email, correo));
+    return { nueva, id: fila!.id };
+  }
+
+  it("la concesión nace con la cuenta, pero no vale hasta que activa el 2FA", async () => {
+    const { nueva, id } = await registrarAdmin();
+    expect(await permisosVigentes(bd, id)).toEqual(["invitations"]);
+    expect((await nueva.pedir("GET /admin/invitations")).status).toBe(403); // sin 2FA
+    await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, id));
+    expect((await nueva.pedir("GET /admin/invitations")).status).toBe(200);
+    expect((await nueva.pedir("GET /admin/abuse-reports")).status).toBe(403);
+  });
+
+  it("una invitación de usuario normal no concede nada", async () => {
+    const { id } = await registrarAdmin({ role: "user", permissions: [] });
+    expect(await permisosVigentes(bd, id)).toEqual([]);
+  });
+});
+
+describe("aviso al titular 7 días antes de que caduque un permiso", () => {
+  const enDias = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+
+  it("avisa solo al titular, una vez, y no avisa de lo lejano ni de lo revocado", async () => {
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["invitations"],
+      expires_on: enDias(5),
+    });
+    buzon.length = 0;
+    expect(await avisarCaducidades(srv)).toBe(1);
+    expect(buzon).toHaveLength(1);
+    expect(buzon[0]!.para).toBe(CORREO_TITULAR);
+    expect(buzon[0]!.html).toBeTruthy();
+    expect(buzon[0]!.texto).not.toMatch(/http/);
+    expect(await avisarCaducidades(srv)).toBe(0); // una sola vez por concesión
+
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["invitations"],
+      expires_on: enDias(30),
+    });
+    expect(await avisarCaducidades(srv)).toBe(0); // lejana
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["moderation"],
+      expires_on: enDias(2),
+    });
+    await poner(titular, idDelegada, { role: "user" });
+    expect(await avisarCaducidades(srv)).toBe(0); // revocada
+  });
+
+  it("si el correo no sale, se reintenta en la siguiente pasada", async () => {
+    await poner(titular, idDelegada, {
+      role: "admin",
+      permissions: ["invitations"],
+      expires_on: enDias(3),
+    });
+    srv.correo = { enviar: async () => ({ entregado: false }) };
+    expect(await avisarCaducidades(srv)).toBe(0);
+    srv.correo = new EnviadorCaptura();
+    expect(await avisarCaducidades(srv)).toBe(1);
   });
 });

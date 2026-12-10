@@ -17,6 +17,7 @@ import { Limitador } from "./http/limitador";
 import { ConcentradorEventos } from "./mcp/concentradorEventos";
 import { resolverDestinoEventos } from "./http/manejadoresCola";
 import { EmisorAvisos, sincronizarSuscritos } from "./avisos/emisor";
+import { avisarCaducidades } from "./admin/avisoCaducidad";
 import { purgarBajasVencidas } from "./cuentas/purga";
 import { revisarInactividad } from "./cuentas/inactividad";
 import { limpiarCambiosCorreo } from "./http/manejadoresCambioCorreo";
@@ -80,6 +81,8 @@ async function crear(): Promise<Servidor> {
   // Inactividad de 12 meses (doc 20 §3.8b): aviso a los 11 meses y baja a los 12, una pasada al día.
   programarPeriodica(() => revisarInactividad(servidor), 24 * 60 * 60_000, 70_000);
   programarPeriodica(() => limpiarCambiosCorreo(servidor), 24 * 60 * 60_000, 80_000);
+  // Permisos de administración delegada que caducan en ≤ 7 días: aviso al titular (BE-13, una vez por concesión).
+  programarPeriodica(() => avisarCaducidades(servidor), 24 * 60 * 60_000, 90_000);
   return servidor;
 }
 
