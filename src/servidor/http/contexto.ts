@@ -70,12 +70,27 @@ export function ipDe(req: Request): string {
   );
 }
 
+/** Tope del cuerpo de cualquier petición JSON del panel (todas son formularios pequeños). Revisión de abuso, BE-18. */
+export const MAX_CUERPO_BYTES = 256 * 1024;
+
+/** Lee el cuerpo como texto con tope: rechaza con `413` por la cabecera y, si miente, por lo realmente leído. */
+async function leerTextoAcotado(req: Request): Promise<string> {
+  const declarada = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declarada) && declarada > MAX_CUERPO_BYTES) {
+    throw new ErrorHttp(413, "payload_too_large");
+  }
+  const texto = await req.text();
+  if (Buffer.byteLength(texto) > MAX_CUERPO_BYTES) throw new ErrorHttp(413, "payload_too_large");
+  return texto;
+}
+
 /** Lee el cuerpo JSON y lo valida; si no cumple, `422 validation_failed` con los campos que fallan. */
 export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
   let crudo: unknown;
   try {
-    crudo = await req.json();
-  } catch {
+    crudo = JSON.parse(await leerTextoAcotado(req));
+  } catch (e) {
+    if (e instanceof ErrorHttp) throw e;
     throw validacion([{ field: "body", code: "invalid_json" }]);
   }
   const r = esquema.safeParse(crudo);
@@ -89,7 +104,7 @@ export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<
 
 /** Como `leerJson`, pero un cuerpo vacío vale `{}` (acciones que solo llevan la versión en `If-Match`). */
 export async function leerJsonOpcional<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
-  const texto = await req.text();
+  const texto = await leerTextoAcotado(req);
   if (texto.trim() === "") return esquema.parse({});
   let crudo: unknown;
   try {
