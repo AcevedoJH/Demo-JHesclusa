@@ -13,6 +13,8 @@ export const INVITACION_DEMO = {
   /** Enlaces del cambio de correo (`/confirm-email-change?t=` y `/revert-email-change?t=`) que da por buenos el modo demo. */
   tokenCambioCorreo: "demo-cambio-correo",
   tokenRevertirCorreo: "demo-revertir-correo",
+  /** Enlace de confirmación del correo de recuperación (`/confirm-recovery-email?t=`). */
+  tokenCorreoRecuperacion: "demo-correo-recuperacion",
 } as const;
 
 /** Intentos de código permitidos por invitación antes de bloquearla (doc 23 §2.3). */

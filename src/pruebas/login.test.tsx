@@ -104,6 +104,19 @@ describe("acceso", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Demasiados intentos");
   });
 
+  it("con «demasiados intentos» dice CUÁNTO hay que esperar (redondeado hacia arriba) y que no hace falta escribir a soporte", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    fuente.acceso.iniciarSesion = async () => {
+      throw new ErrorFuente("demasiadas_peticiones", { esperarSegundos: 241 });
+    };
+    renderizar(fuente);
+    await enviarClave(usuario, "titular@ejemplo.com");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("debes esperar 5 minutos");
+    expect(alerta).toHaveTextContent("no hace falta escribir a soporte");
+  });
+
   it("credenciales no válidas: mensaje neutro", async () => {
     const usuario = userEvent.setup();
     renderizar();

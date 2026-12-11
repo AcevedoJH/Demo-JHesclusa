@@ -13,11 +13,13 @@ import { verificarContrasena } from "../auth/contrasenas";
 import { marcarReautenticada } from "../auth/reautenticacion";
 import { account, session, user } from "../bd/esquema";
 import { and, eq } from "drizzle-orm";
+import { avisarIntentosFallidos } from "../seguridad/avisoIntentos";
 import { comprobarEvasion, DIAS_DE_VIGILANCIA } from "../moderacion/evasion";
 import {
   cookiesDe,
   exigirSesion,
   exigirSesionLimitada,
+  idiomaDe,
   ipDe,
   json,
   leerJson,
@@ -100,7 +102,8 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
   });
   if (!r.ok) {
     await r.body?.cancel();
-    srv.limitador.registrarFallo(ip, email);
+    const bloqueo = srv.limitador.registrarFallo(ip, email);
+    if (bloqueo !== null) avisarIntentosFallidos(srv, email, bloqueo, idiomaDe(req));
     await anotar(srv.bd, { actor: "desconocido", accion: "acceso.login_fallido", ip });
     // Mismo error si el correo no existe o la contraseña es incorrecta (no revela cuál de los dos).
     throw new ErrorHttp(401, "invalid_credentials");

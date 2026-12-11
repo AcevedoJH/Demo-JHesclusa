@@ -122,6 +122,7 @@ const PUBLICAS: ClaveRuta[] = [
   "POST /auth/password/reset",
   "POST /auth/email-change/confirm",
   "POST /auth/email-change/revert",
+  "POST /auth/recovery-email/confirm",
   "POST /contact",
   "POST /abuse-reports",
 ];

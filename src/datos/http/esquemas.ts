@@ -79,6 +79,8 @@ export const EsquemaYo = z.object({
   role: Rol,
   permissions: z.array(Permiso).default([]),
   pending_email: Texto.nullable().default(null),
+  recovery_email: Texto.nullable().default(null),
+  recovery_email_verified: z.boolean().default(false),
   // Un servidor que no lo diga se trata como «verificado»: no se molesta a nadie con un aviso que no podemos comprobar.
   email_verified: z.boolean().default(true),
   age_declared_on: Fecha.default(""),
@@ -105,6 +107,8 @@ export const aUsuario = (d: Yo): Usuario => ({
 export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
   correo: d.email,
   correoPendiente: d.pending_email,
+  correoRecuperacion: d.recovery_email,
+  correoRecuperacionVerificado: d.recovery_email_verified,
   correoVerificado: d.email_verified,
   edadDeclaradaEl: d.age_declared_on,
   dosFactores: d.two_factor_enabled,

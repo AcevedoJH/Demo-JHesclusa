@@ -31,12 +31,22 @@ import {
   ModalBorrarCuenta,
   ModalClave,
   ModalCorreo,
+  ModalQuitarRecuperacion,
+  ModalRecuperacion,
   ModalDesactivar2FA,
   ModalDosFactores,
 } from "./ModalesCuenta";
 
 /** Qué ventana está abierta (ninguna a la vez que otra). */
-type Ventana = "correo" | "clave" | "dosFactores" | "desactivar" | "borrar" | null;
+type Ventana =
+  | "correo"
+  | "recuperacion"
+  | "quitarRecuperacion"
+  | "clave"
+  | "dosFactores"
+  | "desactivar"
+  | "borrar"
+  | null;
 
 export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const { idioma, t } = usePreferencias();
@@ -186,6 +196,27 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
               <Alerta tipo="info">
                 {t("accEmailPending", { correo: cuenta.correoPendiente })}
               </Alerta>
+            )}
+            {/* Correo de recuperación (opcional): solo un aviso suave aquí, sin franjas ni avisos en el buzón. */}
+            {cuenta.correoRecuperacion === null ? (
+              <Alerta tipo="warn" data-testid="rec-sin-configurar">
+                {t("recNone")}{" "}
+                <Boton pequeno onClick={() => setVentana("recuperacion")}>
+                  {t("recSetUp")}
+                </Boton>
+              </Alerta>
+            ) : (
+              <p className="small" style={{ margin: "6px 0" }} data-testid="rec-configurado">
+                {cuenta.correoRecuperacionVerificado
+                  ? t("recCurrent", { correo: cuenta.correoRecuperacion })
+                  : t("recPending", { correo: cuenta.correoRecuperacion })}{" "}
+                <Boton pequeno onClick={() => setVentana("recuperacion")}>
+                  {t("recChange")}
+                </Boton>{" "}
+                <Boton pequeno onClick={() => setVentana("quitarRecuperacion")}>
+                  {t("recRemove")}
+                </Boton>
+              </p>
             )}
             {/* El titular no hace declaración de edad: sin fecha, no se muestra la frase. */}
             {cuenta.edadDeclaradaEl !== "" && (
@@ -403,6 +434,12 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
       )}
 
       <ModalCorreo abierto={ventana === "correo"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalRecuperacion abierto={ventana === "recuperacion"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalQuitarRecuperacion
+        abierto={ventana === "quitarRecuperacion"}
+        onCerrar={cerrar}
+        onCambio={cambio}
+      />
       <ModalClave abierto={ventana === "clave"} onCerrar={cerrar} onCambio={cambio} />
       <ModalDosFactores abierto={ventana === "dosFactores"} onCerrar={cerrar} onCambio={cambio} />
       <ModalDesactivar2FA abierto={ventana === "desactivar"} onCerrar={cerrar} onCambio={cambio} />

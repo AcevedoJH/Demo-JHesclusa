@@ -91,6 +91,21 @@ describe("Enlaces del cambio de correo", () => {
   });
 });
 
+describe("Enlace del correo de recuperación", () => {
+  it("con el enlace bueno lo confirma y quita el token de la barra; con otro, el mensaje neutro", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenCorreoRecuperacion });
+    const reemplazar = vi.spyOn(window.history, "replaceState");
+    const { unmount } = renderizar(<EnlaceCambioCorreo modo="recuperacion" />);
+    expect(await screen.findByText(/ya es el de recuperación de tu cuenta/)).toBeInTheDocument();
+    expect(reemplazar).toHaveBeenCalledWith(null, "", "/confirm-recovery-email");
+    reemplazar.mockRestore();
+    unmount();
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenCambioCorreo });
+    renderizar(<EnlaceCambioCorreo modo="recuperacion" />);
+    expect(await screen.findByText(/Este enlace no vale/)).toBeInTheDocument();
+  });
+});
+
 describe("Recuperar la contraseña", () => {
   it("pedir el enlace da el mismo mensaje con cualquier correo", async () => {
     const usuario = userEvent.setup();

@@ -4,6 +4,8 @@
  *   - `POST /auth/password/reset {token, new_password}`  público: consume el enlace y fija la contraseña nueva.
  *
  * Garantías:
+ *   - El enlace va al correo que la persona escribe (el de acceso o su correo de recuperación ya confirmado) y una COPIA
+ *     al otro de los dos, si existe. Que escriba el mismo con el que entra es cosa suya, sin avisos (2026-12-11).
  *   - Enlace de un solo uso, 30 minutos, guardado solo como hash SHA-256 (tabla `verification`, `identifier` =
  *     `recuperar-clave:<idCuenta>`). Pedir otro invalida el anterior.
  *   - NO se puede averiguar si un correo tiene cuenta: misma respuesta y mismo tiempo (el trabajo real —base de datos y
@@ -45,7 +47,17 @@ function enSegundoPlano(trabajo: () => Promise<void>): void {
 }
 
 async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | "en") {
-  const [u] = await srv.bd.select().from(user).where(eq(user.email, correo));
+  // La cuenta se identifica por el correo de acceso o, si no hay ninguna con él, por un correo de recuperación YA
+  // CONFIRMADO (solo si apunta a UNA sola cuenta: con dos coincidencias no se adivina cuál es).
+  let [u] = await srv.bd.select().from(user).where(eq(user.email, correo));
+  if (!u) {
+    const porRecuperacion = await srv.bd
+      .select()
+      .from(user)
+      .where(and(eq(user.correoRecuperacion, correo), eq(user.correoRecuperacionVerificado, true)))
+      .limit(2);
+    if (porRecuperacion.length === 1) u = porRecuperacion[0];
+  }
   if (!u || u.estado === "blocked") return;
   const [cred] = await srv.bd
     .select()
@@ -69,15 +81,23 @@ async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | 
       expiresAt: caduca,
     });
   });
-  await srv.correo.enviar(
-    mensajeRecuperacion(
-      u.email,
-      `${srv.origenPanel}/reset-password?t=${token}`,
-      caduca,
-      idioma,
-      srv.origenPanel,
-    ),
-  );
+  // El enlace va al correo que la persona ha escrito; si tiene correo de recuperación confirmado, una COPIA va al otro
+  // de los dos (así, si alguien lo pide con el de acceso, la persona se entera en el de recuperación y al revés).
+  const enlace = `${srv.origenPanel}/reset-password?t=${token}`;
+  const otro =
+    correo === u.email.toLowerCase()
+      ? u.correoRecuperacionVerificado
+        ? u.correoRecuperacion
+        : null
+      : u.email;
+  const destinos = [...new Set([correo, ...(otro ? [otro.toLowerCase()] : [])])];
+  for (const para of destinos) {
+    try {
+      await srv.correo.enviar(mensajeRecuperacion(para, enlace, caduca, idioma, srv.origenPanel));
+    } catch {
+      // Un fallo en un buzón no impide el envío al otro.
+    }
+  }
 }
 
 const Solicitud = z.object({ email: z.string().trim().min(3).max(254) }).strict();
@@ -85,7 +105,8 @@ const Solicitud = z.object({ email: z.string().trim().min(3).max(254) }).strict(
 export async function recuperarSolicitar(req: Request, srv: Servidor): Promise<Response> {
   const { email } = await leerJson(req, Solicitud);
   const ip = ipDe(req);
-  if (srv.limiteRecuperacion.espera(ip) !== null) throw new ErrorHttp(429, "limit_reached");
+  const esperaIp = srv.limiteRecuperacion.espera(ip);
+  if (esperaIp !== null) throw demasiadasPeticiones(esperaIp);
   srv.limiteRecuperacion.anotar(ip);
   const correo = email.toLowerCase();
   const idioma = idiomaDe(req);

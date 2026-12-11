@@ -278,6 +278,41 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--info-bg);
 }
+/* Contraseña con «ojito» (Campo type=password): el botón va dentro del campo, a la derecha. */
+.campo-clave {
+  position: relative;
+}
+.campo-clave input {
+  padding-right: 42px;
+}
+.campo-clave-ojo {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.campo-clave-ojo:hover,
+.campo-clave-ojo[aria-pressed="true"] {
+  color: var(--accent);
+}
+.campo-clave-ojo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.campo-clave-ojo svg {
+  width: 18px;
+  height: 18px;
+}
 .field textarea {
   min-height: 220px;
   line-height: 1.5;

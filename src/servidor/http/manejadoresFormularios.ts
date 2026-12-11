@@ -60,7 +60,8 @@ async function filtrar(
   token: string | undefined,
 ): Promise<string> {
   const ip = ipDe(req);
-  if (srv.limiteFormularios.espera(ip) !== null) throw new ErrorHttp(429, "limit_reached");
+  const esperaIp = srv.limiteFormularios.espera(ip);
+  if (esperaIp !== null) throw new ErrorHttp(429, "limit_reached", { retryAfter: esperaIp });
   if (!(await srv.captcha.verificar(token, accion, ip))) throw new ErrorHttp(403, "captcha_failed");
   return ip;
 }

@@ -17,15 +17,18 @@ import { useDatos } from "@/datos/fuente";
 import { ErrorFuente } from "@/datos/errores";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
-import { useTexto } from "@/i18n/proveedor";
+import { usePreferencias, useTexto } from "@/i18n/proveedor";
+import { textoEspera } from "@/lib/tiempoEspera";
 
 export function OlvideClave() {
   const t = useTexto();
+  const { idioma } = usePreferencias();
   const datos = useDatos();
   const [correo, setCorreo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState(false);
   const [error, setError] = useState<ClaveTexto | null>(null);
+  const [espera, setEspera] = useState<number | null>(null);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
@@ -36,11 +39,10 @@ export function OlvideClave() {
       await datos.acceso.solicitarRecuperacion(correo.trim());
       setHecho(true);
     } catch (err) {
-      setError(
-        err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones"
-          ? "forgotTooMany"
-          : claveDeError(err),
-      );
+      if (err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones") {
+        setEspera(err.detalle.esperarSegundos ?? null);
+        setError(err.detalle.esperarSegundos ? "forgotTooManyIn" : "forgotTooMany");
+      } else setError(claveDeError(err));
     } finally {
       setEnviando(false);
     }
@@ -59,7 +61,11 @@ export function OlvideClave() {
         ) : (
           <form onSubmit={alEnviar} noValidate>
             <p className="muted small login-sub">{t("forgotSub")}</p>
-            {error && <Alerta tipo="err">{t(error)}</Alerta>}
+            {error && (
+              <Alerta tipo="err">
+                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
+              </Alerta>
+            )}
             <div className="form">
               <Campo
                 etiqueta={t("email")}

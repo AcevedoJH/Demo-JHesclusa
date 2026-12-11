@@ -283,7 +283,7 @@ export const en: Record<ClaveTexto, string> = {
   forgotLink: "Forgot your password?",
   forgotTitle: "Recover your password",
   forgotSub:
-    "Enter your email and, if there is an account with that address, we will send you a link to choose a new password.",
+    "Enter your email (the one you sign in with or your confirmed recovery email) and, if there is an account with that address, we will send you a link to choose a new password. If you have both, the other one gets a copy.",
   forgotSend: "Send the link",
   forgotDone:
     "If there is an account with that email, we have sent you a link (valid for 30 minutes). Check your spam folder too.",
@@ -716,6 +716,10 @@ export const en: Record<ClaveTexto, string> = {
   login2faVerify: "Verify and sign in",
   login2faBack: "Back",
   login2faError: "The code is not correct. Try again.",
+  loginTooManyIn:
+    "You have failed too many times. For your security you must wait {tiempo} before trying again. This is normal: there is no need to contact support.",
+  forgotTooManyIn:
+    "You have asked for too many links. You must wait {tiempo} before asking for another one.",
   loginTooMany: "Too many attempts. Wait a few minutes before trying again.",
   tfaPwHint: "For your security, confirm your password to start turning on two-step verification.",
   tfaPwNext: "Continue",
@@ -882,6 +886,32 @@ export const en: Record<ClaveTexto, string> = {
     "We sent a confirmation link to the new email. Your current email will get a notice, with a link to undo the change for 7 days.",
   accEmailSend: "Send confirmation link",
   pwCurrent: "Current password",
+  recTitle: "Recovery email",
+  recNone:
+    "Recovery email not set up. If you ever lose access, it will be easier to get your account back.",
+  recSetUp: "Set up",
+  recCurrent: "Recovery email: {correo}",
+  recPending:
+    "{correo} still needs to be confirmed: we sent you a link. It is not used until you open it.",
+  recChange: "Change",
+  recRemove: "Remove",
+  recModalTitle: "Recovery email",
+  recIntro:
+    "When you ask to recover your password, the link goes to the email you type and we also send a copy to this one. If you do not set it up, it only goes to the one you type.",
+  recNew: "Recovery email",
+  recSave: "Save",
+  recSent: "We sent a confirmation link to that address. It is not used until you open it.",
+  recSaved: "Saved: it is already confirmed.",
+  recRemoveTitle: "Remove the recovery email",
+  recRemoveText:
+    "You will stop getting copies of the recovery link at that address. You can set it up again whenever you want.",
+  recRemoveConfirm: "Remove",
+  recConfTitle: "Confirm the recovery email",
+  recConfOk: "Done: that address is now the recovery email of your account.",
+  recConfBad:
+    "This link is not valid: it was already used, has expired or is not correct. Ask for it again from “My account”.",
+  pwShowField: "Show password",
+  pwHideField: "Hide password",
   pwNew: "New password",
   pwNewHint: "At least 12 characters.",
   pwChanged: "Password changed. Your sessions stay open.",

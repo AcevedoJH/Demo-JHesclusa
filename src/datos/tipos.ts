@@ -353,6 +353,9 @@ export interface EstadoCuenta {
   correo: string;
   /** Nuevo correo pendiente de confirmar (se confirma con un enlace enviado a él), o null. */
   correoPendiente: string | null;
+  /** Correo de recuperación opcional y si ya está confirmado con su enlace (el sin confirmar no se usa). */
+  correoRecuperacion: string | null;
+  correoRecuperacionVerificado: boolean;
   /** ¿Ha confirmado ya su correo con el enlace que se le envió? (si no, se le ofrece reenviarlo) */
   correoVerificado: boolean;
   /** Fecha (AAAA-MM-DD) en que declaró ser mayor de edad (se conserva como constancia). */

@@ -78,6 +78,53 @@ describe("Mi cuenta: perfil y seguridad", () => {
     expect(screen.getByText(/yo@ejemplo.com/)).toBeInTheDocument(); // el actual sigue valiendo
   });
 
+  it("correo de recuperación: sin configurar sale un aviso amarillo suave; configurarlo lo deja pendiente y se puede quitar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    expect(await screen.findByTestId("rec-sin-configurar")).toHaveTextContent(
+      "Correo de recuperación sin configurar",
+    );
+    await usuario.click(screen.getByRole("button", { name: "Configurar" }));
+    const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
+    const guardar = within(modal).getByRole("button", { name: "Guardar" });
+    expect(guardar).toBeDisabled(); // sin contraseña
+    await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "no-es-correo");
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(guardar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("Escribe un correo válido");
+    await usuario.clear(within(modal).getByLabelText("Correo de recuperación"));
+    await usuario.type(
+      within(modal).getByLabelText("Correo de recuperación"),
+      "respaldo@ejemplo.com",
+    );
+    await usuario.click(guardar);
+    expect(
+      await within(modal).findByText(/Hemos enviado un enlace de confirmación/),
+    ).toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("button", { name: "Hecho" }));
+    expect(screen.queryByTestId("rec-sin-configurar")).toBeNull();
+    expect(screen.getByTestId("rec-configurado")).toHaveTextContent(
+      "Falta confirmar respaldo@ejemplo.com",
+    );
+    await usuario.click(screen.getByRole("button", { name: "Quitar" }));
+    const quitar = await screen.findByRole("dialog", { name: "Quitar el correo de recuperación" });
+    await usuario.type(within(quitar).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(within(quitar).getByRole("button", { name: "Quitar" }));
+    expect(await screen.findByTestId("rec-sin-configurar")).toBeInTheDocument();
+  });
+
+  it("correo de recuperación igual al de acceso (ya verificado): queda confirmado al instante, sin aviso", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
+    const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
+    await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "yo@ejemplo.com");
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(within(modal).getByRole("button", { name: "Guardar" }));
+    expect(await within(modal).findByText("Guardado: ya está confirmado.")).toBeInTheDocument();
+    expect(within(modal).queryByRole("alert")).toBeNull();
+  });
+
   it("cambiar la contraseña: contraseña equivocada y nueva demasiado corta se avisan; al acabar, por defecto, se cierran TODAS las sesiones", async () => {
     const usuario = userEvent.setup();
     renderizar();

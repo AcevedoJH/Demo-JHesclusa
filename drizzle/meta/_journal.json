@@ -211,6 +211,13 @@
       "when": 1796928091176,
       "tag": "0029_dispositivos",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797001680283,
+      "tag": "0030_correo_recuperacion",
+      "breakpoints": true
     }
   ]
 }
