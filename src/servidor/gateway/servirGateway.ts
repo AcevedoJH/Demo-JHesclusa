@@ -3,6 +3,7 @@
  *     export const POST = servirGateway();
  * (Equivale a `servir` de la API del panel, pero con otra puerta: token de gateway, sin cookies.)
  */
+import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
 import { obtenerServidor } from "../arranque";
 import { ErrorHttp, respuestaError } from "../http/errores";
@@ -19,13 +20,10 @@ export function servirGateway() {
     try {
       srv = await obtenerServidor();
     } catch (e) {
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          mensaje: "arranque_fallido",
-          error: e instanceof Error ? e.message : "desconocido",
-        }),
-      );
+      registrarError({
+        mensaje: "arranque_fallido",
+        error: e instanceof Error ? e.message : "desconocido",
+      });
       return respuestaError(new ErrorHttp(500, "internal_error"), randomUUID());
     }
     const params = (await contexto?.params) ?? {};

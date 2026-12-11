@@ -16,6 +16,7 @@
  *  - Nunca se lanza una excepción por un fallo de correo ni se registra el contenido: el correo es un extra y
  *    el texto lleva enlaces con tokens.
  */
+import { registrarAviso } from "../registro";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { EnviadorCorreo, MensajeCorreo } from "./enviador";
 
@@ -88,8 +89,7 @@ export class EnviadorWorker implements EnviadorCorreo {
     this.peticion = o.peticion ?? fetch;
     this.ahora = o.ahora ?? Date.now;
     this.pausar = o.pausar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-    this.registrar =
-      o.registrar ?? ((e) => console.warn(JSON.stringify({ origen: "correo", ...e })));
+    this.registrar = o.registrar ?? ((e) => registrarAviso({ origen: "correo", ...e }));
   }
 
   async enviar(m: MensajeCorreo): Promise<{ entregado: boolean }> {

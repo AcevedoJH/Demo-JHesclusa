@@ -13,6 +13,7 @@
  *  - Los errores se traducen a los códigos del panel. Un fallo de red, un token mal puesto o una respuesta rara son
  *    `502 upstream_error` SIN detalles. Un 429 es «espera N s», NUNCA «token inválido».
  */
+import { registrarError } from "../registro";
 import { z } from "zod";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "../http/errores";
 import { EsquemaListaTrabajos, EsquemaTrabajoMultiuso } from "./trabajosMultiuso";
@@ -128,14 +129,11 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
     }
     default:
       // 401/403 (token mal puesto), 5xx…: algo falla en la conexión, no en la persona.
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          mensaje: "mcp_multiuso_respuesta_inesperada",
-          estado: r.status,
-          codigo: codigo.slice(0, 40),
-        }),
-      );
+      registrarError({
+        mensaje: "mcp_multiuso_respuesta_inesperada",
+        estado: r.status,
+        codigo: codigo.slice(0, 40),
+      });
       return errorDelServidorDeOrigen();
   }
 }
@@ -185,13 +183,10 @@ export class ClienteMultiuso {
       });
     } catch (e) {
       // Sin conexión, tiempo agotado… Solo el tipo de fallo: nunca la URL ni el token.
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          mensaje: "mcp_multiuso_sin_conexion",
-          error: e instanceof Error ? e.name : "desconocido",
-        }),
-      );
+      registrarError({
+        mensaje: "mcp_multiuso_sin_conexion",
+        error: e instanceof Error ? e.name : "desconocido",
+      });
       throw errorDelServidorDeOrigen();
     }
     if (!r.ok) throw await traducirErrorMultiuso(r);
@@ -202,7 +197,7 @@ export class ClienteMultiuso {
     try {
       return esquema.parse(await r.json());
     } catch {
-      console.error(JSON.stringify({ nivel: "error", mensaje: "mcp_multiuso_respuesta_invalida" }));
+      registrarError({ mensaje: "mcp_multiuso_respuesta_invalida" });
       throw errorDelServidorDeOrigen();
     }
   }

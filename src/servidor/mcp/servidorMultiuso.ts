@@ -9,6 +9,7 @@
  * Baja: primero se da de baja el perfil en el MCP y solo después se borra la fila: si el MCP no contesta, NO se
  * borra nada (borrar solo en el panel dejaría credenciales y datos de la persona vivos en el MCP).
  */
+import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { CategoriaServidor } from "@/lib/categoriasServidor";
@@ -116,9 +117,7 @@ export async function crearServidorMultiuso(
     try {
       await cliente.borrarPerfil(profileId);
     } catch {
-      console.error(
-        JSON.stringify({ nivel: "error", mensaje: "perfil_mcp_huerfano", servicio: servicio.slug }),
-      );
+      registrarError({ mensaje: "perfil_mcp_huerfano", servicio: servicio.slug });
     }
     if (esClaveRepetida(e)) throw nombreRepetido();
     throw e;

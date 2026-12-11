@@ -6,6 +6,7 @@
  *  - «Sin conexión» (`ultimo_estado = offline`) es lo que PASA: el servidor no responde.
  *  - «Desconectado» (`conectado = false`) es lo que DECIDE la persona (ADR-031): no se comprueba nunca.
  */
+import { registrarError } from "../registro";
 import { and, eq, isNotNull, or } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import { servidoresMcp, user } from "../bd/esquema";
@@ -149,7 +150,7 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
   try {
     await conciliarPausaTodas(deps, new Date(ahora));
   } catch {
-    console.error(JSON.stringify({ nivel: "error", mensaje: "pausa_no_conciliada" }));
+    registrarError({ mensaje: "pausa_no_conciliada" });
   }
   const candidatas = await deps.bd
     .select()
@@ -182,7 +183,7 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
         hechos += 1;
       } catch {
         // Sin detalles: el error podría llevar direcciones internas.
-        console.error(JSON.stringify({ nivel: "error", mensaje: "salud_servidor_no_comprobada" }));
+        registrarError({ mensaje: "salud_servidor_no_comprobada" });
       }
     }),
   );
@@ -205,7 +206,7 @@ export function programarPeriodica(
     try {
       await tarea();
     } catch {
-      console.error(JSON.stringify({ nivel: "error", mensaje: "tarea_periodica_fallida" }));
+      registrarError({ mensaje: "tarea_periodica_fallida" });
     } finally {
       ocupada = false;
     }

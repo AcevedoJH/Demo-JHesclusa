@@ -13,6 +13,7 @@
  * Y una tarea periódica (`sincronizarSuscritos`) revisa las condiciones de quien está conectado, de modo que el
  * aviso aparece o se resuelve solo, sin que la persona tenga que recargar.
  */
+import { registrarError } from "../registro";
 import { aRegistroAviso, leerCondiciones, sincronizar, type CambiosAvisos } from "./servicio";
 import type { Servidor } from "../http/contexto";
 
@@ -75,7 +76,7 @@ export async function sincronizarSuscritos(srv: Servidor): Promise<number> {
       srv.avisos.emitir(id, cambios);
       revisadas += 1;
     } catch {
-      console.error(JSON.stringify({ nivel: "error", mensaje: "avisos_no_sincronizados" }));
+      registrarError({ mensaje: "avisos_no_sincronizados" });
     }
   }
   return revisadas;

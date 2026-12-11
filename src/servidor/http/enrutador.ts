@@ -2,6 +2,7 @@
  * Envoltorio común de todas las rutas de la API: identificador de petición, errores en formato
  * estándar y cabeceras de seguridad. Los archivos de `src/app/api/` solo llaman a `manejar`.
  */
+import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
 import { ErrorHttp, respuestaError } from "./errores";
 import { exigirMutacion, type Parametros, type Servidor } from "./contexto";
@@ -25,13 +26,10 @@ export async function manejar(
   } catch (e) {
     if (e instanceof ErrorHttp) return respuestaError(e, requestId);
     // Error inesperado: se registra SIN datos de la persona y se contesta algo genérico.
-    console.error(
-      JSON.stringify({
-        nivel: "error",
-        request_id: requestId,
-        error: e instanceof Error ? e.name : "desconocido",
-      }),
-    );
+    registrarError({
+      request_id: requestId,
+      error: e instanceof Error ? e.name : "desconocido",
+    });
     return respuestaError(new ErrorHttp(500, "internal_error"), requestId);
   }
 }

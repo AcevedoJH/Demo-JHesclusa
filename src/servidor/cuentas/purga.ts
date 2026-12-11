@@ -14,6 +14,7 @@
  * Lo que SE CONSERVA a propósito, porque no cuelga de la cuenta por clave foránea (doc 20 §3.8): la declaración de
  * edad, las declaraciones de confianza (revocadas) y el historial de medidas. Se informa en la política de privacidad.
  */
+import { registrarError } from "../registro";
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import { medidasCuenta, servidoresMcp, user } from "../bd/esquema";
@@ -70,7 +71,7 @@ export async function purgarBajasVencidas(
       for (const s of suyos) await darDeBajaPerfilMultiuso(srv, s);
     } catch {
       r.pendientes++;
-      console.error(JSON.stringify({ nivel: "error", mensaje: "purga_mcp_sin_respuesta" }));
+      registrarError({ mensaje: "purga_mcp_sin_respuesta" });
       continue;
     }
     const borrada = await srv.bd.transaction(async (tx) => {

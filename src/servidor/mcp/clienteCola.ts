@@ -10,6 +10,7 @@
  *    token mal puesto o una respuesta rara se convierten en `502 upstream_error` SIN detalles
  *    (el texto del servidor de origen nunca llega a la persona).
  */
+import { registrarError } from "../registro";
 import { z } from "zod";
 import { ErrorHttp, errorDelServidorDeOrigen, noEncontrado, validacion } from "../http/errores";
 
@@ -151,9 +152,7 @@ export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
     }
     default:
       // 401/403 (token mal puesto), 5xx, 503 de sesiones…: algo falla en la conexión, no en la persona.
-      console.error(
-        JSON.stringify({ nivel: "error", mensaje: "mcp_respuesta_inesperada", estado: r.status }),
-      );
+      registrarError({ mensaje: "mcp_respuesta_inesperada", estado: r.status });
       return errorDelServidorDeOrigen();
   }
 }
@@ -191,13 +190,10 @@ export class ClienteCola {
       });
     } catch (e) {
       // Sin conexión, tiempo agotado… Se registra solo el tipo de fallo, nunca la URL ni el token.
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          mensaje: "mcp_sin_conexion",
-          error: e instanceof Error ? e.name : "desconocido",
-        }),
-      );
+      registrarError({
+        mensaje: "mcp_sin_conexion",
+        error: e instanceof Error ? e.name : "desconocido",
+      });
       throw errorDelServidorDeOrigen();
     }
     if (!r.ok) throw await traducirErrorMcp(r);
@@ -209,7 +205,7 @@ export class ClienteCola {
     try {
       return esquema.parse(await r.json());
     } catch {
-      console.error(JSON.stringify({ nivel: "error", mensaje: "mcp_respuesta_invalida" }));
+      registrarError({ mensaje: "mcp_respuesta_invalida" });
       throw errorDelServidorDeOrigen();
     }
   }
