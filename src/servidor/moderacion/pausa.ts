@@ -11,6 +11,7 @@
  *  - Es idempotente: se puede llamar las veces que haga falta (tras cada medida y cada pocos minutos) sin efectos raros.
  *  - Nada se borra: pausar conserva configuración, colas y evidencia. Solo cierra la puerta.
  */
+import { registrarError } from "../registro";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { servidoresMcp, user } from "../bd/esquema";
 import { ErrorHttp } from "../http/errores";
@@ -61,7 +62,7 @@ async function recorrer(deps: Deps, filas: { fila: Fila; pausar: boolean }[], ah
     } catch {
       r.pendientes += 1;
       // Sin detalles: el error podría llevar direcciones internas.
-      console.error(JSON.stringify({ nivel: "error", mensaje: "pausa_perfil_pendiente" }));
+      registrarError({ mensaje: "pausa_perfil_pendiente" });
     }
   }
   return r;

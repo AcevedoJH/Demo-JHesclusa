@@ -2,6 +2,7 @@
  * Une una ruta de la tabla `RUTAS` con el servidor ya arrancado. Los archivos `route.ts` de Next son:
  *     export const POST = servir("POST /auth/login");
  */
+import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
 import { obtenerServidor } from "../arranque";
 import { manejar } from "./enrutador";
@@ -22,13 +23,10 @@ export function servir(clave: ClaveRuta) {
       srv = await obtenerServidor();
     } catch (e) {
       // Falta configuración o la base de datos no responde: se dice «error interno», sin detalles.
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          mensaje: "arranque_fallido",
-          error: e instanceof Error ? e.message : "desconocido",
-        }),
-      );
+      registrarError({
+        mensaje: "arranque_fallido",
+        error: e instanceof Error ? e.message : "desconocido",
+      });
       return respuestaError(new ErrorHttp(500, "internal_error"), randomUUID());
     }
     // Los parámetros de la ruta (`/servers/[sid]/posts/[id]`) los entrega Next como una promesa.

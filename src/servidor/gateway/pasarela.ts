@@ -8,6 +8,7 @@
  * A diferencia de la API del panel (`/api/v1`), aquí NO hay cookies, ni CSRF, ni comprobación de `Origin`:
  * quien llama es un programa (Claude Code) con un token en la cabecera `Authorization`.
  */
+import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
 import type { Servidor } from "../http/contexto";
 import { ErrorHttp, respuestaError } from "../http/errores";
@@ -69,13 +70,10 @@ export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Pr
     r = await atenderMcp(req, srv, ctx);
   } catch (e) {
     if (!(e instanceof ErrorHttp)) {
-      console.error(
-        JSON.stringify({
-          nivel: "error",
-          request_id: requestId,
-          error: e instanceof Error ? e.name : "desconocido",
-        }),
-      );
+      registrarError({
+        request_id: requestId,
+        error: e instanceof Error ? e.name : "desconocido",
+      });
       r = respuestaError(new ErrorHttp(500, "internal_error"), requestId);
     } else {
       r = respuestaError(e, requestId);

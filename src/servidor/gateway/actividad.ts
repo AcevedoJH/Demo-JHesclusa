@@ -4,6 +4,7 @@
  *  - Registrar NUNCA puede romper una llamada: si falla, se anota un error genérico (sin datos) y se sigue.
  *  - Se conserva `RETENCION_DIAS` días: cada cierto tiempo, al registrar, se borra lo anterior.
  */
+import { registrarError } from "../registro";
 import { lt } from "drizzle-orm";
 import { actividadGateway } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -57,6 +58,6 @@ export async function registrarActividad(
     }
   } catch {
     // Sin detalles: el error podría contener datos de la petición.
-    console.error(JSON.stringify({ nivel: "error", mensaje: "actividad_gateway_no_registrada" }));
+    registrarError({ mensaje: "actividad_gateway_no_registrada" });
   }
 }

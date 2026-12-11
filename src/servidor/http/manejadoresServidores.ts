@@ -10,6 +10,7 @@
  * (paso 5.1) y se refresca solo cada 5 minutos en segundo plano y a petición con `POST /servers/:sid/health-check` (paso 5.2, `mcp/salud.ts`). Un servidor DESCONECTADO por la persona
  * (ADR-031) no se comprueba nunca.
  */
+import { registrarError } from "../registro";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -278,7 +279,7 @@ export async function servidorHerramientas(
     lista = await anunciarHerramientas(srv, fila);
   } catch (e) {
     if (e instanceof ErrorHttp) throw e; // p. ej. 503 server_not_configured
-    console.error(JSON.stringify({ nivel: "error", mensaje: "herramientas_no_obtenidas" }));
+    registrarError({ mensaje: "herramientas_no_obtenidas" });
     throw errorDelServidorDeOrigen();
   }
   await srv.bd
