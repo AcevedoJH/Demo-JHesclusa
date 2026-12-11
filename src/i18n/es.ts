@@ -669,6 +669,12 @@ export const es = {
   roleUser: "Usuario",
   loginError: "Correo o contraseña incorrectos.",
   confDontShow: "No volver a mostrar esta ventana",
+  confCloseSessionTitle: "Cerrar sesión de un dispositivo",
+  confCloseSessionText:
+    "¿Seguro que quieres cerrar la sesión de {dispositivo}? Quien esté usando ese dispositivo tendrá que volver a entrar con su contraseña.",
+  confCloseOthersTitle: "Cerrar las demás sesiones",
+  confCloseOthersText:
+    "¿Seguro que quieres cerrar la sesión en todos los demás dispositivos? Solo seguirá abierta la de este navegador.",
   confRevokeTokenTitle: "Revocar token",
   confRevokeTokenText:
     "Vas a revocar el token «{nombre}». Dejará de valer al instante: el agente que lo usa no podrá conectarse hasta que le des otro.",

@@ -181,9 +181,50 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(await screen.findByRole("button", { name: "Añadir passkey" }));
     expect(await screen.findByText("Passkey añadida")).toBeInTheDocument();
     expect(screen.getByText(/Passkey 1/)).toBeInTheDocument();
+    // Segunda confirmación: cancelar no cierra nada; confirmar sí.
     await usuario.click(screen.getByRole("button", { name: "Cerrar otras sesiones" }));
+    const aviso = await screen.findByRole("dialog", { name: "Cerrar las demás sesiones" });
+    expect(within(aviso).queryByText(/No volver a mostrar/)).not.toBeInTheDocument();
+    await usuario.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText("Se han cerrado las demás sesiones")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar otras sesiones" })).toBeEnabled();
+    await usuario.click(screen.getByRole("button", { name: "Cerrar otras sesiones" }));
+    await usuario.click(
+      within(await screen.findByRole("dialog", { name: "Cerrar las demás sesiones" })).getByRole(
+        "button",
+        { name: "Cerrar otras sesiones" },
+      ),
+    );
     expect(await screen.findByText("Se han cerrado las demás sesiones")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cerrar otras sesiones" })).toBeDisabled();
+  });
+
+  it("cerrar UNA sesión pide una segunda confirmación con el nombre del dispositivo", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    const botones = await screen.findAllByRole("button", { name: /^Cerrar la sesión de / });
+    const antes = botones.length;
+    expect(antes).toBeGreaterThan(0);
+    await usuario.click(botones[0]!);
+    const aviso = await screen.findByRole("dialog", { name: "Cerrar sesión de un dispositivo" });
+    expect(aviso).toHaveTextContent(/¿Seguro que quieres cerrar la sesión de/);
+    // Cancelar: sigue habiendo las mismas sesiones y ningún aviso de «cerrada».
+    await usuario.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText("Sesión cerrada")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Cerrar la sesión de / })).toHaveLength(antes);
+    // Confirmar: se cierra.
+    await usuario.click(screen.getAllByRole("button", { name: /^Cerrar la sesión de / })[0]!);
+    await usuario.click(
+      within(
+        await screen.findByRole("dialog", { name: "Cerrar sesión de un dispositivo" }),
+      ).getByRole("button", { name: "Cerrar" }),
+    );
+    expect(await screen.findByText("Sesión cerrada")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryAllByRole("button", { name: /^Cerrar la sesión de / })).toHaveLength(
+        antes - 1,
+      ),
+    );
   });
 });
 

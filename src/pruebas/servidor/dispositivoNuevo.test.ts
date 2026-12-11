@@ -44,6 +44,17 @@ describe("aviso de dispositivo nuevo", () => {
     expect(await bd.select().from(dispositivos)).toHaveLength(1);
   });
 
+  it("quien ya tenía una sesión abierta ANTES de que existiera el aviso (sin filas) sí avisa en su primer registro", async () => {
+    const antiguo = new ClientePrueba(srv);
+    await entrar(antiguo, FIREFOX);
+    // Se simula la situación previa al despliegue: la sesión sigue abierta pero no hay dispositivos guardados.
+    await bd.delete(dispositivos);
+    buzon.length = 0;
+    await entrar(new ClientePrueba(srv), CHROME_WIN);
+    expect(avisos()).toHaveLength(1);
+    expect(avisos()[0]!.html).toContain("Chrome en Windows");
+  });
+
   it("el mismo navegador (con su cookie) no vuelve a avisar ni a crear filas", async () => {
     const c = new ClientePrueba(srv);
     await entrar(c, FIREFOX);

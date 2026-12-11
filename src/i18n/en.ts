@@ -671,6 +671,12 @@ export const en: Record<ClaveTexto, string> = {
   roleUser: "User",
   loginError: "Incorrect email or password.",
   confDontShow: "Don’t show this window again",
+  confCloseSessionTitle: "Sign out a device",
+  confCloseSessionText:
+    "Are you sure you want to sign out {dispositivo}? Whoever is using that device will have to sign in again with their password.",
+  confCloseOthersTitle: "Sign out the other sessions",
+  confCloseOthersText:
+    "Are you sure you want to sign out of all your other devices? Only this browser will stay signed in.",
   confRevokeTokenTitle: "Revoke token",
   confRevokeTokenText:
     "You are about to revoke the token “{nombre}”. It stops working immediately: the agent using it will not be able to connect until you give it another one.",

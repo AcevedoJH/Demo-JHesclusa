@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
@@ -46,6 +47,10 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
   const [ventana, setVentana] = useState<Ventana>(null);
+  // Segunda confirmación antes de cerrar sesiones (un dedo mal puesto no debe echar a nadie de un dispositivo).
+  const [cerrando, setCerrando] = useState<
+    { tipo: "una"; id: string; dispositivo: string } | { tipo: "otras" } | null
+  >(null);
 
   useEffect(() => {
     let activo = true;
@@ -235,9 +240,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 pequeno
                 variante="danger"
                 disabled={cuenta.sesiones.length <= 1}
-                onClick={() =>
-                  accion(() => datos.cuenta.cerrarOtrasSesiones(), "accSessionsClosed")
-                }
+                onClick={() => setCerrando({ tipo: "otras" })}
               >
                 {t("closeSessions")}
               </Boton>
@@ -255,7 +258,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                           variante="danger"
                           aria-label={t("accSessionCloseOf", { dispositivo: s.dispositivo })}
                           onClick={() =>
-                            accion(() => datos.cuenta.cerrarSesion(s.id), "accSessionClosedOne")
+                            setCerrando({ tipo: "una", id: s.id, dispositivo: s.dispositivo })
                           }
                         >
                           {t("accSessionClose")}
@@ -269,6 +272,28 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
           </Tarjeta>
         </>
       )}
+
+      {/* Segunda confirmación al cerrar sesiones: acción de seguridad, sin «No volver a mostrar». */}
+      <ModalConfirmar
+        abierto={cerrando !== null}
+        titulo={t(cerrando?.tipo === "otras" ? "confCloseOthersTitle" : "confCloseSessionTitle")}
+        textoAccion={t(cerrando?.tipo === "otras" ? "closeSessions" : "accSessionClose")}
+        conCasilla={false}
+        onCerrar={() => setCerrando(null)}
+        onConfirmar={() => {
+          const c = cerrando;
+          setCerrando(null);
+          if (c?.tipo === "otras")
+            void accion(() => datos.cuenta.cerrarOtrasSesiones(), "accSessionsClosed");
+          else if (c) void accion(() => datos.cuenta.cerrarSesion(c.id), "accSessionClosedOne");
+        }}
+      >
+        <p className="small">
+          {cerrando?.tipo === "una"
+            ? t("confCloseSessionText", { dispositivo: cerrando.dispositivo })
+            : t("confCloseOthersText")}
+        </p>
+      </ModalConfirmar>
 
       {seccion === "privacidad" && (
         <>
