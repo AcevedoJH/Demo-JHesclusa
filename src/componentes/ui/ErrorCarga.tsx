@@ -6,6 +6,7 @@
  * de la pantalla.
  */
 import { usePreferencias } from "@/i18n/proveedor";
+import { ErrorFuente } from "@/datos/errores";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { Alerta } from "./Alerta";
@@ -22,6 +23,15 @@ export function ErrorCarga({
   onReintentar: () => void;
 }) {
   const { t } = usePreferencias();
+  // Una pantalla ENTERA que responde «no existe» es una sección que aún no está construida: se dice
+  // «en desarrollo», no «ya no existe» (que suena a definitivo). Los elementos sueltos no pasan por aquí.
+  if (error instanceof ErrorFuente && error.codigo === "no_existe") {
+    return (
+      <Alerta tipo="info" data-testid="en-desarrollo">
+        <strong>{t("enDesarrolloTitulo")}</strong> {t("enDesarrolloTexto")}
+      </Alerta>
+    );
+  }
   return (
     <Alerta tipo="err">
       {t(claveDeError(error, mensaje))}{" "}
