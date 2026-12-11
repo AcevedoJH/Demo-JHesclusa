@@ -264,7 +264,13 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
   it("descargar mis datos: incluye lo mío y NUNCA secretos (ni valores de tokens ni credenciales)", async () => {
     const usuario = userEvent.setup();
     renderizar("normal", "privacidad");
-    await usuario.click(await screen.findByRole("button", { name: "Descargar mis datos (JSON)" }));
+    await usuario.click(
+      await screen.findByRole("button", { name: "Ver y descargar mis datos (JSON)" }),
+    );
+    // Primero se ve; no se descarga nada hasta pulsar «Descargar archivo».
+    expect(await screen.findByTestId("vista-datos")).toBeInTheDocument();
+    expect(descargas).toHaveLength(0);
+    await usuario.click(screen.getByRole("button", { name: "Descargar archivo" }));
     await waitFor(() => expect(descargas).toHaveLength(1));
     const texto = JSON.stringify(descargas[0]?.contenido);
     expect(descargas[0]?.nombre).toBe("mis-datos-jhesclusa.json");

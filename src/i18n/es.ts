@@ -481,7 +481,11 @@ export const es = {
   accData: "Mis datos",
   accDataDesc:
     "Puedes descargar todos los datos de tu cuenta o darte de baja. La baja tiene 14 días de gracia durante los que puedes reactivar la cuenta iniciando sesión.",
-  accExportData: "Descargar mis datos (JSON)",
+  accExportData: "Ver y descargar mis datos (JSON)",
+  accPreviewTitle: "Vista previa de tus datos",
+  accPreviewText:
+    "Esto es todo lo que JHesclusa guarda de tu cuenta. Revísalo y descárgalo solo si quieres.",
+  accDownload: "Descargar archivo",
   accExportDataToast: "Descargaría el archivo con tus datos",
   accDelete: "Borrar mi cuenta",
   delTitle: "Borrar mi cuenta",
@@ -659,6 +663,8 @@ export const es = {
   errGenSession: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
   errGenForbidden: "No tienes permiso para hacer esto.",
   errGenNotFound: "Lo que buscas ya no existe.",
+  enDesarrolloTitulo: "Sección en desarrollo.",
+  enDesarrolloTexto: "Estará disponible próximamente.",
   errGenConflict: "Esto ha cambiado mientras lo veías. Recarga e inténtalo de nuevo.",
   errGenTooMany: "Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.",
   errGenNetwork: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",

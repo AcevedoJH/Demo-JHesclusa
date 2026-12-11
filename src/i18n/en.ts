@@ -482,7 +482,11 @@ export const en: Record<ClaveTexto, string> = {
   accData: "My data",
   accDataDesc:
     "You can download all your account data or delete your account. Deletion has a 14-day grace period during which you can reactivate the account by signing in.",
-  accExportData: "Download my data (JSON)",
+  accExportData: "View and download my data (JSON)",
+  accPreviewTitle: "Preview of your data",
+  accPreviewText:
+    "This is everything JHesclusa stores about your account. Review it and download it only if you want.",
+  accDownload: "Download file",
   accExportDataToast: "It would download the file with your data",
   accDelete: "Delete my account",
   delTitle: "Delete my account",
@@ -661,6 +665,8 @@ export const en: Record<ClaveTexto, string> = {
   errGenSession: "Your session has expired. Please sign in again.",
   errGenForbidden: "You do not have permission to do this.",
   errGenNotFound: "What you are looking for no longer exists.",
+  enDesarrolloTitulo: "Section under development.",
+  enDesarrolloTexto: "It will be available soon.",
   errGenConflict: "This changed while you were viewing it. Reload and try again.",
   errGenTooMany: "Too many requests in a row. Wait a moment and try again.",
   errGenNetwork: "Cannot reach the server. Check your network and try again.",

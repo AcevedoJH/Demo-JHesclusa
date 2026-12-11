@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { Modal } from "@/componentes/ui/Modal";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
@@ -46,6 +47,8 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const [declaraciones, setDeclaraciones] = useState<DeclaracionFirmada[]>([]);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
+  /** Vista previa de «mis datos»: se cargan, se enseñan y solo se descargan si la persona lo decide. */
+  const [vistaDatos, setVistaDatos] = useState<unknown>(null);
   const [ventana, setVentana] = useState<Ventana>(null);
   // Segunda confirmación antes de cerrar sesiones (un dedo mal puesto no debe echar a nadie de un dispositivo).
   const [cerrando, setCerrando] = useState<
@@ -112,18 +115,24 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     }
   }
 
-  async function descargarMisDatos() {
+  /** Carga los datos y abre la vista previa (no descarga nada todavía). */
+  async function verMisDatos() {
     try {
-      descargarJson(
-        "mis-datos-jhesclusa.json",
+      setVistaDatos(
         datos.cuenta.exportarMisDatos
           ? await datos.cuenta.exportarMisDatos()
           : await exportarMisDatos(datos),
       );
-      avisar(t("accExported"));
     } catch (err) {
       avisar(t(claveDeError(err)));
     }
+  }
+
+  /** Descarga lo que se está viendo en la vista previa. */
+  function descargarMisDatos() {
+    descargarJson("mis-datos-jhesclusa.json", vistaDatos);
+    setVistaDatos(null);
+    avisar(t("accExported"));
   }
 
   /** Descarga el registro sellado completo (texto aceptado, IP, sellos y estado de la cadena). */
@@ -273,6 +282,30 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
         </>
       )}
 
+      {/* Vista previa de los datos: se lee primero y se descarga desde aquí si se quiere. */}
+      <Modal
+        abierto={vistaDatos !== null}
+        titulo={t("accPreviewTitle")}
+        onCerrar={() => setVistaDatos(null)}
+      >
+        <p className="muted small">{t("accPreviewText")}</p>
+        <pre
+          className="mono small"
+          tabIndex={0}
+          aria-label={t("accPreviewTitle")}
+          data-testid="vista-datos"
+          style={{ maxHeight: "50vh", overflow: "auto", whiteSpace: "pre-wrap" }}
+        >
+          {JSON.stringify(vistaDatos, null, 2)}
+        </pre>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={() => setVistaDatos(null)}>{t("close")}</Boton>
+          <Boton variante="primary" alFinal onClick={descargarMisDatos}>
+            {t("accDownload")}
+          </Boton>
+        </div>
+      </Modal>
+
       {/* Segunda confirmación al cerrar sesiones: acción de seguridad, sin «No volver a mostrar». */}
       <ModalConfirmar
         abierto={cerrando !== null}
@@ -356,7 +389,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             <h2>{t("accData")}</h2>
             <p className="muted small">{t("accDataDesc")}</p>
             <div className="actions" style={{ border: 0, margin: 0 }}>
-              <Boton onClick={descargarMisDatos}>{t("accExportData")}</Boton>
+              <Boton onClick={() => void verMisDatos()}>{t("accExportData")}</Boton>
               <Boton
                 variante="danger"
                 disabled={cuenta.bajaProgramadaPara !== null}

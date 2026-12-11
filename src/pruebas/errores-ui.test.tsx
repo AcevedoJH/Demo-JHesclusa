@@ -156,6 +156,13 @@ describe.each([
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   });
 
+  it("«no existe» en una pantalla entera: «en desarrollo», nunca «ya no existe»", async () => {
+    const { fuente } = fuenteConFallo(ruta, "no_existe");
+    pintar(pantalla, fuente);
+    expect(await screen.findByTestId("en-desarrollo")).toHaveTextContent(es.enDesarrolloTitulo);
+    expect(screen.queryByText(es.errGenNotFound)).not.toBeInTheDocument();
+  });
+
   it("servidor caído: lo dice", async () => {
     const { fuente } = fuenteConFallo(ruta, "servidor");
     pintar(pantalla, fuente);
