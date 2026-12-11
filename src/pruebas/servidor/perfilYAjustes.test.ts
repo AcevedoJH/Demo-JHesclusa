@@ -122,6 +122,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     expect(() => EsquemaAjustes.parse(a)).not.toThrow();
     expect(a).toEqual({
       trash_retention_days: 30,
+      notification_language: null,
       confirmations: {
         revoke_token: true,
         revoke_invitation: true,
@@ -137,6 +138,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     const a = await guardarAjustes(bd, id, { confirmations: { revoke_token: false } });
     expect(a).toEqual({
       trash_retention_days: 90,
+      notification_language: null,
       confirmations: {
         revoke_token: false,
         revoke_invitation: true,

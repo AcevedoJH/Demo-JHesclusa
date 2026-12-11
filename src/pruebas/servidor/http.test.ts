@@ -368,6 +368,7 @@ describe("ajustes", () => {
     });
     expect(r.cuerpo).toEqual({
       trash_retention_days: 90,
+      notification_language: null,
       confirmations: {
         revoke_token: false,
         revoke_invitation: true,
