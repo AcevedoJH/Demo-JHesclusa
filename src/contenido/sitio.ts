@@ -156,6 +156,18 @@ export const ETIQUETAS_PORTADA = {
           es: "Gestión completa de tu cuenta y tus datos",
           en: "Full management of your account and data",
         },
+        {
+          es: "Correo de recuperación y avisos de seguridad (navegador nuevo, intentos fallidos)",
+          en: "Recovery email and security notices (new browser, failed attempts)",
+        },
+        {
+          es: "Copias de seguridad cifradas, vigiladas desde fuera",
+          en: "Encrypted backups, monitored from outside",
+        },
+        {
+          es: "Idioma de las notificaciones a tu elección",
+          en: "Notification language of your choice",
+        },
       ],
     },
     {
@@ -379,6 +391,61 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
     ],
   },
   {
+    slug: "tu-cuenta",
+    titulo: { es: "Tu cuenta y su seguridad", en: "Your account and its security" },
+    resumen: {
+      es: "Cómo protegemos el acceso y qué puedes hacer tú para reforzarlo.",
+      en: "How we protect access and what you can do to strengthen it.",
+    },
+    secciones: [
+      {
+        titulo: { es: "Lo que hacemos por defecto", en: "What we do by default" },
+        texto: {
+          es: "• Tu contraseña se guarda solo como una huella irreversible.\n• Los intentos de entrada están limitados: tras varios fallos seguidos la cuenta se bloquea un rato, la pantalla te dice cuánto falta y te avisamos por correo.\n• Si entras desde un navegador nuevo, te mandamos un aviso para que lo notes si no has sido tú.\n• Puedes ver tus sesiones abiertas y cerrarlas.",
+          en: "• Your password is stored only as an irreversible fingerprint.\n• Sign-in attempts are limited: after several failures in a row the account is blocked for a while, the screen tells you how long is left and we email you.\n• If you sign in from a new browser, we send you a notice so you can spot it if it was not you.\n• You can see your open sessions and close them.",
+        },
+      },
+      {
+        titulo: { es: "Lo que puedes hacer tú", en: "What you can do" },
+        texto: {
+          es: "• Activar la verificación en dos pasos y guardar los códigos de recuperación.\n• Añadir un correo de recuperación (opcional), confirmado con un enlace.\n• Elegir el idioma de las notificaciones.\n• Usar el ojito de los campos de contraseña para comprobar lo que escribes.\nEl paso a paso está en el tutorial [Seguridad de mi cuenta](/aprender/mi-cuenta).",
+          en: "• Turn on two-step verification and keep the recovery codes.\n• Add a recovery email (optional), confirmed with a link.\n• Choose the language of notifications.\n• Use the eye icon on password fields to check what you type.\nThe step-by-step is in the tutorial [My account security](/aprender/mi-cuenta).",
+        },
+      },
+    ],
+  },
+  {
+    slug: "copias-y-continuidad",
+    titulo: { es: "Copias de seguridad y continuidad", en: "Backups and continuity" },
+    resumen: {
+      es: "Cómo se protegen los datos ante un fallo y qué pasa cuando borras tu cuenta.",
+      en: "How data is protected against a failure and what happens when you delete your account.",
+    },
+    secciones: [
+      {
+        titulo: { es: "Copias cifradas", en: "Encrypted backups" },
+        texto: {
+          es: "Se hace una copia diaria de la base de datos, cifrada antes de salir del servidor, de modo que quien la tenga no puede leerla sin la clave, que no está en el servidor. Las copias se guardan fuera de casa y se renuevan solas: las diarias unos días, las semanales y mensuales algo más.",
+          en: "A daily copy of the database is made, encrypted before it leaves the server, so whoever holds it cannot read it without the key, which is not on the server. Copies are kept off-site and renew themselves: daily ones for a few days, weekly and monthly ones a bit longer.",
+        },
+      },
+      {
+        titulo: { es: "Vigilancia", en: "Monitoring" },
+        texto: {
+          es: "Un vigilante independiente comprueba que el servidor da señales de vida y que las copias se hacen; si deja de ser así, avisa al titular.",
+          en: "An independent watchdog checks that the server gives signs of life and that backups are made; if not, it alerts the owner.",
+        },
+      },
+      {
+        titulo: { es: "Si borras tu cuenta", en: "If you delete your account" },
+        texto: {
+          es: "Tus datos se eliminan del sistema al terminar el plazo de gracia. Las copias antiguas pueden contenerlos hasta que caduquen y se renuevan solas; los plazos exactos están en la política de privacidad. Más detalle en la [política de privacidad](/legal/privacidad).",
+          en: "Your data is removed from the system when the grace period ends. Older backups may contain it until they expire and renew themselves; the exact periods are in the privacy policy. More detail in the [privacy policy](/legal/privacidad).",
+        },
+      },
+    ],
+  },
+  {
     slug: "glosario",
     titulo: { es: "Glosario", en: "Glossary" },
     resumen: {
@@ -404,6 +471,7 @@ export const TUTORIALES_PUBLICOS: readonly string[] = [
   "aprobar-publicaciones",
   "servidores-mcp",
   "servidor-multiuso",
+  "mi-cuenta",
 ];
 
 export function t2(texto: TextoDoble, idioma: Idioma): string {
