@@ -41,6 +41,18 @@ export class Limitador {
   }
 
   /** Anota un fallo. Devuelve los segundos del bloqueo si ESTE fallo acaba de iniciar uno de la cuenta; si no, `null`. */
+  /** Fallos seguidos de la cuenta (0 si no hay). */
+  fallos(cuenta: string): number {
+    return this.cuentas.get(cuenta.toLowerCase())?.fallos ?? 0;
+  }
+
+  /** Segundos que faltan del bloqueo de ESA CUENTA (no el de la IP), o `null` si no está bloqueada. */
+  bloqueoCuenta(cuenta: string): number | null {
+    const c = this.cuentas.get(cuenta.toLowerCase());
+    const t = this.ahora();
+    return c && c.bloqueadoHasta > t ? Math.ceil((c.bloqueadoHasta - t) / 1000) : null;
+  }
+
   registrarFallo(ip: string, cuenta: string): number | null {
     const t = this.ahora();
     const clave = cuenta.toLowerCase();

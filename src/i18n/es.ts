@@ -714,9 +714,9 @@ export const es = {
   login2faVerify: "Verificar y entrar",
   login2faBack: "Volver",
   login2faError: "El código no es correcto. Inténtalo de nuevo.",
-  loginTooManyIn:
-    "Has fallado demasiadas veces. Por seguridad debes esperar {tiempo} antes de volver a probar. Es normal: no hace falta escribir a soporte.",
-  forgotTooManyIn: "Has pedido demasiados enlaces. Debes esperar {tiempo} antes de pedir otro.",
+  loginLocked: "Ha habido {n} intentos fallidos. Puedes volver a intentarlo dentro de {tiempo}.",
+  loginLockedNoCount: "Demasiados intentos. Puedes volver a intentarlo dentro de {tiempo}.",
+  forgotLocked: "Has pedido demasiados enlaces. Puedes volver a pedir otro dentro de {tiempo}.",
   loginTooMany: "Demasiados intentos. Espera unos minutos antes de volver a probar.",
   tfaPwHint:
     "Por seguridad, confirma tu contraseña para empezar a activar la verificación en dos pasos.",

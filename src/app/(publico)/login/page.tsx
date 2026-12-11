@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
@@ -21,12 +21,18 @@ import { PistaDemo } from "@/componentes/estructura/PistaDemo";
 import { ErrorFuente } from "@/datos/errores";
 import { useSesion } from "@/datos/sesion";
 import type { ClaveTexto } from "@/i18n/es";
-import { usePreferencias, useTexto } from "@/i18n/proveedor";
-import { textoEspera } from "@/lib/tiempoEspera";
+import { useTexto } from "@/i18n/proveedor";
+import { AvisoEspera } from "@/componentes/ui/AvisoEspera";
+import {
+  guardarBloqueo,
+  leerBloqueo,
+  normalizarCorreo,
+  olvidarBloqueo,
+  type BloqueoGuardado,
+} from "@/lib/cuentaAtras";
 
 export default function PaginaLogin() {
   const t = useTexto();
-  const { idioma } = usePreferencias();
   const avisar = useAviso();
   const router = useRouter();
   const { sesion, iniciar, completarDosFactores } = useSesion();
@@ -34,8 +40,24 @@ export default function PaginaLogin() {
   const [clave, setClave] = useState("");
   // Mensaje de error a mostrar (null = ninguno).
   const [error, setError] = useState<ClaveTexto | null>(null);
-  // Tiempo de espera que dijo el servidor (segundos) cuando hay demasiados intentos: se dice SIEMPRE cuánto falta.
-  const [espera, setEspera] = useState<number | null>(null);
+  // Bloqueo por demasiados intentos: cuenta atrás de ESA cuenta. Sobrevive a recargar la página (sessionStorage) y
+  // solo se ve mientras el correo escrito sea el de la cuenta bloqueada: con otro correo, el formulario va normal.
+  const [bloqueo, setBloqueo] = useState<BloqueoGuardado | null>(null);
+  useEffect(() => {
+    // Se restaura DESPUÉS de hidratar (en el servidor no existe sessionStorage): leerlo al renderizar daría un
+    // HTML distinto en servidor y navegador. Por eso aquí sí hace falta cambiar el estado desde el efecto.
+    const guardado = leerBloqueo(Date.now());
+    if (guardado) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restaurar lo guardado tras hidratar (ver arriba)
+      setBloqueo(guardado);
+      setCorreo(guardado.correo);
+    }
+  }, []);
+  const bloqueado = bloqueo !== null && normalizarCorreo(correo) === bloqueo.correo;
+  const terminarBloqueo = useCallback(() => {
+    olvidarBloqueo();
+    setBloqueo(null);
+  }, []);
   const [enviando, setEnviando] = useState(false);
   // Segundo paso (2FA): la contraseña ya era correcta y falta el código de la app o uno de recuperación.
   const [pideCodigo, setPideCodigo] = useState(false);
@@ -49,9 +71,18 @@ export default function PaginaLogin() {
 
   /** Muestra el motivo del fallo; con «demasiados intentos» dice cuánto hay que esperar. */
   function alFallar(err: unknown) {
+    const segundos = err instanceof ErrorFuente ? err.detalle.esperarSegundos : undefined;
     if (err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones") {
-      setEspera(err.detalle.esperarSegundos ?? null);
-      setError(err.detalle.esperarSegundos ? "loginTooManyIn" : "loginTooMany");
+      if (segundos) {
+        const nuevo = {
+          correo: normalizarCorreo(correo),
+          hasta: Date.now() + segundos * 1000,
+          intentos: err.detalle.intentosFallidos ?? null,
+        };
+        guardarBloqueo(nuevo);
+        setBloqueo(nuevo);
+        setError(null);
+      } else setError("loginTooMany");
     } else setError("errGeneric");
   }
 
@@ -111,11 +142,15 @@ export default function PaginaLogin() {
             <p className="muted small login-sub">
               {t(conRecuperacion ? "login2faRecovery" : "login2faHint")}
             </p>
-            {error && (
-              <Alerta tipo="err">
-                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
-              </Alerta>
+            {bloqueado && (
+              <AvisoEspera
+                hasta={bloqueo.hasta}
+                clave={bloqueo.intentos ? "loginLocked" : "loginLockedNoCount"}
+                intentos={bloqueo.intentos}
+                alTerminar={terminarBloqueo}
+              />
             )}
+            {error && !bloqueado && <Alerta tipo="err">{t(error)}</Alerta>}
             <div className="form">
               <Campo
                 etiqueta={t(conRecuperacion ? "login2faRecovery" : "login2faCode")}
@@ -130,7 +165,7 @@ export default function PaginaLogin() {
               <Boton
                 variante="primary"
                 type="submit"
-                disabled={enviando || codigo.trim().length < (conRecuperacion ? 4 : 6)}
+                disabled={enviando || bloqueado || codigo.trim().length < (conRecuperacion ? 4 : 6)}
               >
                 {t("login2faVerify")}
               </Boton>
@@ -151,11 +186,15 @@ export default function PaginaLogin() {
             <Marca enlace />
             <h1 className="login-titulo">{t("loginTitle")}</h1>
             <p className="muted small login-sub">{t("loginSub")}</p>
-            {error && (
-              <Alerta tipo="err">
-                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
-              </Alerta>
+            {bloqueado && (
+              <AvisoEspera
+                hasta={bloqueo.hasta}
+                clave={bloqueo.intentos ? "loginLocked" : "loginLockedNoCount"}
+                intentos={bloqueo.intentos}
+                alTerminar={terminarBloqueo}
+              />
             )}
+            {error && !bloqueado && <Alerta tipo="err">{t(error)}</Alerta>}
             <div className="form">
               <Campo
                 etiqueta={t("email")}
@@ -171,7 +210,7 @@ export default function PaginaLogin() {
                 value={clave}
                 onChange={(e) => setClave(e.target.value)}
               />
-              <Boton variante="primary" type="submit" disabled={enviando}>
+              <Boton variante="primary" type="submit" disabled={enviando || bloqueado}>
                 {t("enter")}
               </Boton>
               <Boton onClick={() => avisar(t("passkeyT"))}>{t("passkeyLogin")}</Boton>

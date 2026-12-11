@@ -158,11 +158,13 @@ describe("login", () => {
 describe("límite de intentos", () => {
   it("tras 5 fallos seguidos bloquea la cuenta (429 + Retry-After) incluso con la contraseña correcta, y se libera con el tiempo", async () => {
     const c = new ClientePrueba(srv);
+    // Los 4 primeros fallos son 401; el 5.º es el que activa el bloqueo y ya responde 429
+    // (con el tiempo de espera, para que la pantalla pueda mostrar la cuenta atrás).
     for (let i = 0; i < 5; i++) {
       expect(
         (await c.pedir("POST /auth/login", { ...credenciales, password: "mala-clave-larga-1" }))
           .status,
-      ).toBe(401);
+      ).toBe(i < 4 ? 401 : 429);
     }
     const bloqueado = await c.pedir("POST /auth/login", credenciales);
     expect(bloqueado.status).toBe(429);

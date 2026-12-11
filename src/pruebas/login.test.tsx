@@ -1,6 +1,6 @@
 // Pantalla de acceso: correo y contraseña y, con 2FA activado, el segundo paso (código o recuperación).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PaginaLogin from "@/app/(publico)/login/page";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
@@ -104,17 +104,81 @@ describe("acceso", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Demasiados intentos");
   });
 
-  it("con «demasiados intentos» dice CUÁNTO hay que esperar (redondeado hacia arriba) y que no hace falta escribir a soporte", async () => {
-    const usuario = userEvent.setup();
-    const fuente = crearFuenteDatosMock(0);
-    fuente.acceso.iniciarSesion = async () => {
-      throw new ErrorFuente("demasiadas_peticiones", { esperarSegundos: 241 });
-    };
-    renderizar(fuente);
-    await enviarClave(usuario, "titular@ejemplo.com");
-    const alerta = await screen.findByRole("alert");
-    expect(alerta).toHaveTextContent("debes esperar 5 minutos");
-    expect(alerta).toHaveTextContent("no hace falta escribir a soporte");
+  describe("bloqueo por demasiados intentos: cuenta atrás", () => {
+    function fuenteBloqueada(segundos: number, intentos?: number) {
+      const fuente = crearFuenteDatosMock(0);
+      fuente.acceso.iniciarSesion = async () => {
+        throw new ErrorFuente("demasiadas_peticiones", {
+          esperarSegundos: segundos,
+          ...(intentos ? { intentosFallidos: intentos } : {}),
+        });
+      };
+      return fuente;
+    }
+
+    it("dice cuántos intentos fallidos hubo y muestra la cuenta atrás; el botón queda desactivado", async () => {
+      const usuario = userEvent.setup();
+      renderizar(fuenteBloqueada(300, 10));
+      await enviarClave(usuario, "titular@ejemplo.com");
+      const aviso = await screen.findByTestId("aviso-espera");
+      expect(aviso).toHaveTextContent(
+        "Ha habido 10 intentos fallidos. Puedes volver a intentarlo dentro de 5:00",
+      );
+      expect(aviso).not.toHaveTextContent("soporte");
+      expect(screen.getByTestId("cuenta-atras")).toHaveTextContent("5:00");
+      expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeDisabled();
+    });
+
+    it("sin el dato de intentos, usa el texto general con la cuenta atrás", async () => {
+      const usuario = userEvent.setup();
+      renderizar(fuenteBloqueada(60));
+      await enviarClave(usuario, "titular@ejemplo.com");
+      expect(await screen.findByTestId("aviso-espera")).toHaveTextContent(
+        "Demasiados intentos. Puedes volver a intentarlo dentro de 1:00",
+      );
+    });
+
+    it("la cuenta atrás avanza y, al llegar a 0, desaparece y el botón vuelve a funcionar", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        renderizar(fuenteBloqueada(3, 5));
+        await enviarClave(usuario, "titular@ejemplo.com");
+        expect(await screen.findByTestId("cuenta-atras")).toHaveTextContent("0:03");
+        act(() => {
+          vi.advanceTimersByTime(2000);
+        });
+        expect(screen.getByTestId("cuenta-atras")).toHaveTextContent("0:01");
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
+        await waitFor(() => expect(screen.queryByTestId("aviso-espera")).toBeNull());
+        expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeEnabled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("al recargar la página sigue ahí (con el mismo correo); con OTRO correo no sale; al volver al primero, sí", async () => {
+      const usuario = userEvent.setup();
+      const { unmount } = renderizar(fuenteBloqueada(300, 5));
+      await enviarClave(usuario, "Titular@ejemplo.com");
+      await screen.findByTestId("aviso-espera");
+      unmount(); // «recargar»: se destruye la pantalla pero queda lo guardado en la pestaña
+      renderizar(fuenteBloqueada(300, 5));
+      expect(await screen.findByTestId("aviso-espera")).toHaveTextContent("5 intentos fallidos");
+      expect(screen.getByLabelText("Correo electrónico")).toHaveValue("titular@ejemplo.com");
+      // Otra cuenta: sin cuenta atrás y con el botón activo.
+      const campo = screen.getByLabelText("Correo electrónico");
+      await usuario.clear(campo);
+      await usuario.type(campo, "otra@ejemplo.com");
+      expect(screen.queryByTestId("aviso-espera")).toBeNull();
+      expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeEnabled();
+      // Vuelve a la primera: la cuenta atrás sigue.
+      await usuario.clear(campo);
+      await usuario.type(campo, "TITULAR@ejemplo.com");
+      expect(screen.getByTestId("aviso-espera")).toBeInTheDocument();
+    });
   });
 
   it("credenciales no válidas: mensaje neutro", async () => {

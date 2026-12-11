@@ -74,7 +74,7 @@ describe("aviso de intentos fallidos", () => {
       ).status;
     await esperarAvisosIntentos();
     expect(buzon).toHaveLength(0);
-    expect(ultimo).toBe(401);
+    expect(ultimo).toBe(429); // el 5.º fallo ya dice cuánto esperar, exista o no la cuenta
   });
 
   it("también va al correo de recuperación confirmado, si es otro", async () => {
@@ -86,5 +86,38 @@ describe("aviso de intentos fallidos", () => {
     expect(buzon.map((m) => m.para).sort()).toEqual(
       [CORREO_TITULAR, "respaldo@ejemplo.com"].sort(),
     );
+  });
+});
+
+describe("el bloqueo dice cuánto esperar y cuántos intentos van", () => {
+  it("el 5.º fallo ya responde 429 con Retry-After y failed_attempts; los siguientes también; otra cuenta, no", async () => {
+    const c = new ClientePrueba(srv);
+    const intento = (correo: string) =>
+      c.pedir("POST /auth/login", { email: correo, password: "clave-incorrecta-123" });
+    for (let i = 0; i < 4; i++) expect((await intento(CORREO_TITULAR)).status).toBe(401);
+    const quinto = await intento(CORREO_TITULAR);
+    expect(quinto.status).toBe(429);
+    expect(quinto.cuerpo.failed_attempts).toBe(5);
+    expect(Number(quinto.cabeceras.get("retry-after"))).toBe(60);
+    const sexto = await intento(CORREO_TITULAR);
+    expect(sexto.status).toBe(429);
+    expect(sexto.cuerpo.failed_attempts).toBe(5);
+    // Otra cuenta (desde la misma IP, por debajo del límite de IP) no está bloqueada: sigue el 401 normal.
+    expect((await intento("otra@ejemplo.com")).status).toBe(401);
+    await esperarAvisosIntentos();
+  });
+
+  it("también sale para un correo que no existe (no revela quién tiene cuenta)", async () => {
+    const c = new ClientePrueba(srv);
+    let ultimo = await c.pedir("POST /auth/login", {
+      email: "nadie@ejemplo.com",
+      password: "x".repeat(14),
+    });
+    for (let i = 0; i < 4; i++)
+      ultimo = await c.pedir("POST /auth/login", {
+        email: "nadie@ejemplo.com",
+        password: "x".repeat(14),
+      });
+    expect([ultimo.status, ultimo.cuerpo.failed_attempts]).toEqual([429, 5]);
   });
 });

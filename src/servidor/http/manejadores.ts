@@ -93,7 +93,11 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
 
   // Antes de comprobar nada: ¿esta cuenta o esta IP están bloqueadas por demasiados fallos?
   const espera = srv.limitador.bloqueo(ip, email);
-  if (espera !== null) throw demasiadasPeticiones(espera);
+  if (espera !== null)
+    throw demasiadasPeticiones(
+      espera,
+      srv.limitador.bloqueoCuenta(email) !== null ? srv.limitador.fallos(email) : undefined,
+    );
 
   const r = await srv.auth.api.signInEmail({
     body: { email, password },
@@ -105,6 +109,9 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
     const bloqueo = srv.limitador.registrarFallo(ip, email);
     if (bloqueo !== null) avisarIntentosFallidos(srv, email, bloqueo, idiomaDe(req));
     await anotar(srv.bd, { actor: "desconocido", accion: "acceso.login_fallido", ip });
+    // El fallo que bloquea la cuenta ya dice cuánto hay que esperar (si no, la persona no sabría que está bloqueada
+    // hasta el intento siguiente). No revela nada: el bloqueo se lleva por correo escrito, exista o no la cuenta.
+    if (bloqueo !== null) throw demasiadasPeticiones(bloqueo, srv.limitador.fallos(email));
     // Mismo error si el correo no existe o la contraseña es incorrecta (no revela cuál de los dos).
     throw new ErrorHttp(401, "invalid_credentials");
   }
