@@ -182,6 +182,8 @@ export interface SenalEvasion {
   medida: string;
   tipoMedida: TipoMedida;
   cuentaOrigen: string;
+  /** Horas entre la medida de la cuenta penalizada y el alta de esta cuenta (negativo = ya existía); `null` = no consta. */
+  horasTrasMedida: number | null;
   creadaEn: string;
   /** Fecha y hora (ISO) en que el titular la marcó como revisada; `null` = pendiente. */
   revisadaEn: string | null;
@@ -197,6 +199,11 @@ export interface FichaUsuario extends UsuarioListado {
   declaraciones: DeclaracionRecibida[];
   /** Coincidencias de IP con cuentas penalizadas (BE-12 a5). */
   senales: SenalEvasion[];
+  /**
+   * Pistas para decidir si la señal es real (BE-12 a6), sin datos nuevos: cuántas cuentas penalizadas distintas
+   * coinciden (varias = probable red compartida) y si la invitaste tú (`null` = sin invitación). `null` = sin señales.
+   */
+  contextoSenales: { origenesDistintos: number; invitadaPorMi: boolean | null } | null;
 }
 
 /**

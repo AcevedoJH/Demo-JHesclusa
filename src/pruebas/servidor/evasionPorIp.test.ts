@@ -156,6 +156,21 @@ describe("señal de evasión por IP", () => {
     expect(await senales(lejos)).toHaveLength(0);
   });
 
+  it("la ficha da contexto para investigar (BE-12 a6): origen único, invitación tuya y horas desde la medida; sin IP", async () => {
+    await suspenderAna();
+    const id = await registrarDesde("otra@ejemplo.com", IP_ANA);
+    const det = await titular.pedir("GET /admin/users/:id", undefined, { params: { id } });
+    expect(det.cuerpo.evasion_context).toEqual({ distinct_sources: 1, invited_by_me: true });
+    const h = det.cuerpo.evasion_signals[0].hours_after_measure;
+    expect(typeof h).toBe("number");
+    expect(Math.abs(h)).toBeLessThan(2);
+    // Nada de IP en claro ni huellas en la respuesta.
+    expect(JSON.stringify(det.cuerpo)).not.toContain(IP_ANA);
+    // Sin señales, no hay contexto.
+    const sin = await titular.pedir("GET /admin/users/:id", undefined, { params: { id: ana } });
+    expect(sin.cuerpo.evasion_context).toBeNull();
+  });
+
   it("sin penalización previa no hay señales, ni siquiera con la misma IP", async () => {
     const id = await registrarDesde("otra@ejemplo.com", IP_ANA);
     expect(await senales(id)).toHaveLength(0);

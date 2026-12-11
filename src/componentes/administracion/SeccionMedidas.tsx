@@ -141,13 +141,46 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
           <p className="small muted" style={{ margin: "0 0 4px" }}>
             {t("evIntro")}
           </p>
+          {ficha.contextoSenales && (
+            <ul
+              className="small"
+              data-testid="contexto-evasion"
+              style={{ margin: "0 0 4px", paddingLeft: 18 }}
+            >
+              <li>
+                {t(
+                  ficha.contextoSenales.origenesDistintos > 1
+                    ? "evCtxManySources"
+                    : "evCtxOneSource",
+                  { n: ficha.contextoSenales.origenesDistintos },
+                )}
+              </li>
+              <li>
+                {t(
+                  ficha.contextoSenales.invitadaPorMi === null
+                    ? "evCtxNoInvite"
+                    : ficha.contextoSenales.invitadaPorMi
+                      ? "evCtxInvitedMe"
+                      : "evCtxInvitedOther",
+                )}
+              </li>
+            </ul>
+          )}
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
             {ficha.senales.map((s) => (
               <li key={s.id}>
                 <b>{t(s.nivel === "exact" ? "evExact" : "evNetwork")}</b>{" "}
                 {t(s.momento === "register" ? "evRegister" : "evLogin")} ·{" "}
                 {fechaEnZona(new Date(s.creadaEn))} · {t(NOMBRE_MEDIDA[s.tipoMedida])} ·{" "}
-                {t("evFrom", { id: s.cuentaOrigen })}{" "}
+                {t("evFrom", { id: s.cuentaOrigen })}
+                {s.horasTrasMedida !== null && (
+                  <>
+                    {" · "}
+                    {t(s.horasTrasMedida >= 0 ? "evAfter" : "evBefore", {
+                      tiempo: tiempoLegible(Math.abs(s.horasTrasMedida)),
+                    })}
+                  </>
+                )}{" "}
                 {s.revisadaEn ? (
                   <Etiqueta estado="online">{t("evReviewed")}</Etiqueta>
                 ) : (
@@ -340,4 +373,11 @@ function Conservar({ medida, onCambio }: { medida: MedidaHistorial; onCambio: ()
       </div>
     </div>
   );
+}
+
+/** «5 h», «3 días»…: lo justo para valorar si el alta fue casi inmediata (sospechoso) o meses después. */
+function tiempoLegible(horas: number): string {
+  if (horas < 48) return `${horas} h`;
+  const dias = Math.round(horas / 24);
+  return dias < 60 ? `${dias} d` : `${Math.round(dias / 30)} mes.`;
 }

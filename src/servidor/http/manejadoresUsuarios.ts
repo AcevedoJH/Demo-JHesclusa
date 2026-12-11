@@ -11,7 +11,13 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { resumenesVigentes, type ResumenPermisos } from "../admin/permisos";
 import { anotar } from "../auditoria";
-import { declaracionesCuenta, medidasCuenta, senalesEvasion, user } from "../bd/esquema";
+import {
+  declaracionesCuenta,
+  invitaciones,
+  medidasCuenta,
+  senalesEvasion,
+  user,
+} from "../bd/esquema";
 import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import {
@@ -175,24 +181,52 @@ export async function usuarioObtener(
     .orderBy(desc(declaracionesCuenta.creadaEn))
     .limit(50);
   const senales = await srv.bd
-    .select({ s: senalesEvasion, tipo: medidasCuenta.tipo, origen: medidasCuenta.cuenta })
+    .select({
+      s: senalesEvasion,
+      tipo: medidasCuenta.tipo,
+      origen: medidasCuenta.cuenta,
+      medidaEn: medidasCuenta.creadaEn,
+    })
     .from(senalesEvasion)
     .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
     .where(eq(senalesEvasion.cuenta, id))
     .orderBy(desc(senalesEvasion.creadaEn));
+  // Contexto para decidir si una señal es real o un falso positivo (BE-12 a6). SOLO datos que ya existen: nada
+  // nuevo se guarda ni se muestra la IP. `invited_by_me`: true = la invitaste tú; false = otra persona; null = no
+  // hay invitación (cuenta creada por otra vía).
+  let invitadaPorMi: boolean | null = null;
+  if (senales.length > 0) {
+    const [inv] = await srv.bd
+      .select({ creadaPor: invitaciones.creadaPor })
+      .from(invitaciones)
+      .where(eq(invitaciones.usadaPor, id))
+      .limit(1);
+    invitadaPorMi = inv ? inv.creadaPor === a.idUsuario : null;
+  }
   const permisos = await resumenesVigentes(srv.bd, [u.id]);
   return json({
     ...resumen(u, permisos.get(u.id)),
     // Aviso de inactividad (12 meses) entregado: fecha en que se envió, o null si no hay.
     inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
     // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
-    evasion_signals: senales.map(({ s, tipo, origen }) => ({
+    evasion_context:
+      senales.length > 0
+        ? {
+            // Cuántas cuentas penalizadas DISTINTAS coinciden: varias suele indicar una red compartida (oficina,
+            // datos móviles, VPN), no una persona concreta.
+            distinct_sources: new Set(senales.map((x) => x.origen)).size,
+            invited_by_me: invitadaPorMi,
+          }
+        : null,
+    evasion_signals: senales.map(({ s, tipo, origen, medidaEn }) => ({
       id: s.id,
       level: s.nivel,
       reason: s.motivo,
       measure_id: s.medida,
       measure_type: tipo,
       source_account_id: origen,
+      // Horas entre la medida de la cuenta penalizada y el alta de ESTA cuenta (negativo = ya existía antes).
+      hours_after_measure: Math.round((u.createdAt.getTime() - medidaEn.getTime()) / 3_600_000),
       created_at: s.creadaEn.toISOString(),
       reviewed_at: s.revisadaEn ? s.revisadaEn.toISOString() : null,
     })),

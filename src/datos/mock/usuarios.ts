@@ -117,6 +117,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
           medida: "m-demo",
           tipoMedida: "suspend",
           cuentaOrigen: "u-6",
+          horasTrasMedida: 5,
           creadaEn: new Date(ahora.getTime() - 2 * 86_400_000).toISOString(),
           revisadaEn: null,
         },
@@ -144,6 +145,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         medidas: historial.get(id) ?? [],
         declaraciones: [],
         senales: senales.get(id) ?? [],
+        contextoSenales: senales.has(id) ? { origenesDistintos: 1, invitadaPorMi: true } : null,
         senalesPendientes: pendientes(id),
       });
     },

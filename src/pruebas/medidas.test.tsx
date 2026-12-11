@@ -213,6 +213,11 @@ describe("Señal de posible evasión (BE-12 a5)", () => {
     const seccion = await screen.findByTestId("senales-evasion");
     expect(within(seccion).getByText(/Misma IP/)).toBeInTheDocument();
     expect(within(seccion).getByText(/No se ha limitado nada/)).toBeInTheDocument();
+    // Pistas para investigar (BE-12 a6): origen, invitación y tiempo desde la medida; nunca la IP.
+    const contexto = within(seccion).getByTestId("contexto-evasion");
+    expect(contexto).toHaveTextContent(/Coinciden 1 cuenta penalizada/);
+    expect(contexto).toHaveTextContent(/Entró por una invitación tuya/);
+    expect(seccion).toHaveTextContent(/alta 5 h después de la medida/);
     await u.click(within(seccion).getByRole("button", { name: "Marcar como revisada" }));
     await waitFor(() => expect(within(seccion).getByText("Revisada")).toBeInTheDocument());
     // Ya no queda ninguna pendiente: la etiqueta de la lista se quita sin recargar.
