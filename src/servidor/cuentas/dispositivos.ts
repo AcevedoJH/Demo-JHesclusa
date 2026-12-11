@@ -10,7 +10,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import { dispositivos, session, user } from "../bd/esquema";
 import { mensajeDispositivoNuevo } from "../correo/mensajeDispositivoNuevo";
-import { idiomaDe, type Servidor } from "../http/contexto";
+import { idiomaParaCorreo, type Servidor } from "../http/contexto";
 import { leerCookie } from "../http/csrf";
 
 export const MAX_DISPOSITIVOS = 20;
@@ -119,7 +119,7 @@ export async function registrarAcceso(
                 para: persona.correo,
                 resumen,
                 cuando: new Date(),
-                idioma: idiomaDe(req),
+                idioma: await idiomaParaCorreo(srv, req, idUsuario),
                 origen: srv.origenPanel,
               }),
             )

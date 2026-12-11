@@ -23,7 +23,7 @@ import type { Bd } from "../bd/tipos";
 import { mensajeRolAdmin } from "../correo/mensajeRolAdmin";
 import {
   exigirMutacion,
-  idiomaDe,
+  idiomaParaCorreo,
   ipDe,
   json,
   leerJson,
@@ -116,7 +116,7 @@ export async function rolAdminCambiar(
           para: resultado.persona.email,
           permisos: c.role === "admin" ? permisos : null,
           caducaEn,
-          idioma: idiomaDe(req),
+          idioma: await idiomaParaCorreo(srv, req, resultado.persona.id),
           origen: srv.origenPanel,
         }),
       );

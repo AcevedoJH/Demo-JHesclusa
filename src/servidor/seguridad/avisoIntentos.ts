@@ -8,6 +8,7 @@
  *   - Queda anotado en la auditoría de la cuenta (`acceso.bloqueo_por_intentos`), sin IP: útil para investigar.
  */
 import { eq } from "drizzle-orm";
+import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 import { anotar } from "../auditoria";
 import { user } from "../bd/esquema";
 import { mensajeIntentosFallidos } from "../correo/mensajeIntentosFallidos";
@@ -46,13 +47,15 @@ export function avisarIntentosFallidos(
       accion: "acceso.bloqueo_por_intentos",
       detalles: { bloqueo_s: bloqueoSegundos },
     });
+    // La persona manda: si eligió idioma de notificaciones, ese; si no, el de la pantalla desde la que se falló.
+    const idiomaFinal = await idiomaNotificaciones(srv.bd, u.id, idioma);
     const destinos = new Set([u.email.toLowerCase()]);
     if (u.correoRecuperacion && u.correoRecuperacionVerificado)
       destinos.add(u.correoRecuperacion.toLowerCase());
     for (const para of destinos) {
       try {
         await srv.correo.enviar(
-          mensajeIntentosFallidos(para, bloqueoSegundos, idioma, srv.origenPanel),
+          mensajeIntentosFallidos(para, bloqueoSegundos, idiomaFinal, srv.origenPanel),
         );
       } catch {
         // Un fallo de correo nunca debe afectar al acceso.

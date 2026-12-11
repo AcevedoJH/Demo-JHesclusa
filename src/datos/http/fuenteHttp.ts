@@ -1209,6 +1209,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.diasPapelera !== undefined && {
               trash_retention_days: cambios.diasPapelera,
             }),
+            ...(cambios.idiomaNotificaciones !== undefined && {
+              notification_language: cambios.idiomaNotificaciones,
+            }),
             ...(cambios.confirmaciones && {
               confirmations: {
                 ...(cambios.confirmaciones.revocarToken !== undefined && {

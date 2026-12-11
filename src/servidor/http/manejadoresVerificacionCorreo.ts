@@ -23,7 +23,7 @@ import { demasiadasPeticiones, ErrorHttp } from "./errores";
 import {
   exigirMutacion,
   exigirSesion,
-  idiomaDe,
+  idiomaParaCorreo,
   ipDe,
   json,
   leerJson,
@@ -114,6 +114,11 @@ export async function reenviarVerificacion(req: Request, srv: Servidor): Promise
     const espera = previo.createdAt.getTime() + ESPERA_VERIFICACION_MS - Date.now();
     if (espera > 0) throw demasiadasPeticiones(Math.ceil(espera / 1000));
   }
-  const { entregado } = await emitirVerificacion(srv, u.id, u.email, idiomaDe(req));
+  const { entregado } = await emitirVerificacion(
+    srv,
+    u.id,
+    u.email,
+    await idiomaParaCorreo(srv, req, u.id),
+  );
   return json({ delivered: entregado }, 202);
 }

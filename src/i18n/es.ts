@@ -698,6 +698,12 @@ export const es = {
   confOptTrash: "Al enviar una publicación a la papelera",
   confOptDisconnect: "Al desconectar un servidor MCP",
   confSaved: "Preferencia guardada",
+  notifLangTitle: "Idioma de las notificaciones",
+  notifLangDesc:
+    "El idioma en que te enviamos los correos (recuperar contraseña, avisos de seguridad, etc.). Si no eliges ninguno, los que pides desde la pantalla salen en el idioma que estés viendo y los avisos del sistema, en castellano.",
+  notifLangLbl: "Enviarme los correos en",
+  notifLangAuto: "Sin elegir (según la pantalla; si no, castellano)",
+  notifLangSaved: "Idioma de las notificaciones guardado",
   trashSetTitle: "Papelera",
   trashSetDesc:
     "Las publicaciones que lleven más tiempo en la papelera se eliminan para siempre de forma automática. Puedes elegir cuánto tiempo conservarlas; por defecto, 30 días.",

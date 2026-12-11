@@ -24,12 +24,15 @@ const CLAVE_BD: Record<ClaveConfirmacion, string> = {
 export interface AjustesApi {
   trash_retention_days: number;
   confirmations: Record<ClaveConfirmacion, boolean>;
+  /** Idioma de los correos; `null` = sin elegir. */
+  notification_language: "es" | "en" | null;
 }
 
 /** Lo que se acepta al guardar: solo lo que cambia. */
 export interface CambiosAjustesApi {
   trash_retention_days?: number;
   confirmations?: Partial<Record<ClaveConfirmacion, boolean>>;
+  notification_language?: "es" | "en" | null;
 }
 
 /** Error de validación: la ruta lo convierte en `422 validation_failed`. */
@@ -43,7 +46,9 @@ export class ErrorAjustesNoValidos extends Error {
 async function leer(bd: Bd, idUsuario: string): Promise<AjustesApi> {
   const [fila] = await bd.select().from(ajustesUsuario).where(eq(ajustesUsuario.userId, idUsuario));
   const guardadas = fila?.confirmaciones ?? {};
+  const idioma = fila?.idiomaNotificaciones;
   return {
+    notification_language: idioma === "es" || idioma === "en" ? idioma : null,
     trash_retention_days: fila?.diasPapelera ?? DIAS_PAPELERA_POR_DEFECTO,
     // Lo que no esté guardado vale «pedir confirmación» (el lado seguro).
     confirmations: {
@@ -68,6 +73,9 @@ export async function guardarAjustes(
   if (dias !== undefined && !(DIAS_PAPELERA_PERMITIDOS as readonly number[]).includes(dias)) {
     throw new ErrorAjustesNoValidos("trash_retention_days");
   }
+  const lang = cambios.notification_language;
+  if (lang !== undefined && lang !== null && lang !== "es" && lang !== "en")
+    throw new ErrorAjustesNoValidos("notification_language");
   const confirmaciones = cambios.confirmations ?? {};
   for (const [clave, valor] of Object.entries(confirmaciones)) {
     // Una clave desconocida (p. ej. una acción irreversible) o un valor que no es verdadero/falso se rechaza.
@@ -78,17 +86,20 @@ export async function guardarAjustes(
 
   const actuales = await leer(bd, idUsuario);
   const nuevas = { ...actuales.confirmations, ...confirmaciones };
+  const idiomaNuevo = lang === undefined ? actuales.notification_language : lang;
   await bd
     .insert(ajustesUsuario)
     .values({
       userId: idUsuario,
       diasPapelera: dias ?? actuales.trash_retention_days,
+      idiomaNotificaciones: idiomaNuevo,
       confirmaciones: Object.fromEntries(CONFIRMACIONES.map((c) => [CLAVE_BD[c], nuevas[c]])),
     })
     .onConflictDoUpdate({
       target: ajustesUsuario.userId,
       set: {
         diasPapelera: dias ?? actuales.trash_retention_days,
+        idiomaNotificaciones: idiomaNuevo,
         confirmaciones: Object.fromEntries(CONFIRMACIONES.map((c) => [CLAVE_BD[c], nuevas[c]])),
       },
     });

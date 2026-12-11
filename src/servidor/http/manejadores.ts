@@ -108,7 +108,18 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
     await r.body?.cancel();
     const bloqueo = srv.limitador.registrarFallo(ip, email);
     if (bloqueo !== null) avisarIntentosFallidos(srv, email, bloqueo, idiomaDe(req));
-    await anotar(srv.bd, { actor: "desconocido", accion: "acceso.login_fallido", ip });
+    // Si el correo escrito es de una cuenta, el fallo se apunta en SU historial (id, nunca el texto escrito: quien
+    // se equivoca puede haber tecleado una contraseña o el correo de otra persona). Si no existe, solo la IP.
+    const [cuenta] = await srv.bd
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, email.toLowerCase()));
+    await anotar(srv.bd, {
+      actor: "desconocido",
+      ...(cuenta ? { propietario: cuenta.id } : {}),
+      accion: "acceso.login_fallido",
+      ip,
+    });
     // El fallo que bloquea la cuenta ya dice cuánto hay que esperar (si no, la persona no sabría que está bloqueada
     // hasta el intento siguiente). No revela nada: el bloqueo se lleva por correo escrito, exista o no la cuenta.
     if (bloqueo !== null) throw demasiadasPeticiones(bloqueo, srv.limitador.fallos(email));
@@ -425,6 +436,7 @@ export async function ajustesObtener(req: Request, srv: Servidor): Promise<Respo
 const CambiosAjustes = z.object({
   trash_retention_days: z.number().int().optional(),
   confirmations: z.record(z.string(), z.boolean()).optional(),
+  notification_language: z.enum(["es", "en"]).nullable().optional(),
 });
 
 /** `PUT /me/settings`: solo se envía lo que cambia. */

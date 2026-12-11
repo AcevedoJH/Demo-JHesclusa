@@ -18,6 +18,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   let ajustes: AjustesUsuario = {
     diasPapelera: DIAS_PAPELERA_DEFECTO,
+    idiomaNotificaciones: null,
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -43,6 +44,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         if (!(DIAS_PAPELERA as readonly number[]).includes(dias))
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, diasPapelera: dias };
+      }
+      const lang = cambios.idiomaNotificaciones;
+      if (lang !== undefined) {
+        if (lang !== null && lang !== "es" && lang !== "en") throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, idiomaNotificaciones: lang };
       }
       for (const [clave, pedir] of Object.entries(cambios.confirmaciones ?? {})) {
         if (

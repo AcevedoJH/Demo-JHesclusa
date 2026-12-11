@@ -28,7 +28,7 @@ import { demasiadasPeticiones, ErrorHttp } from "./errores";
 import {
   exigirMutacion,
   exigirSesion,
-  idiomaDe,
+  idiomaParaCorreo,
   ipDe,
   leerJson,
   sinContenido,
@@ -110,7 +110,7 @@ export async function correoRecuperacionPoner(req: Request, srv: Servidor): Prom
         correo,
         `${srv.origenPanel}/confirm-recovery-email?t=${token}`,
         caduca,
-        idiomaDe(req),
+        await idiomaParaCorreo(srv, req, u.id),
         srv.origenPanel,
       ),
     );
@@ -157,7 +157,12 @@ export async function correoRecuperacionConfirmar(req: Request, srv: Servidor): 
   });
   try {
     await srv.correo.enviar(
-      mensajeCorreoRecuperacionCambiado(u.email, false, idiomaDe(req), srv.origenPanel),
+      mensajeCorreoRecuperacionCambiado(
+        u.email,
+        false,
+        await idiomaParaCorreo(srv, req, u.id),
+        srv.origenPanel,
+      ),
     );
   } catch {
     // Ya está confirmado; el aviso es un extra.
@@ -190,7 +195,12 @@ export async function correoRecuperacionQuitar(req: Request, srv: Servidor): Pro
   });
   try {
     await srv.correo.enviar(
-      mensajeCorreoRecuperacionCambiado(u.email, true, idiomaDe(req), srv.origenPanel),
+      mensajeCorreoRecuperacionCambiado(
+        u.email,
+        true,
+        await idiomaParaCorreo(srv, req, u.id),
+        srv.origenPanel,
+      ),
     );
   } catch {
     // Ya está quitado; el aviso es un extra.

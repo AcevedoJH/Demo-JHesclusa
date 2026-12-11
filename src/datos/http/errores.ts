@@ -112,7 +112,9 @@ export function traducirError(
     ...(problema?.current_version !== undefined ? { versionActual: problema.current_version } : {}),
     ...(problemas.length > 0 ? { problemas } : {}),
     ...(problema?.attempts_left !== undefined ? { intentosRestantes: problema.attempts_left } : {}),
-    ...(problema?.failed_attempts !== undefined ? { intentosFallidos: problema.failed_attempts } : {}),
+    ...(problema?.failed_attempts !== undefined
+      ? { intentosFallidos: problema.failed_attempts }
+      : {}),
     ...(codigo === "demasiadas_peticiones" && espera !== null ? { esperarSegundos: espera } : {}),
     ...(["servidor_no_valido", "url_no_permitida", "confianza", "limite"].includes(codigo) &&
     problema?.errors?.[0]
