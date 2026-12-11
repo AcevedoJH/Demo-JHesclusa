@@ -105,6 +105,16 @@ export const user = pgTable(
      * verdad: sin aviso entregado nunca se programa una baja por inactividad. Se borra si la persona vuelve.
      */
     avisoInactividadEn: timestamp("aviso_inactividad_en", { withTimezone: true }),
+    /**
+     * Correo de recuperación OPCIONAL (decisión del titular, 2026-12-11; doc 20 §3.3). Sirve para recuperar la
+     * contraseña: el enlace va al correo que la persona escribe y una COPIA al otro de los dos. Hasta que se confirma
+     * con un enlace (`correoRecuperacionVerificado`) NO se usa. Puede coincidir con el de acceso (responsabilidad de
+     * la persona, sin aviso).
+     */
+    correoRecuperacion: text("correo_recuperacion"),
+    correoRecuperacionVerificado: boolean("correo_recuperacion_verificado")
+      .notNull()
+      .default(false),
   },
   (t) => [
     check("user_estado_valido", sql`${t.estado} in ('active', 'suspended', 'blocked')`),

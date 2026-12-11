@@ -249,6 +249,10 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       return gastarEnlace(`${API}/auth/email-change/confirm`, token);
     },
 
+    async confirmarCorreoRecuperacion(token) {
+      return gastarEnlace(`${API}/auth/recovery-email/confirm`, token);
+    },
+
     async revertirCambioCorreo(token) {
       return gastarEnlace(`${API}/auth/email-change/revert`, token);
     },
@@ -1107,7 +1111,11 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   const yo = async () =>
     aEstadoCuenta(await c.pedir({ metodo: "GET", ruta: `${API}/me`, esquema: EsquemaYo }));
   /** Hace un cambio en la cuenta y devuelve el estado ya actualizado (se vuelve a leer `/me`). */
-  const cambiar = async (metodo: "POST" | "PATCH" | "DELETE", ruta: string, cuerpo: unknown) => {
+  const cambiar = async (
+    metodo: "POST" | "PATCH" | "PUT" | "DELETE",
+    ruta: string,
+    cuerpo: unknown,
+  ) => {
     await c.pedir({ metodo, ruta, cuerpo, esquema: null });
     return yo();
   };
@@ -1130,6 +1138,10 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     obtener: yo,
     cambiarCorreo: (nuevo, clave) =>
       cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),
+    ponerCorreoRecuperacion: (correo, clave) =>
+      cambiar("PUT", `${API}/me/recovery-email`, { email: correo, password: clave }),
+    quitarCorreoRecuperacion: (clave) =>
+      cambiar("DELETE", `${API}/me/recovery-email`, { password: clave }),
     async cambiarClave(actual, nueva, mantenerSesiones = false) {
       const cuerpo = {
         current_password: actual,

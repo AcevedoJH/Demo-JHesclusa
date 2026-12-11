@@ -162,6 +162,137 @@ export function ModalCorreo({ abierto, ...resto }: BaseProps) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Correo de recuperación (opcional)                                   */
+/* ------------------------------------------------------------------ */
+
+function FormularioRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const [nuevo, setNuevo] = useState("");
+  const [clave, setClave] = useState("");
+  const [resultado, setResultado] = useState<"enviado" | "guardado" | null>(null);
+  const { enviando, error, setError, enviar } = useEnvio();
+
+  function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (!correoValido(nuevo)) return setError("errEmailBad");
+    void enviar(
+      async () => {
+        const estado = await datos.cuenta.ponerCorreoRecuperacion(nuevo, clave);
+        onCambio(estado);
+        setResultado(estado.correoRecuperacionVerificado ? "guardado" : "enviado");
+      },
+      (err) =>
+        err.codigo === "clave"
+          ? "errPwWrong"
+          : err.codigo === "validacion"
+            ? "errEmailBad"
+            : claveDeError(err),
+    );
+  }
+
+  if (resultado) {
+    return (
+      <>
+        <Alerta tipo="ok">{t(resultado === "guardado" ? "recSaved" : "recSent")}</Alerta>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton variante="primary" alFinal onClick={onCerrar}>
+            {t("invClose")}
+          </Boton>
+        </div>
+      </>
+    );
+  }
+  return (
+    <form onSubmit={guardar} noValidate>
+      <p className="small">{t("recIntro")}</p>
+      <div className="form">
+        <Campo
+          etiqueta={t("recNew")}
+          type="email"
+          autoComplete="off"
+          value={nuevo}
+          onChange={(e) => setNuevo(e.target.value)}
+        />
+        <Campo
+          etiqueta={t("password")}
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("recSave")}
+        enviando={enviando}
+        deshabilitado={clave === ""}
+      />
+    </form>
+  );
+}
+
+export function ModalRecuperacion({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("recModalTitle")} onCerrar={resto.onCerrar}>
+      <FormularioRecuperacion {...resto} />
+    </Modal>
+  );
+}
+
+function FormularioQuitarRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+  const t = useTexto();
+  const datos = useDatos();
+  const [clave, setClave] = useState("");
+  const { enviando, error, enviar } = useEnvio();
+
+  function quitar(e: FormEvent) {
+    e.preventDefault();
+    void enviar(
+      async () => {
+        onCambio(await datos.cuenta.quitarCorreoRecuperacion(clave));
+        onCerrar();
+      },
+      (err) => (err.codigo === "clave" ? "errPwWrong" : claveDeError(err)),
+    );
+  }
+
+  return (
+    <form onSubmit={quitar} noValidate>
+      <p className="small">{t("recRemoveText")}</p>
+      <div className="form">
+        <Campo
+          etiqueta={t("password")}
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+        />
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+      </div>
+      <Acciones
+        onCerrar={onCerrar}
+        textoAccion={t("recRemoveConfirm")}
+        enviando={enviando}
+        deshabilitado={clave === ""}
+        peligro
+      />
+    </form>
+  );
+}
+
+export function ModalQuitarRecuperacion({ abierto, ...resto }: BaseProps) {
+  const t = useTexto();
+  return (
+    <Modal abierto={abierto} titulo={t("recRemoveTitle")} onCerrar={resto.onCerrar}>
+      <FormularioQuitarRecuperacion {...resto} />
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Cambiar la contraseña                                               */
 /* ------------------------------------------------------------------ */
 

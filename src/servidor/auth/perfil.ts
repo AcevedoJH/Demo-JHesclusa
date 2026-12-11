@@ -15,6 +15,9 @@ export interface Perfil {
   role: Rol;
   permissions: Permiso[];
   pending_email: string | null;
+  /** Correo de recuperación opcional y si ya está confirmado con su enlace (doc 20 §3.3). */
+  recovery_email: string | null;
+  recovery_email_verified: boolean;
   /** ¿Ha confirmado el correo con el enlace que se le mandó? (BE-12 a4) */
   email_verified: boolean;
   /** Fecha (AAAA-MM-DD) de la declaración de mayoría de edad; vacío si no hay (el titular no la hace). */
@@ -93,6 +96,8 @@ export async function obtenerPerfil(
     role: rol,
     permissions: permisosDe(rol),
     pending_email: pendiente?.correoNuevo ?? null,
+    recovery_email: persona.correoRecuperacion ?? null,
+    recovery_email_verified: persona.correoRecuperacionVerificado,
     email_verified: persona.emailVerified,
     age_declared_on: "",
     two_factor_enabled: persona.twoFactorEnabled ?? false,

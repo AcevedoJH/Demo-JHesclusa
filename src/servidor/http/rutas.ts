@@ -25,6 +25,7 @@ import * as registro from "./manejadoresRegistro";
 import * as verificacion from "./manejadoresVerificacionCorreo";
 import * as recuperacion from "./manejadoresRecuperacion";
 import * as cambioCorreo from "./manejadoresCambioCorreo";
+import * as correoRecuperacion from "./manejadoresCorreoRecuperacion";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -42,6 +43,9 @@ export const RUTAS = {
   "GET /me": m.yo,
   "PATCH /me": cambioCorreo.cambioCorreoPedir,
   "DELETE /me": baja.bajaSolicitar,
+  "PUT /me/recovery-email": correoRecuperacion.correoRecuperacionPoner,
+  "DELETE /me/recovery-email": correoRecuperacion.correoRecuperacionQuitar,
+  "POST /auth/recovery-email/confirm": correoRecuperacion.correoRecuperacionConfirmar,
   "POST /auth/email-change/confirm": cambioCorreo.cambioCorreoConfirmar,
   "POST /auth/email-change/revert": cambioCorreo.cambioCorreoRevertir,
   "POST /me/cancel-deletion": baja.bajaCancelar,

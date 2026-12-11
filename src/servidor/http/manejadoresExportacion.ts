@@ -96,6 +96,7 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       id: u.id,
       name: u.name,
       email: u.email,
+      recovery_email: u.correoRecuperacion ?? null,
       email_verified: u.emailVerified,
       created_at: iso(u.createdAt),
       role: u.rol,

@@ -21,10 +21,12 @@ import { PistaDemo } from "@/componentes/estructura/PistaDemo";
 import { ErrorFuente } from "@/datos/errores";
 import { useSesion } from "@/datos/sesion";
 import type { ClaveTexto } from "@/i18n/es";
-import { useTexto } from "@/i18n/proveedor";
+import { usePreferencias, useTexto } from "@/i18n/proveedor";
+import { textoEspera } from "@/lib/tiempoEspera";
 
 export default function PaginaLogin() {
   const t = useTexto();
+  const { idioma } = usePreferencias();
   const avisar = useAviso();
   const router = useRouter();
   const { sesion, iniciar, completarDosFactores } = useSesion();
@@ -32,6 +34,8 @@ export default function PaginaLogin() {
   const [clave, setClave] = useState("");
   // Mensaje de error a mostrar (null = ninguno).
   const [error, setError] = useState<ClaveTexto | null>(null);
+  // Tiempo de espera que dijo el servidor (segundos) cuando hay demasiados intentos: se dice SIEMPRE cuánto falta.
+  const [espera, setEspera] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
   // Segundo paso (2FA): la contraseña ya era correcta y falta el código de la app o uno de recuperación.
   const [pideCodigo, setPideCodigo] = useState(false);
@@ -42,6 +46,14 @@ export default function PaginaLogin() {
   useEffect(() => {
     if (sesion.estado === "autenticado") router.replace("/inbox");
   }, [sesion.estado, router]);
+
+  /** Muestra el motivo del fallo; con «demasiados intentos» dice cuánto hay que esperar. */
+  function alFallar(err: unknown) {
+    if (err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones") {
+      setEspera(err.detalle.esperarSegundos ?? null);
+      setError(err.detalle.esperarSegundos ? "loginTooManyIn" : "loginTooMany");
+    } else setError("errGeneric");
+  }
 
   // Envío del formulario de correo y contraseña (primer paso).
   async function alEnviar(evento: FormEvent) {
@@ -55,11 +67,7 @@ export default function PaginaLogin() {
       else setError("loginError");
     } catch (err) {
       // Demasiados intentos (límite del servidor): se dice con claridad; el resto, como un fallo general.
-      setError(
-        err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones"
-          ? "loginTooMany"
-          : "errGeneric",
-      );
+      alFallar(err);
     } finally {
       setEnviando(false);
     }
@@ -77,11 +85,7 @@ export default function PaginaLogin() {
       if (correcto) router.push("/inbox");
       else setError("login2faError");
     } catch (err) {
-      setError(
-        err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones"
-          ? "loginTooMany"
-          : "errGeneric",
-      );
+      alFallar(err);
     } finally {
       setEnviando(false);
     }
@@ -107,7 +111,11 @@ export default function PaginaLogin() {
             <p className="muted small login-sub">
               {t(conRecuperacion ? "login2faRecovery" : "login2faHint")}
             </p>
-            {error && <Alerta tipo="err">{t(error)}</Alerta>}
+            {error && (
+              <Alerta tipo="err">
+                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
+              </Alerta>
+            )}
             <div className="form">
               <Campo
                 etiqueta={t(conRecuperacion ? "login2faRecovery" : "login2faCode")}
@@ -143,7 +151,11 @@ export default function PaginaLogin() {
             <Marca enlace />
             <h1 className="login-titulo">{t("loginTitle")}</h1>
             <p className="muted small login-sub">{t("loginSub")}</p>
-            {error && <Alerta tipo="err">{t(error)}</Alerta>}
+            {error && (
+              <Alerta tipo="err">
+                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
+              </Alerta>
+            )}
             <div className="form">
               <Campo
                 etiqueta={t("email")}

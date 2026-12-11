@@ -40,20 +40,24 @@ export class Limitador {
     return null;
   }
 
-  registrarFallo(ip: string, cuenta: string): void {
+  /** Anota un fallo. Devuelve los segundos del bloqueo si ESTE fallo acaba de iniciar uno de la cuenta; si no, `null`. */
+  registrarFallo(ip: string, cuenta: string): number | null {
     const t = this.ahora();
     const clave = cuenta.toLowerCase();
     const c = this.cuentas.get(clave) ?? { fallos: 0, bloqueadoHasta: 0 };
     c.fallos += 1;
+    let nuevoBloqueo: number | null = null;
     if (c.fallos % FALLOS_POR_TRAMO === 0) {
       const tramo = Math.min(c.fallos / FALLOS_POR_TRAMO, BLOQUEOS_S.length) - 1;
       c.bloqueadoHasta = t + BLOQUEOS_S[tramo] * 1000;
+      nuevoBloqueo = BLOQUEOS_S[tramo];
     }
     this.cuentas.set(clave, c);
     const lista = this.fallosRecientes(ip, t);
     lista.push(t);
     this.ips.set(ip, lista);
     this.limpiar(t);
+    return nuevoBloqueo;
   }
 
   /** Un acceso correcto olvida los fallos de esa cuenta (no los de la IP). */

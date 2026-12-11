@@ -60,6 +60,8 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
   const estado: EstadoCuenta = {
     correo: (opciones.correo ?? (() => sesionDemo().correo))(),
     correoPendiente: null,
+    correoRecuperacion: null,
+    correoRecuperacionVerificado: false,
     // Para ver el aviso en la demo: entra con un correo que empiece por «sinverificar».
     correoVerificado: !/^sinverificar/i.test((opciones.correo ?? (() => sesionDemo().correo))()),
     edadDeclaradaEl: "2026-11-27",
@@ -91,6 +93,25 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
         throw new ErrorFuente("validacion");
       }
       estado.correoPendiente = nuevo.trim();
+      return copia();
+    },
+
+    async ponerCorreoRecuperacion(correo, clave) {
+      await esperar();
+      comprobarClave(clave);
+      if (!correoValido(correo)) throw new ErrorFuente("validacion");
+      estado.correoRecuperacion = correo.trim();
+      // Igual al de acceso (y este verificado): queda confirmado al instante; si no, queda pendiente de su enlace.
+      estado.correoRecuperacionVerificado =
+        correo.trim().toLowerCase() === estado.correo.toLowerCase() && estado.correoVerificado;
+      return copia();
+    },
+
+    async quitarCorreoRecuperacion(clave) {
+      await esperar();
+      comprobarClave(clave);
+      estado.correoRecuperacion = null;
+      estado.correoRecuperacionVerificado = false;
       return copia();
     },
 

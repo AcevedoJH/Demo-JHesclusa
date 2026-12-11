@@ -83,6 +83,8 @@ export interface FuenteAcceso {
   solicitarRecuperacion(correo: string): Promise<void>;
   /** Gasta el enlace del correo NUEVO y aplica el cambio de correo. `false` = desconocido, caducado o ya usado. */
   confirmarCambioCorreo(token: string): Promise<boolean>;
+  /** Confirma el correo de recuperación con el enlace que llegó a él (un solo uso). */
+  confirmarCorreoRecuperacion(token: string): Promise<boolean>;
   /** Gasta el enlace del correo ANTIGUO (7 días) y deshace el cambio; cierra todas las sesiones. `false` = no vale. */
   revertirCambioCorreo(token: string): Promise<boolean>;
   /** Gasta el enlace de recuperación y fija la contraseña nueva. `false` = enlace desconocido, caducado o ya usado. */
@@ -365,6 +367,10 @@ export interface FuenteCuenta {
   exportarMisDatos?(): Promise<unknown>;
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
+  /** Guarda el correo de recuperación (opcional; se confirma con un enlace enviado a él). Errores: `clave`, `validacion`. */
+  ponerCorreoRecuperacion(correo: string, clave: string): Promise<EstadoCuenta>;
+  /** Quita el correo de recuperación. Error: `clave`. */
+  quitarCorreoRecuperacion(clave: string): Promise<EstadoCuenta>;
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
   /**
    * Cambia la contraseña. Por defecto se cierran TODAS las sesiones (también esta): devuelve `null` y la persona debe

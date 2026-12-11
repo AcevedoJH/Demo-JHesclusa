@@ -282,7 +282,7 @@ export const es = {
   forgotLink: "¿Has olvidado tu contraseña?",
   forgotTitle: "Recuperar la contraseña",
   forgotSub:
-    "Escribe tu correo y, si hay una cuenta con esa dirección, te enviaremos un enlace para elegir una contraseña nueva.",
+    "Escribe tu correo (el de acceso o tu correo de recuperación ya confirmado) y, si hay una cuenta con esa dirección, te enviaremos un enlace para elegir una contraseña nueva. Si tienes los dos, el otro recibirá una copia.",
   forgotSend: "Enviar el enlace",
   forgotDone:
     "Si hay una cuenta con ese correo, te hemos enviado un enlace (vale 30 minutos). Revisa también la carpeta de spam.",
@@ -714,6 +714,9 @@ export const es = {
   login2faVerify: "Verificar y entrar",
   login2faBack: "Volver",
   login2faError: "El código no es correcto. Inténtalo de nuevo.",
+  loginTooManyIn:
+    "Has fallado demasiadas veces. Por seguridad debes esperar {tiempo} antes de volver a probar. Es normal: no hace falta escribir a soporte.",
+  forgotTooManyIn: "Has pedido demasiados enlaces. Debes esperar {tiempo} antes de pedir otro.",
   loginTooMany: "Demasiados intentos. Espera unos minutos antes de volver a probar.",
   tfaPwHint:
     "Por seguridad, confirma tu contraseña para empezar a activar la verificación en dos pasos.",
@@ -882,6 +885,32 @@ export const es = {
     "Hemos enviado un enlace de confirmación al nuevo correo. Tu correo actual recibirá un aviso, con un enlace para revertir el cambio durante 7 días.",
   accEmailSend: "Enviar enlace de confirmación",
   pwCurrent: "Contraseña actual",
+  recTitle: "Correo de recuperación",
+  recNone:
+    "Correo de recuperación sin configurar. Si algún día pierdes el acceso, te será más fácil recuperar tu cuenta.",
+  recSetUp: "Configurar",
+  recCurrent: "Correo de recuperación: {correo}",
+  recPending:
+    "Falta confirmar {correo}: te hemos enviado un enlace. Hasta que lo abras, no se usa.",
+  recChange: "Cambiar",
+  recRemove: "Quitar",
+  recModalTitle: "Correo de recuperación",
+  recIntro:
+    "Cuando pidas recuperar tu contraseña, el enlace llegará al correo que escribas y te enviaremos una copia a este. Si no lo configuras, solo llega al que escribas.",
+  recNew: "Correo de recuperación",
+  recSave: "Guardar",
+  recSent: "Hemos enviado un enlace de confirmación a ese correo. Hasta que lo abras, no se usa.",
+  recSaved: "Guardado: ya está confirmado.",
+  recRemoveTitle: "Quitar el correo de recuperación",
+  recRemoveText:
+    "Dejarás de recibir copias del enlace de recuperación en ese correo. Podrás volver a configurarlo cuando quieras.",
+  recRemoveConfirm: "Quitar",
+  recConfTitle: "Confirmar el correo de recuperación",
+  recConfOk: "Listo: ese correo ya es el de recuperación de tu cuenta.",
+  recConfBad:
+    "Este enlace no vale: ya se usó, ha caducado o no es correcto. Vuelve a pedirlo desde «Mi cuenta».",
+  pwShowField: "Mostrar la contraseña",
+  pwHideField: "Ocultar la contraseña",
   pwNew: "Contraseña nueva",
   pwNewHint: "Mínimo 12 caracteres.",
   pwChanged: "Contraseña cambiada. Tus sesiones siguen abiertas.",

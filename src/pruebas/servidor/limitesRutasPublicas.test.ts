@@ -46,6 +46,7 @@ const CASOS: [ClaveRuta, (i: number) => unknown, number][] = [
   ],
   ["POST /auth/email-change/confirm", () => ({ token: TOKEN }), 40],
   ["POST /auth/email-change/revert", () => ({ token: TOKEN }), 40],
+  ["POST /auth/recovery-email/confirm", () => ({ token: TOKEN }), 40],
   [
     "POST /contact",
     (i) => ({

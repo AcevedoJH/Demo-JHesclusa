@@ -21,7 +21,7 @@ import { useTexto } from "@/i18n/proveedor";
 
 type Estado = "comprobando" | "ok" | "mal" | { error: unknown };
 
-export function EnlaceCambioCorreo({ modo }: { modo: "confirmar" | "revertir" }) {
+export function EnlaceCambioCorreo({ modo }: { modo: "confirmar" | "revertir" | "recuperacion" }) {
   const t = useTexto();
   const datos = useDatos();
   const parametros = useSearchParams();
@@ -29,14 +29,23 @@ export function EnlaceCambioCorreo({ modo }: { modo: "confirmar" | "revertir" })
   const [estado, setEstado] = useState<Estado>(token ? "comprobando" : "mal");
   // En desarrollo React ejecuta los efectos dos veces: el enlace es de un solo uso, así que se gasta una sola.
   const enviado = useRef(false);
-  const ruta = modo === "confirmar" ? "/confirm-email-change" : "/revert-email-change";
+  const ruta =
+    modo === "confirmar"
+      ? "/confirm-email-change"
+      : modo === "recuperacion"
+        ? "/confirm-recovery-email"
+        : "/revert-email-change";
 
   useEffect(() => {
     if (!token || enviado.current) return;
     enviado.current = true;
     window.history.replaceState(null, "", ruta);
     const gastar =
-      modo === "confirmar" ? datos.acceso.confirmarCambioCorreo : datos.acceso.revertirCambioCorreo;
+      modo === "confirmar"
+        ? datos.acceso.confirmarCambioCorreo
+        : modo === "recuperacion"
+          ? datos.acceso.confirmarCorreoRecuperacion
+          : datos.acceso.revertirCambioCorreo;
     gastar(token).then(
       (ok) => setEstado(ok ? "ok" : "mal"),
       (error) => setEstado({ error }),
@@ -48,14 +57,38 @@ export function EnlaceCambioCorreo({ modo }: { modo: "confirmar" | "revertir" })
       <Preferencias className="prefs-floating" />
       <Tarjeta className="login">
         <Marca enlace />
-        <h1 className="login-titulo">{t(modo === "confirmar" ? "ecConfTitle" : "ecRevTitle")}</h1>
+        <h1 className="login-titulo">
+          {t(
+            modo === "revertir"
+              ? "ecRevTitle"
+              : modo === "recuperacion"
+                ? "recConfTitle"
+                : "ecConfTitle",
+          )}
+        </h1>
         <div role="status" aria-live="polite">
           {estado === "comprobando" && <p className="muted">{t("verChecking")}</p>}
           {estado === "ok" && (
-            <Alerta tipo="ok">{t(modo === "confirmar" ? "ecConfOk" : "ecRevOk")}</Alerta>
+            <Alerta tipo="ok">
+              {t(
+                modo === "revertir"
+                  ? "ecRevOk"
+                  : modo === "recuperacion"
+                    ? "recConfOk"
+                    : "ecConfOk",
+              )}
+            </Alerta>
           )}
           {estado === "mal" && (
-            <Alerta tipo="err">{t(modo === "confirmar" ? "ecConfBad" : "ecRevBad")}</Alerta>
+            <Alerta tipo="err">
+              {t(
+                modo === "revertir"
+                  ? "ecRevBad"
+                  : modo === "recuperacion"
+                    ? "recConfBad"
+                    : "ecConfBad",
+              )}
+            </Alerta>
           )}
           {typeof estado === "object" && (
             <Alerta tipo="err">{t(claveDeError(estado.error))}</Alerta>
