@@ -4,6 +4,7 @@
  */
 import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
+import { exigirAccessAdmin } from "../seguridad/accessJwt";
 import { ErrorHttp, respuestaError } from "./errores";
 import { exigirMutacion, type Parametros, type Servidor } from "./contexto";
 
@@ -19,6 +20,8 @@ export async function manejar(
   try {
     // CSRF y origen para todo lo que modifica, ANTES de mirar nada más.
     exigirMutacion(req, srv);
+    // Cloudflare Access (ADR-025): en la API de administración se exige el JWT que Access añade (según ACCESS_MODO).
+    await exigirAccessAdmin(req, srv.config, srv.clavesAccess);
     const r = await manejador(req, srv, params);
     r.headers.set("x-request-id", requestId);
     r.headers.set("x-content-type-options", "nosniff");

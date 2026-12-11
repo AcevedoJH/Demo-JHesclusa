@@ -2,6 +2,7 @@
  * Lo que necesita cualquier manejador de la API (se crea una vez al arrancar, ver `arranque.ts`) y las
  * utilidades comunes: leer el cuerpo con Zod, exigir sesión y CSRF, y copiar las cookies de la librería.
  */
+import type { ObtenerClaves } from "../seguridad/accessJwt";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Auth } from "../auth/auth";
@@ -56,6 +57,8 @@ export interface Servidor {
    * seguro anti-SSRF (`seguridad/fetchSeguro.ts`). Solo las pruebas lo sustituyen.
    */
   fetchExterno?: typeof fetch;
+  /** Claves públicas de Cloudflare Access (solo las pruebas las sustituyen; en producción se descargan). */
+  clavesAccess?: ObtenerClaves;
 }
 
 /** Parámetros de la ruta (`/servers/:sid/posts/:id` → `{ sid, id }`). */

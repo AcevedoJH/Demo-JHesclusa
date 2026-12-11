@@ -5,6 +5,7 @@
  * Si falta algo (configuración, secreto, base de datos), falla con un error claro en el PRIMER
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
+import { registrarAviso } from "./registro";
 import { EnviadorSinProveedor, type EnviadorCorreo } from "./correo/enviador";
 import { EnviadorWorker } from "./correo/enviadorWorker";
 import { LimiteEnvios, VerificadorCaptchaAbierto } from "./formularios/antiSpam";
@@ -68,6 +69,10 @@ async function crear(): Promise<Servidor> {
     limiteFormularios: new LimiteEnvios(),
     limiteRecuperacion: new LimiteEnvios(3),
   };
+  // Aviso al arrancar si la administración no exige el JWT de Access (doc 06: debería estar en `on` en producción).
+  if (servidor.produccion && config.ACCESS_MODO !== "on") {
+    registrarAviso({ mensaje: "access_admin_sin_exigir", modo: config.ACCESS_MODO ?? "off" });
+  }
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);

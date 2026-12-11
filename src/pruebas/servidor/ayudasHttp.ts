@@ -114,6 +114,8 @@ export interface OpcionesPeticion {
   userAgent?: string;
   /** Cookie extra a enviar tal cual («nombre=valor»), además de las del navegador. */
   cookie?: string;
+  /** Cabeceras extra a enviar tal cual (p. ej. `cf-access-jwt-assertion`). */
+  cabeceras?: Record<string, string>;
 }
 
 /** Un «navegador» de pruebas: guarda cookies y pide el token CSRF una vez. */
@@ -145,6 +147,7 @@ export class ClientePrueba {
     if (o.idempotencia !== undefined) cabeceras.set("idempotency-key", o.idempotencia);
     if (o.ip) cabeceras.set("cf-connecting-ip", o.ip);
     if (o.userAgent) cabeceras.set("user-agent", o.userAgent);
+    for (const [k, v] of Object.entries(o.cabeceras ?? {})) cabeceras.set(k, v);
     if (o.cookie)
       cabeceras.set("cookie", [cabeceras.get("cookie"), o.cookie].filter(Boolean).join("; "));
     const req = new Request(`${ORIGEN}/api/v1${ruta}${consulta}`, {

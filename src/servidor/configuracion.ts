@@ -22,6 +22,19 @@ const Esquema = z.object({
   AVISOS_WORKER_URL: z.url().optional(),
   /** `current` normalmente; `next` solo durante una rotación del secreto de firma (doc 39 §4). */
   AVISOS_SIGNING_KEY_ID: z.enum(["current", "next"]).optional(),
+  /**
+   * Cloudflare Access en la administración (ADR-025): `off` (por defecto), `observar` (comprueba y solo avisa en los
+   * logs) u `on` (exige el JWT: sin él, 403). Con `observar`/`on` hacen falta el dominio de equipo y la AUD tag.
+   */
+  ACCESS_MODO: z.enum(["off", "observar", "on"]).optional(),
+  ACCESS_TEAM_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/, "debe ser <equipo>.cloudflareaccess.com")
+    .optional(),
+  ACCESS_AUD: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "debe ser la AUD tag: 64 caracteres hexadecimales")
+    .optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 
@@ -46,10 +59,23 @@ export function leerConfiguracion(
     }
     entorno = { ...env, DATABASE_URL: url };
   }
+  // Docker Compose pasa las variables sin valor como cadena vacía: aquí significan «no definida».
+  entorno = Object.fromEntries(
+    Object.entries(entorno).filter(([k, v]) => !(k.startsWith("ACCESS_") && v === "")),
+  );
   const r = Esquema.safeParse(entorno);
   if (!r.success) {
     const problemas = r.error.issues.map((i) => `${i.path.join(".") || "(raíz)"}: ${i.message}`);
     throw new Error(`Configuración no válida: ${problemas.join("; ")}`);
+  }
+  // Con Access activo (o en observación) hacen falta sus dos datos: una errata no debe dejar la protección a medias.
+  if (
+    (r.data.ACCESS_MODO === "on" || r.data.ACCESS_MODO === "observar") &&
+    (!r.data.ACCESS_TEAM_DOMAIN || !r.data.ACCESS_AUD)
+  ) {
+    throw new Error(
+      "Configuración no válida: con ACCESS_MODO=on|observar hacen falta ACCESS_TEAM_DOMAIN y ACCESS_AUD",
+    );
   }
   // En producción la dirección pública debe ser HTTPS (las cookies seguras lo exigen).
   if (r.data.NODE_ENV === "production" && !r.data.APP_URL.startsWith("https://")) {
