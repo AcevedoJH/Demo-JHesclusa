@@ -28,7 +28,16 @@ import { account, session, user, verification } from "../bd/esquema";
 import { mensajeClaveCambiada, mensajeRecuperacion } from "../correo/mensajeRecuperacion";
 import { generarToken, hashToken } from "../invitaciones/credenciales";
 import { demasiadasPeticiones, ErrorHttp } from "./errores";
-import { idiomaDe, ipDe, json, leerJson, sinContenido, type Servidor } from "./contexto";
+import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
+import {
+  idiomaDe,
+  idiomaParaCorreo,
+  ipDe,
+  json,
+  leerJson,
+  sinContenido,
+  type Servidor,
+} from "./contexto";
 
 const PREFIJO = "recuperar-clave:";
 export const VALIDEZ_RECUPERACION_MS = 30 * 60_000;
@@ -91,9 +100,12 @@ async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | 
         : null
       : u.email;
   const destinos = [...new Set([correo, ...(otro ? [otro.toLowerCase()] : [])])];
+  const idiomaFinal = await idiomaNotificaciones(srv.bd, u.id, idioma);
   for (const para of destinos) {
     try {
-      await srv.correo.enviar(mensajeRecuperacion(para, enlace, caduca, idioma, srv.origenPanel));
+      await srv.correo.enviar(
+        mensajeRecuperacion(para, enlace, caduca, idiomaFinal, srv.origenPanel),
+      );
     } catch {
       // Un fallo en un buzón no impide el envío al otro.
     }
@@ -163,7 +175,13 @@ export async function recuperarCambiar(req: Request, srv: Servidor): Promise<Res
   });
   try {
     await srv.correo.enviar(
-      mensajeClaveCambiada(u.email, new Date(), idiomaDe(req), srv.origenPanel, !keep_sessions),
+      mensajeClaveCambiada(
+        u.email,
+        new Date(),
+        await idiomaParaCorreo(srv, req, u.id),
+        srv.origenPanel,
+        !keep_sessions,
+      ),
     );
   } catch {
     // El aviso es un extra: si falla, la contraseña ya está cambiada.

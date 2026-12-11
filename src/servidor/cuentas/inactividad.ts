@@ -20,6 +20,7 @@ import { and, eq, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzl
 import { anotar } from "../auditoria";
 import { medidasCuenta, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
+import { idiomaElegido } from "../ajustes/idiomaNotificaciones";
 import { componerAvisoInactividad } from "../correo/avisoInactividad";
 import type { Servidor } from "../http/contexto";
 import { DIAS_DE_GRACIA_BAJA } from "../http/manejadoresBaja";
@@ -132,11 +133,14 @@ export async function revisarInactividad(
     );
     let entregado = false;
     try {
-      const { asunto, texto } = componerAvisoInactividad({
-        urlPanel: srv.origenPanel,
-        fechaLimite: limite.toISOString().slice(0, 10),
-        diasGracia: DIAS_DE_GRACIA_BAJA,
-      });
+      const { asunto, texto } = componerAvisoInactividad(
+        {
+          urlPanel: srv.origenPanel,
+          fechaLimite: limite.toISOString().slice(0, 10),
+          diasGracia: DIAS_DE_GRACIA_BAJA,
+        },
+        await idiomaElegido(bd, c.id),
+      );
       entregado = (await srv.correo.enviar({ para: c.email, asunto, texto, tipo: "inactivity" }))
         .entregado;
     } catch {

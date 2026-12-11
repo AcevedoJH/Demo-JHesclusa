@@ -706,6 +706,12 @@ export const en: Record<ClaveTexto, string> = {
   trashSetLbl: "Delete from the trash after",
   trashDays: "{n} days",
   trashSetSaved: "Trash period saved",
+  notifLangTitle: "Notification language",
+  notifLangDesc:
+    "The language we send your emails in (password recovery, security notices, etc.). If you pick none, emails you request from the screen use the language you are viewing, and system notices go out in Spanish.",
+  notifLangLbl: "Send me emails in",
+  notifLangAuto: "Not chosen (follow the screen; otherwise Spanish)",
+  notifLangSaved: "Notification language saved",
   inTrashDelete: "It will be deleted forever on {hasta} (you can change the period in Settings).",
   login2faTitle: "Two-step verification",
   login2faHint: "Enter the 6-digit code from your authenticator app.",

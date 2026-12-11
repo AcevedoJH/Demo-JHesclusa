@@ -1,6 +1,6 @@
 /**
- * Correo de «tu cuenta lleva casi un año sin actividad» (doc 20 §3.8b). Bilingüe (es + en en el mismo mensaje: el
- * panel aún no guarda el idioma de cada persona). Sin enlaces con token: solo la dirección del panel. Dice QUÉ pasa,
+ * Correo de «tu cuenta lleva casi un año sin actividad» (doc 20 §3.8b). Bilingüe (es + en en el mismo mensaje) salvo
+ * que la persona haya elegido idioma de notificaciones: entonces solo en ese. Sin enlaces con token: solo la dirección del panel. Dice QUÉ pasa,
  * CUÁNDO y CÓMO evitarlo (basta con iniciar sesión).
  */
 export interface DatosAvisoInactividad {
@@ -11,7 +11,10 @@ export interface DatosAvisoInactividad {
   diasGracia: number;
 }
 
-export function componerAvisoInactividad(d: DatosAvisoInactividad): {
+export function componerAvisoInactividad(
+  d: DatosAvisoInactividad,
+  idioma: "es" | "en" | null = null,
+): {
   asunto: string;
   texto: string;
 } {
@@ -39,9 +42,12 @@ export function componerAvisoInactividad(d: DatosAvisoInactividad): {
     "",
     "If you no longer want it, you do not need to do anything.",
   ].join("\n");
+  const asuntoEs = "Tu cuenta de JHesclusa lleva casi un año inactiva";
+  const asuntoEn = "Your JHesclusa account has been inactive for almost a year";
+  if (idioma === "es") return { asunto: asuntoEs, texto: es };
+  if (idioma === "en") return { asunto: asuntoEn, texto: en };
   return {
-    asunto:
-      "Tu cuenta de JHesclusa lleva casi un año inactiva / Your JHesclusa account has been inactive for almost a year",
+    asunto: `${asuntoEs} / ${asuntoEn}`,
     texto: `${es}\n\n----------\n\n${en}`,
   };
 }

@@ -4,7 +4,7 @@
  *
  * Función PURA: recibe lo que ya se guardó y devuelve asunto y texto. No envía nada: quien la llama lo pasa por
  * `EnviadorCorreo`, sea cual sea el proveedor (hoy ninguno; mañana el Worker de avisos del panel).
- *  - Bilingüe (español e inglés en el mismo mensaje): el panel aún no guarda el idioma de cada persona.
+ *  - Si la persona eligió idioma de notificaciones, sale solo en ese; si no, bilingüe (español e inglés en el mismo mensaje).
  *  - Reutiliza los textos de la pantalla de «cuenta suspendida» (`susBodyMan1/3`, `susManual`…): un solo sitio para
  *    cada frase, así el correo y la pantalla no pueden contradecirse.
  *  - Lleva la explicación que escribió el titular PARA la persona; JAMÁS la nota interna.
@@ -79,7 +79,12 @@ function parte(idioma: "es" | "en", d: DatosAvisoMedida): string {
   return lineas.join("\n\n");
 }
 
-export function componerAvisoMedida(d: DatosAvisoMedida): { asunto: string; texto: string } {
+/** Sin idioma elegido (`null`) sale bilingüe; con idioma elegido, solo en ese. */
+export function componerAvisoMedida(
+  d: DatosAvisoMedida,
+  idioma: "es" | "en" | null = null,
+): { asunto: string; texto: string } {
+  if (idioma) return { asunto: TEXTOS[idioma].asunto[d.tipo], texto: parte(idioma, d) };
   return {
     asunto: `${TEXTOS.es.asunto[d.tipo]} / ${TEXTOS.en.asunto[d.tipo]}`,
     texto: parte("es", d) + SEPARADOR + parte("en", d),

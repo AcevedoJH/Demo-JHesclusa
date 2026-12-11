@@ -16,6 +16,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { olvidarReautenticacion, reautenticadaReciente } from "../auth/reautenticacion";
 import { anotar } from "../auditoria";
+import { idiomaElegido } from "../ajustes/idiomaNotificaciones";
 import { componerAvisoMedida, type DatosAvisoMedida } from "../correo/avisoMedida";
 import { correosBloqueados, medidasCuenta, servidoresMcp, session, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -290,7 +291,7 @@ async function avisarPorCorreo(
 ): Promise<boolean> {
   let entregado = false;
   try {
-    const { asunto, texto } = componerAvisoMedida(datos);
+    const { asunto, texto } = componerAvisoMedida(datos, await idiomaElegido(srv.bd, idPersona));
     entregado = (await srv.correo.enviar({ para: correo, asunto, texto, tipo: "moderation" }))
       .entregado;
   } catch {

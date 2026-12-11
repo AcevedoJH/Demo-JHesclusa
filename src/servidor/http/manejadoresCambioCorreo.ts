@@ -29,7 +29,7 @@ import { demasiadasPeticiones, ErrorHttp } from "./errores";
 import {
   exigirMutacion,
   exigirSesion,
-  idiomaDe,
+  idiomaParaCorreo,
   ipDe,
   leerJson,
   sinContenido,
@@ -102,7 +102,7 @@ export async function cambioCorreoPedir(req: Request, srv: Servidor): Promise<Re
         nuevo,
         `${srv.origenPanel}/confirm-email-change?t=${token}`,
         caduca,
-        idiomaDe(req),
+        await idiomaParaCorreo(srv, req, u.id),
         srv.origenPanel,
       ),
     );
@@ -178,7 +178,7 @@ export async function cambioCorreoConfirmar(req: Request, srv: Servidor): Promis
         f.correoAntiguo,
         `${srv.origenPanel}/revert-email-change?t=${tokenRevertir}`,
         hasta,
-        idiomaDe(req),
+        await idiomaParaCorreo(srv, req, f.userId),
         srv.origenPanel,
       ),
     );
@@ -234,7 +234,11 @@ export async function cambioCorreoRevertir(req: Request, srv: Servidor): Promise
   });
   try {
     await srv.correo.enviar(
-      mensajeCambioRevertido(f.correoAntiguo, idiomaDe(req), srv.origenPanel),
+      mensajeCambioRevertido(
+        f.correoAntiguo,
+        await idiomaParaCorreo(srv, req, f.userId),
+        srv.origenPanel,
+      ),
     );
   } catch {
     // Ya está revertido; el aviso es un extra.

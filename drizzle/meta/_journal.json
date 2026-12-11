@@ -218,6 +218,13 @@
       "when": 1797001680283,
       "tag": "0030_correo_recuperacion",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797005853949,
+      "tag": "0031_idioma_notificaciones",
+      "breakpoints": true
     }
   ]
 }

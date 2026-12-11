@@ -6,11 +6,13 @@
  * cuenta y de los tokens (pedido del titular, 2026-11-29).
  */
 import { AjustesConfirmaciones } from "./AjustesConfirmaciones";
+import { AjustesIdiomaNotificaciones } from "./AjustesIdiomaNotificaciones";
 import { AjustesPapelera } from "./AjustesPapelera";
 
 export function PaginaPreferencias() {
   return (
     <section>
+      <AjustesIdiomaNotificaciones />
       <AjustesPapelera />
       <AjustesConfirmaciones />
     </section>

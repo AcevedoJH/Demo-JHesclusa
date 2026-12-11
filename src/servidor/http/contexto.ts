@@ -2,6 +2,7 @@
  * Lo que necesita cualquier manejador de la API (se crea una vez al arrancar, ver `arranque.ts`) y las
  * utilidades comunes: leer el cuerpo con Zod, exigir sesión y CSRF, y copiar las cookies de la librería.
  */
+import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 import type { ObtenerClaves } from "../seguridad/accessJwt";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -197,4 +198,16 @@ export function idiomaDe(req: Request): "es" | "en" {
   const q = new URL(req.url).searchParams.get("lang");
   if (q === "es" || q === "en") return q;
   return (req.headers.get("accept-language") ?? "").toLowerCase().startsWith("en") ? "en" : "es";
+}
+
+/**
+ * Idioma de un correo dirigido a una cuenta: el que la persona eligió en sus ajustes; si no eligió, el que ve en
+ * pantalla ahora (`idiomaDe`). Ver `ajustes/idiomaNotificaciones.ts`.
+ */
+export function idiomaParaCorreo(
+  srv: Servidor,
+  req: Request,
+  idUsuario: string,
+): Promise<"es" | "en"> {
+  return idiomaNotificaciones(srv.bd, idUsuario, idiomaDe(req));
 }

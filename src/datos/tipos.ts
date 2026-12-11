@@ -985,12 +985,15 @@ export interface AjustesUsuario {
   diasPapelera: DiasPapelera;
   /** Qué acciones piden confirmación (por defecto, todas). */
   confirmaciones: Confirmaciones;
+  /** Idioma de los correos que recibe la persona; `null` = sin elegir. */
+  idiomaNotificaciones: "es" | "en" | null;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
 export interface CambiosAjustes {
   diasPapelera?: DiasPapelera;
   confirmaciones?: Partial<Confirmaciones>;
+  idiomaNotificaciones?: "es" | "en" | null;
 }
 
 /* ------------------------------------------------------------------ */

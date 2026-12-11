@@ -8,6 +8,7 @@
  * conoce) y la fecha; nunca contraseñas ni enlaces con token.
  */
 import { and, asc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 import { anotar } from "../auditoria";
 import { adminGrants, auditoria, user } from "../bd/esquema";
 import { correoHtml } from "../correo/plantillaHtml";
@@ -49,7 +50,7 @@ export async function avisarCaducidades(srv: Servidor, ahora: Date = new Date())
     ).map((x) => x.r),
   );
   const [titular] = await srv.bd
-    .select({ email: user.email })
+    .select({ id: user.id, email: user.email })
     .from(user)
     .where(sql`${user.rol} = 'owner'`);
   if (!titular) return 0;
@@ -59,22 +60,36 @@ export async function avisarCaducidades(srv: Servidor, ahora: Date = new Date())
     if (avisadas.has(g.id)) continue;
     const dia = g.caducaEn!.toISOString().slice(0, 10);
     const permisos = g.permisos.join(", ");
-    const texto = `El permiso de administración de ${correo} (${permisos}) caduca el ${dia}. Si quieres que siga, renuévalo en Usuarios → Gestionar; si no, no hagas nada.`;
+    // Sin elegir idioma, el castellano (es un aviso del sistema, sin pantalla de por medio).
+    const idioma = await idiomaNotificaciones(srv.bd, titular.id, "es");
+    const texto =
+      idioma === "en"
+        ? `The admin permission of ${correo} (${permisos}) expires on ${dia}. To keep it, renew it in Users → Manage; otherwise, do nothing.`
+        : `El permiso de administración de ${correo} (${permisos}) caduca el ${dia}. Si quieres que siga, renuévalo en Usuarios → Gestionar; si no, no hagas nada.`;
     let entregado = false;
     try {
       entregado = (
         await srv.correo.enviar({
           para: titular.email,
-          asunto: `Caduca un permiso de administración (${dia})`,
+          asunto:
+            idioma === "en"
+              ? `An admin permission expires (${dia})`
+              : `Caduca un permiso de administración (${dia})`,
           texto,
           html: correoHtml({
-            idioma: "es",
+            idioma,
             origen: srv.origenPanel,
-            titulo: "Un permiso de administración caduca pronto",
+            titulo:
+              idioma === "en"
+                ? "An admin permission expires soon"
+                : "Un permiso de administración caduca pronto",
             parrafos: [texto],
-            boton: { texto: "Abrir Usuarios", enlace: `${srv.origenPanel}/admin/users` },
+            boton: {
+              texto: idioma === "en" ? "Open Users" : "Abrir Usuarios",
+              enlace: `${srv.origenPanel}/admin/users`,
+            },
           }),
-          idioma: "es",
+          idioma,
           tipo: "moderation",
         })
       ).entregado;
