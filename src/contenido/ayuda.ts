@@ -205,16 +205,22 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "Al activar la verificación en dos pasos se te muestran 10 códigos de recuperación, una sola vez: guárdalos en un lugar seguro. Cada uno sirve una vez, por si pierdes el acceso a tu aplicación de autenticación.",
         "Si cambias de correo, el nuevo queda pendiente hasta que abras el enlace que te enviamos; tu correo anterior recibe un aviso con un enlace para revertir el cambio durante 7 días.",
         "Puedes ver tus sesiones abiertas y cerrar las demás en cualquier momento.",
+        "Te recomendamos añadir un correo de recuperación (en «Mi cuenta», es opcional): un segundo correo tuyo, que confirmas con un enlace, para recuperar el acceso si pierdes el principal. Si usas el mismo que el de acceso, también vale. Al pedir recuperar la contraseña, el enlace va al correo que escribas y una copia al otro.",
+        "Si alguien falla la contraseña varias veces seguidas, la cuenta se bloquea un rato: la pantalla te dice cuánto falta con una cuenta atrás y te avisamos por correo. Si entras desde un navegador que no reconocemos, también te mandamos un aviso.",
+        "En «Ajustes → Preferencias» puedes elegir el idioma de las notificaciones por correo (español o inglés). Si no eliges, usamos el idioma que ves en pantalla y, en los avisos del sistema, el español.",
       ],
       en: [
         "In “Settings → My account” you can change your password (the other sessions are closed when you do), turn on two-step verification and add passkeys.",
         "When you turn on two-step verification you are shown 10 recovery codes, only once: keep them somewhere safe. Each works once, in case you lose access to your authenticator app.",
         "If you change your email, the new one stays pending until you open the link we send you; your old email gets a notice with a link to undo the change for 7 days.",
         "You can see your open sessions and close the others at any time.",
+        "We recommend adding a recovery email (in “My account”, optional): a second email of yours, confirmed with a link, to regain access if you lose the main one. Using the same one as your sign-in email also works. When you ask to recover your password, the link goes to the address you type and a copy to the other one.",
+        "If someone gets the password wrong several times in a row, the account is blocked for a while: the screen shows how long is left with a countdown and we notify you by email. If you sign in from a browser we do not recognise, we also send you a notice.",
+        "In “Settings → Preferences” you can choose the language of email notifications (Spanish or English). If you do not choose, we use the language you see on screen and, for system notices, Spanish.",
       ],
     },
     palabras:
-      "contraseña 2fa dos pasos verificación passkey sesión sesiones correo seguridad código recuperación password two-step session email security recovery",
+      "contraseña 2fa dos pasos verificación passkey sesión sesiones correo seguridad código recuperación password two-step session email security recovery idioma notificaciones language notifications correo recuperación recovery email bloqueo intentos lockout dispositivo device",
     enlace: {
       ruta: "/settings/account",
       texto: { es: "Ir a «Mi cuenta»", en: "Go to “My account”" },
