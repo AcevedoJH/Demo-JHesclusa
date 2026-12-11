@@ -716,10 +716,9 @@ export const en: Record<ClaveTexto, string> = {
   login2faVerify: "Verify and sign in",
   login2faBack: "Back",
   login2faError: "The code is not correct. Try again.",
-  loginTooManyIn:
-    "You have failed too many times. For your security you must wait {tiempo} before trying again. This is normal: there is no need to contact support.",
-  forgotTooManyIn:
-    "You have asked for too many links. You must wait {tiempo} before asking for another one.",
+  loginLocked: "There have been {n} failed attempts. You can try again in {tiempo}.",
+  loginLockedNoCount: "Too many attempts. You can try again in {tiempo}.",
+  forgotLocked: "You have asked for too many links. You can ask for another one in {tiempo}.",
   loginTooMany: "Too many attempts. Wait a few minutes before trying again.",
   tfaPwHint: "For your security, confirm your password to start turning on two-step verification.",
   tfaPwNext: "Continue",

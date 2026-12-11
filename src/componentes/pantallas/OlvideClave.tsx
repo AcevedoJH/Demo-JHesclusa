@@ -17,18 +17,18 @@ import { useDatos } from "@/datos/fuente";
 import { ErrorFuente } from "@/datos/errores";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
-import { usePreferencias, useTexto } from "@/i18n/proveedor";
-import { textoEspera } from "@/lib/tiempoEspera";
+import { useTexto } from "@/i18n/proveedor";
+import { AvisoEspera } from "@/componentes/ui/AvisoEspera";
 
 export function OlvideClave() {
   const t = useTexto();
-  const { idioma } = usePreferencias();
   const datos = useDatos();
   const [correo, setCorreo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState(false);
   const [error, setError] = useState<ClaveTexto | null>(null);
-  const [espera, setEspera] = useState<number | null>(null);
+  // Hasta cuándo no se puede pedir otro enlace (ms Unix): cuenta atrás visible.
+  const [hasta, setHasta] = useState<number | null>(null);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
@@ -40,8 +40,11 @@ export function OlvideClave() {
       setHecho(true);
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones") {
-        setEspera(err.detalle.esperarSegundos ?? null);
-        setError(err.detalle.esperarSegundos ? "forgotTooManyIn" : "forgotTooMany");
+        const segundos = err.detalle.esperarSegundos;
+        if (segundos) {
+          setHasta(Date.now() + segundos * 1000);
+          setError(null);
+        } else setError("forgotTooMany");
       } else setError(claveDeError(err));
     } finally {
       setEnviando(false);
@@ -61,11 +64,10 @@ export function OlvideClave() {
         ) : (
           <form onSubmit={alEnviar} noValidate>
             <p className="muted small login-sub">{t("forgotSub")}</p>
-            {error && (
-              <Alerta tipo="err">
-                {t(error, { tiempo: espera ? textoEspera(espera, idioma) : "" })}
-              </Alerta>
+            {hasta !== null && (
+              <AvisoEspera hasta={hasta} clave="forgotLocked" alTerminar={() => setHasta(null)} />
             )}
+            {error && <Alerta tipo="err">{t(error)}</Alerta>}
             <div className="form">
               <Campo
                 etiqueta={t("email")}
@@ -74,7 +76,11 @@ export function OlvideClave() {
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
               />
-              <Boton variante="primary" type="submit" disabled={enviando || !correo.trim()}>
+              <Boton
+                variante="primary"
+                type="submit"
+                disabled={enviando || hasta !== null || !correo.trim()}
+              >
                 {t("forgotSend")}
               </Boton>
             </div>

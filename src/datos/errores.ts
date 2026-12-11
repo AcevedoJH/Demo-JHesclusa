@@ -66,6 +66,8 @@ export class ErrorFuente extends Error {
       esperarSegundos?: number;
       /** Con `invitacion_invalida`: intentos que quedan antes de bloquear la invitación. */
       intentosRestantes?: number;
+      /** Con `demasiadas_peticiones` en el acceso: intentos fallidos seguidos de la cuenta. */
+      intentosFallidos?: number;
       /** Identificador de la petición (X-Request-Id / request_id) para citarlo al pedir soporte. */
       idPeticion?: string;
       /** Con `servidor_no_valido`, `url_no_permitida`, `confianza` y `limite`: el dato que está mal (`url`, `token`, `mcp_url`, `mcp_token`) y el motivo. */

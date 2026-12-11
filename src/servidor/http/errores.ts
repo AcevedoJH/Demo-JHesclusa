@@ -9,6 +9,8 @@ export interface ExtrasError {
   /** Segundos que debe esperar el cliente (se envía también como cabecera `Retry-After`). */
   retryAfter?: number;
   attemptsLeft?: number;
+  /** En un 429 de acceso: cuántos intentos fallidos seguidos lleva la cuenta (la interfaz lo dice junto a la cuenta atrás). */
+  failedAttempts?: number;
   /** Versión actual en un `412 version_conflict` (el cliente recarga y avisa). */
   currentVersion?: number;
   /** En un `409 limit_reached`: qué tope se alcanzó (`pending_invitations`, `active_users`, `resends`…). */
@@ -34,8 +36,11 @@ export const noEncontrado = () => new ErrorHttp(404, "not_found");
 export const validacion = (errors: { field: string; code: string }[] = []) =>
   new ErrorHttp(422, "validation_failed", { errors });
 export const errorDelServidorDeOrigen = () => new ErrorHttp(502, "upstream_error");
-export const demasiadasPeticiones = (retryAfter: number) =>
-  new ErrorHttp(429, "rate_limited", { retryAfter });
+export const demasiadasPeticiones = (retryAfter: number, failedAttempts?: number) =>
+  new ErrorHttp(429, "rate_limited", {
+    retryAfter,
+    ...(failedAttempts !== undefined ? { failedAttempts } : {}),
+  });
 
 const TITULOS: Record<number, string> = {
   400: "Petición incorrecta",
@@ -65,6 +70,8 @@ export function respuestaError(error: ErrorHttp, requestId: string): Response {
   };
   if (error.extras.errors) cuerpo.errors = error.extras.errors;
   if (error.extras.attemptsLeft !== undefined) cuerpo.attempts_left = error.extras.attemptsLeft;
+  if (error.extras.failedAttempts !== undefined)
+    cuerpo.failed_attempts = error.extras.failedAttempts;
   if (error.extras.currentVersion !== undefined)
     cuerpo.current_version = error.extras.currentVersion;
   if (error.extras.limit !== undefined) cuerpo.limit = error.extras.limit;
