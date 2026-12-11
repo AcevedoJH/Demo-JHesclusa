@@ -752,11 +752,19 @@ export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
         measure_id: Texto,
         measure_type: z.enum(["suspend", "reactivate", "block", "delete"]),
         source_account_id: Texto,
+        hours_after_measure: z.number().int().optional(),
         created_at: Texto,
         reviewed_at: Texto.nullable(),
       }),
     )
     .default([]),
+  evasion_context: z
+    .object({
+      distinct_sources: z.number().int().min(0),
+      invited_by_me: z.boolean().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsuario => ({
   ...aUsuarioListado(d),
@@ -782,6 +790,12 @@ export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsua
     texto: x.text,
     creadaEn: x.created_at,
   })),
+  contextoSenales: d.evasion_context
+    ? {
+        origenesDistintos: d.evasion_context.distinct_sources,
+        invitadaPorMi: d.evasion_context.invited_by_me,
+      }
+    : null,
   senales: d.evasion_signals.map((s) => ({
     id: s.id,
     nivel: s.level,
@@ -789,6 +803,7 @@ export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsua
     medida: s.measure_id,
     tipoMedida: s.measure_type,
     cuentaOrigen: s.source_account_id,
+    horasTrasMedida: s.hours_after_measure ?? null,
     creadaEn: s.created_at,
     revisadaEn: s.reviewed_at,
   })),
