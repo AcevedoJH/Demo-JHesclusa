@@ -2,13 +2,13 @@
  * Aviso de DISPOSITIVO NUEVO. Cada navegador recibe, al entrar con éxito, una cookie larga y aleatoria
  * (`jah_dispositivo`, HttpOnly, 1 año). De ella solo se guarda la HUELLA (HMAC con clave) en `dispositivos`, con un
  * resumen corto del navegador. Si la persona entra con un navegador sin cookie (o con una que no conocemos) y YA tenía
- * otros dispositivos, se le manda un correo «nuevo acceso»; el primer dispositivo de una cuenta no avisa (sería el
- * del propio registro). El aviso es de mejor esfuerzo: nunca impide ni retrasa el acceso. No se guarda la IP.
+ * otros dispositivos (filas guardadas o sesiones ya abiertas en otros navegadores), se le manda un correo «nuevo
+ * acceso»; el primer dispositivo de una cuenta sin nada más abierto no avisa (sería el del propio registro). El aviso es de mejor esfuerzo: nunca impide ni retrasa el acceso. No se guarda la IP.
  */
 import { createHmac, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { anotar } from "../auditoria";
-import { dispositivos, user } from "../bd/esquema";
+import { dispositivos, session, user } from "../bd/esquema";
 import { mensajeDispositivoNuevo } from "../correo/mensajeDispositivoNuevo";
 import { idiomaDe, type Servidor } from "../http/contexto";
 import { leerCookie } from "../http/csrf";
@@ -78,7 +78,15 @@ export async function registrarAcceso(
       .select({ n: sql<number>`count(*)` })
       .from(dispositivos)
       .where(eq(dispositivos.userId, idUsuario));
-    const habia = Number(previos[0]?.n ?? 0) > 0;
+    // «Ya había otros dispositivos»: filas de `dispositivos` O sesiones abiertas de otros navegadores. Lo segundo cubre
+    // a quien ya tenía sesiones abiertas antes de que existiera este aviso (nunca pasaron por aquí): sin ello, su
+    // primer acceso desde un dispositivo nuevo no avisaría.
+    const abiertas = await srv.bd
+      .select({ n: sql<number>`count(*)` })
+      .from(session)
+      .where(and(eq(session.userId, idUsuario), gt(session.expiresAt, new Date())));
+    // La sesión que acaba de nacer cuenta como una.
+    const habia = Number(previos[0]?.n ?? 0) > 0 || Number(abiertas[0]?.n ?? 0) > 1;
     await srv.bd
       .insert(dispositivos)
       .values({ userId: idUsuario, huella: huellaDe(srv.claveSello, valor), resumen })
