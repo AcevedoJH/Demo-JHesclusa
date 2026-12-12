@@ -700,9 +700,9 @@ export const es = {
   confSaved: "Preferencia guardada",
   notifLangTitle: "Idioma de las notificaciones",
   notifLangDesc:
-    "El idioma en que te enviamos los correos (recuperar contraseña, avisos de seguridad, etc.). Si no eliges ninguno, los que pides desde la pantalla salen en el idioma que estés viendo y los avisos del sistema, en castellano.",
-  notifLangLbl: "Enviarme los correos en",
-  notifLangAuto: "Sin elegir (según la pantalla; si no, castellano)",
+    "El idioma en que te enviamos los correos (recuperar contraseña, avisos de seguridad, etc.). «Por defecto (sistema)» sigue el idioma que estés viendo; elige español o inglés para fijarlo.",
+  notifLangLbl: "Enviarme los correos en:",
+  notifLangAuto: "Por defecto (sistema)",
   notifLangSaved: "Idioma de las notificaciones guardado",
   trashSetTitle: "Papelera",
   trashSetDesc:

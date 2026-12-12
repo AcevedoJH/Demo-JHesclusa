@@ -708,9 +708,9 @@ export const en: Record<ClaveTexto, string> = {
   trashSetSaved: "Trash period saved",
   notifLangTitle: "Notification language",
   notifLangDesc:
-    "The language we send your emails in (password recovery, security notices, etc.). If you pick none, emails you request from the screen use the language you are viewing, and system notices go out in Spanish.",
-  notifLangLbl: "Send me emails in",
-  notifLangAuto: "Not chosen (follow the screen; otherwise Spanish)",
+    "The language we send your emails in (password recovery, security notices, etc.). “Default (system)” follows the language you are viewing; pick Spanish or English to fix it.",
+  notifLangLbl: "Send me emails in:",
+  notifLangAuto: "Default (system)",
   notifLangSaved: "Notification language saved",
   inTrashDelete: "It will be deleted forever on {hasta} (you can change the period in Settings).",
   login2faTitle: "Two-step verification",

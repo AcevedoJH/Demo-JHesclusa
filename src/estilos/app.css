@@ -2084,13 +2084,17 @@ a.faq-mas {
   font-size: var(--fs-sm);
   color: var(--muted);
 }
-/* Pantallas estrechas: todo en una columna; las flechas bajan y la red desaparece. */
+/* Pantallas estrechas: todo en una sola columna, como un circuito: una flecha hacia abajo une cada tarjeta con la
+   siguiente (también la última del recorrido con la primera de las de abajo). La red horizontal no se dibuja. */
 @media (max-width: 800px) {
   .esq2-cadena,
   .esq2-bandas {
     flex-direction: column;
     align-items: stretch;
-    gap: 30px;
+    gap: 34px;
+  }
+  .esq2-bandas {
+    margin-top: 34px;
   }
   .esq2-cadena .esq2-col {
     max-width: none;
@@ -2099,22 +2103,32 @@ a.faq-mas {
   .esq2-red {
     display: none;
   }
-  .esq2-bandas {
-    margin-top: 30px;
-  }
+  /* Las flechas laterales del recorrido se sustituyen por flechas hacia abajo. */
+  .esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::before,
   .esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::after {
-    top: auto;
-    bottom: -28px;
-    right: auto;
+    content: none;
+  }
+  .esq2-col {
+    position: relative;
+  }
+  .esq2-cadena .esq2-col::after,
+  .esq2-bandas .esq2-col:not(:last-child)::after {
+    content: "";
+    position: absolute;
     left: 50%;
+    bottom: -29px;
     width: 2px;
     height: 22px;
+    margin-left: -1px;
+    background: var(--accent);
   }
-  .esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::before {
-    top: auto;
-    bottom: -30px;
-    right: auto;
-    left: calc(50% - 5px);
+  .esq2-cadena .esq2-col::before,
+  .esq2-bandas .esq2-col:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -31px;
+    margin-left: -6px;
     border: 6px solid transparent;
     border-top: 9px solid var(--accent);
     border-bottom: 0;
