@@ -63,17 +63,18 @@ jobs:
       - name: Lint
         run: npm run lint
 
-  # Las pruebas son lo más lento (≈ 1500, cada fichero arranca su base PGlite): se reparten en 2 trozos que
+  # Las pruebas son lo más lento (≈ 1500, cada fichero arranca su base PGlite): se reparten en 3 trozos que
   # corren a la vez, cada uno con su propio límite. Así ninguno se acerca a los 20 minutos aunque la máquina
-  # de GitHub sea mucho más lenta que la local.
+  # de GitHub sea mucho más lenta que la local. (2026-12-12: eran 2, pero uno ya tardaba ≈ 19 min y con las
+  # pruebas nuevas habría pasado de 20; con 3 trozos cada uno ronda los 6-8 min.)
   pruebas:
-    name: Pruebas unitarias (trozo ${{ matrix.trozo }}/2)
+    name: Pruebas unitarias (trozo ${{ matrix.trozo }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        trozo: [1, 2]
+        trozo: [1, 2, 3]
     steps:
       - name: Descargar el código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +92,7 @@ jobs:
 
       # Los tiempos largos evitan fallos falsos cuando la máquina va justa.
       - name: Pruebas unitarias
-        run: npx vitest run --shard=${{ matrix.trozo }}/2 --hookTimeout=60000 --testTimeout=30000
+        run: npx vitest run --shard=${{ matrix.trozo }}/3 --hookTimeout=60000 --testTimeout=30000
 
   imagen:
     name: Construir y publicar la imagen (GHCR)

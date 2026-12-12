@@ -169,7 +169,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Cómo protegemos tus datos",
         texto:
-          "• Las credenciales de tus servidores se guardan cifradas, y las contraseñas y los tokens solo como huellas irreversibles.\n• Las comunicaciones van cifradas, el servidor no tiene puertos abiertos hacia Internet y el panel solo sale a Internet por una red filtrada que le impide alcanzar redes internas.\n• Exigimos verificación en dos pasos, limitamos los intentos de acceso y las peticiones, y registramos lo importante sin guardar secretos.\n• Las copias de seguridad van cifradas.\n\nSi hubiera una brecha de seguridad que te afectara, la comunicaríamos a la Agencia Española de Protección de Datos en un máximo de 72 horas cuando haya riesgo para ti y te avisaríamos directamente si el riesgo fuera alto.",
+          "• Las credenciales de tus servidores se guardan cifradas, y las contraseñas y los tokens solo como huellas irreversibles.\n• Las comunicaciones van cifradas y los servicios que alojamos están aislados y protegidos.\n• Exigimos verificación en dos pasos, limitamos los intentos de acceso y las peticiones, y registramos lo importante sin guardar secretos.\n• Las copias de seguridad van cifradas.\n\nSi hubiera una brecha de seguridad que te afectara, la comunicaríamos a la Agencia Española de Protección de Datos en un máximo de 72 horas cuando haya riesgo para ti y te avisaríamos directamente si el riesgo fuera alto.",
         normas: ["rgpd"],
       },
       {
@@ -562,7 +562,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "How we protect your data",
         texto:
-          "• The credentials of your servers are stored encrypted, and passwords and tokens only as irreversible fingerprints.\n• Communications are encrypted, the server has no ports open to the Internet and the panel reaches the Internet only through a filtered network that prevents it from reaching internal networks.\n• We require two-step verification, limit access attempts and requests, and log what matters without storing secrets.\n• Backups are encrypted.\n\nIf there were a security breach affecting you, we would report it to the Spanish Data Protection Agency within 72 hours where there is a risk to you, and we would notify you directly if the risk were high.",
+          "• The credentials of your servers are stored encrypted, and passwords and tokens only as irreversible fingerprints.\n• Communications are encrypted and the services we host are isolated and protected.\n• We require two-step verification, limit access attempts and requests, and log what matters without storing secrets.\n• Backups are encrypted.\n\nIf there were a security breach affecting you, we would report it to the Spanish Data Protection Agency within 72 hours where there is a risk to you, and we would notify you directly if the risk were high.",
         normas: ["rgpd"],
       },
       {

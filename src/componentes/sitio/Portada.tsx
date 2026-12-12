@@ -8,7 +8,7 @@ import Link from "next/link";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
 import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
-import { ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
+import { ESQUEMA_PROTECCION, ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
 import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
 
@@ -90,6 +90,12 @@ export function Portada() {
                 : "Without your approval, nothing goes out"
             }
           />
+          {/* Enlace al esquema de protección (solo conceptos), justo debajo del esquema del flujo. */}
+          <p className="sitio-esquema-enlace">
+            <Link href="/docs/seguridad-y-privacidad" className="faq-mas">
+              {ESQUEMA_PROTECCION.enlace[i]} →
+            </Link>
+          </p>
         </section>
 
         <section id="como-funciona" className="sitio-seccion" aria-labelledby="pasos-titulo">

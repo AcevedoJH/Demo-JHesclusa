@@ -13,7 +13,12 @@ import { Portada } from "@/componentes/sitio/Portada";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
-import { DOCUMENTACION, ETIQUETAS_PORTADA, TUTORIALES_PUBLICOS } from "@/contenido/sitio";
+import {
+  DOCUMENTACION,
+  ESQUEMA_PROTECCION,
+  ETIQUETAS_PORTADA,
+  TUTORIALES_PUBLICOS,
+} from "@/contenido/sitio";
 
 function renderizar(ui: React.ReactNode) {
   return render(
@@ -153,6 +158,46 @@ describe("enlazado interno: portada → aprender → panel (2026-12-12)", () => 
     expect(screen.getByRole("heading", { name: "Paso a paso" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(3);
     expect(screen.getByRole("heading", { name: "Sigue aprendiendo" })).toBeInTheDocument();
+  });
+});
+
+describe("esquema de protección y página «Seguridad y privacidad» (2026-12-12)", () => {
+  it("la portada enlaza, justo bajo el esquema, a la página de seguridad y privacidad", () => {
+    renderizar(<Portada />);
+    expect(screen.getByRole("link", { name: /Cómo se protege lo que hay detrás/ })).toHaveAttribute(
+      "href",
+      "/docs/seguridad-y-privacidad",
+    );
+  });
+
+  it("la página empieza por el esquema y sus secciones son desplegables, cerradas al principio", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<PaginaDocumentacion slug="seguridad-y-privacidad" />);
+    expect(
+      screen.getByRole("heading", { name: "Cómo se protege lo que hay detrás" }),
+    ).toBeInTheDocument();
+    const boton = screen.getByRole("button", { name: /Tu acceso, paso a paso/ });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    await usuario.click(boton);
+    expect(boton).toHaveAttribute("aria-expanded", "true");
+    await usuario.click(screen.getByRole("button", { name: "Abrir todo" }));
+    expect(screen.getByRole("button", { name: "Cerrar todo" })).toBeInTheDocument();
+  });
+
+  it("el esquema no menciona accesos de administración ni lo que está en preparación", () => {
+    const t = JSON.stringify([ESQUEMA_PROTECCION.cadena, ESQUEMA_PROTECCION.bandas]);
+    expect(t).not.toMatch(/administraci|preparaci|Copias cifradas, vigiladas/i);
+  });
+
+  it("NO da pistas a atacantes: ni proveedores, ni nombres de componentes, ni alojamiento, ni recuentos", () => {
+    const texto = JSON.stringify(ESQUEMA_PROTECCION);
+    expect(texto).not.toMatch(
+      /Cloudflare|Worker|R2\b|Brevo|Resend|Docker|Postgre|Next|Node|GitHub|GHCR|KeePass|age\b|argon|AES|HMAC|SHA|túnel|tunnel|puerto|port\b|red interna|VPS|servidor propio|\bIP\b|\d+\s*(secretos|servicios|componentes|workers)/i,
+    );
+    // Solo conceptos: cada elemento es una frase corta.
+    for (const n of [...ESQUEMA_PROTECCION.cadena, ...ESQUEMA_PROTECCION.bandas]) {
+      expect(n.linea.es.length).toBeLessThan(60);
+    }
   });
 });
 
