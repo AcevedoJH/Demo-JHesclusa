@@ -57,10 +57,15 @@ describe("portada", () => {
     renderizar(<Portada />);
     const principal = within(screen.getByRole("main"));
     expect(principal.getByRole("heading", { name: "Hoja de ruta" })).toBeInTheDocument();
-    for (const t of ["Disponible hoy", "En preparación", "Después (ideas)"])
-      expect(principal.getByRole("heading", { name: t })).toBeInTheDocument();
     const hoja = document.querySelector("#hoja-de-ruta")?.textContent ?? "";
     expect(hoja).not.toMatch(/\b20\d{2}\b/);
+    // Varias fases (no tres tarjetas gigantes) y de los tres estados, cada una con su etiqueta escrita.
+    const fases = document.querySelectorAll("#hoja-de-ruta .sitio-linea > .fase");
+    expect(fases.length).toBeGreaterThanOrEqual(8);
+    for (const e of ["hoy", "preparacion", "despues"])
+      expect(document.querySelectorAll(`#hoja-de-ruta .fase.${e}`).length).toBeGreaterThan(0);
+    for (const t of ["Disponible hoy", "En preparación", "Después (ideas)"])
+      expect(hoja).toContain(t);
     expect(screen.getByRole("img", { name: "Flujo de una acción" }).textContent).toMatch(
       /Correo electrónico[\s\S]*Próximamente/,
     );
@@ -116,6 +121,38 @@ describe("documentación y tutoriales", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Conectar Claude Code" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("enlazado interno: portada → aprender → panel (2026-12-12)", () => {
+  it("cada tarjeta de la portada tiene su enlace «Más información» a un tutorial que existe, y la tarjeta entera no es un enlace", () => {
+    const { container } = renderizar(<Portada />);
+    const tarjetas = [
+      ...ETIQUETAS_PORTADA.pasos.map((x) => x.tutorial),
+      ...ETIQUETAS_PORTADA.funciones.map((x) => x.tutorial),
+    ];
+    for (const id of tarjetas) expect(TUTORIALES_PUBLICOS, id).toContain(id);
+    const enlaces = screen.getAllByRole("link", { name: "Más información" });
+    expect(enlaces).toHaveLength(tarjetas.length);
+    expect(enlaces[0]).toHaveAttribute("href", "/aprender/conectar-claude-code");
+    for (const li of container.querySelectorAll(".sitio-pasos > li, .sitio-rejilla > li"))
+      expect(li.closest("a")).toBeNull();
+  });
+
+  it("el tutorial lleva al panel; sin sesión, pasando por el acceso y con vuelta", () => {
+    renderizar(<PaginaTutorial slug="tokens-gateway" />);
+    expect(screen.getByTestId("tuto-ir-panel")).toHaveAttribute(
+      "href",
+      "/login?volver=%2Fsettings%2Ftokens",
+    );
+    expect(screen.getByText(/primero te pediremos que entres/)).toBeInTheDocument();
+  });
+
+  it("pinta los pasos numerados y propone otros tutoriales para seguir", () => {
+    renderizar(<PaginaTutorial slug="conectar-claude-code" />);
+    expect(screen.getByRole("heading", { name: "Paso a paso" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole("heading", { name: "Sigue aprendiendo" })).toBeInTheDocument();
   });
 });
 

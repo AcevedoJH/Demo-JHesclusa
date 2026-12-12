@@ -983,6 +983,53 @@ p a.btn {
   margin: 0;
   color: var(--muted);
 }
+.sitio-pasos li,
+.sitio-rejilla li {
+  display: flex;
+  flex-direction: column;
+}
+/* «Más información»: siempre en la esquina inferior derecha de la tarjeta (no pegado al texto), para que queden
+   alineados aunque unas tarjetas tengan más texto que otras. Sin subrayado; al pasar el ratón se subraya, cambia de
+   color y se adelanta un poquito con una sombra suave. */
+.sitio-pasos p.sitio-mas,
+.sitio-rejilla p.sitio-mas {
+  margin: auto 0 0;
+  padding-top: 14px;
+  align-self: flex-end;
+  font-size: var(--fs-sm);
+  position: relative; /* por encima del destello decorativo */
+  z-index: 1;
+}
+.sitio-mas a {
+  display: inline-block;
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  color: var(--accent);
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+.sitio-mas a::after {
+  content: " →";
+}
+.sitio-mas a:hover,
+.sitio-mas a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: color-mix(in srgb, var(--accent) 65%, var(--text));
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 3px 8px -3px rgba(20, 28, 45, 0.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sitio-mas a:hover,
+  .sitio-mas a:focus-visible {
+    transform: none;
+  }
+}
 .sitio-rejilla {
   list-style: none;
   margin: 0;
@@ -1458,58 +1505,70 @@ a.faq-mas {
   }
 }
 
-/* Hoja de ruta como línea de tiempo en zigzag. La «columna vertebral» baja por el centro: encendida (degradado
-   azul-violeta) hasta lo que está en preparación y apagada (punteada) en lo que aún no existe. */
+/* Hoja de ruta como línea de tiempo en zigzag, UNA FASE POR TARJETA. Cada fase dibuja su propio tramo de «columna
+   vertebral» hasta la siguiente: encendido (hecho), violeta (en preparación) y punteado (ideas). */
 .sitio-linea {
   list-style: none;
   margin: 28px 0 12px;
   padding: 0;
-  position: relative;
   display: grid;
-  gap: 28px;
-}
-.sitio-linea::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: linear-gradient(
-    to bottom,
-    var(--accent) 0%,
-    #9b6bff 55%,
-    var(--border-strong) 80%,
-    var(--border-strong) 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0 66%,
-    transparent 66% 70%,
-    #000 70% 78%,
-    transparent 78% 84%,
-    #000 84% 90%,
-    transparent 90% 94%,
-    #000 94%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0 66%,
-    transparent 66% 70%,
-    #000 70% 78%,
-    transparent 78% 84%,
-    #000 84% 90%,
-    transparent 90% 94%,
-    #000 94%
-  );
 }
 .sitio-linea .fase {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
   align-items: start;
   margin: 0;
+  padding-bottom: 28px;
+}
+.sitio-linea .fase:last-child {
+  padding-bottom: 0;
+}
+/* Etiqueta del estado de cada fase (el color solo no basta: también va escrito). */
+.sitio-hoja-estado {
+  margin: 0 0 4px;
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.sitio-linea .fase.hoy .sitio-hoja-estado {
+  color: var(--ok);
+}
+.sitio-linea .fase.preparacion .sitio-hoja-estado {
+  color: #7a45e0;
+}
+/* Tramo de la línea: del nodo de esta fase al de la siguiente (el nodo está a 34 px del borde superior). */
+.sitio-linea .fase::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  bottom: -34px;
+  width: 4px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--accent);
+}
+.sitio-linea .fase:last-child::before {
+  display: none;
+}
+.sitio-linea .fase.preparacion::before {
+  background: #9b6bff;
+}
+.sitio-linea .fase.despues::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border-strong) 0 8px,
+    transparent 8px 16px
+  );
+}
+.sitio-linea .fase.hoy:has(+ .fase.preparacion)::before {
+  background: linear-gradient(to bottom, var(--accent), #9b6bff);
+}
+.sitio-linea .fase.preparacion:has(+ .fase.despues)::before {
+  background: linear-gradient(to bottom, #9b6bff, var(--border-strong));
 }
 .sitio-linea .nodo {
   grid-column: 2;
@@ -1531,7 +1590,7 @@ a.faq-mas {
 .sitio-linea .fase:nth-child(even) .sitio-hoja-col {
   grid-column: 3;
 }
-/* Hoy: nodo encendido con halo. */
+/* Hecho: nodo encendido con halo. */
 .sitio-linea .fase.hoy .nodo {
   background: var(--accent);
   box-shadow:
@@ -1550,7 +1609,7 @@ a.faq-mas {
 .sitio-linea .fase.preparacion .sitio-hoja-col {
   border-color: color-mix(in srgb, #9b6bff 45%, var(--border));
 }
-/* Después: apagado (gris, borde punteado, sin sombra). El texto conserva su contraste. */
+/* Ideas: apagado (gris, borde punteado, sin sombra). El texto conserva su contraste. */
 .sitio-linea .fase.despues .nodo {
   background: var(--surface-2);
   border-color: var(--border-strong);
@@ -1590,7 +1649,7 @@ a.faq-mas {
 }
 /* Pantallas estrechas: la línea pasa al borde izquierdo y todas las tarjetas van a la derecha. */
 @media (max-width: 800px) {
-  .sitio-linea::before {
+  .sitio-linea .fase::before {
     left: 20px;
   }
   .sitio-linea .fase {
@@ -1602,13 +1661,6 @@ a.faq-mas {
   .sitio-linea .fase .sitio-hoja-col,
   .sitio-linea .fase:nth-child(even) .sitio-hoja-col {
     grid-column: 2;
-  }
-}
-
-/* Zigzag compacto: cada fase sube sobre el hueco de la anterior (la otra columna está vacía), sin solaparse. */
-@media (min-width: 801px) {
-  .sitio-linea .fase + .fase {
-    margin-top: -90px;
   }
 }
 
@@ -1774,4 +1826,66 @@ a.faq-mas {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Tutoriales públicos (/aprender/…): pasos numerados, botón hacia el panel y «Sigue aprendiendo» (2026-12-12). */
+.sitio-resumen {
+  font-size: var(--fs-lg);
+  margin-top: -4px;
+}
+.sitio-tuto-pasos {
+  margin: 20px 0;
+}
+.sitio-tuto-pasos h2 {
+  font-size: var(--fs-lg);
+  margin: 0 0 10px;
+}
+.sitio-tuto-pasos ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  counter-reset: tuto;
+}
+.sitio-tuto-pasos li {
+  counter-increment: tuto;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  align-items: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+}
+.sitio-tuto-pasos li::before {
+  content: counter(tuto);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: var(--fw-semibold);
+}
+.sitio-tuto-ir {
+  margin: 24px 0 12px;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.sitio-tuto-ir p {
+  margin: 0;
+}
+.sitio-tuto-mas {
+  margin-top: 32px;
+}
+.sitio-tuto-mas h2 {
+  font-size: var(--fs-lg);
 }

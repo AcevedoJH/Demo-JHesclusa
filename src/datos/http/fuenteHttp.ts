@@ -74,6 +74,7 @@ import {
   EsquemaTokenCreado,
   EsquemaUsuarioListado,
   EsquemaFichaUsuario,
+  EsquemaRegistroCuenta,
   EsquemaResultadoMedida,
   EsquemaVaciado,
   EsquemaYo,
@@ -942,6 +943,24 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
+    async registro(id) {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/admin/users/${encodeURIComponent(id)}/activity`,
+        esquema: EsquemaRegistroCuenta,
+      });
+      return r.entries.map((e) => ({
+        id: e.id,
+        en: e.at,
+        accion: e.action,
+        actor: e.actor,
+        ip: e.ip,
+        servidor: e.server,
+        referencia: e.reference,
+        detalles: e.details,
+      }));
+    },
+
     async ficha(id) {
       return aFichaUsuario(
         await c.pedir({
@@ -1138,10 +1157,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     obtener: yo,
     cambiarCorreo: (nuevo, clave) =>
       cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),
-    ponerCorreoRecuperacion: (correo, clave) =>
-      cambiar("PUT", `${API}/me/recovery-email`, { email: correo, password: clave }),
-    quitarCorreoRecuperacion: (clave) =>
-      cambiar("DELETE", `${API}/me/recovery-email`, { password: clave }),
+    ponerCorreoRecuperacion: (correo) =>
+      cambiar("PUT", `${API}/me/recovery-email`, { email: correo }),
+    quitarCorreoRecuperacion: () => cambiar("DELETE", `${API}/me/recovery-email`, {}),
     async cambiarClave(actual, nueva, mantenerSesiones = false) {
       const cuerpo = {
         current_password: actual,

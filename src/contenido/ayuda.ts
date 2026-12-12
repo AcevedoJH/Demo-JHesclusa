@@ -114,6 +114,57 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     enlace: { ruta: "/inbox", texto: { es: "Ir a la bandeja", en: "Go to the inbox" } },
   },
   {
+    id: "historial-papelera",
+    titulo: { es: "Historial y papelera", en: "History and trash" },
+    resumen: {
+      es: "Consulta lo publicado y recupera lo que enviaste a la papelera por error.",
+      en: "See what has been published and recover what you sent to the trash by mistake.",
+    },
+    cuerpo: {
+      es: [
+        "El «Historial» muestra todas tus publicaciones con su estado, su fecha y, si hace falta, el motivo (por ejemplo, por qué se rechazó una o qué error dio al publicarse). Puedes filtrarlas por servidor.",
+        "1) En la bandeja, abre una publicación y pulsa «Enviar a la papelera»: sale de la bandeja y no se publicará. 2) Abre la pestaña «Papelera» de la bandeja para verla. 3) Pulsa «Restaurar» y vuelve como «Pendiente de aprobación»: tendrás que aprobarla otra vez.",
+        "La papelera no guarda las cosas para siempre: lo que lleve más tiempo del que elijas se elimina de forma automática (por defecto, 30 días). Lo cambias en «Ajustes → Preferencias».",
+        "Eliminar para siempre y vaciar la papelera no se pueden deshacer, así que siempre piden confirmación.",
+      ],
+      en: [
+        "“History” shows all your posts with their status, date and, when needed, the reason (for example, why one was rejected or what error it gave when publishing). You can filter them by server.",
+        "1) In the inbox, open a post and press “Send to trash”: it leaves the inbox and will not be published. 2) Open the inbox’s “Trash” tab to see it. 3) Press “Restore” and it comes back as “Pending approval”: you will have to approve it again.",
+        "The trash does not keep things forever: whatever has been there longer than the period you choose is deleted automatically (30 days by default). You change it in “Settings → Preferences”.",
+        "Deleting forever and emptying the trash cannot be undone, so they always ask for confirmation.",
+      ],
+    },
+    palabras:
+      "historial papelera restaurar recuperar eliminar borrar publicaciones estado history trash restore recover delete",
+    enlace: { ruta: "/history", texto: { es: "Ir al historial", en: "Go to history" } },
+  },
+  {
+    id: "preferencias",
+    titulo: { es: "Idioma, tema y preferencias", en: "Language, theme and preferences" },
+    resumen: {
+      es: "Español o inglés, claro u oscuro, idioma de los correos y avisos de confirmación.",
+      en: "Spanish or English, light or dark, email language and confirmation prompts.",
+    },
+    cuerpo: {
+      es: [
+        "JHesclusa está en español e inglés y tiene tema claro y oscuro (o el del sistema). Puedes cambiarlos cuando quieras desde la cabecera o desde «Ajustes → Preferencias»; se acuerda de tu elección en ese navegador.",
+        "En «Ajustes → Preferencias» también eliges el idioma de los correos que te enviamos (recuperar la contraseña, avisos de seguridad…), cuándo quieres que te pida confirmación antes de ciertas acciones y cuántos días se conservan las publicaciones en la papelera.",
+        "La aplicación está pensada para usarse con teclado y lector de pantalla (pauta WCAG 2.2 AA).",
+      ],
+      en: [
+        "JHesclusa is available in Spanish and English and has light and dark themes (or your system’s). You can change them whenever you like from the header or from “Settings → Preferences”; your choice is remembered in that browser.",
+        "In “Settings → Preferences” you also choose the language of the emails we send you (password recovery, security notices…), when you want to be asked for confirmation before certain actions, and how many days posts are kept in the trash.",
+        "The application is designed to work with a keyboard and a screen reader (WCAG 2.2 AA).",
+      ],
+    },
+    palabras:
+      "idioma tema oscuro claro preferencias ajustes accesibilidad teclado lector pantalla confirmaciones language theme dark light preferences settings accessibility keyboard screen reader",
+    enlace: {
+      ruta: "/settings/preferences",
+      texto: { es: "Ir a «Preferencias»", en: "Go to “Preferences”" },
+    },
+  },
+  {
     id: "varios-servidores",
     titulo: {
       es: "Varios servidores de la misma categoría",
@@ -206,7 +257,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "Si cambias de correo, el nuevo queda pendiente hasta que abras el enlace que te enviamos; tu correo anterior recibe un aviso con un enlace para revertir el cambio durante 7 días.",
         "Puedes ver tus sesiones abiertas y cerrar las demás en cualquier momento.",
         "Te recomendamos añadir un correo de recuperación (en «Mi cuenta», es opcional): un segundo correo tuyo, que confirmas con un enlace, para recuperar el acceso si pierdes el principal. Si usas el mismo que el de acceso, también vale. Al pedir recuperar la contraseña, el enlace va al correo que escribas y una copia al otro.",
-        "Si alguien falla la contraseña varias veces seguidas, la cuenta se bloquea un rato: la pantalla te dice cuánto falta con una cuenta atrás y te avisamos por correo. Si entras desde un navegador que no reconocemos, también te mandamos un aviso.",
+        "Si alguien falla la contraseña varias veces seguidas, la cuenta se bloquea un rato: la pantalla te dice cuánto falta con una cuenta atrás. Si los fallos llegan a 10 seguidos (bloqueo de 5 minutos), además te avisamos por correo. Si entras desde un navegador que no reconocemos, también te mandamos un aviso.",
         "En «Ajustes → Preferencias» puedes elegir el idioma de las notificaciones por correo (español o inglés). Si no eliges, usamos el idioma que ves en pantalla y, en los avisos del sistema, el español.",
       ],
       en: [
@@ -215,7 +266,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "If you change your email, the new one stays pending until you open the link we send you; your old email gets a notice with a link to undo the change for 7 days.",
         "You can see your open sessions and close the others at any time.",
         "We recommend adding a recovery email (in “My account”, optional): a second email of yours, confirmed with a link, to regain access if you lose the main one. Using the same one as your sign-in email also works. When you ask to recover your password, the link goes to the address you type and a copy to the other one.",
-        "If someone gets the password wrong several times in a row, the account is blocked for a while: the screen shows how long is left with a countdown and we notify you by email. If you sign in from a browser we do not recognise, we also send you a notice.",
+        "If someone gets the password wrong several times in a row, the account is blocked for a while: the screen shows how long is left with a countdown. If the failures reach 10 in a row (a 5-minute block), we also notify you by email. If you sign in from a browser we do not recognise, we also send you a notice.",
         "In “Settings → Preferences” you can choose the language of email notifications (Spanish or English). If you do not choose, we use the language you see on screen and, for system notices, Spanish.",
       ],
     },

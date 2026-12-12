@@ -134,6 +134,33 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
   const CATEGORIAS = new Set<string>(CATEGORIAS_MODERACION.map((c) => c.id));
 
   return {
+    async registro(id) {
+      await esperar();
+      if (!usuarios.some((x) => x.id === id)) throw new ErrorFuente("no_existe");
+      return [
+        {
+          id: `${id}-r2`,
+          en: new Date(Date.now() - 3_600_000).toISOString(),
+          accion: "acceso.login_fallido",
+          actor: "unknown" as const,
+          ip: "203.0.113.7",
+          servidor: null,
+          referencia: null,
+          detalles: null,
+        },
+        {
+          id: `${id}-r1`,
+          en: new Date(Date.now() - 86_400_000).toISOString(),
+          accion: "password.cambiar",
+          actor: "self" as const,
+          ip: "198.51.100.4",
+          servidor: null,
+          referencia: null,
+          detalles: null,
+        },
+      ];
+    },
+
     async ficha(id) {
       await esperar();
       const u = usuarios.find((x) => x.id === id);

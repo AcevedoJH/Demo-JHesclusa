@@ -87,9 +87,9 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(screen.getByRole("button", { name: "Configurar" }));
     const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
     const guardar = within(modal).getByRole("button", { name: "Guardar" });
-    expect(guardar).toBeDisabled(); // sin contraseña
+    expect(guardar).toBeDisabled(); // sin correo escrito
+    expect(within(modal).queryByLabelText("Contraseña")).toBeNull(); // sin contraseña
     await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "no-es-correo");
-    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
     await usuario.click(guardar);
     expect(await within(modal).findByRole("alert")).toHaveTextContent("Escribe un correo válido");
     await usuario.clear(within(modal).getByLabelText("Correo de recuperación"));
@@ -108,7 +108,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     );
     await usuario.click(screen.getByRole("button", { name: "Quitar" }));
     const quitar = await screen.findByRole("dialog", { name: "Quitar el correo de recuperación" });
-    await usuario.type(within(quitar).getByLabelText("Contraseña"), "mi-clave");
+    expect(within(quitar).queryByLabelText("Contraseña")).toBeNull();
     await usuario.click(within(quitar).getByRole("button", { name: "Quitar" }));
     expect(await screen.findByTestId("rec-sin-configurar")).toBeInTheDocument();
   });
@@ -119,10 +119,33 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
     const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
     await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "yo@ejemplo.com");
-    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
     await usuario.click(within(modal).getByRole("button", { name: "Guardar" }));
     expect(await within(modal).findByText("Guardado: ya está confirmado.")).toBeInTheDocument();
     expect(within(modal).queryByRole("alert")).toBeNull();
+  });
+
+  it("cambiar un correo de recuperación ya guardado pide una segunda confirmación; ponerlo la primera vez, no", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Configurar" }));
+    const primero = await screen.findByRole("dialog", { name: "Correo de recuperación" });
+    await usuario.type(
+      within(primero).getByLabelText("Correo de recuperación"),
+      "respaldo@ejemplo.com",
+    );
+    await usuario.click(within(primero).getByRole("button", { name: "Guardar" }));
+    expect(await within(primero).findByText(/Hemos enviado un enlace/)).toBeInTheDocument(); // sin «¿seguro?»
+    await usuario.click(within(primero).getByRole("button", { name: "Hecho" }));
+    await usuario.click(screen.getByRole("button", { name: "Cambiar" }));
+    const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
+    await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "otro@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: "Guardar" }));
+    expect(await within(modal).findByTestId("rec-seguro")).toHaveTextContent("otro@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: "Atrás" }));
+    expect(within(modal).getByLabelText("Correo de recuperación")).toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("button", { name: "Guardar" }));
+    await usuario.click(await within(modal).findByRole("button", { name: "Sí, cambiar" }));
+    expect(await within(modal).findByText(/Hemos enviado un enlace/)).toBeInTheDocument();
   });
 
   it("cambiar la contraseña: contraseña equivocada y nueva demasiado corta se avisan; al acabar, por defecto, se cierran TODAS las sesiones", async () => {

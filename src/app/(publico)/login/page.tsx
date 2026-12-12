@@ -13,6 +13,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useAviso } from "@/componentes/ui/Avisos";
+import { destinoTrasLogin } from "@/lib/volver";
 import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
@@ -66,7 +67,7 @@ export default function PaginaLogin() {
 
   // Si ya hay una sesión abierta, no tiene sentido ver el acceso: se va directamente a la bandeja.
   useEffect(() => {
-    if (sesion.estado === "autenticado") router.replace("/inbox");
+    if (sesion.estado === "autenticado") router.replace(destinoTrasLogin());
   }, [sesion.estado, router]);
 
   /** Muestra el motivo del fallo; con «demasiados intentos» dice cuánto hay que esperar. */
@@ -93,7 +94,7 @@ export default function PaginaLogin() {
     setEnviando(true);
     try {
       const r = await iniciar(correo, clave);
-      if (r.tipo === "ok") router.push("/inbox");
+      if (r.tipo === "ok") router.push(destinoTrasLogin());
       else if (r.tipo === "dos_factores") setPideCodigo(true);
       else setError("loginError");
     } catch (err) {
@@ -113,7 +114,7 @@ export default function PaginaLogin() {
       const correcto = await completarDosFactores(
         conRecuperacion ? { recuperacion: codigo.trim() } : { codigo: codigo.trim() },
       );
-      if (correcto) router.push("/inbox");
+      if (correcto) router.push(destinoTrasLogin());
       else setError("login2faError");
     } catch (err) {
       alFallar(err);

@@ -25,6 +25,8 @@ export const ETIQUETAS_PORTADA = {
   pasos: [
     {
       titulo: { es: "Conecta a tu agente", en: "Connect your agent" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "conectar-claude-code",
       texto: {
         es: "Creas un token de acceso y tu agente (por ejemplo, Claude Code) usa tus servidores a través de JHesclusa. Tus claves de Anthropic nunca pasan por aquí.",
         en: "You create an access token and your agent (for example, Claude Code) uses your servers through JHesclusa. Your Anthropic keys never go through it.",
@@ -32,6 +34,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Revisa lo que propone", en: "Review what it proposes" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "aprobar-publicaciones",
       texto: {
         es: "Cada publicación llega a tu bandeja. Puedes corregirla, aprobarla, rechazarla o devolverla a pendiente.",
         en: "Every post arrives in your inbox. You can edit it, approve it, reject it or send it back to pending.",
@@ -39,6 +43,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Sale cuando tú lo apruebas", en: "It goes out when you approve it" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "aprobar-publicaciones",
       texto: {
         es: "Solo lo que apruebas se programa y se envía: hoy, a Instagram; después, a más servicios. Sin tu aprobación, no sale nada.",
         en: "Only what you approve is scheduled and sent: today, to Instagram; later, to more services. Without your approval, nothing goes out.",
@@ -49,6 +55,8 @@ export const ETIQUETAS_PORTADA = {
   funciones: [
     {
       titulo: { es: "Aprobación humana", en: "Human approval" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "aprobar-publicaciones",
       texto: {
         es: "Una bandeja para revisar, editar y aprobar cada publicación antes de que salga.",
         en: "An inbox to review, edit and approve each post before it goes out.",
@@ -56,6 +64,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Servidores MCP propios y externos", en: "Own and external MCP servers" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "servidores-mcp",
       texto: {
         es: "Conecta los de la plataforma o los tuyos. Los externos se añaden con una declaración de confianza.",
         en: "Connect the platform’s servers or your own. External ones are added with a trust declaration.",
@@ -63,6 +73,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Tokens que controlas", en: "Tokens you control" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "tokens-gateway",
       texto: {
         es: "Un token por agente u ordenador, que se muestra una sola vez y se revoca al instante.",
         en: "One token per agent or computer, shown only once and revoked instantly.",
@@ -70,6 +82,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Historial y papelera", en: "History and trash" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "historial-papelera",
       texto: {
         es: "Consulta lo publicado y recupera lo que enviaste a la papelera por error.",
         en: "See what has been published and recover what you sent to the trash by mistake.",
@@ -77,6 +91,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Seguridad de cuenta", en: "Account security" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "mi-cuenta",
       texto: {
         es: "Contraseña, verificación en dos pasos y sesiones que puedes cerrar desde tu cuenta.",
         en: "Password, two-step verification and sessions you can close from your account.",
@@ -84,6 +100,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Español e inglés, claro y oscuro", en: "Spanish and English, light and dark" },
+      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      tutorial: "preferencias",
       texto: {
         es: "Pensado para usarse con teclado y lector de pantalla (WCAG 2.2 AA).",
         en: "Designed to work with a keyboard and a screen reader (WCAG 2.2 AA).",
@@ -128,26 +146,127 @@ export const ETIQUETAS_PORTADA = {
     es: "Es una guía de intenciones, no una promesa de funciones ni de plazos.",
     en: "It is a statement of intent, not a promise of features or deadlines.",
   },
+  hojaEstados: {
+    hoy: { es: "Disponible hoy", en: "Available today" },
+    preparacion: { es: "En preparación", en: "In preparation" },
+    despues: { es: "Después (ideas)", en: "Later (ideas)" },
+  },
   hoja: [
     {
-      id: "hoy",
-      titulo: { es: "Disponible hoy", en: "Available today" },
+      id: "base",
+      estado: "hoy",
+      titulo: {
+        es: "La base: aprobar antes de publicar",
+        en: "The base: approve before publishing",
+      },
       items: [
-        { es: "Bandeja con aprobación humana", en: "Inbox with human approval" },
-        { es: "Publicación programada en Instagram", en: "Scheduled publishing to Instagram" },
-        { es: "Servidores MCP propios y externos", en: "Own and external MCP servers" },
-        { es: "Tokens de acceso revocables", en: "Revocable access tokens" },
-        { es: "Cuenta con verificación en dos pasos", en: "Account with two-step verification" },
-        { es: "Historial y papelera", en: "History and trash" },
+        {
+          es: "Bandeja con aprobación humana",
+          en: "Inbox with human approval",
+        },
+        {
+          es: "Interfaz en español e inglés, con tema claro y oscuro",
+          en: "Spanish and English interface, with light and dark themes",
+        },
+        {
+          es: "Pensada para teclado y lector de pantalla",
+          en: "Designed for keyboard and screen reader use",
+        },
       ],
     },
     {
-      id: "preparacion",
-      titulo: { es: "En preparación", en: "In preparation" },
+      id: "servidores",
+      estado: "hoy",
+      titulo: { es: "Servidores y agentes", en: "Servers and agents" },
       items: [
-        { es: "Acceso por invitación (beta cerrada)", en: "Invitation-only access (closed beta)" },
-        { es: "Avisos e invitaciones por correo", en: "Notices and invitations by email" },
-        { es: "Moderación con revisión humana", en: "Moderation with human review" },
+        {
+          es: "Servidores MCP propios y externos",
+          en: "Own and external MCP servers",
+        },
+        {
+          es: "Tokens de acceso revocables",
+          en: "Revocable access tokens",
+        },
+        {
+          es: "Conectar Claude Code a través de JHesclusa",
+          en: "Connect Claude Code through JHesclusa",
+        },
+      ],
+    },
+    {
+      id: "publicar",
+      estado: "hoy",
+      titulo: { es: "Publicar con control", en: "Publish with control" },
+      items: [
+        {
+          es: "Publicación programada en Instagram",
+          en: "Scheduled publishing to Instagram",
+        },
+        {
+          es: "Historial y papelera",
+          en: "History and trash",
+        },
+        {
+          es: "Deshacer una aprobación mientras siga en cola",
+          en: "Undo an approval while it is still queued",
+        },
+      ],
+    },
+    {
+      id: "cuenta",
+      estado: "hoy",
+      titulo: { es: "Tu cuenta, protegida", en: "Your account, protected" },
+      items: [
+        {
+          es: "Contraseña y verificación en dos pasos",
+          en: "Password and two-step verification",
+        },
+        {
+          es: "Sesiones abiertas que puedes cerrar",
+          en: "Open sessions you can close",
+        },
+        {
+          es: "Aviso si entran desde un navegador nuevo",
+          en: "Notice if someone signs in from a new browser",
+        },
+        {
+          es: "Descargar o borrar tus datos",
+          en: "Download or delete your data",
+        },
+      ],
+    },
+    {
+      id: "invitacion",
+      estado: "preparacion",
+      titulo: { es: "Apertura por invitación", en: "Opening by invitation" },
+      items: [
+        {
+          es: "Acceso por invitación (beta cerrada)",
+          en: "Invitation-only access (closed beta)",
+        },
+        {
+          es: "Avisos e invitaciones por correo",
+          en: "Notices and invitations by email",
+        },
+        {
+          es: "Administradores delegados con permisos acotados",
+          en: "Delegated administrators with limited permissions",
+        },
+      ],
+    },
+    {
+      id: "seguridad",
+      estado: "preparacion",
+      titulo: { es: "Seguridad de cuenta, a fondo", en: "Account security, in depth" },
+      items: [
+        {
+          es: "Correo de recuperación y avisos de seguridad (navegador nuevo, intentos fallidos)",
+          en: "Recovery email and security notices (new browser, failed attempts)",
+        },
+        {
+          es: "Idioma de las notificaciones a tu elección",
+          en: "Notification language of your choice",
+        },
         {
           es: "Inicio de sesión con Google, Microsoft o GitHub",
           en: "Sign-in with Google, Microsoft or GitHub",
@@ -156,23 +275,57 @@ export const ETIQUETAS_PORTADA = {
           es: "Gestión completa de tu cuenta y tus datos",
           en: "Full management of your account and data",
         },
+      ],
+    },
+    {
+      id: "moderacion",
+      estado: "preparacion",
+      titulo: { es: "Moderación con garantías", en: "Moderation with safeguards" },
+      items: [
         {
-          es: "Correo de recuperación y avisos de seguridad (navegador nuevo, intentos fallidos)",
-          en: "Recovery email and security notices (new browser, failed attempts)",
+          es: "Moderación con revisión humana",
+          en: "Moderation with human review",
         },
+        {
+          es: "Explicación de cada medida y declaración de la persona afectada",
+          en: "An explanation of every measure and a statement from the person affected",
+        },
+      ],
+    },
+    {
+      id: "multiuso",
+      estado: "preparacion",
+      titulo: { es: "Servidor multiuso configurable", en: "Configurable multi-purpose server" },
+      items: [
+        {
+          es: "Avisos al móvil, consulta a una API y webhook",
+          en: "Phone notices, API queries and webhooks",
+        },
+        {
+          es: "Correo saliente siempre con tu aprobación",
+          en: "Outgoing email, always with your approval",
+        },
+      ],
+    },
+    {
+      id: "respaldo",
+      estado: "preparacion",
+      titulo: { es: "Respaldo y vigilancia", en: "Backup and monitoring" },
+      items: [
         {
           es: "Copias de seguridad cifradas, vigiladas desde fuera",
           en: "Encrypted backups, monitored from outside",
         },
         {
-          es: "Idioma de las notificaciones a tu elección",
-          en: "Notification language of your choice",
+          es: "Avisos cuando el servicio deja de responder",
+          en: "Alerts when the service stops responding",
         },
       ],
     },
     {
-      id: "despues",
-      titulo: { es: "Después (ideas)", en: "Later (ideas)" },
+      id: "servicios",
+      estado: "despues",
+      titulo: { es: "Más servicios", en: "More services" },
       items: [
         {
           es: "Correo electrónico: leer y reenviar con tu aprobación",
@@ -182,9 +335,29 @@ export const ETIQUETAS_PORTADA = {
           es: "Más servicios MCP organizados por tareas",
           en: "More MCP services organised by task",
         },
-        { es: "Demo pública con datos de ejemplo", en: "Public demo with sample data" },
-        { es: "Más tutoriales y documentación", en: "More tutorials and documentation" },
-        { es: "Llaves de acceso (passkeys)", en: "Passkeys" },
+        {
+          es: "Más redes sociales",
+          en: "More social networks",
+        },
+      ],
+    },
+    {
+      id: "comunidad",
+      estado: "despues",
+      titulo: { es: "Aprender y probar", en: "Learn and try" },
+      items: [
+        {
+          es: "Demo pública con datos de ejemplo",
+          en: "Public demo with sample data",
+        },
+        {
+          es: "Más tutoriales y documentación",
+          en: "More tutorials and documentation",
+        },
+        {
+          es: "Llaves de acceso (passkeys)",
+          en: "Passkeys",
+        },
       ],
     },
   ],
@@ -228,6 +401,14 @@ export const ETIQUETAS_SECCIONES = {
   },
   volverDocs: { es: "← Documentación", en: "← Documentation" },
   volverAprender: { es: "← Aprender", en: "← Learn" },
+  irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
+  irAlPanelNota: {
+    es: "Si todavía no has iniciado sesión, primero te pediremos que entres y después te llevaremos a esa pantalla.",
+    en: "If you have not signed in yet, we will ask you to sign in first and then take you to that screen.",
+  },
+  pasoAPaso: { es: "Paso a paso", en: "Step by step" },
+  sigueAprendiendo: { es: "Sigue aprendiendo", en: "Keep learning" },
+  verTodos: { es: "Ver todos los tutoriales", en: "See all tutorials" },
   noEncontrada: { es: "No hemos encontrado esa página.", en: "We could not find that page." },
 } as const;
 
@@ -308,29 +489,71 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
     slug: "seguridad-y-privacidad",
     titulo: { es: "Seguridad y privacidad", en: "Security and privacy" },
     resumen: {
-      es: "Qué guardamos, qué no y qué medidas aplicamos, explicado sin humo.",
-      en: "What we store, what we don’t and which measures we apply, plainly explained.",
+      es: "Qué guardamos, qué no, quién puede ver qué y qué medidas aplicamos, explicado sin humo.",
+      en: "What we store, what we don’t, who can see what and which measures we apply, plainly explained.",
     },
     secciones: [
       {
         titulo: { es: "Lo que no guardamos", en: "What we do not store" },
         texto: {
-          es: "• El contenido de tus publicaciones: vive en tu servidor MCP; el panel solo lo muestra mientras lo revisas.\n• Tus credenciales de Instagram o Meta y de Anthropic (Claude).\n• El valor de tus tokens: solo una huella irreversible.\n• Documentos de identidad.",
-          en: "• The content of your posts: it lives on your MCP server; the panel only shows it while you review it.\n• Your Instagram or Meta and Anthropic (Claude) credentials.\n• The value of your tokens: only an irreversible fingerprint.\n• Identity documents.",
+          es: "• El contenido de tus publicaciones: vive en tu servidor MCP; el panel solo lo muestra mientras lo revisas.\n• Tus credenciales de Instagram o Meta y de Anthropic (Claude).\n• Tu contraseña en claro: solo una huella irreversible.\n• El valor de tus tokens: solo una huella irreversible.\n• Documentos de identidad.\n• Analítica ni publicidad: no hay rastreadores de terceros.",
+          en: "• The content of your posts: it lives on your MCP server; the panel only shows it while you review it.\n• Your Instagram or Meta and Anthropic (Claude) credentials.\n• Your password in plain text: only an irreversible fingerprint.\n• The value of your tokens: only an irreversible fingerprint.\n• Identity documents.\n• Analytics or advertising: there are no third-party trackers.",
         },
       },
       {
-        titulo: { es: "Medidas", en: "Measures" },
+        titulo: { es: "Tu acceso, paso a paso", en: "Your access, step by step" },
         texto: {
-          es: "• Las credenciales de tus servidores se guardan cifradas y las contraseñas, como huellas irreversibles.\n• Verificación en dos pasos y límites de intentos.\n• Los servidores externos solo se aceptan con direcciones públicas seguras (HTTPS), tras una declaración de confianza que queda registrada.\n• Los servicios que alojamos funcionan en redes separadas y filtradas.\n• Registro de las acciones importantes de tu cuenta.",
-          en: "• Your servers’ credentials are stored encrypted and passwords as irreversible fingerprints.\n• Two-step verification and attempt limits.\n• External servers are only accepted with secure public addresses (HTTPS), after a trust declaration that is recorded.\n• The services we host run on separate, filtered networks.\n• A record of the important actions on your account.",
+          es: "• Verificación en dos pasos, con códigos de recuperación que se muestran una sola vez.\n• Límite de intentos: tras 5 contraseñas incorrectas seguidas la cuenta se bloquea un minuto (después 5, 15 y 60 minutos), la pantalla te enseña una cuenta atrás y el bloqueo es de la cuenta, no del navegador. Si llegas a 10 fallos seguidos, te avisamos por correo.\n• Aviso por correo si alguien entra desde un navegador que no reconocemos.\n• Correo de recuperación opcional, que solo se usa después de confirmarlo con un enlace. Cambiarlo o quitarlo te pide confirmación en pantalla.\n• Puedes ver tus sesiones abiertas y cerrarlas; al cambiar la contraseña se cierran las demás.\n• Un campo de contraseña con «ojito» para comprobar lo que escribes.\n• Las cuentas se crean solo por invitación, y quien declara no ser mayor de 18 años no puede registrarse.",
+          en: "• Two-step verification, with recovery codes shown only once.\n• Attempt limit: after 5 wrong passwords in a row the account is blocked for a minute (then 5, 15 and 60 minutes), the screen shows a countdown and the block applies to the account, not the browser. If you reach 10 failures in a row, we email you.\n• Email notice if someone signs in from a browser we do not recognise.\n• Optional recovery email, used only after you confirm it with a link. Changing or removing it asks you to confirm on screen.\n• You can see your open sessions and close them; changing your password closes the others.\n• A password field with an “eye” button to check what you type.\n• Accounts are created by invitation only, and anyone who declares not to be 18 or older cannot sign up.",
+        },
+      },
+      {
+        titulo: { es: "Tus servidores y tu agente", en: "Your servers and your agent" },
+        texto: {
+          es: "• Las credenciales de tus servidores se guardan cifradas.\n• Cada agente u ordenador usa su propio token, que se muestra una sola vez y se revoca al instante; de él solo guardamos una huella.\n• Puedes elegir qué herramientas de cada servidor puede usar tu agente.\n• Hay un límite de peticiones por token y de la actividad del agente solo guardamos lo mínimo (qué herramienta, cuándo y con qué resultado), nunca los contenidos.\n• Aprobación humana: lo que propone tu agente queda pendiente hasta que lo apruebas; sin tu aprobación no sale nada.",
+          en: "• Your servers’ credentials are stored encrypted.\n• Each agent or computer uses its own token, shown only once and revoked instantly; we keep only a fingerprint of it.\n• You choose which tools of each server your agent may use.\n• There is a request limit per token and of your agent’s activity we keep only the minimum (which tool, when and with what result), never the contents.\n• Human approval: what your agent proposes stays pending until you approve it; without your approval nothing goes out.",
+        },
+      },
+      {
+        titulo: { es: "Servidores externos", en: "External servers" },
+        texto: {
+          es: "• Solo se aceptan con direcciones públicas seguras (HTTPS); las direcciones internas o privadas se rechazan.\n• Antes de añadir uno ves un aviso y firmas una declaración de confianza, que queda registrada con un sello que impide alterarla.\n• Si un servidor externo cambia sus herramientas, tienes que volver a confirmarlo.\n• Puedes desconectarlos o borrarlos cuando quieras.",
+          en: "• They are only accepted with secure public addresses (HTTPS); internal or private addresses are rejected.\n• Before adding one you see a notice and sign a trust declaration, recorded with a seal that prevents tampering.\n• If an external server changes its tools, you have to confirm it again.\n• You can disconnect or delete them whenever you want.",
+        },
+      },
+      {
+        titulo: { es: "Quién puede ver qué", en: "Who can see what" },
+        texto: {
+          es: "• Las pantallas de administración solo existen para quien tiene permiso: para los demás ni siquiera aparecen.\n• Los administradores delegados necesitan verificación en dos pasos, solo reciben los permisos que se les dan y esos permisos pueden caducar.\n• El titular puede consultar el registro de seguridad de una cuenta (intentos de entrar, cambios…) para atender tus peticiones, resolver dudas o investigar un incidente; cada consulta queda anotada. No ve el contenido de tus publicaciones ni tus credenciales.\n• Tú no recibes ese registro en tu descarga de datos, pero puedes pedirnos información sobre él.\n• Las medidas de moderación se aplican con revisión humana, se te explican y puedes responder con tu versión.",
+          en: "• Administration screens only exist for those who have permission: for everyone else they do not even appear.\n• Delegated administrators need two-step verification, only get the permissions they are given, and those permissions can expire.\n• The owner can consult an account’s security log (sign-in attempts, changes…) to handle your requests, resolve questions or investigate an incident; every consultation is recorded. They cannot see the content of your posts or your credentials.\n• You do not receive that log in your data download, but you can ask us for information about it.\n• Moderation measures are applied with human review, are explained to you and you can reply with your side.",
+        },
+      },
+      {
+        titulo: { es: "Tus datos, bajo tu control", en: "Your data, under your control" },
+        texto: {
+          es: "• Puedes descargar tus datos (formato JSON) y ver tus permisos desde «Mi cuenta».\n• Puedes pedir el borrado de tu cuenta: tiene 14 días de gracia en los que puedes cancelarlo.\n• Si pasas 12 meses sin entrar, te avisamos con antelación antes de dar la cuenta de baja.\n• Los registros de seguridad y de actividad se conservan un tiempo limitado; los plazos concretos están en la política de privacidad.\n• Las preferencias de interfaz (tema e idioma) se guardan en tu navegador, no en nuestros servidores.",
+          en: "• You can download your data (JSON format) and see your permissions from “My account”.\n• You can ask for your account to be deleted: it has a 14-day grace period in which you can cancel it.\n• If you go 12 months without signing in, we warn you in advance before closing the account.\n• Security and activity logs are kept for a limited time; the specific periods are in the privacy policy.\n• Interface preferences (theme and language) are stored in your browser, not on our servers.",
+        },
+      },
+      {
+        titulo: { es: "Cómo protegemos lo que alojamos", en: "How we protect what we host" },
+        texto: {
+          es: "• Todas las comunicaciones van cifradas.\n• Los servicios que alojamos funcionan en redes separadas y filtradas.\n• Las acciones importantes de tu cuenta quedan anotadas, sin guardar secretos.\n• Hay protección contra formularios falsos enviados desde otras páginas y límites de tamaño y de ritmo en las peticiones.\n• Los avisos y la vigilancia del servicio nos avisan si algo deja de responder.",
+          en: "• All communications are encrypted.\n• The services we host run on separate, filtered networks.\n• Important actions on your account are recorded, without storing secrets.\n• There is protection against forged forms sent from other pages, and limits on request size and rate.\n• Notices and service monitoring alert us if something stops responding.",
+        },
+      },
+      {
+        titulo: { es: "Lo que se está preparando", en: "What is being prepared" },
+        texto: {
+          es: "Estamos terminando las copias de seguridad cifradas, vigiladas desde fuera, y el refuerzo del acceso de administración. Mientras no estén en marcha y comprobadas no las damos por hechas: cuando lo estén, esta página lo dirá.",
+          en: "We are finishing the encrypted backups, monitored from outside, and the hardening of administration access. Until they are running and checked we do not count them as done: when they are, this page will say so.",
         },
       },
       {
         titulo: { es: "Honestidad", en: "Honesty" },
         texto: {
-          es: "Ningún sistema es infalible. Si hubiera un incidente que te afectara, lo comunicaríamos como exige la ley. El detalle de los datos, las bases legales y los plazos está en la [política de privacidad](/legal/privacidad) y en la [política de cookies](/legal/cookies).",
-          en: "No system is infallible. If an incident affected you, we would report it as the law requires. The detail of the data, legal bases and periods is in the [privacy policy](/legal/privacidad) and the [cookie policy](/legal/cookies).",
+          es: "Ningún sistema es infalible. Si hubiera un incidente que te afectara, lo comunicaríamos como exige la ley. El detalle de los datos, las bases legales y los plazos está en la [política de privacidad](/legal/privacidad) y en la [política de cookies](/legal/cookies). Si ves algo que no te parezca bien, escríbenos desde la página de [contacto](/contact).",
+          en: "No system is infallible. If an incident affected you, we would report it as the law requires. The detail of the data, legal bases and periods is in the [privacy policy](/legal/privacidad) and the [cookie policy](/legal/cookies). If you see something that does not seem right, write to us from the [contact](/contact) page.",
         },
       },
     ],
@@ -401,8 +624,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Lo que hacemos por defecto", en: "What we do by default" },
         texto: {
-          es: "• Tu contraseña se guarda solo como una huella irreversible.\n• Los intentos de entrada están limitados: tras varios fallos seguidos la cuenta se bloquea un rato, la pantalla te dice cuánto falta y te avisamos por correo.\n• Si entras desde un navegador nuevo, te mandamos un aviso para que lo notes si no has sido tú.\n• Puedes ver tus sesiones abiertas y cerrarlas.",
-          en: "• Your password is stored only as an irreversible fingerprint.\n• Sign-in attempts are limited: after several failures in a row the account is blocked for a while, the screen tells you how long is left and we email you.\n• If you sign in from a new browser, we send you a notice so you can spot it if it was not you.\n• You can see your open sessions and close them.",
+          es: "• Tu contraseña se guarda solo como una huella irreversible.\n• Los intentos de entrada están limitados: tras varios fallos seguidos la cuenta se bloquea un rato, la pantalla te dice cuánto falta y, si llegan a 10 fallos seguidos (bloqueo de 5 minutos), te avisamos por correo.\n• Si entras desde un navegador nuevo, te mandamos un aviso para que lo notes si no has sido tú.\n• Puedes ver tus sesiones abiertas y cerrarlas.",
+          en: "• Your password is stored only as an irreversible fingerprint.\n• Sign-in attempts are limited: after several failures in a row the account is blocked for a while, the screen tells you how long is left and, if they reach 10 failures in a row (a 5-minute block), we email you.\n• If you sign in from a new browser, we send you a notice so you can spot it if it was not you.\n• You can see your open sessions and close them.",
         },
       },
       {
@@ -470,6 +693,8 @@ export const TUTORIALES_PUBLICOS: readonly string[] = [
   "tokens-gateway",
   "aprobar-publicaciones",
   "servidores-mcp",
+  "historial-papelera",
+  "preferencias",
   "servidor-multiuso",
   "mi-cuenta",
 ];

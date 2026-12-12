@@ -9,7 +9,9 @@ import { TextoRico } from "@/componentes/estructura/TextoRico";
 import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
 import { DOCUMENTACION, ETIQUETAS_SECCIONES as S, TUTORIALES_PUBLICOS } from "@/contenido/sitio";
+import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
+import { enlaceAlPanel } from "@/lib/volver";
 
 const TUTORIALES = TUTORIALES_PUBLICOS.map((id) => ARTICULOS_AYUDA.find((a) => a.id === id)).filter(
   (a): a is NonNullable<typeof a> => !!a && !a.requiere,
@@ -86,9 +88,22 @@ export function IndiceTutoriales() {
   );
 }
 
+/** Un párrafo con «1) … 2) … 3) …» se pinta como pasos numerados; si no, devuelve `null`. */
+function pasosDe(parrafo: string): string[] | null {
+  if (!/^1\)\s/.test(parrafo)) return null;
+  const pasos = parrafo
+    .split(/\s(?=\d\)\s)/)
+    .map((x) => x.replace(/^\d\)\s*/, "").trim())
+    .filter(Boolean);
+  return pasos.length >= 2 ? pasos : null;
+}
+
 export function PaginaTutorial({ slug }: { slug: string }) {
   const { idioma: i } = usePreferencias();
-  const a = TUTORIALES.find((x) => x.id === slug);
+  const { sesion } = useSesion();
+  const autenticado = sesion.estado === "autenticado";
+  const pos = TUTORIALES.findIndex((x) => x.id === slug);
+  const a = TUTORIALES[pos];
   if (!a)
     return (
       <Marco>
@@ -98,16 +113,63 @@ export function PaginaTutorial({ slug }: { slug: string }) {
         </p>
       </Marco>
     );
+  // «Sigue aprendiendo»: los dos siguientes (dando la vuelta al final), para que siempre haya adónde ir.
+  const siguientes = [1, 2]
+    .map((n) => TUTORIALES[(pos + n) % TUTORIALES.length])
+    .filter((x): x is NonNullable<typeof x> => !!x && x.id !== a.id);
   return (
     <Marco>
       <p className="small">
         <Link href="/aprender">{S.volverAprender[i]}</Link>
       </p>
       <h1>{a.titulo[i]}</h1>
-      {a.cuerpo[i].map((p) => (
-        <p key={p}>{p}</p>
-      ))}
+      <p className="muted sitio-resumen">{a.resumen[i]}</p>
+      {a.cuerpo[i].map((p) => {
+        const pasos = pasosDe(p);
+        return pasos ? (
+          <section key={p} aria-label={S.pasoAPaso[i]} className="sitio-tuto-pasos">
+            <h2>{S.pasoAPaso[i]}</h2>
+            <ol>
+              {pasos.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <p key={p}>{p}</p>
+        );
+      })}
+      {a.enlace && (
+        <aside className="sitio-tuto-ir">
+          <Link
+            className="btn primary lg"
+            href={enlaceAlPanel(a.enlace.ruta, autenticado)}
+            data-testid="tuto-ir-panel"
+          >
+            {a.enlace.texto[i]}
+          </Link>
+          {!autenticado && <p className="small muted">{S.irAlPanelNota[i]}</p>}
+        </aside>
+      )}
       <p className="small muted">{S.requiereCuenta[i]}</p>
+      {siguientes.length > 0 && (
+        <section className="sitio-tuto-mas" aria-labelledby="sigue-titulo">
+          <h2 id="sigue-titulo">{S.sigueAprendiendo[i]}</h2>
+          <ul className="sitio-lista-paginas">
+            {siguientes.map((x) => (
+              <li key={x.id}>
+                <h3>
+                  <Link href={`/aprender/${x.id}`}>{x.titulo[i]}</Link>
+                </h3>
+                <p>{x.resumen[i]}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="small">
+            <Link href="/aprender">{S.verTodos[i]}</Link>
+          </p>
+        </section>
+      )}
     </Marco>
   );
 }

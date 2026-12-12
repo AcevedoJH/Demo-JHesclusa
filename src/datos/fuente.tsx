@@ -61,6 +61,7 @@ import type {
   TokenGateway,
   Usuario,
   UsuarioListado,
+  EntradaRegistro,
   FichaUsuario,
   SolicitudMedida,
   ResultadoMedida,
@@ -314,6 +315,11 @@ export interface FuenteUsuarios {
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
   /** La ficha de una cuenta (historial de medidas y declaraciones). Errores: `no_existe`, `prohibido`. */
   ficha(id: string): Promise<FichaUsuario>;
+  /**
+   * Registro de actividad de la cuenta (intentos de entrar, cambios…; últimas 200 líneas). SOLO el titular; cada
+   * consulta queda anotada. Errores: `no_existe`, `prohibido`.
+   */
+  registro(id: string): Promise<EntradaRegistro[]>;
   /** Marca una señal de posible evasión como revisada (solo el titular). Errores: `no_existe`, `estado` (ya revisada). */
   revisarSenal(id: string): Promise<void>;
   /** Marca una medida como evidencia que se conserva (solo el titular). Error: `validacion` (otro sin nota), `no_existe`. */
@@ -368,9 +374,9 @@ export interface FuenteCuenta {
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
   /** Guarda el correo de recuperación (opcional; se confirma con un enlace enviado a él). Errores: `clave`, `validacion`. */
-  ponerCorreoRecuperacion(correo: string, clave: string): Promise<EstadoCuenta>;
+  ponerCorreoRecuperacion(correo: string): Promise<EstadoCuenta>;
   /** Quita el correo de recuperación. Error: `clave`. */
-  quitarCorreoRecuperacion(clave: string): Promise<EstadoCuenta>;
+  quitarCorreoRecuperacion(): Promise<EstadoCuenta>;
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
   /**
    * Cambia la contraseña. Por defecto se cierran TODAS las sesiones (también esta): devuelve `null` y la persona debe

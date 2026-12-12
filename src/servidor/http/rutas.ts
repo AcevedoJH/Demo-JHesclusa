@@ -87,6 +87,7 @@ export const RUTAS = {
   "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /admin/users": usuarios.usuariosListar,
   "GET /admin/users/:id": usuarios.usuarioObtener,
+  "GET /admin/users/:id/activity": usuarios.usuarioRegistro,
   "PUT /admin/users/:id/admin-role": rolesAdmin.rolAdminCambiar,
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,

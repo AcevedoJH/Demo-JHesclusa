@@ -165,29 +165,30 @@ export function ModalCorreo({ abierto, ...resto }: BaseProps) {
 /* Correo de recuperación (opcional)                                   */
 /* ------------------------------------------------------------------ */
 
-function FormularioRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+function FormularioRecuperacion({
+  onCerrar,
+  onCambio,
+  actual,
+}: Omit<BaseProps, "abierto"> & { actual: string | null }) {
   const t = useTexto();
   const datos = useDatos();
   const [nuevo, setNuevo] = useState("");
-  const [clave, setClave] = useState("");
   const [resultado, setResultado] = useState<"enviado" | "guardado" | null>(null);
+  // Cambiar uno que ya existe pide una segunda confirmación; ponerlo por primera vez, no.
+  const [seguro, setSeguro] = useState(false);
   const { enviando, error, setError, enviar } = useEnvio();
 
   function guardar(e: FormEvent) {
     e.preventDefault();
     if (!correoValido(nuevo)) return setError("errEmailBad");
+    if (actual !== null && !seguro) return setSeguro(true);
     void enviar(
       async () => {
-        const estado = await datos.cuenta.ponerCorreoRecuperacion(nuevo, clave);
+        const estado = await datos.cuenta.ponerCorreoRecuperacion(nuevo.trim());
         onCambio(estado);
         setResultado(estado.correoRecuperacionVerificado ? "guardado" : "enviado");
       },
-      (err) =>
-        err.codigo === "clave"
-          ? "errPwWrong"
-          : err.codigo === "validacion"
-            ? "errEmailBad"
-            : claveDeError(err),
+      (err) => (err.codigo === "validacion" ? "errEmailBad" : claveDeError(err)),
     );
   }
 
@@ -203,6 +204,24 @@ function FormularioRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto
       </>
     );
   }
+  if (seguro) {
+    return (
+      <form onSubmit={guardar} noValidate>
+        <p className="small" data-testid="rec-seguro">
+          {t("recChangeSure", { correo: nuevo.trim() })}
+        </p>
+        {error && <Alerta tipo="err">{t(error)}</Alerta>}
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton type="button" onClick={() => setSeguro(false)}>
+            {t("recBack")}
+          </Boton>
+          <Boton variante="primary" type="submit" alFinal disabled={enviando}>
+            {t("recChangeYes")}
+          </Boton>
+        </div>
+      </form>
+    );
+  }
   return (
     <form onSubmit={guardar} noValidate>
       <p className="small">{t("recIntro")}</p>
@@ -214,30 +233,27 @@ function FormularioRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto
           value={nuevo}
           onChange={(e) => setNuevo(e.target.value)}
         />
-        <Campo
-          etiqueta={t("password")}
-          type="password"
-          autoComplete="current-password"
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-        />
         {error && <Alerta tipo="err">{t(error)}</Alerta>}
       </div>
       <Acciones
         onCerrar={onCerrar}
         textoAccion={t("recSave")}
         enviando={enviando}
-        deshabilitado={clave === ""}
+        deshabilitado={nuevo.trim() === ""}
       />
     </form>
   );
 }
 
-export function ModalRecuperacion({ abierto, ...resto }: BaseProps) {
+export function ModalRecuperacion({
+  abierto,
+  actual,
+  ...resto
+}: BaseProps & { actual: string | null }) {
   const t = useTexto();
   return (
     <Modal abierto={abierto} titulo={t("recModalTitle")} onCerrar={resto.onCerrar}>
-      <FormularioRecuperacion {...resto} />
+      <FormularioRecuperacion {...resto} actual={actual} />
     </Modal>
   );
 }
@@ -245,38 +261,28 @@ export function ModalRecuperacion({ abierto, ...resto }: BaseProps) {
 function FormularioQuitarRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
   const t = useTexto();
   const datos = useDatos();
-  const [clave, setClave] = useState("");
   const { enviando, error, enviar } = useEnvio();
 
+  // Este mismo cuadro es la confirmación («¿seguro?»): no hace falta contraseña ni segundo paso.
   function quitar(e: FormEvent) {
     e.preventDefault();
     void enviar(
       async () => {
-        onCambio(await datos.cuenta.quitarCorreoRecuperacion(clave));
+        onCambio(await datos.cuenta.quitarCorreoRecuperacion());
         onCerrar();
       },
-      (err) => (err.codigo === "clave" ? "errPwWrong" : claveDeError(err)),
+      (err) => claveDeError(err),
     );
   }
 
   return (
     <form onSubmit={quitar} noValidate>
       <p className="small">{t("recRemoveText")}</p>
-      <div className="form">
-        <Campo
-          etiqueta={t("password")}
-          type="password"
-          autoComplete="current-password"
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-        />
-        {error && <Alerta tipo="err">{t(error)}</Alerta>}
-      </div>
+      {error && <Alerta tipo="err">{t(error)}</Alerta>}
       <Acciones
         onCerrar={onCerrar}
         textoAccion={t("recRemoveConfirm")}
         enviando={enviando}
-        deshabilitado={clave === ""}
         peligro
       />
     </form>

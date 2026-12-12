@@ -77,7 +77,16 @@ describe("ajuste «idioma de notificaciones»", () => {
     const c = new ClientePrueba(srv);
     const fallar = (cabeceras: Record<string, string>) =>
       c.pedir("POST /auth/login", { email: CORREO_TITULAR, ...mala }, { cabeceras });
-    for (let i = 0; i < 5; i++) await fallar({ "accept-language": "en" });
+    const { Limitador } = await import("@/servidor/http/limitador");
+    // El aviso por correo sale desde los 10 fallos (bloqueo de 5 min): se «espera» el primer bloqueo con un reloj propio.
+    const diez = async () => {
+      let t = Date.now();
+      srv.limitador = new Limitador(() => t);
+      for (let i = 0; i < 5; i++) await fallar({ "accept-language": "en" });
+      t += 61_000;
+      for (let i = 0; i < 5; i++) await fallar({ "accept-language": "en" });
+    };
+    await diez();
     await esperarAvisosIntentos();
     expect(buzon.at(-1)!.idioma).toBe("en"); // sin elegir: el de la pantalla
 
@@ -89,8 +98,7 @@ describe("ajuste «idioma de notificaciones»", () => {
       .set({ idiomaNotificaciones: "es" })
       .where(eq(ajustesUsuario.userId, t!.id));
     olvidarAvisosIntentos();
-    srv.limitador = new (await import("@/servidor/http/limitador")).Limitador();
-    for (let i = 0; i < 5; i++) await fallar({ "accept-language": "en" });
+    await diez();
     await esperarAvisosIntentos();
     expect(buzon.at(-1)!.idioma).toBe("es");
   });

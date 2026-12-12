@@ -5,16 +5,16 @@
  * QUÉ LLEVA: perfil, edad declarada y versión de términos, ajustes, servidores registrados (sin credenciales),
  * tokens de gateway (sin su valor ni su huella), sesiones y dispositivos, declaraciones de confianza (resumen: el
  * registro con sellos va en `/trust-declarations/export`), medidas de moderación que le afectan (con la explicación
- * que se le dio, SIN la nota interna del titular), lo que ella declaró al ser suspendida, su historial de acciones
- * (auditoría) y sus avisos.
- * QUÉ NO LLEVA, nunca: contraseñas, tokens o secretos (ni cifrados), huellas, claves, señales internas de evasión
+ * que se le dio, SIN la nota interna del titular), lo que ella declaró al ser suspendida y sus avisos.
+ * QUÉ NO LLEVA, nunca: el registro de actividad/seguridad de la cuenta (intentos fallidos, IP…: solo lo ve el titular
+ * desde su panel y se facilita a petición; decisión 2026-12-12), contraseñas, tokens o secretos (ni cifrados), huellas, claves, señales internas de evasión
  * ni notas internas. Las publicaciones y los medios viven en el servidor MCP, no en el panel: se avisa en `notes`.
  */
 import { desc, eq } from "drizzle-orm";
+import { resumenesVigentes } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import {
   ajustesUsuario,
-  auditoria,
   avisos,
   declaracionesCuenta,
   declaracionesConfianza,
@@ -70,12 +70,7 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
     .select()
     .from(declaracionesCuenta)
     .where(eq(declaracionesCuenta.cuenta, id));
-  const historial = await bd
-    .select()
-    .from(auditoria)
-    .where(eq(auditoria.propietario, id))
-    .orderBy(desc(auditoria.cuando))
-    .limit(MAX_FILAS);
+  const permisos = (await resumenesVigentes(bd, [id])).get(id);
   const buzon = await bd
     .select()
     .from(avisos)
@@ -106,6 +101,10 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       last_access_at: iso(u.ultimoAccesoEn),
       deletion_scheduled_at: iso(u.bajaProgramadaEn),
     },
+    // Permisos de administración vigentes (si es delegada); vacío si no tiene ninguno.
+    admin_permissions: permisos
+      ? { permissions: permisos.permisos, expires_at: iso(permisos.caducaEn) }
+      : null,
     age_declaration: edad
       ? {
           birth_date: edad.fechaNacimiento,
@@ -165,12 +164,6 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       created_at: iso(m.creadaEn),
     })),
     statements_you_sent: suyas.map((x) => ({ text: x.texto, created_at: iso(x.creadaEn) })),
-    activity_log: historial.map((a) => ({
-      at: iso(a.cuando),
-      action: a.accion,
-      reference: a.referencia,
-      ip: a.ip,
-    })),
     notices: buzon.map((n) => ({
       type: n.tipo,
       severity: n.severidad,

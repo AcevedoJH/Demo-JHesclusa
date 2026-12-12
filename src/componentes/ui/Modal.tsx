@@ -23,6 +23,8 @@ interface Props {
   soloConBoton?: boolean;
   /** Texto accesible de la «X» (solo con `soloConBoton`); lo pone quien usa la ventana, ya traducido. */
   etiquetaCerrar?: string;
+  /** Ancho propio de la ventana (por defecto 480 px), p. ej. `"min(960px, 100%)"` para tablas largas. */
+  ancho?: string;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function Modal({
   onCerrar,
   soloConBoton = false,
   etiquetaCerrar = "Cerrar",
+  ancho,
   children,
 }: Props) {
   const idTitulo = useId();
@@ -51,7 +54,10 @@ export function Modal({
 
     function alPulsarTecla(evento: KeyboardEvent) {
       if (evento.key === "Escape") {
-        if (!soloConBoton) onCerrar();
+        // Con varias ventanas abiertas (una encima de otra), Escape solo cierra la de arriba.
+        const fondos = document.querySelectorAll(".modal-bg");
+        const arriba = fondos[fondos.length - 1];
+        if (!soloConBoton && ventana.current?.closest(".modal-bg") === arriba) onCerrar();
         return;
       }
       if (evento.key !== "Tab" || !ventana.current) return;
@@ -92,7 +98,10 @@ export function Modal({
       <div
         ref={ventana}
         className="card modal"
-        style={soloConBoton ? { position: "relative" } : undefined}
+        style={{
+          ...(soloConBoton ? { position: "relative" } : {}),
+          ...(ancho ? { width: ancho } : {}),
+        }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}

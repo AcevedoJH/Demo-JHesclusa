@@ -40,14 +40,26 @@ async function fallar(correo: string, veces: number) {
   await esperarAvisosIntentos();
 }
 
+/** Limitador con reloj propio: permite «esperar» el bloqueo de 1 min para llegar a los 10 fallos. */
+function conReloj() {
+  let t = Date.now();
+  srv.limitador = new Limitador(() => t);
+  return (ms: number) => {
+    t += ms;
+  };
+}
+
 describe("aviso de intentos fallidos", () => {
-  it("al quinto fallo la cuenta se bloquea y su titular recibe UN correo (sin IP)", async () => {
-    await fallar(CORREO_TITULAR, 4);
+  it("5 fallos (bloqueo de 1 min) NO mandan correo; los 10 (bloqueo de 5 min) mandan UNO, sin IP", async () => {
+    const avanzar = conReloj();
+    await fallar(CORREO_TITULAR, 5);
     expect(buzon).toHaveLength(0);
-    await fallar(CORREO_TITULAR, 1);
+    avanzar(61_000);
+    await fallar(CORREO_TITULAR, 5);
     expect(buzon).toHaveLength(1);
     expect(buzon[0]!.para).toBe(CORREO_TITULAR);
     expect(buzon[0]!.texto).toMatch(/varias veces seguidas/);
+    expect(buzon[0]!.texto).toMatch(/5 min/);
     expect(buzon[0]!.texto).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
     const [f] = await bd
       .select()
@@ -56,12 +68,14 @@ describe("aviso de intentos fallidos", () => {
     expect(f).toBeTruthy();
   });
 
-  it("como mucho uno por hora: el siguiente bloqueo no manda otro correo", async () => {
+  it("como mucho uno por hora: el siguiente bloqueo grande no manda otro correo", async () => {
+    const avanzar = conReloj();
+    await fallar(CORREO_TITULAR, 5);
+    avanzar(61_000);
     await fallar(CORREO_TITULAR, 5);
     expect(buzon).toHaveLength(1);
-    // Se levanta el bloqueo de la cuenta y se vuelve a fallar 5 veces más (10 en total).
-    srv.limitador = new Limitador();
-    await fallar(CORREO_TITULAR, 5);
+    avanzar(301_000);
+    await fallar(CORREO_TITULAR, 5); // 15 fallos: bloqueo de 15 min
     expect(buzon).toHaveLength(1);
   });
 
@@ -82,6 +96,9 @@ describe("aviso de intentos fallidos", () => {
       .update(user)
       .set({ correoRecuperacion: "respaldo@ejemplo.com", correoRecuperacionVerificado: true })
       .where(eq(user.email, CORREO_TITULAR));
+    const avanzar = conReloj();
+    await fallar(CORREO_TITULAR, 5);
+    avanzar(61_000);
     await fallar(CORREO_TITULAR, 5);
     expect(buzon.map((m) => m.para).sort()).toEqual(
       [CORREO_TITULAR, "respaldo@ejemplo.com"].sort(),
