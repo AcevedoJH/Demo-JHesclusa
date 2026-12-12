@@ -19,7 +19,7 @@ import { usePreferencias } from "@/i18n/proveedor";
  */
 function seguirRaton(e: React.PointerEvent<HTMLElement>) {
   const tarjeta = (e.target as HTMLElement).closest<HTMLElement>(
-    ".sitio-pasos li, .sitio-rejilla li, .sitio-hoja-col",
+    ".sitio-pasos li, .sitio-rejilla li, .sitio-hoja-col, .sitio-esquema-enlace a",
   );
   if (!tarjeta) return;
   const r = tarjeta.getBoundingClientRect();

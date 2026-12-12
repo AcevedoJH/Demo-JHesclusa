@@ -1872,10 +1872,9 @@ a.faq-mas {
 }
 .sitio-tuto-ir {
   margin: 24px 0 12px;
-  padding: 16px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  padding: 0;
+  border: 0;
+  background: transparent;
   display: grid;
   gap: 8px;
   justify-items: start;
@@ -1894,6 +1893,57 @@ a.faq-mas {
 .sitio-esquema-enlace {
   text-align: center;
   margin: 10px 0 0;
+}
+/* Visible sobre el fondo (color de texto, no de acento); al pasar el ratón se vuelve azul y sube un poco: es clicable. */
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn) {
+  color: var(--text);
+  /* Con fondo propio (como una pastilla) para que se lea aunque caiga sobre el destello del fondo. */
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 7px 18px;
+  margin-top: 0;
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn):hover,
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn):focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+/* Linterna clásica del sitio: un destello sigue al puntero por dentro (`--mx`/`--my`, ver Portada.tsx). */
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    140px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 28%, transparent),
+    transparent 70%
+  );
+}
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn):hover::after,
+.sitio main .sitio-esquema-enlace a.faq-mas:not(.btn):focus-visible::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sitio main .sitio-esquema-enlace a.faq-mas:not(.btn) {
+    transition: none;
+  }
+  .sitio main .sitio-esquema-enlace a.faq-mas:not(.btn):hover {
+    transform: none;
+  }
 }
 
 /* Secciones desplegables de una página (como las preguntas frecuentes, cada una suelta). */

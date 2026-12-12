@@ -203,7 +203,13 @@ export function DiagramaFlujo(p: Props) {
           </g>
         );
       })}
-      <text x="380" y={vbAlto - 10} textAnchor="middle" fill="var(--muted)" fontSize="13">
+      <text
+        x="380"
+        y={vbAlto - 10}
+        textAnchor="middle"
+        fill="color-mix(in srgb, var(--text) 75%, var(--muted))"
+        fontSize="13"
+      >
         {p.pie}
       </text>
     </svg>
