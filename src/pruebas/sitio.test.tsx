@@ -17,6 +17,7 @@ import {
   DOCUMENTACION,
   ESQUEMA_PROTECCION,
   ETIQUETAS_PORTADA,
+  SECCIONES_DOCS,
   TUTORIALES_PUBLICOS,
 } from "@/contenido/sitio";
 
@@ -220,5 +221,57 @@ describe("reglas de contenido del sitio público (doc 35 §5 y §8)", () => {
   });
   it("no cita a ninguna persona ni datos del titular escritos a mano", () => {
     expect(todo).not.toMatch(/Javier|12345678|Ejemplo|acevedojavier/);
+  });
+});
+
+describe("organización de la documentación (doc 35 §8.1)", () => {
+  const idsSecciones = SECCIONES_DOCS.map((x) => x.id) as string[];
+  const slugs = DOCUMENTACION.map((d) => d.slug);
+
+  it("cada página pertenece a una sección existente y cada sección tiene páginas", () => {
+    for (const d of DOCUMENTACION) expect(idsSecciones).toContain(d.seccion);
+    for (const id of idsSecciones) expect(DOCUMENTACION.some((d) => d.seccion === id)).toBe(true);
+  });
+
+  it("los enlaces internos de la documentación apuntan a páginas y tutoriales que existen", () => {
+    const texto = JSON.stringify(DOCUMENTACION.flatMap((d) => d.secciones));
+    for (const m of texto.matchAll(/\]\(\/docs\/([a-z-]+)\)/g)) expect(slugs).toContain(m[1]);
+    for (const m of texto.matchAll(/\]\(\/aprender\/([a-z-]+)\)/g))
+      expect(TUTORIALES_PUBLICOS).toContain(m[1]);
+    for (const d of DOCUMENTACION)
+      for (const r of d.recetas ?? []) expect(TUTORIALES_PUBLICOS).toContain(r);
+  });
+
+  it("el índice agrupa por secciones y el buscador filtra", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<IndiceDocs />);
+    const principal = within(screen.getByRole("main"));
+    for (const sec of SECCIONES_DOCS)
+      expect(principal.getByRole("heading", { level: 2, name: sec.titulo.es })).toBeInTheDocument();
+    await usuario.type(principal.getByRole("searchbox"), "glosario");
+    expect(principal.getByRole("link", { name: "Glosario" })).toBeInTheDocument();
+    expect(principal.queryByRole("link", { name: "Qué es JHesclusa" })).not.toBeInTheDocument();
+    await usuario.clear(principal.getByRole("searchbox"));
+    await usuario.type(principal.getByRole("searchbox"), "zzzzqqq");
+    expect(principal.getByText(/No hay páginas/)).toBeInTheDocument();
+  });
+
+  it("una página muestra menú lateral, receta enlazada y anterior/siguiente", () => {
+    renderizar(<PaginaDocumentacion slug="instagram" />);
+    const lateral = screen.getByRole("navigation", { name: "Secciones de la documentación" });
+    expect(within(lateral).getByRole("link", { name: "Glosario" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Aprobar o rechazar publicaciones" })).toHaveAttribute(
+      "href",
+      "/aprender/aprobar-publicaciones",
+    );
+    expect(screen.getByRole("link", { name: /Siguiente:/ })).toBeInTheDocument();
+  });
+
+  it("un tutorial enlaza de vuelta a la documentación que lo explica", () => {
+    renderizar(<PaginaTutorial slug="tokens-gateway" />);
+    expect(screen.getByRole("link", { name: "Agentes y tokens de gateway" })).toHaveAttribute(
+      "href",
+      "/docs/agentes-y-tokens",
+    );
   });
 });
