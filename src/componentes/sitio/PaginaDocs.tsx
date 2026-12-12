@@ -6,6 +6,8 @@
  */
 import Link from "next/link";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
+import { Desplegables } from "@/componentes/sitio/Desplegables";
+import { EsquemaProteccion } from "@/componentes/sitio/EsquemaProteccion";
 import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
 import { DOCUMENTACION, ETIQUETAS_SECCIONES as S, TUTORIALES_PUBLICOS } from "@/contenido/sitio";
@@ -57,12 +59,17 @@ export function PaginaDocumentacion({ slug }: { slug: string }) {
         <Link href="/docs">{S.volverDocs[i]}</Link>
       </p>
       <h1>{pagina.titulo[i]}</h1>
-      {pagina.secciones.map((s) => (
-        <section key={s.titulo.es}>
-          <h2>{s.titulo[i]}</h2>
-          <TextoRico texto={s.texto[i]} />
-        </section>
-      ))}
+      {pagina.esquema === "proteccion" && <EsquemaProteccion />}
+      {pagina.desplegable ? (
+        <Desplegables secciones={pagina.secciones} />
+      ) : (
+        pagina.secciones.map((s) => (
+          <section key={s.titulo.es}>
+            <h2>{s.titulo[i]}</h2>
+            <TextoRico texto={s.texto[i]} />
+          </section>
+        ))
+      )}
     </Marco>
   );
 }

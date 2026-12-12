@@ -1889,3 +1889,190 @@ a.faq-mas {
 .sitio-tuto-mas h2 {
   font-size: var(--fs-lg);
 }
+
+/* Enlace bajo el esquema de la portada, hacia «cómo se protege lo que hay detrás». */
+.sitio-esquema-enlace {
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+/* Secciones desplegables de una página (como las preguntas frecuentes, cada una suelta). */
+.faq-item h2 {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.desplegables-todo {
+  text-align: right;
+  margin: 0 0 6px;
+}
+.enlace-boton {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.enlace-boton:hover,
+.enlace-boton:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Esquema informativo de protección (recorrido con flechas + red de seguridad a la que cuelga cada tarjeta). */
+.esq2 {
+  margin: 8px 0 28px;
+}
+.esq2 > h2 {
+  text-align: center;
+  margin: 0 0 16px;
+}
+.esq2-cadena,
+.esq2-bandas {
+  display: flex;
+  justify-content: center;
+  gap: 34px;
+}
+.esq2-cadena {
+  align-items: stretch;
+}
+.esq2-bandas {
+  align-items: flex-start;
+}
+.esq2-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 0 1 auto;
+}
+.esq2-cadena .esq2-col {
+  max-width: 230px;
+}
+/* Enlace discontinuo de cada tarjeta a la red: parte (o llega) al centro de la tarjeta. */
+.esq2-pata {
+  align-self: center;
+  flex: 1 0 auto;
+  min-height: 28px;
+  border-left: 2px dashed var(--border-strong);
+}
+.esq2-bandas .esq2-pata {
+  flex: 0 0 28px;
+}
+/* La red: línea horizontal discontinua a la que se unen todas las patas. */
+.esq2-red {
+  border-top: 2px dashed var(--border-strong);
+}
+.esq2-nodo {
+  position: relative;
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: border-color 0.25s ease;
+}
+.esq2-nodo:hover {
+  border-color: var(--accent);
+}
+.esq2-nodo > h3,
+.esq2-nodo > p {
+  position: relative;
+}
+/* Destello que sigue al puntero (como las tarjetas del resto del sitio); la tarjeta no se mueve. */
+.esq2-luz {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent 65%
+  );
+}
+.esq2-nodo:hover .esq2-luz {
+  opacity: 1;
+}
+.esq2-nodo h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-base);
+}
+.esq2-nodo p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.esq2-nodo.persona {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+/* Flecha entre una tarjeta del recorrido y la siguiente (a la altura del título de ambas). */
+.esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  right: -29px;
+  width: 24px;
+  height: 2px;
+  background: var(--accent);
+}
+.esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: -30px;
+  border: 6px solid transparent;
+  border-left: 9px solid var(--accent);
+  border-right: 0;
+}
+.esq2 figcaption {
+  margin-top: 14px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+/* Pantallas estrechas: todo en una columna; las flechas bajan y la red desaparece. */
+@media (max-width: 800px) {
+  .esq2-cadena,
+  .esq2-bandas {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 30px;
+  }
+  .esq2-cadena .esq2-col {
+    max-width: none;
+  }
+  .esq2-pata,
+  .esq2-red {
+    display: none;
+  }
+  .esq2-bandas {
+    margin-top: 30px;
+  }
+  .esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::after {
+    top: auto;
+    bottom: -28px;
+    right: auto;
+    left: 50%;
+    width: 2px;
+    height: 22px;
+  }
+  .esq2-cadena .esq2-col:not(:last-child) .esq2-nodo::before {
+    top: auto;
+    bottom: -30px;
+    right: auto;
+    left: calc(50% - 5px);
+    border: 6px solid transparent;
+    border-top: 9px solid var(--accent);
+    border-bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esq2-nodo,
+  .esq2-luz {
+    transition: none;
+  }
+}

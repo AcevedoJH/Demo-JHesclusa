@@ -415,10 +415,97 @@ export const ETIQUETAS_SECCIONES = {
 /** Texto del botón de «Demo» mientras no exista la dirección (doc 29 y 35 §4). */
 export const URL_DEMO = process.env.NEXT_PUBLIC_URL_DEMO ?? "";
 
+/**
+ * ESQUEMA DE PROTECCIÓN (informativo, 2026-12-12): las capas que protegen al usuario, SOLO como conceptos. REGLAS (el
+ * titular fue explícito: no dar información a atacantes): ni proveedores, ni nombres de componentes, ni dónde ni
+ * cómo está alojado, ni cuántos hay ni cómo se conectan. Cada elemento lleva su estado y solo está «hoy» lo que
+ * funciona y está comprobado: al comprobarse otro, se cambia aquí una palabra. Lo cubre un test de palabras vetadas.
+ */
+export type EstadoProteccion = "hoy" | "preparacion";
+export const ESQUEMA_PROTECCION = {
+  titulo: { es: "Cómo se protege lo que hay detrás", en: "How what sits behind it is protected" },
+  enlace: { es: "Cómo se protege lo que hay detrás", en: "How what sits behind it is protected" },
+  aviso: {
+    es: "Esquema informativo: explica qué protege cada capa, no cómo ni dónde está montado.",
+    en: "Informational diagram: it explains what each layer protects, not how or where it is built.",
+  },
+  leyenda: {
+    hoy: { es: "Funciona hoy", en: "Works today" },
+    preparacion: { es: "En preparación", en: "In preparation" },
+  },
+  /** El recorrido de una acción, de izquierda a derecha (cada nodo, una frase corta). */
+  cadena: [
+    {
+      id: "tu",
+      titulo: { es: "Tú y tu agente", en: "You and your agent" },
+      linea: { es: "Quien usa JHesclusa", en: "Whoever uses JHesclusa" },
+      extras: [],
+    },
+    {
+      id: "entrada",
+      titulo: { es: "Entrada protegida", en: "Protected entry" },
+      linea: {
+        es: "Dos pasos, límites de intentos y avisos",
+        en: "Two steps, attempt limits and notices",
+      },
+      extras: [],
+    },
+    {
+      id: "aprobacion",
+      titulo: { es: "Tu aprobación", en: "Your approval" },
+      linea: { es: "Nada sale sin que lo apruebes", en: "Nothing goes out unless you approve it" },
+      extras: [],
+    },
+    {
+      id: "datos",
+      titulo: { es: "Servidores y datos", en: "Servers and data" },
+      linea: {
+        es: "Credenciales cifradas y servidores externos con firma",
+        en: "Encrypted credentials and signed external servers",
+      },
+      extras: [],
+    },
+  ],
+  /** Lo que acompaña a todo el recorrido (se dibuja debajo, unido con líneas discontinuas). */
+  bandas: [
+    {
+      id: "registro",
+      titulo: { es: "Registro de actividad", en: "Activity log" },
+      linea: {
+        es: "Anota las acciones importantes de tu cuenta",
+        en: "Records the important actions on your account",
+      },
+      extras: [],
+    },
+    {
+      id: "cifrado",
+      titulo: { es: "Cifrado", en: "Encryption" },
+      linea: {
+        es: "Credenciales y copias de seguridad cifradas",
+        en: "Credentials and backups are encrypted",
+      },
+      extras: [],
+    },
+    {
+      id: "guardian",
+      titulo: { es: "Guardián externo", en: "External guardian" },
+      linea: {
+        es: "Vigila desde fuera y avisa si algo falla",
+        en: "Watches from outside and alerts us if something fails",
+      },
+      extras: [],
+    },
+  ],
+} as const;
+
 export interface PaginaDocumentacion {
   slug: string;
   titulo: TextoDoble;
   resumen: TextoDoble;
+  /** Pone delante de las secciones el esquema de protección (solo «Seguridad y privacidad»). */
+  esquema?: "proteccion";
+  /** Las secciones se muestran como títulos desplegables (como las preguntas frecuentes) en vez de todo el texto. */
+  desplegable?: boolean;
   secciones: { titulo: TextoDoble; texto: TextoDoble }[];
 }
 
@@ -487,6 +574,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "seguridad-y-privacidad",
+    esquema: "proteccion",
+    desplegable: true,
     titulo: { es: "Seguridad y privacidad", en: "Security and privacy" },
     resumen: {
       es: "Qué guardamos, qué no, quién puede ver qué y qué medidas aplicamos, explicado sin humo.",
@@ -538,8 +627,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Cómo protegemos lo que alojamos", en: "How we protect what we host" },
         texto: {
-          es: "• Todas las comunicaciones van cifradas.\n• Los servicios que alojamos funcionan en redes separadas y filtradas.\n• Las acciones importantes de tu cuenta quedan anotadas, sin guardar secretos.\n• Hay protección contra formularios falsos enviados desde otras páginas y límites de tamaño y de ritmo en las peticiones.\n• Los avisos y la vigilancia del servicio nos avisan si algo deja de responder.",
-          en: "• All communications are encrypted.\n• The services we host run on separate, filtered networks.\n• Important actions on your account are recorded, without storing secrets.\n• There is protection against forged forms sent from other pages, and limits on request size and rate.\n• Notices and service monitoring alert us if something stops responding.",
+          es: "• Todas las comunicaciones van cifradas.\n• Los servicios que alojamos están aislados y protegidos.\n• Las acciones importantes de tu cuenta quedan anotadas, sin guardar secretos.\n• Hay protección contra formularios falsos enviados desde otras páginas y límites de tamaño y de ritmo en las peticiones.\n• Los avisos y la vigilancia del servicio nos avisan si algo deja de responder.",
+          en: "• All communications are encrypted.\n• The services we host are isolated and protected.\n• Important actions on your account are recorded, without storing secrets.\n• There is protection against forged forms sent from other pages, and limits on request size and rate.\n• Notices and service monitoring alert us if something stops responding.",
         },
       },
       {
