@@ -43,7 +43,8 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
       cwd: RAIZ,
       env: {
         PATH: process.env.PATH ?? "",
-        NODE_ENV: "production",
+        // Sin «production»: el MCP real prohíbe MASTER_KEYS en claro en producción (decisión D2, doc 41 §12).
+        NODE_ENV: "development",
         ADMIN_TOKEN: MAESTRO,
         MASTER_KEYS: `1:${Buffer.alloc(32, 5).toString("base64")}`,
         MASTER_KEY_ACTIVE: "1",

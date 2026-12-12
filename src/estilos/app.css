@@ -2140,3 +2140,67 @@ a.faq-mas {
     transition: none;
   }
 }
+
+/* Documentación pública: buscador, secciones, menú lateral, recetas y anterior/siguiente (doc 35 §8.1). */
+.sitio-docs-buscar {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.5rem 0 1rem;
+}
+.sitio-docs-seccion {
+  margin-top: 1.5rem;
+}
+.sitio-docs-disposicion {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+.sitio-docs-lateral {
+  position: sticky;
+  top: 1rem;
+  font-size: 0.9rem;
+}
+.sitio-docs-lateral ul {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.sitio-docs-lateral li a {
+  display: block;
+  padding: 0.2rem 0;
+}
+.sitio-docs-lateral a[aria-current="page"] {
+  font-weight: 600;
+}
+.sitio-docs-lateral-titulo {
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sitio-docs-recetas {
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sitio-docs-recetas h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.sitio-docs-pasos {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+@media (max-width: 760px) {
+  .sitio-docs-disposicion {
+    grid-template-columns: 1fr;
+  }
+  .sitio-docs-lateral {
+    position: static;
+  }
+}

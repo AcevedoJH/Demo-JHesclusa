@@ -399,6 +399,13 @@ export const ETIQUETAS_SECCIONES = {
     es: "Algunos pasos se hacen dentro de la aplicación y requieren una cuenta.",
     en: "Some steps are done inside the application and need an account.",
   },
+  buscarDocs: { es: "Buscar en la documentación", en: "Search the documentation" },
+  sinResultadosDocs: { es: "No hay páginas con esa búsqueda.", en: "No pages match that search." },
+  seccionesDocs: { es: "Secciones de la documentación", en: "Documentation sections" },
+  anterior: { es: "Anterior", en: "Previous" },
+  siguiente: { es: "Siguiente", en: "Next" },
+  pasoAPasoDocs: { es: "Hazlo paso a paso", en: "Do it step by step" },
+  porQueAsi: { es: "Por qué funciona así", en: "Why it works this way" },
   volverDocs: { es: "← Documentación", en: "← Documentation" },
   volverAprender: { es: "← Aprender", en: "← Learn" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
@@ -498,8 +505,24 @@ export const ESQUEMA_PROTECCION = {
   ],
 } as const;
 
+/** Las seis secciones de la documentación pública (doc 35 §8.1), en el orden en que se muestran. */
+export const SECCIONES_DOCS = [
+  { id: "empezar", titulo: { es: "Empezar", en: "Get started" } },
+  { id: "cuenta", titulo: { es: "Tu cuenta", en: "Your account" } },
+  { id: "servidores", titulo: { es: "Servidores y agentes", en: "Servers and agents" } },
+  { id: "publicar", titulo: { es: "Publicar", en: "Publishing" } },
+  { id: "seguridad", titulo: { es: "Seguridad y privacidad", en: "Security and privacy" } },
+  { id: "referencia", titulo: { es: "Referencia", en: "Reference" } },
+] as const satisfies readonly { id: string; titulo: TextoDoble }[];
+
+export type IdSeccionDocs = (typeof SECCIONES_DOCS)[number]["id"];
+
 export interface PaginaDocumentacion {
   slug: string;
+  /** Sección de la documentación a la que pertenece (agrupa el índice y el menú lateral). */
+  seccion: IdSeccionDocs;
+  /** Tutoriales (ids de la Ayuda) que explican el paso a paso de esta página: enlace «Hazlo paso a paso». */
+  recetas?: readonly string[];
   titulo: TextoDoble;
   resumen: TextoDoble;
   /** Pone delante de las secciones el esquema de protección (solo «Seguridad y privacidad»). */
@@ -512,6 +535,7 @@ export interface PaginaDocumentacion {
 export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   {
     slug: "que-es",
+    seccion: "empezar",
     titulo: { es: "Qué es JHesclusa", en: "What JHesclusa is" },
     resumen: {
       es: "El proyecto, para quién es y en qué punto está.",
@@ -543,6 +567,7 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "como-funciona",
+    seccion: "empezar",
     titulo: { es: "Cómo funciona", en: "How it works" },
     resumen: {
       es: "El recorrido de una publicación, de la propuesta a Instagram.",
@@ -574,6 +599,7 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "seguridad-y-privacidad",
+    seccion: "seguridad",
     esquema: "proteccion",
     desplegable: true,
     titulo: { es: "Seguridad y privacidad", en: "Security and privacy" },
@@ -649,6 +675,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "servidores-mcp",
+    seccion: "servidores",
+    recetas: ["servidores-mcp", "conectar-claude-code", "tokens-gateway"],
     titulo: { es: "Servidores MCP", en: "MCP servers" },
     resumen: {
       es: "Los de la plataforma, los externos y la declaración de confianza.",
@@ -680,6 +708,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "instagram",
+    seccion: "publicar",
+    recetas: ["aprobar-publicaciones", "historial-papelera"],
     titulo: { es: "Publicar en Instagram", en: "Publishing on Instagram" },
     resumen: {
       es: "Qué debe cumplir una publicación para que Instagram la acepte.",
@@ -704,6 +734,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "tu-cuenta",
+    seccion: "cuenta",
+    recetas: ["mi-cuenta", "preferencias"],
     titulo: { es: "Tu cuenta y su seguridad", en: "Your account and its security" },
     resumen: {
       es: "Cómo protegemos el acceso y qué puedes hacer tú para reforzarlo.",
@@ -728,6 +760,7 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
   {
     slug: "copias-y-continuidad",
+    seccion: "seguridad",
     titulo: { es: "Copias de seguridad y continuidad", en: "Backups and continuity" },
     resumen: {
       es: "Cómo se protegen los datos ante un fallo y qué pasa cuando borras tu cuenta.",
@@ -758,7 +791,119 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
     ],
   },
   {
+    slug: "aprobar-y-publicar",
+    seccion: "publicar",
+    recetas: ["aprobar-publicaciones", "historial-papelera"],
+    titulo: { es: "Del borrador a la publicación", en: "From draft to post" },
+    resumen: {
+      es: "El camino que sigue una publicación y por qué nada sale sin tu aprobación.",
+      en: "The path a post follows and why nothing goes out without your approval.",
+    },
+    secciones: [
+      {
+        titulo: { es: "El camino", en: "The path" },
+        texto: {
+          es: "Tu agente propone una publicación y llega a la bandeja como «Pendiente de aprobación». Tú la revisas, puedes corregirla y la apruebas o la rechazas. Solo las aprobadas pasan a la cola y se publican a su hora.",
+          en: "Your agent proposes a post and it arrives in the inbox as “Pending approval”. You review it, can fix it, and approve or reject it. Only approved ones go to the queue and are published at their time.",
+        },
+      },
+      {
+        titulo: {
+          es: "Por qué nada sale sin tu aprobación",
+          en: "Why nothing goes out without your approval",
+        },
+        texto: {
+          es: "Es una regla del sistema, no una opción del agente: el agente puede proponer, pero la decisión es tuya. Si te equivocas, mientras siga en cola puedes devolverla a pendiente; si la rechazas, el motivo queda para que el agente corrija su propuesta.",
+          en: "It is a rule of the system, not an option for the agent: the agent can propose, but the decision is yours. If you make a mistake, while it is still queued you can send it back to pending; if you reject it, the reason is kept so the agent can fix its proposal.",
+        },
+      },
+      {
+        titulo: { es: "Si algo falla", en: "If something fails" },
+        texto: {
+          es: "Las publicaciones que dan error al publicarse quedan recogidas con su motivo, y lo que envías a la papelera se puede restaurar durante un tiempo. Lo que Instagram exige está en [Publicar en Instagram](/docs/instagram).",
+          en: "Posts that error when publishing are kept with their reason, and what you send to the trash can be restored for a while. What Instagram requires is in [Publishing on Instagram](/docs/instagram).",
+        },
+      },
+    ],
+  },
+  {
+    slug: "agentes-y-tokens",
+    seccion: "servidores",
+    recetas: ["conectar-claude-code", "tokens-gateway"],
+    titulo: { es: "Agentes y tokens de gateway", en: "Agents and gateway tokens" },
+    resumen: {
+      es: "Cómo se conecta tu agente y qué es la «llave» que usa.",
+      en: "How your agent connects and what the “key” it uses is.",
+    },
+    secciones: [
+      {
+        titulo: { es: "Cómo se conecta un agente", en: "How an agent connects" },
+        texto: {
+          es: "Tu agente, como Claude Code, usa su propia cuenta y su propia clave de Anthropic: JHesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das es un token de gateway, que le permite hablar con tus servidores a través del panel.",
+          en: "Your agent, such as Claude Code, uses its own account and its own Anthropic key: JHesclusa never asks for or stores Anthropic keys. The only thing you give it is a gateway token, which lets it talk to your servers through the panel.",
+        },
+      },
+      {
+        titulo: { es: "El token", en: "The token" },
+        texto: {
+          es: "Se muestra completo una sola vez y de él solo se guarda una huella, así que si lo pierdes no se recupera: lo revocas y creas otro. Revocar lo desactiva al instante. Conviene un token distinto por cada ordenador o agente.",
+          en: "It is shown in full only once and only a fingerprint of it is stored, so if you lose it, it cannot be recovered: you revoke it and create another. Revoking disables it immediately. A different token for each computer or agent is best.",
+        },
+      },
+    ],
+  },
+  {
+    slug: "limites-y-errores",
+    seccion: "referencia",
+    titulo: { es: "Límites y errores frecuentes", en: "Limits and common errors" },
+    resumen: {
+      es: "Lo que suele sorprender y qué hacer en cada caso.",
+      en: "What tends to surprise people and what to do in each case.",
+    },
+    desplegable: true,
+    secciones: [
+      {
+        titulo: {
+          es: "Mi cuenta se ha bloqueado un rato",
+          en: "My account got blocked for a while",
+        },
+        texto: {
+          es: "Tras varios intentos de entrada fallidos seguidos, la cuenta se bloquea temporalmente y la pantalla te dice cuánto falta. Espera a que pase o usa la recuperación. Más en [Tu cuenta y su seguridad](/docs/tu-cuenta).",
+          en: "After several failed sign-in attempts in a row, the account is blocked temporarily and the screen tells you how long is left. Wait for it to pass or use recovery. More in [Your account and its security](/docs/tu-cuenta).",
+        },
+      },
+      {
+        titulo: { es: "He perdido el token de mi agente", en: "I lost my agent’s token" },
+        texto: {
+          es: "No se puede recuperar, porque solo se guarda una huella. Revócalo y crea otro. Ver [Agentes y tokens de gateway](/docs/agentes-y-tokens).",
+          en: "It cannot be recovered, because only a fingerprint is stored. Revoke it and create another. See [Agents and gateway tokens](/docs/agentes-y-tokens).",
+        },
+      },
+      {
+        titulo: {
+          es: "El panel no me deja aprobar una publicación",
+          en: "The panel won’t let me approve a post",
+        },
+        texto: {
+          es: "Instagram solo acepta contenido que cumple sus requisitos técnicos, y el panel te dice qué falta. Ver [Publicar en Instagram](/docs/instagram).",
+          en: "Instagram only accepts content that meets its technical requirements, and the panel tells you what is missing. See [Publishing on Instagram](/docs/instagram).",
+        },
+      },
+      {
+        titulo: {
+          es: "Una publicación ha dado error al publicarse",
+          en: "A post errored when publishing",
+        },
+        texto: {
+          es: "Queda recogida con su motivo. Revisa el motivo, corrige lo que haga falta y vuelve a aprobarla. Ver [Del borrador a la publicación](/docs/aprobar-y-publicar).",
+          en: "It is kept with its reason. Check the reason, fix what is needed and approve it again. See [From draft to post](/docs/aprobar-y-publicar).",
+        },
+      },
+    ],
+  },
+  {
     slug: "glosario",
+    seccion: "referencia",
     titulo: { es: "Glosario", en: "Glossary" },
     resumen: {
       es: "Las palabras que se usan en el proyecto.",
