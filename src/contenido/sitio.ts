@@ -230,8 +230,31 @@ export const ETIQUETAS_PORTADA = {
           en: "Notice if someone signs in from a new browser",
         },
         {
+          es: "Correo de recuperación y aviso tras muchos intentos fallidos",
+          en: "Recovery email and a notice after many failed attempts",
+        },
+        {
+          es: "Idioma de las notificaciones a tu elección",
+          en: "Notification language of your choice",
+        },
+        {
           es: "Descargar o borrar tus datos",
           en: "Download or delete your data",
+        },
+      ],
+    },
+    {
+      id: "respaldo",
+      estado: "hoy",
+      titulo: { es: "Respaldo y vigilancia", en: "Backup and monitoring" },
+      items: [
+        {
+          es: "Copias de seguridad cifradas, vigiladas desde fuera",
+          en: "Encrypted backups, monitored from outside",
+        },
+        {
+          es: "Avisos cuando el servicio deja de responder",
+          en: "Alerts when the service stops responding",
         },
       ],
     },
@@ -259,14 +282,6 @@ export const ETIQUETAS_PORTADA = {
       estado: "preparacion",
       titulo: { es: "Seguridad de cuenta, a fondo", en: "Account security, in depth" },
       items: [
-        {
-          es: "Correo de recuperación y avisos de seguridad (navegador nuevo, intentos fallidos)",
-          en: "Recovery email and security notices (new browser, failed attempts)",
-        },
-        {
-          es: "Idioma de las notificaciones a tu elección",
-          en: "Notification language of your choice",
-        },
         {
           es: "Inicio de sesión con Google, Microsoft o GitHub",
           en: "Sign-in with Google, Microsoft or GitHub",
@@ -304,21 +319,6 @@ export const ETIQUETAS_PORTADA = {
         {
           es: "Correo saliente siempre con tu aprobación",
           en: "Outgoing email, always with your approval",
-        },
-      ],
-    },
-    {
-      id: "respaldo",
-      estado: "preparacion",
-      titulo: { es: "Respaldo y vigilancia", en: "Backup and monitoring" },
-      items: [
-        {
-          es: "Copias de seguridad cifradas, vigiladas desde fuera",
-          en: "Encrypted backups, monitored from outside",
-        },
-        {
-          es: "Avisos cuando el servicio deja de responder",
-          en: "Alerts when the service stops responding",
         },
       ],
     },
