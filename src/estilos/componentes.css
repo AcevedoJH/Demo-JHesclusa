@@ -266,6 +266,10 @@
     border-color 0.15s,
     box-shadow 0.15s;
 }
+/* Desplegable corto (pocas opciones): no hace falta que ocupe todo el ancho de la pantalla. */
+.field.field-corto {
+  max-width: 280px;
+}
 /* Lo editable reacciona al pasar el ratón; lo bloqueado no. */
 .field input:enabled:hover,
 .field textarea:enabled:hover,

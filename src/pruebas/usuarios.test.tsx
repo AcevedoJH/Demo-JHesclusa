@@ -29,7 +29,9 @@ describe("Usuarios: lista, buscador y paginación", () => {
     expect(filas()).toHaveLength(10);
     expect(within(filas()[0]!).getByText("Álvaro García")).toBeInTheDocument();
     // Privacidad: aviso visible de lo que NO se ve.
-    expect(screen.getAllByText(/No ves lo que hace en la plataforma/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No ves el contenido de sus publicaciones/).length).toBeGreaterThan(
+      0,
+    );
     await userEvent.setup().click(screen.getByRole("button", { name: "Mostrar todos (41)" }));
     const filaTitular = filas().find((f) => within(f).queryByText("Titular", { selector: "b" }));
     expect(filaTitular).toBeDefined();
@@ -96,9 +98,31 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     return { usuario, modal };
   }
 
+  it("el registro de actividad se abre en una ventana aparte, con copiar, descargar y cerrar", async () => {
+    const { usuario, modal } = await gestionar("ana.lopez@", "Ana López");
+    await usuario.click(within(modal).getByRole("button", { name: "Ver registro" }));
+    const ventana = await screen.findByRole("dialog", {
+      name: "Registro de actividad de la cuenta",
+    });
+    expect(ventana).not.toBe(modal);
+    expect(modal).not.toContainElement(ventana); // no se abre dentro de la ficha
+    const tabla = await within(ventana).findByTestId("registro-cuenta");
+    expect(within(tabla).getByText("acceso.login_fallido")).toBeInTheDocument();
+    expect(within(ventana).getByRole("region")).toHaveStyle({ overflow: "auto" });
+    expect(within(ventana).getByRole("button", { name: "Copiar" })).toBeEnabled();
+    expect(within(ventana).getByRole("button", { name: "Descargar JSON" })).toBeEnabled();
+    // Escape cierra solo la ventana del registro; la ficha sigue abierta.
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Registro de actividad de la cuenta" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Ana López" })).toBeInTheDocument();
+    await usuario.click(within(modal).getByRole("button", { name: "Ver registro" }));
+    await usuario.click(await screen.findByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog", { name: "Registro de actividad de la cuenta" })).toBeNull();
+  });
+
   it("dar el rol de administrador con un permiso y una fecha con atajo; la lista lo refleja", async () => {
     const { usuario, modal } = await gestionar("ana.lopez@", "Ana López");
-    expect(modal).toHaveTextContent("No ves lo que hace en la plataforma");
+    expect(modal).toHaveTextContent("No ves el contenido de sus publicaciones");
     const guardar = within(modal).getByRole("button", { name: "Guardar permisos" });
     expect(within(modal).queryByText("Permisos de administrador")).not.toBeInTheDocument();
     await usuario.click(within(modal).getByRole("radio", { name: "Administrador" }));

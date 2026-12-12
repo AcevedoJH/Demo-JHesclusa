@@ -5,8 +5,8 @@
  * administrador, elegir sus permisos y, si se quiere, la fecha en la que caduca ese rol (por una
  * semana, un mes o para un trabajo concreto).
  *
- * Por privacidad solo se muestra quién es la persona, su rol y cuándo se conectó por última vez:
- * nunca lo que hace en la plataforma ni sus servidores.
+ * Se muestra quién es la persona, su rol y cuándo se conectó por última vez, y el REGISTRO de actividad de la
+ * cuenta (bajo petición; se anota cada consulta). Nunca su contenido (publicaciones) ni credenciales.
  *
  * Reglas (las comprueba SIEMPRE el servidor; aquí solo se evita pedir lo imposible):
  *  - un administrador necesita al menos un permiso,
@@ -24,6 +24,7 @@ import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { PermisoAdmin, ResultadoMedida, UsuarioListado } from "@/datos/tipos";
+import { RegistroCuenta } from "./RegistroCuenta";
 import { SeccionMedidas } from "./SeccionMedidas";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -109,7 +110,7 @@ function Formulario({
         <p className="small muted" style={{ margin: "0 0 10px" }}>
           {t("usrAuto", { d: bajaPrevista(usuario.ultimaConexion) })}
         </p>
-        {/* Aviso de privacidad: el titular no ve la actividad de la persona. */}
+        {/* Aviso: aquí no se ven sus servidores ni contenidos; el registro de seguridad está más abajo. */}
         <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
           {t("usrPrivacy")}
         </Alerta>
@@ -181,6 +182,7 @@ function Formulario({
         </div>
       </form>
       {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
+      <RegistroCuenta id={usuario.id} />
       <SeccionMedidas usuario={usuario} onMedida={onMedida} onSenales={onSenales} />
     </>
   );

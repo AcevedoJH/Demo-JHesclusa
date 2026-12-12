@@ -1,6 +1,8 @@
 /**
  * Avisa por correo a la persona cuando su cuenta se bloquea por contraseñas incorrectas (2026-12-11).
  *
+ *   - SOLO desde el bloqueo de 5 min (10 fallos seguidos); el de 1 min (5 fallos) no manda correo (2026-12-12).
+ *
  *   - Solo si la cuenta existe; la respuesta del login es la MISMA exista o no (el aviso se envía «en segundo plano»,
  *     después de contestar, y nunca cambia lo que ve quien intenta entrar).
  *   - Como mucho UNO por hora y cuenta: así nadie puede usar los fallos para llenar el buzón de otra persona.
@@ -15,6 +17,8 @@ import { mensajeIntentosFallidos } from "../correo/mensajeIntentosFallidos";
 import type { Servidor } from "../http/contexto";
 
 export const ESPERA_AVISO_INTENTOS_MS = 60 * 60_000;
+/** Solo se avisa desde el bloqueo de 5 minutos (10 fallos): con 5 fallos cualquiera se equivoca y ahorramos cuota. */
+export const BLOQUEO_MINIMO_AVISO_S = 300;
 const ultimoAviso = new Map<string, number>();
 const pendientes = new Set<Promise<void>>();
 
@@ -35,6 +39,7 @@ export function avisarIntentosFallidos(
   idioma: "es" | "en",
 ): void {
   const p = (async () => {
+    if (bloqueoSegundos < BLOQUEO_MINIMO_AVISO_S) return;
     const clave = correo.toLowerCase();
     const [u] = await srv.bd.select().from(user).where(eq(user.email, clave));
     if (!u || u.estado === "blocked") return;

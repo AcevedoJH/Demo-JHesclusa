@@ -49,7 +49,7 @@ export function AjustesPapelera() {
     <Tarjeta relleno>
       <h2>{t("trashSetTitle")}</h2>
       <p className="muted small">{t("trashSetDesc")}</p>
-      <div className="field">
+      <div className="field field-corto">
         <label htmlFor="dias-papelera">{t("trashSetLbl")}</label>
         <select
           id="dias-papelera"

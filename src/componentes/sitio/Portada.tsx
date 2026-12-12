@@ -27,6 +27,16 @@ function seguirRaton(e: React.PointerEvent<HTMLElement>) {
   tarjeta.style.setProperty("--my", `${e.clientY - r.top}px`);
 }
 
+/** Enlace pequeño dentro de una tarjeta hacia su tutorial (la tarjeta entera NO es clicable). */
+function MasInfo({ slug }: { slug: string }) {
+  const { idioma: i } = usePreferencias();
+  return (
+    <p className="sitio-mas">
+      <Link href={`/aprender/${slug}`}>{i === "es" ? "Más información" : "More information"}</Link>
+    </p>
+  );
+}
+
 export function Portada() {
   const { idioma: i } = usePreferencias();
   const { sesion } = useSesion();
@@ -89,6 +99,7 @@ export function Portada() {
               <li key={p.titulo.es}>
                 <h3>{p.titulo[i]}</h3>
                 <p>{p.texto[i]}</p>
+                <MasInfo slug={p.tutorial} />
               </li>
             ))}
           </ol>
@@ -106,6 +117,7 @@ export function Portada() {
               <li key={f.titulo.es}>
                 <h3>{f.titulo[i]}</h3>
                 <p>{f.texto[i]}</p>
+                <MasInfo slug={f.tutorial} />
               </li>
             ))}
           </ul>
@@ -120,9 +132,10 @@ export function Portada() {
           */}
           <ol className="sitio-linea">
             {P.hoja.map((c) => (
-              <li key={c.id} className={`fase ${c.id}`}>
+              <li key={c.id} className={`fase ${c.estado}`}>
                 <span className="nodo" aria-hidden="true" />
                 <article className="sitio-hoja-col">
+                  <p className="sitio-hoja-estado">{P.hojaEstados[c.estado][i]}</p>
                   <h3>{c.titulo[i]}</h3>
                   <ul>
                     {c.items.map((it) => (

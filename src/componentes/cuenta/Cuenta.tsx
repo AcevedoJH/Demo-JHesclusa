@@ -434,7 +434,12 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
       )}
 
       <ModalCorreo abierto={ventana === "correo"} onCerrar={cerrar} onCambio={cambio} />
-      <ModalRecuperacion abierto={ventana === "recuperacion"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalRecuperacion
+        abierto={ventana === "recuperacion"}
+        actual={cuenta.correoRecuperacion}
+        onCerrar={cerrar}
+        onCambio={cambio}
+      />
       <ModalQuitarRecuperacion
         abierto={ventana === "quitarRecuperacion"}
         onCerrar={cerrar}

@@ -252,3 +252,38 @@ describe("aviso de inactividad en la ficha", () => {
     expect(r.cuerpo.inactivity_notice_at).toBe("2026-12-01T09:00:00.000Z");
   });
 });
+
+describe("registro de actividad de una cuenta (solo el titular, 2026-12-12)", () => {
+  const registro = (c: ClientePrueba, id: string) =>
+    c.pedir("GET /admin/users/:id/activity", undefined, { params: { id } });
+
+  it("el titular ve los intentos fallidos y los cambios de la cuenta, y cada consulta queda anotada", async () => {
+    const id = await crearPersona("ana@ejemplo.com", "Ana");
+    const anonimo = new ClientePrueba(srv);
+    await anonimo.pedir("POST /auth/login", {
+      email: "ana@ejemplo.com",
+      password: "mala-clave-larga-1",
+    });
+    const r = await registro(titular, id);
+    expect(r.status).toBe(200);
+    const fallo = r.cuerpo.entries.find(
+      (e: { action: string }) => e.action === "acceso.login_fallido",
+    );
+    expect(fallo.actor).toBe("unknown");
+    // Consultarlo deja rastro (sale en la siguiente consulta, hecha por «owner»).
+    const otra = await registro(titular, id);
+    expect(
+      otra.cuerpo.entries.find((e: { action: string }) => e.action === "titular.ver_registro")
+        .actor,
+    ).toBe("owner");
+  });
+
+  it("una persona normal, ni el suyo ni el de otra: 403; sin sesión: 401; cuenta que no existe: 404", async () => {
+    const id = await crearPersona("ana@ejemplo.com", "Ana");
+    await crearPersona("luis@ejemplo.com", "Luis");
+    const ana = await entrarComo("ana@ejemplo.com");
+    expect((await registro(ana, id)).status).toBe(403);
+    expect((await registro(new ClientePrueba(srv), id)).status).toBe(401);
+    expect((await registro(titular, "no-existe")).status).toBe(404);
+  });
+});

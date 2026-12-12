@@ -57,8 +57,8 @@ async function registrar(correo: string) {
     terms_accepted: true,
   });
 }
-const poner = (email = REC, password = CLAVE, cliente = persona) =>
-  cliente.pedir("PUT /me/recovery-email", { email, password });
+const poner = (email = REC, cliente = persona) =>
+  cliente.pedir("PUT /me/recovery-email", { email });
 const fila = async () => (await bd.select().from(user).where(eq(user.email, CORREO)))[0]!;
 
 beforeEach(async () => {
@@ -91,12 +91,12 @@ describe("poner y confirmar el correo de recuperación", () => {
     expect(perfil.recovery_email_verified).toBe(false);
   });
 
-  it("el enlace lo confirma (un solo uso) y avisa al correo de acceso", async () => {
+  it("el enlace lo confirma (un solo uso) y NO manda ningún aviso al correo de acceso", async () => {
     await poner();
     const token = tokenDe(a(REC)[0]!);
     expect((await anonimo.pedir("POST /auth/recovery-email/confirm", { token })).status).toBe(204);
     expect((await fila()).correoRecuperacionVerificado).toBe(true);
-    expect(a(CORREO)).toHaveLength(1);
+    expect(a(CORREO)).toHaveLength(0);
     const otra = await anonimo.pedir("POST /auth/recovery-email/confirm", { token });
     expect(otra.status).toBe(422);
     expect(otra.cuerpo.code).toBe("invalid_token");
@@ -112,9 +112,11 @@ describe("poner y confirmar el correo de recuperación", () => {
     expect((await anonimo.pedir("POST /auth/recovery-email/confirm", { token })).status).toBe(422);
   });
 
-  it("exige la contraseña y sesión", async () => {
-    expect((await poner(REC, "otra-clave-equivocada")).status).toBe(403);
-    expect((await poner(REC, CLAVE, anonimo)).status).toBe(401);
+  it("exige sesión pero NO contraseña (el cuerpo con contraseña se rechaza)", async () => {
+    expect((await poner(REC, anonimo)).status).toBe(401);
+    expect(
+      (await persona.pedir("PUT /me/recovery-email", { email: REC, password: CLAVE })).status,
+    ).toBe(422);
     expect(a(REC)).toHaveLength(0);
   });
 
@@ -132,20 +134,16 @@ describe("poner y confirmar el correo de recuperación", () => {
     expect(a(CORREO)).toHaveLength(0);
   });
 
-  it("quitarlo exige contraseña, lo borra y avisa", async () => {
+  it("quitarlo no pide contraseña, lo borra y NO avisa por correo; sin sesión, 401", async () => {
     await poner();
     await anonimo.pedir("POST /auth/recovery-email/confirm", { token: tokenDe(a(REC)[0]!) });
     buzon = [];
-    expect(
-      (await persona.pedir("DELETE /me/recovery-email", { password: "mala-clave-larga-1" })).status,
-    ).toBe(403);
-    expect((await persona.pedir("DELETE /me/recovery-email", { password: CLAVE })).status).toBe(
-      204,
-    );
+    expect((await anonimo.pedir("DELETE /me/recovery-email", {})).status).toBe(401);
+    expect((await persona.pedir("DELETE /me/recovery-email", {})).status).toBe(204);
     const f = await fila();
     expect(f.correoRecuperacion).toBeNull();
     expect(f.correoRecuperacionVerificado).toBe(false);
-    expect(a(CORREO)).toHaveLength(1);
+    expect(buzon).toHaveLength(0);
   });
 });
 

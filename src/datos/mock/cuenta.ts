@@ -96,9 +96,8 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
-    async ponerCorreoRecuperacion(correo, clave) {
+    async ponerCorreoRecuperacion(correo) {
       await esperar();
-      comprobarClave(clave);
       if (!correoValido(correo)) throw new ErrorFuente("validacion");
       estado.correoRecuperacion = correo.trim();
       // Igual al de acceso (y este verificado): queda confirmado al instante; si no, queda pendiente de su enlace.
@@ -107,9 +106,8 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
-    async quitarCorreoRecuperacion(clave) {
+    async quitarCorreoRecuperacion() {
       await esperar();
-      comprobarClave(clave);
       estado.correoRecuperacion = null;
       estado.correoRecuperacionVerificado = false;
       return copia();

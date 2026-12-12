@@ -712,6 +712,21 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
 
 const EstadoMod = z.enum(["active", "suspended", "blocked"]);
 /** `GET /admin/users/{id}`: la ficha con el historial de medidas y las declaraciones de la persona. */
+export const EsquemaRegistroCuenta = z.object({
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      at: z.string(),
+      action: z.string(),
+      actor: z.enum(["self", "owner", "system", "unknown", "other"]),
+      ip: z.string().nullable(),
+      server: z.string().nullable(),
+      reference: z.string().nullable(),
+      details: z.record(z.string(), z.unknown()).nullable(),
+    }),
+  ),
+});
+
 export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
   is_self: z.boolean(),
   inactivity_notice_at: Texto.nullable().default(null),

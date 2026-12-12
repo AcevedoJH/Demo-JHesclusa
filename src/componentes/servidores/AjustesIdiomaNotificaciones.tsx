@@ -49,7 +49,7 @@ export function AjustesIdiomaNotificaciones() {
     <Tarjeta relleno>
       <h2>{t("notifLangTitle")}</h2>
       <p className="muted small">{t("notifLangDesc")}</p>
-      <div className="field">
+      <div className="field field-corto">
         <label htmlFor="idioma-notificaciones">{t("notifLangLbl")}</label>
         <select
           id="idioma-notificaciones"

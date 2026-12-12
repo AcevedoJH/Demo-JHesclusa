@@ -12,6 +12,7 @@ import { z } from "zod";
 import { resumenesVigentes, type ResumenPermisos } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import {
+  auditoria,
   declaracionesCuenta,
   invitaciones,
   medidasCuenta,
@@ -289,4 +290,56 @@ export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): 
     ip: ipDe(req),
   });
   return sinContenido();
+}
+
+/**
+ * `GET /admin/users/:id/activity` — registro de actividad de UNA cuenta, SOLO para el titular (decisión 2026-12-12):
+ * sirve para resolver dudas o peticiones de la persona y para investigar (intentos fallidos, cambios, etc.). La
+ * persona NO ve este registro (ni siquiera en «Descargar mis datos»). Cada consulta queda anotada
+ * (`titular.ver_registro`). Sin contenidos ni secretos: es la auditoría (acción, fecha, IP, referencia).
+ */
+export async function usuarioRegistro(
+  req: Request,
+  srv: Servidor,
+  p: Parametros,
+): Promise<Response> {
+  const a = await exigirTitular(req, srv);
+  const id = p.id ?? "";
+  if (id.length < 1 || id.length > 200) throw noEncontrado();
+  const [u] = await srv.bd.select({ id: user.id }).from(user).where(eq(user.id, id));
+  if (!u) throw noEncontrado();
+  const filas = await srv.bd
+    .select()
+    .from(auditoria)
+    .where(eq(auditoria.propietario, id))
+    .orderBy(desc(auditoria.cuando))
+    .limit(200);
+  await anotar(srv.bd, {
+    actor: a.idUsuario,
+    propietario: id,
+    accion: "titular.ver_registro",
+    ip: ipDe(req),
+  });
+  return json({
+    entries: filas.map((f) => ({
+      id: f.id,
+      at: f.cuando.toISOString(),
+      action: f.accion,
+      // Quién lo hizo, sin exponer ids ajenos: la propia persona, tú (el titular), el sistema u otra persona/desconocida.
+      actor:
+        f.actor === id
+          ? "self"
+          : f.actor === a.idUsuario
+            ? "owner"
+            : f.actor === "sistema"
+              ? "system"
+              : f.actor === "desconocido"
+                ? "unknown"
+                : "other",
+      ip: f.ip,
+      server: f.servidor,
+      reference: f.referencia,
+      details: f.detalles,
+    })),
+  });
 }

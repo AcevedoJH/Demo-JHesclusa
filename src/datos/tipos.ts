@@ -189,6 +189,21 @@ export interface SenalEvasion {
   revisadaEn: string | null;
 }
 
+/** Una línea del registro de actividad de una cuenta (SOLO la ve el titular). */
+export interface EntradaRegistro {
+  id: string;
+  /** Fecha y hora (ISO). */
+  en: string;
+  /** Código estable de la acción (`acceso.login_fallido`, `password.cambiar`…). */
+  accion: string;
+  /** Quién la hizo: la propia persona, el titular, el sistema, una persona desconocida (intentos de entrar) u otra. */
+  actor: "self" | "owner" | "system" | "unknown" | "other";
+  ip: string | null;
+  servidor: string | null;
+  referencia: string | null;
+  detalles: Record<string, unknown> | null;
+}
+
 /** La ficha de una cuenta: el listado más su historial de medidas y sus declaraciones. */
 export interface FichaUsuario extends UsuarioListado {
   /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */

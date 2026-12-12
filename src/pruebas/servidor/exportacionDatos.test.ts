@@ -58,6 +58,17 @@ describe("GET /me/export", () => {
     ).toHaveLength(1);
   });
 
+  it("NO lleva el registro de actividad (intentos fallidos, IP…): eso solo lo ve el titular desde su panel", async () => {
+    await new ClientePrueba(srv).pedir("POST /auth/login", {
+      email: CORREO_TITULAR,
+      password: "mala-clave-larga-1",
+    });
+    const r = await c.pedir("GET /me/export");
+    expect(r.cuerpo.activity_log).toBeUndefined();
+    expect(JSON.stringify(r.cuerpo)).not.toContain("login_fallido");
+    expect(r.cuerpo).toHaveProperty("admin_permissions");
+  });
+
   it("NUNCA lleva secretos: ni contraseña, ni tokens cifrados, ni huellas, ni el token de la sesión", async () => {
     await c.pedir("POST /gateway-tokens", { name: "mi token", scope: "all" }); // sin 2FA: puede rechazarse; da igual
     const r = await c.pedir("GET /me/export");
