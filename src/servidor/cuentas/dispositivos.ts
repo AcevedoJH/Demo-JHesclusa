@@ -25,7 +25,7 @@ const huellaDe = (clave: Buffer, valor: string) =>
 /** «Firefox en Linux», «Chrome en Windows»… a partir del User-Agent (no se guarda el original). */
 export function resumirAgente(ua: string | null): string {
   const a = ua ?? "";
-  const navegador = /Edg\//.test(a)
+  const navegador = /Edg(e|A|iOS)?\//.test(a)
     ? "Edge"
     : /OPR\/|Opera/.test(a)
       ? "Opera"

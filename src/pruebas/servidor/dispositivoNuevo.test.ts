@@ -138,6 +138,17 @@ describe("resumirAgente", () => {
     expect(resumirAgente("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit Safari/604")).toBe(
       "Safari en iOS",
     );
+    // Edge en móvil se anuncia como «EdgA» (Android) o «EdgiOS» (iPhone), no como «Edg».
+    expect(
+      resumirAgente(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 EdgA/120.0",
+      ),
+    ).toBe("Edge en Android");
+    expect(
+      resumirAgente(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605 Version/17 Mobile/15E148 EdgiOS/120.0",
+      ),
+    ).toBe("Edge en iOS");
     expect(resumirAgente(null)).toBe("Navegador desconocido");
     expect(resumirAgente("x".repeat(5000)).length).toBeLessThanOrEqual(60);
   });
