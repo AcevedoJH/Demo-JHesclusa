@@ -8,7 +8,12 @@
 import { registrarAviso } from "./registro";
 import { EnviadorSinProveedor, type EnviadorCorreo } from "./correo/enviador";
 import { EnviadorWorker } from "./correo/enviadorWorker";
-import { LimiteEnvios, VerificadorCaptchaAbierto } from "./formularios/antiSpam";
+import {
+  LimiteEnvios,
+  VerificadorCaptchaAbierto,
+  VerificadorRecaptchaV3,
+  type VerificadorCaptcha,
+} from "./formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
@@ -47,6 +52,18 @@ async function crearEnviador(
   });
 }
 
+/**
+ * reCAPTCHA v3 real si hay clave de sitio (`RECAPTCHA_SITE_KEY`); entonces el secreto `RECAPTCHA_SECRET` es
+ * obligatorio (una configuración a medias impide arrancar). Sin clave, solo campo trampa y límite por IP.
+ */
+async function crearCaptcha(
+  config: Awaited<ReturnType<typeof iniciarBase>>["config"],
+  proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
+): Promise<VerificadorCaptcha> {
+  if (!config.RECAPTCHA_SITE_KEY) return new VerificadorCaptchaAbierto();
+  return new VerificadorRecaptchaV3(await proveedor.obtener("RECAPTCHA_SECRET"));
+}
+
 async function crear(): Promise<Servidor> {
   const { config, proveedor, bd, boveda } = await iniciarBase();
   const secreto = await proveedor.obtener("BETTER_AUTH_SECRET");
@@ -65,7 +82,7 @@ async function crear(): Promise<Servidor> {
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
     correo: await crearEnviador(config, proveedor),
-    captcha: new VerificadorCaptchaAbierto(),
+    captcha: await crearCaptcha(config, proveedor),
     limiteFormularios: new LimiteEnvios(),
     limiteRecuperacion: new LimiteEnvios(3),
   };

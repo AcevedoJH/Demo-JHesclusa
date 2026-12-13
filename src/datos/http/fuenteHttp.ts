@@ -122,7 +122,7 @@ export interface OpcionesFuenteHttp extends OpcionesCliente {
   /** Servidor MCP cuya bandeja se muestra. Si no se indica, el primero de tipo `approval-queue`. */
   servidorBandejaId?: string;
   /** Token de reCAPTCHA v3 para el formulario de contacto (se pide justo antes de enviar). */
-  obtenerTokenCaptcha?: (accion: string) => Promise<string>;
+  obtenerTokenCaptcha?: (accion: string) => Promise<string | undefined>;
   /** Abre el canal de tiempo real (SSE). Por defecto, `EventSource` del navegador. */
   crearEventSource?: (url: string) => EventSourceLike;
 }
@@ -1310,6 +1310,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
 
   const denuncias: FuenteDenuncias = {
     async enviar(s) {
+      const captcha = opciones.obtenerTokenCaptcha
+        ? await opciones.obtenerTokenCaptcha("abuse")
+        : undefined;
       return aAcuseDenuncia(
         await c.pedir({
           metodo: "POST",
@@ -1323,6 +1326,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             good_faith: s.buenaFe,
             child_abuse: s.abusoInfantil,
             website: s.web,
+            ...(captcha !== undefined ? { captcha_token: captcha } : {}),
           },
           esquema: EsquemaAcuse,
         }),

@@ -124,6 +124,7 @@ const PUBLICAS: ClaveRuta[] = [
   "POST /auth/email-change/revert",
   "POST /auth/recovery-email/confirm",
   "POST /contact",
+  "GET /public-config",
   "POST /abuse-reports",
 ];
 const esAdmin = (k: string) => k.split(" ")[1]!.startsWith("/admin/");
