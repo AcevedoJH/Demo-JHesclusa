@@ -303,6 +303,10 @@ export const servidoresMcp = pgTable(
     /** Resultado de la última comprobación de salud (`online` / `offline`) y cuándo se hizo; `null` si nunca se ha comprobado. */
     ultimoEstado: text("ultimo_estado"),
     ultimaComprobacion: timestamp("ultima_comprobacion", { withTimezone: true }),
+    /** Desde cuándo está «sin conexión» de forma continua (`null` si está en línea). Lo pone la comprobación de salud. */
+    caidoDesde: timestamp("caido_desde", { withTimezone: true }),
+    /** Cuándo se ENTREGÓ el correo de «tu servidor está caído» de esta caída (`null` = aún no se avisó). Evita repetirlo. */
+    avisoCaidaEn: timestamp("aviso_caida_en", { withTimezone: true }),
     /** Herramientas que anunciaba en la última comprobación (`null` si no se conoce). */
     herramientasN: integer("herramientas_n"),
     /** Versión que dijo tener el servidor en su manifiesto (informativa). */
