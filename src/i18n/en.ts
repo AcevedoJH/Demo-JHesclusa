@@ -231,16 +231,18 @@ export const en: Record<ClaveTexto, string> = {
   ccTitle: "Connect Claude Code",
   ccDesc:
     "Claude Code uses your own Claude subscription. JHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
-  ccStep1:
-    "Create a gateway token (above) and copy it. Each server’s address is on its “Summary” tab (“Address for Claude Code”), where you can also copy its ready-made command.",
+  ccStep1: "Create a gateway token (above) and copy it.",
   ccStep2:
-    "Run this command in your terminal, replacing <TOKEN> and <SLUG> (the last part of your server’s address):",
+    "Copy this command and run it in your terminal. You only need to replace <TOKEN> with the token you just created:",
   ccStepAccess:
-    "While the panel is behind Cloudflare Access, the command also carries the service token (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>) that you created in Cloudflare Zero Trust. Do not paste it into project files or repositories.",
+    "Only for you, as the owner: while the panel sits behind Cloudflare Access, the command also carries your service token (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>), the one you created in Cloudflare Zero Trust. Do not paste it into project files or repositories. Other people need nothing from Cloudflare.",
   ccStep3: "In Claude Code type /mcp to check that it shows as connected.",
   srvAddress: "Address for Claude Code",
   srvAddressHint:
     "This is this server’s address. “Copy command” gives you the full command to connect it; you only need to replace <TOKEN> with a gateway token (Tokens section).",
+  ccPick: "Pick the server you want to connect to Claude Code:",
+  ccPickLabel: "Server to connect",
+  ccNoServers: "You have no servers yet. Create one first in “Servers”.",
   ccCopy: "Copy command",
   ccCopied: "Command copied",
   prefTheme: "Theme",
