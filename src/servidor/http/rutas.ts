@@ -93,6 +93,7 @@ export const RUTAS = {
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,
   "PATCH /admin/abuse-reports/:id": listaDenuncias.denunciaDecidir,
+  "GET /public-config": formularios.configPublica,
   "POST /contact": formularios.contactoEnviar,
   "POST /abuse-reports": formularios.denunciaEnviar,
   "PUT /admin/measures/:id/retention": retencion.medidaConservar,

@@ -115,12 +115,12 @@ export const ETIQUETAS_PORTADA = {
       en: "Nothing is published unless you approve it.",
     },
     {
-      es: "No guardamos el contenido de tus publicaciones: vive en tu servidor MCP.",
-      en: "We do not store the content of your posts: it lives on your MCP server.",
+      es: "El contenido de tus publicaciones vive en tus servidores MCP; si usas el servidor multiuso de JHesclusa, se guarda en cola solo hasta que lo apruebas y se borra en plazos acotados.",
+      en: "The content of your posts lives on your MCP servers; if you use JHesclusa’s multi-purpose server, it is queued only until you approve it and deleted within limited periods.",
     },
     {
-      es: "No pedimos tus credenciales de Instagram ni de Anthropic. De los tokens solo guardamos una huella.",
-      en: "We do not ask for your Instagram or Anthropic credentials. Of tokens we keep only a fingerprint.",
+      es: "No pedimos nunca tus credenciales de Anthropic. Las de los servicios que conectes al servidor multiuso (Instagram, Telegram, correo…) se guardan cifradas. De los tokens de acceso solo guardamos una huella.",
+      en: "We never ask for your Anthropic credentials. Those of the services you connect to the multi-purpose server (Instagram, Telegram, email…) are stored encrypted. Of access tokens we keep only a fingerprint.",
     },
     {
       es: "Sin analítica ni publicidad, y lo que guardamos está explicado, dato por dato, en la política de privacidad.",
@@ -611,8 +611,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Lo que no guardamos", en: "What we do not store" },
         texto: {
-          es: "• El contenido de tus publicaciones: vive en tu servidor MCP; el panel solo lo muestra mientras lo revisas.\n• Tus credenciales de Instagram o Meta y de Anthropic (Claude).\n• Tu contraseña en claro: solo una huella irreversible.\n• El valor de tus tokens: solo una huella irreversible.\n• Documentos de identidad.\n• Analítica ni publicidad: no hay rastreadores de terceros.",
-          en: "• The content of your posts: it lives on your MCP server; the panel only shows it while you review it.\n• Your Instagram or Meta and Anthropic (Claude) credentials.\n• Your password in plain text: only an irreversible fingerprint.\n• The value of your tokens: only an irreversible fingerprint.\n• Identity documents.\n• Analytics or advertising: there are no third-party trackers.",
+          es: "• El contenido de tus publicaciones en tus propios servidores MCP: vive en ellos y el panel solo lo muestra mientras lo revisas. (Con el servidor multiuso de JHesclusa sí se guarda en cola hasta que lo apruebas; ver la política de privacidad.)\n• Tus credenciales de Anthropic (Claude). (Las de los servicios del servidor multiuso, como Instagram o Telegram, sí se guardan, cifradas.)\n• Tu contraseña en claro: solo una huella irreversible.\n• El valor de tus tokens: solo una huella irreversible.\n• Documentos de identidad.\n• Analítica ni publicidad: no hay rastreadores de terceros.",
+          en: "• The content of your posts on your own MCP servers: it lives on them and the panel only shows it while you review it. (With JHesclusa’s multi-purpose server it is queued until you approve it; see the privacy policy.)\n• Your Anthropic (Claude) credentials. (Those of the multi-purpose server’s services, such as Instagram or Telegram, are stored, encrypted.)\n• Your password in plain text: only an irreversible fingerprint.\n• The value of your tokens: only an irreversible fingerprint.\n• Identity documents.\n• Analytics or advertising: there are no third-party trackers.",
         },
       },
       {

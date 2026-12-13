@@ -175,6 +175,15 @@ describe("anti-spam", () => {
     expect(await bd.select().from(mensajesContacto)).toHaveLength(0);
   });
 
+  it("`GET /public-config` es público y entrega solo la clave de SITIO de reCAPTCHA (o null)", async () => {
+    let r = await c.pedir("GET /public-config");
+    expect([r.status, r.cuerpo]).toEqual([200, { recaptcha_site_key: null }]);
+    srv.config = { ...srv.config, RECAPTCHA_SITE_KEY: "CLAVE-DE-SITIO-DE-PRUEBA-123" };
+    r = await c.pedir("GET /public-config");
+    expect(r.cuerpo).toEqual({ recaptcha_site_key: "CLAVE-DE-SITIO-DE-PRUEBA-123" });
+    expect(JSON.stringify(r.cuerpo)).not.toMatch(/secret/i);
+  });
+
   it("el límite de la ventana se libera con el tiempo", () => {
     let t = 0;
     const l = new LimiteEnvios(1, 1000, () => t);

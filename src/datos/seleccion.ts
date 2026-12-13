@@ -11,10 +11,15 @@ import type { FuenteDatos } from "./fuente";
 import { avisarErrorGlobal } from "./eventosGlobales";
 import { crearFuenteDatosHttp } from "./http/fuenteHttp";
 import { obtenerFuenteMock } from "./mock";
+import { obtenerTokenRecaptcha } from "@/lib/recaptcha";
 
 export const FUENTE_HTTP = process.env.NEXT_PUBLIC_FUENTE_DATOS === "http";
 
 export function crearFuenteDatos(): FuenteDatos {
-  if (FUENTE_HTTP) return crearFuenteDatosHttp({ alErrorGlobal: avisarErrorGlobal });
+  if (FUENTE_HTTP)
+    return crearFuenteDatosHttp({
+      alErrorGlobal: avisarErrorGlobal,
+      obtenerTokenCaptcha: obtenerTokenRecaptcha,
+    });
   return obtenerFuenteMock();
 }

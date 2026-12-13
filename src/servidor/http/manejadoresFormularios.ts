@@ -66,6 +66,14 @@ async function filtrar(
   return ip;
 }
 
+/**
+ * `GET /public-config`: lo único que el navegador necesita saber antes de enviar un formulario. Sin sesión. La clave
+ * de SITIO de reCAPTCHA es pública por diseño (el secreto no sale nunca del servidor); `null` = sin reCAPTCHA.
+ */
+export async function configPublica(_req: Request, srv: Servidor): Promise<Response> {
+  return json({ recaptcha_site_key: srv.config.RECAPTCHA_SITE_KEY ?? null });
+}
+
 /** Intenta un correo sin que un fallo (o la falta de proveedor) rompa la petición. */
 async function intentarCorreo(srv: Servidor, para: string, asunto: string, texto: string) {
   try {
