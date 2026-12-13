@@ -1273,6 +1273,8 @@ export const es = {
   modTools: "Herramientas de este módulo:",
   modSave: "Guardar cambios",
   modSaveActivate: "Guardar y activar",
+  modChannel: "Canal",
+  modChannelHint: "Elige uno. Puedes usar los dos: configúralos de uno en uno.",
   modDeactivate: "Desactivar",
   modDeactivateTitle: "¿Desactivar «{modulo}»?",
   modDeactivateBody:

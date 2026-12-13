@@ -1266,6 +1266,8 @@ export const en: Record<ClaveTexto, string> = {
   modTools: "Tools of this module:",
   modSave: "Save changes",
   modSaveActivate: "Save and activate",
+  modChannel: "Channel",
+  modChannelHint: "Pick one. You can use both: set them up one at a time.",
   modDeactivate: "Deactivate",
   modDeactivateTitle: "Deactivate “{modulo}”?",
   modDeactivateBody:

@@ -41,6 +41,8 @@ const EsquemaCampo = z.object({
   max: z.number().int().nullable(),
   label: z.string(),
   allowed_host: z.string().nullable(),
+  // Opcional: un MCP anterior no lo manda (entonces el campo no pertenece a ningún grupo).
+  group: z.object({ id: z.string(), label: z.string() }).nullable().optional(),
 });
 export type CampoModuloMcp = z.infer<typeof EsquemaCampo>;
 

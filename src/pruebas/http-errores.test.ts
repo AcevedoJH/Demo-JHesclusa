@@ -78,6 +78,15 @@ describe("traducirError: detalle", () => {
       { campo: "publicarEn", mensaje: "past" },
     ]);
   });
+  it("en una validación lleva el campo y el motivo (configuración de módulo: «tg_chat»)", () => {
+    const e = traducirError(422, {
+      code: "validation_failed",
+      errors: [{ field: "tg_chat", code: "invalid_format" }],
+    });
+    expect(e.codigo).toBe("validacion");
+    expect(e.detalle.campo).toBe("tg_chat");
+    expect(e.detalle.motivo).toBe("invalid_format");
+  });
   it("en un 429 lleva los segundos de Retry-After (redondeados hacia arriba)", () => {
     expect(traducirError(429, null, { retryAfter: "12" }).detalle.esperarSegundos).toBe(12);
     expect(traducirError(429, null, { retryAfter: "1.2" }).detalle.esperarSegundos).toBe(2);
