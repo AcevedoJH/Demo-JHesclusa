@@ -187,6 +187,17 @@ export interface FuenteServidores {
     valores: ValoresModulo,
     idioma: "es" | "en",
   ): Promise<ModuloServidor>;
+  /**
+   * Ayuda de configuración de un campo (p. ej. «Detectar mi chat»): NO guarda nada; devuelve un resultado para
+   * rellenar el campo. Errores: `validacion` (con el campo y el motivo), `no_existe`, `servidor`.
+   */
+  ejecutarAccionModulo(
+    id: string,
+    modulo: string,
+    accion: string,
+    valores: ValoresModulo,
+    idioma: "es" | "en",
+  ): Promise<Record<string, string>>;
   /** Desactiva un módulo y borra sus credenciales. */
   quitarModulo(id: string, modulo: string): Promise<void>;
   /** Un servidor por id (con su versión, para editarlo). */

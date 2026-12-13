@@ -41,8 +41,9 @@ const EsquemaCampo = z.object({
   max: z.number().int().nullable(),
   label: z.string(),
   allowed_host: z.string().nullable(),
-  // Opcional: un MCP anterior no lo manda (entonces el campo no pertenece a ningún grupo).
+  // Opcionales: un MCP anterior no los manda (entonces el campo no tiene grupo ni ayuda).
   group: z.object({ id: z.string(), label: z.string() }).nullable().optional(),
+  action: z.object({ id: z.string(), label: z.string() }).nullable().optional(),
 });
 export type CampoModuloMcp = z.infer<typeof EsquemaCampo>;
 
@@ -305,6 +306,29 @@ export class ClienteMultiuso {
       ...(idioma === undefined ? {} : { idioma }),
     });
     return this.leer(r, EsquemaModuloActivo);
+  }
+
+  /**
+   * Ayuda de configuración de un módulo (p. ej. «detectar mi chat de Telegram»): el MCP ejecuta la acción con lo escrito
+   * en el formulario y devuelve un resultado. No guarda nada. Los errores de validación llegan como `validacion`.
+   */
+  async ejecutarAccion(
+    id: string,
+    modulo: string,
+    accion: string,
+    campos: Record<string, unknown>,
+    idioma?: Idioma,
+  ) {
+    const p = this.perfil(id);
+    const m = this.modulo(modulo);
+    if (!FORMATO_MODULO.test(accion)) throw new ErrorHttp(404, "not_found");
+    const r = await this.enviar("POST", `/profile/modules/${m}/actions/${accion}`, {
+      ambito: p,
+      perfil: p,
+      cuerpo: { fields: campos },
+      ...(idioma === undefined ? {} : { idioma }),
+    });
+    return (await this.leer(r, z.object({ result: z.record(z.string(), z.string()) }))).result;
   }
 
   /* ---- Cola de propuestas (módulos con aprobación): Instagram, webhook y correo ---- */

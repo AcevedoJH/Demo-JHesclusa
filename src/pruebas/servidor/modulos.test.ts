@@ -106,6 +106,58 @@ describe("GET /servers/:sid/modules", () => {
   });
 });
 
+const accion = (cuerpo: unknown, mid = "notify", aid = "detect_telegram_chat") =>
+  c.pedir("POST /servers/:sid/modules/:mid/actions/:aid", cuerpo, {
+    params: { sid, mid, aid },
+  });
+
+describe("ayuda de un campo («Detectar mi chat»)", () => {
+  it("devuelve el resultado con el token escrito ahora; NO guarda nada y no deja el valor en la auditoría", async () => {
+    const r = await accion({ fields: { telegram_token: SECRETO } });
+    expect(r.status).toBe(200);
+    expect(r.cuerpo).toEqual({ result: { chat_id: "123456789", name: "Javier" } });
+    expect(JSON.stringify(r.cuerpo)).not.toContain(SECRETO);
+    // No activó el módulo.
+    const [m] = (await listar()).cuerpo.modules as Modulo[];
+    expect(m!.enabled).toBe(false);
+    const texto = JSON.stringify(await bd.execute(sql`SELECT accion, detalles FROM auditoria`));
+    expect(texto).toContain("servidor.modulo_accion");
+    expect(texto).toContain("detect_telegram_chat");
+    expect(texto).not.toContain(SECRETO);
+  });
+
+  it("los motivos del MCP llegan como 422 con campo y código (nunca el valor)", async () => {
+    for (const [token, campo, motivo] of [
+      ["invalido", "telegram_token", "telegram_auth"],
+      ["sinmensajes", "chat_id", "no_messages"],
+    ] as const) {
+      const r = await accion({ fields: { telegram_token: token } });
+      expect(r.status).toBe(422);
+      expect(r.cuerpo.code).toBe("validation_failed");
+      expect(r.cuerpo.errors).toEqual([{ field: campo, code: motivo }]);
+    }
+    const sin = await accion({ fields: {} });
+    expect(sin.cuerpo.errors).toEqual([{ field: "telegram_token", code: "required" }]);
+  });
+
+  it("exige sesión, un servidor propio y un nombre de módulo/acción razonable; rechaza cuerpos raros", async () => {
+    expect(
+      (
+        await new ClientePrueba(srv).pedir(
+          "POST /servers/:sid/modules/:mid/actions/:aid",
+          { fields: {} },
+          { params: { sid, mid: "notify", aid: "detect_telegram_chat" } },
+        )
+      ).status,
+    ).toBe(401);
+    expect((await accion({ fields: {} }, "../etc")).status).toBe(404);
+    expect((await accion({ fields: {} }, "notify", "../x")).status).toBe(404);
+    expect((await accion({ otro: 1 })).status).toBe(422);
+    await bd.update(servidoresMcp).set({ conectado: false }).where(eq(servidoresMcp.id, sid));
+    expect((await accion({ fields: {} })).status).toBe(409);
+  });
+});
+
 describe("PUT y DELETE de un módulo", () => {
   it("activa el módulo; el secreto NO vuelve ni en la respuesta ni al volver a listar", async () => {
     const r = await guardar({ fields: { telegram_token: SECRETO } });

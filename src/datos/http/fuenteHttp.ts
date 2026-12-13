@@ -39,6 +39,7 @@ import {
   EsquemaCatalogo,
   EsquemaModulo,
   EsquemaModulos,
+  EsquemaResultadoAccion,
   aModulo,
   EsquemaConfirmar2FA,
   EsquemaEstadisticas,
@@ -550,6 +551,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaModulo,
         }),
       );
+    },
+    async ejecutarAccionModulo(id, modulo, accion, valores, idioma) {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/servers/${encodeURIComponent(id)}/modules/${encodeURIComponent(modulo)}/actions/${encodeURIComponent(accion)}?lang=${idioma}`,
+        cuerpo: { fields: valores },
+        esquema: EsquemaResultadoAccion,
+      });
+      return r.result;
     },
     async quitarModulo(id, modulo) {
       await c.pedir({

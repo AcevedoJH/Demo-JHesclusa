@@ -83,6 +83,7 @@ export const RUTAS = {
   "GET /servers/:sid/modules": modulos.modulosListar,
   "PUT /servers/:sid/modules/:mid": modulos.moduloGuardar,
   "DELETE /servers/:sid/modules/:mid": modulos.moduloQuitar,
+  "POST /servers/:sid/modules/:mid/actions/:aid": modulos.moduloAccion,
   "GET /servers/:sid/reconfirmation": externos.servidorRevisarCambios,
   "POST /servers/:sid/reconfirm": externos.servidorReconfirmar,
   "GET /admin/users": usuarios.usuariosListar,

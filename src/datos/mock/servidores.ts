@@ -106,6 +106,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "Token del bot de Telegram",
           hostPermitido: null,
           grupo: { id: "telegram", etiqueta: "Telegram" },
+          accion: null,
           guardado: false,
           valor: null,
         },
@@ -118,6 +119,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "ID del chat",
           hostPermitido: null,
           grupo: { id: "telegram", etiqueta: "Telegram" },
+          accion: { id: "detect_telegram_chat", etiqueta: "Detectar mi chat" },
           guardado: false,
           valor: null,
         },
@@ -130,6 +132,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "Tema secreto (16-64 caracteres)",
           hostPermitido: null,
           grupo: { id: "ntfy", etiqueta: "ntfy" },
+          accion: null,
           guardado: false,
           valor: null,
         },
@@ -142,6 +145,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "Servidor (opcional; por defecto ntfy.sh)",
           hostPermitido: null,
           grupo: { id: "ntfy", etiqueta: "ntfy" },
+          accion: null,
           guardado: false,
           valor: null,
         },
@@ -163,6 +167,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "Dirección de destino",
           hostPermitido: null,
           grupo: null,
+          accion: null,
           guardado: false,
           valor: null,
         },
@@ -175,6 +180,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
           etiqueta: "Secreto de firma (opcional)",
           hostPermitido: null,
           grupo: null,
+          accion: null,
           guardado: false,
           valor: null,
         },
@@ -388,6 +394,19 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (falta) throw new ErrorFuente("validacion", { campo: falta.nombre, motivo: "required" });
       guardados.set(`${id}:${modulo}`, { valores: nuevos });
       return verModulo(id, base);
+    },
+    async ejecutarAccionModulo(id, modulo, accion, valores) {
+      await esperar();
+      requerirMultiuso(id);
+      if (modulo !== "notify" || accion !== "detect_telegram_chat")
+        throw new ErrorFuente("no_existe");
+      // Como el MCP real: hace falta el token (escrito ahora o ya guardado) y que el bot haya recibido un mensaje.
+      const hayToken =
+        (typeof valores["telegram_token"] === "string" && valores["telegram_token"] !== "") ||
+        guardados.get(`${id}:${modulo}`)?.valores["telegram_token"] !== undefined;
+      if (!hayToken)
+        throw new ErrorFuente("validacion", { campo: "telegram_token", motivo: "required" });
+      return { chat_id: "123456789", name: "Javier" };
     },
     async quitarModulo(id, modulo) {
       await esperar();
