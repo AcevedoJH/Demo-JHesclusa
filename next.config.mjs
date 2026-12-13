@@ -10,10 +10,21 @@ const produccion = process.env.NODE_ENV === "production";
  *    páginas en caché de `cacheComponents`.) En desarrollo también `unsafe-eval` (recarga en caliente).
  *  - reCAPTCHA (formularios de contacto y denuncias): scripts y marcos de google.com/recaptcha y gstatic.com/recaptcha.
  *  - `img-src https:` y `media-src https:`: las publicaciones apuntan a imágenes y vídeos públicos de cualquier https.
- *  - Todo lo demás, solo de nosotros: `connect-src 'self'` (la API y los avisos en vivo son del mismo origen),
+ *  - Todo lo demás, solo de nosotros: `connect-src 'self'` (la API y los avisos en vivo son del mismo origen; más el Worker
+ *    de formularios si `NEXT_PUBLIC_FORMS_URL` está puesta),
  *    `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` y `frame-ancestors 'none'` (nadie puede incrustar el
  *    panel en un marco: anti-«clickjacking»).
  */
+// El Worker de formularios (doc 43) es otro origen: el navegador le envía contacto y denuncias y le pide la clave de sitio.
+const origenFormularios = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_FORMS_URL
+      ? new URL(process.env.NEXT_PUBLIC_FORMS_URL).origin
+      : "";
+  } catch {
+    return "";
+  }
+})();
 const RECAPTCHA_SCRIPT = "https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/";
 export const politicaCsp = [
   "default-src 'self'",
@@ -22,7 +33,7 @@ export const politicaCsp = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://www.google.com/recaptcha/",
+  `connect-src 'self' https://www.google.com/recaptcha/${origenFormularios ? ` ${origenFormularios}` : ""}`,
   "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "object-src 'none'",
   "base-uri 'self'",

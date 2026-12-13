@@ -47,31 +47,6 @@ const CASOS: [ClaveRuta, (i: number) => unknown, number][] = [
   ["POST /auth/email-change/confirm", () => ({ token: TOKEN }), 40],
   ["POST /auth/email-change/revert", () => ({ token: TOKEN }), 40],
   ["POST /auth/recovery-email/confirm", () => ({ token: TOKEN }), 40],
-  [
-    "POST /contact",
-    (i) => ({
-      type: "doubt",
-      subject: `s${i}`,
-      message: "mensaje de prueba",
-      email: "persona@ejemplo.com",
-      website: "",
-    }),
-    15,
-  ],
-  [
-    "POST /abuse-reports",
-    (i) => ({
-      content: `Una publicación con datos de terceros ${i}`,
-      location: "https://ejemplo.com/p/1",
-      reason: "Publica datos personales sin consentimiento",
-      name: "Marta",
-      email: "marta@ejemplo.com",
-      good_faith: true,
-      child_abuse: false,
-      website: "",
-    }),
-    15,
-  ],
 ];
 
 describe("las rutas públicas tienen tope por IP", () => {

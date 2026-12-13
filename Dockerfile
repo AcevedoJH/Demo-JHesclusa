@@ -20,6 +20,10 @@ FROM deps AS build
 WORKDIR /app
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Dirección PÚBLICA del Worker de formularios (doc 43). `NEXT_PUBLIC_*` se fija al COMPILAR: no es un secreto, pero para
+# cambiarla hay que reconstruir la imagen (o pasar `--build-arg NEXT_PUBLIC_FORMS_URL=…`).
+ARG NEXT_PUBLIC_FORMS_URL=https://form-jhesclusa.acevedojavier.dev
+ENV NEXT_PUBLIC_FORMS_URL=$NEXT_PUBLIC_FORMS_URL
 # Compila con NEXT_PUBLIC_FUENTE_DATOS=http y falla si el paquete contiene la fuente de ejemplo.
 RUN npm run check:sin-mock
 RUN npm run build:scripts

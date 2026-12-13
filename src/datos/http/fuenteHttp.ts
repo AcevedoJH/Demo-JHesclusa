@@ -121,6 +121,11 @@ export interface EventSourceLike {
 export interface OpcionesFuenteHttp extends OpcionesCliente {
   /** Servidor MCP cuya bandeja se muestra. Si no se indica, el primero de tipo `approval-queue`. */
   servidorBandejaId?: string;
+  /**
+   * Dirección del Worker de formularios (doc 43), sin barra final. Los formularios públicos (contacto y denuncias) van
+   * ahí y NO al panel. Sin ella, enviar un formulario falla con `servidor` (no hay a dónde mandarlo).
+   */
+  urlFormularios?: string;
   /** Token de reCAPTCHA v3 para el formulario de contacto (se pide justo antes de enviar). */
   obtenerTokenCaptcha?: (accion: string) => Promise<string | undefined>;
   /** Abre el canal de tiempo real (SSE). Por defecto, `EventSource` del navegador. */
@@ -1284,22 +1289,32 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
+  // Los formularios públicos hablan con el Worker de formularios (otro origen), no con el panel.
+  const formularios = new ClienteApi({
+    ...opciones,
+    baseUrl: opciones.urlFormularios ?? "",
+  });
+  const sinFormularios = (opciones.urlFormularios ?? "") === "";
+
   const contacto: FuenteContacto = {
     async enviar(s) {
-      // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el servidor lo verifica.
+      if (sinFormularios) throw new ErrorFuente("servidor");
+      // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el Worker lo verifica.
       const captcha = opciones.obtenerTokenCaptcha
         ? await opciones.obtenerTokenCaptcha("contact")
         : undefined;
       return aAcuseContacto(
-        await c.pedir({
+        await formularios.pedir({
           metodo: "POST",
-          ruta: `${API}/contact`,
+          ruta: "/contact",
+          externa: true,
           cuerpo: {
             type: s.tipo,
             subject: s.asunto,
             message: s.mensaje,
             email: s.correo,
             website: s.web,
+            lang: s.idioma,
             ...(captcha !== undefined ? { captcha_token: captcha } : {}),
           },
           esquema: EsquemaAcuse,
@@ -1310,13 +1325,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
 
   const denuncias: FuenteDenuncias = {
     async enviar(s) {
+      if (sinFormularios) throw new ErrorFuente("servidor");
       const captcha = opciones.obtenerTokenCaptcha
         ? await opciones.obtenerTokenCaptcha("abuse")
         : undefined;
       return aAcuseDenuncia(
-        await c.pedir({
+        await formularios.pedir({
           metodo: "POST",
-          ruta: `${API}/abuse-reports`,
+          ruta: "/abuse-reports",
+          externa: true,
           cuerpo: {
             content: s.contenido,
             location: s.ubicacion,
@@ -1325,6 +1342,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             email: s.correo,
             good_faith: s.buenaFe,
             child_abuse: s.abusoInfantil,
+            lang: s.idioma,
             website: s.web,
             ...(captcha !== undefined ? { captcha_token: captcha } : {}),
           },

@@ -13,7 +13,6 @@ import * as exportacion from "./manejadoresExportacion";
 import * as rolesAdmin from "./manejadoresRolesAdmin";
 import * as medidas from "./manejadoresMedidas";
 import * as listaDenuncias from "./manejadoresDenuncias";
-import * as formularios from "./manejadoresFormularios";
 import * as formulariosInternos from "./manejadoresFormulariosInternos";
 import * as retencion from "./manejadoresRetencion";
 import * as declaraciones from "./manejadoresDeclaraciones";
@@ -94,10 +93,7 @@ export const RUTAS = {
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,
   "PATCH /admin/abuse-reports/:id": listaDenuncias.denunciaDecidir,
-  "GET /public-config": formularios.configPublica,
   "POST /internal/forms": formulariosInternos.formularioInterno,
-  "POST /contact": formularios.contactoEnviar,
-  "POST /abuse-reports": formularios.denunciaEnviar,
   "PUT /admin/measures/:id/retention": retencion.medidaConservar,
   "DELETE /admin/measures/:id/retention": retencion.medidaSoltar,
   "POST /admin/users/:id/suspend": medidas.cuentaSuspender,

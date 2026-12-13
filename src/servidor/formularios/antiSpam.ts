@@ -1,72 +1,11 @@
 /**
- * Piezas anti-spam de los formularios públicos (BE-17, doc 06).
+ * Limitador de envíos en memoria. Lo usa «olvidé mi contraseña» (3 por hora y por IP).
  *
- *  - `VerificadorCaptcha`: INTERFAZ para comprobar el token anti-bot (reCAPTCHA v3, decidido por el titular). Hoy el
- *    servidor usa `VerificadorCaptchaAbierto`, que lo da todo por bueno: el verificador real (Google) se escribe el
- *    día de configurar workers y proveedores y se cambia en `arranque.ts`; nada más cambia. Mientras tanto la defensa
- *    son el campo trampa y el límite de envíos.
- *  - `LimiteEnvios`: ventana deslizante EN MEMORIA por IP. No se guarda la IP en la base de datos ni se mezcla con el
- *    limitador del acceso (que cuenta fallos): aquí cada envío gasta uno.
+ * Los formularios públicos de contacto y denuncias ya NO pasan por el panel (2026-12-13, ADR-049): los recibe el Worker
+ * de formularios (doc 43), que verifica reCAPTCHA v3 y limita por IP. Aquí solo queda la ventana deslizante EN MEMORIA
+ * por IP: no se guarda la IP en la base de datos ni se mezcla con el limitador del acceso (que cuenta fallos):
+ * cada intento gasta uno.
  */
-export interface VerificadorCaptcha {
-  /** `true` si el token es válido para esa acción (`contact`, `abuse`). Un token ausente puede ser válido o no según el verificador. */
-  verificar(token: string | undefined, accion: "contact" | "abuse", ip: string): Promise<boolean>;
-}
-
-export class VerificadorCaptchaAbierto implements VerificadorCaptcha {
-  async verificar(): Promise<boolean> {
-    return true;
-  }
-}
-
-/** Dirección FIJA de Google para comprobar un token (nunca la elige quien llama). */
-const URL_VERIFICACION = "https://www.google.com/recaptcha/api/siteverify";
-/** Puntuación mínima (0 = robot seguro, 1 = persona segura). 0,5 es el valor que recomienda Google por defecto. */
-export const UMBRAL_RECAPTCHA = 0.5;
-
-/**
- * Verificador REAL de reCAPTCHA v3 (decidido por el titular, doc 10 §6.2 bis). Falla CERRADO: sin token, con un
- * token que Google no acepta, con la acción cambiada, con puntuación baja o si Google no responde a tiempo, el
- * envío se rechaza (`403 captcha_failed`). El token y el secreto nunca se registran.
- * Nota de red: el panel debe poder salir a `www.google.com` (aislamiento de salida, doc 08).
- */
-export class VerificadorRecaptchaV3 implements VerificadorCaptcha {
-  constructor(
-    private readonly secreto: string,
-    private readonly peticion: typeof fetch = fetch,
-    private readonly umbral = UMBRAL_RECAPTCHA,
-    private readonly plazoMs = 5000,
-  ) {}
-
-  async verificar(
-    token: string | undefined,
-    accion: "contact" | "abuse",
-    ip: string,
-  ): Promise<boolean> {
-    if (token === undefined || token === "") return false;
-    try {
-      const cuerpo = new URLSearchParams({ secret: this.secreto, response: token, remoteip: ip });
-      const r = await this.peticion(URL_VERIFICACION, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: cuerpo,
-        redirect: "error",
-        signal: AbortSignal.timeout(this.plazoMs),
-      });
-      if (!r.ok) return false;
-      const d = (await r.json()) as { success?: unknown; score?: unknown; action?: unknown };
-      return (
-        d.success === true &&
-        typeof d.score === "number" &&
-        d.score >= this.umbral &&
-        d.action === accion
-      );
-    } catch {
-      return false;
-    }
-  }
-}
-
 export class LimiteEnvios {
   private porIp = new Map<string, number[]>();
   constructor(

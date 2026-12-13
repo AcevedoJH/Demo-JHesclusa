@@ -37,6 +37,11 @@ export interface Peticion<T> {
   version?: number;
   /** Añade `Idempotency-Key` para que un reintento no repita la acción (aprobar, crear token…). */
   idempotente?: boolean;
+  /**
+   * Petición a OTRO servicio (el Worker de formularios): sin cookies, sin token CSRF y sin renovarlo. La protección de ese
+   * servicio no es la sesión del panel (reCAPTCHA y límites por IP).
+   */
+  externa?: boolean;
   /** Esquema Zod de la respuesta; `null` = no se espera cuerpo (204 o se ignora). */
   esquema: ZodType<T> | null;
 }
@@ -83,9 +88,9 @@ export class ClienteApi {
     const modifica = p.metodo !== "GET";
     let reintentado = false;
     for (;;) {
-      if (modifica && this.csrf === null) this.csrf = await this.pedirCsrf();
+      if (modifica && !p.externa && this.csrf === null) this.csrf = await this.pedirCsrf();
       try {
-        const respuesta = await this.enviar(p, modifica ? this.csrf : null);
+        const respuesta = await this.enviar(p, modifica && !p.externa ? this.csrf : null);
         return await this.leer(p, respuesta);
       } catch (err) {
         // Un CSRF caducado se renueva UNA vez; cualquier otro error sube tal cual.
@@ -123,7 +128,7 @@ export class ClienteApi {
         method: p.metodo,
         headers: cabeceras,
         // La cookie de sesión viaja sola (mismo origen); la interfaz nunca la toca.
-        credentials: "same-origin",
+        credentials: p.externa ? "omit" : "same-origin",
         ...(p.cuerpo !== undefined ? { body: JSON.stringify(p.cuerpo) } : {}),
       });
     } catch {
@@ -135,6 +140,10 @@ export class ClienteApi {
       let problema: ProblemaServidor | null = null;
       try {
         problema = (await respuesta.json()) as ProblemaServidor;
+        // El Worker de formularios llama `error` a lo que el panel llama `code` (ver doc 43 §2).
+        const alias = (problema as { error?: unknown } | null)?.error;
+        if (problema && problema.code === undefined && typeof alias === "string")
+          problema.code = alias;
       } catch {
         /* cuerpo vacío o que no es JSON: se decide solo por el estado */
       }

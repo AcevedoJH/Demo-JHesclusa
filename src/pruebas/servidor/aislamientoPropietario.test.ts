@@ -123,10 +123,7 @@ const PUBLICAS: ClaveRuta[] = [
   "POST /auth/email-change/confirm",
   "POST /auth/email-change/revert",
   "POST /auth/recovery-email/confirm",
-  "POST /contact",
   "POST /internal/forms",
-  "GET /public-config",
-  "POST /abuse-reports",
 ];
 const esAdmin = (k: string) => k.split(" ")[1]!.startsWith("/admin/");
 const conServidor = (k: string) => k.includes(":sid");

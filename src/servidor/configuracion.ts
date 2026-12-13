@@ -35,11 +35,6 @@ const Esquema = z.object({
     .string()
     .regex(/^[0-9a-f]{64}$/, "debe ser la AUD tag: 64 caracteres hexadecimales")
     .optional(),
-  /**
-   * Clave de SITIO de reCAPTCHA v3 (pública: se entrega al navegador). Si se define, hace falta también el secreto
-   * `RECAPTCHA_SECRET`; sin ella los formularios usan solo campo trampa y límite por IP.
-   */
-  RECAPTCHA_SITE_KEY: z.string().min(20).max(80).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 
@@ -66,9 +61,7 @@ export function leerConfiguracion(
   }
   // Docker Compose pasa las variables sin valor como cadena vacía: aquí significan «no definida».
   entorno = Object.fromEntries(
-    Object.entries(entorno).filter(
-      ([k, v]) => !((k.startsWith("ACCESS_") || k === "RECAPTCHA_SITE_KEY") && v === ""),
-    ),
+    Object.entries(entorno).filter(([k, v]) => !(k.startsWith("ACCESS_") && v === "")),
   );
   const r = Esquema.safeParse(entorno);
   if (!r.success) {

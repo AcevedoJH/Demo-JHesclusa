@@ -23,7 +23,7 @@ export const MAX_CUERPO_INTERNO = 32 * 1024;
 const Correo = z.email().max(254);
 const Lang = z.enum(["es", "en"]).optional();
 /** Campos de UNA línea (asunto, nombre, ubicación): sin saltos de línea ni caracteres de control, como en el Worker. */
-// eslint-disable-next-line no-control-regex
+
 const unaLinea = (max: number, minimo = 1) =>
   cadenaLimpia(z.string().min(minimo).max(max)).refine((t) => !/[\u0000-\u001f\u007f]/.test(t), {
     message: "invalid_characters",

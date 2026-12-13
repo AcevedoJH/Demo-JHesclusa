@@ -30,7 +30,7 @@ const MAX_TEXTO = 2000;
 const MAX_UBICACION = 500;
 
 export function PaginaDenuncias() {
-  const { t } = usePreferencias();
+  const { t, idioma } = usePreferencias();
   const datos = useDatos();
   const [contenido, setContenido] = useState("");
   const [ubicacion, setUbicacion] = useState("");
@@ -73,6 +73,7 @@ export function PaginaDenuncias() {
           buenaFe,
           abusoInfantil,
           web: trampa,
+          idioma,
         }),
       );
       setConCorreo(correo.trim() !== "");

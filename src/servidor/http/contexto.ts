@@ -24,7 +24,7 @@ import { ErrorHttp, noAutenticado, validacion } from "./errores";
 import type { Limitador } from "./limitador";
 import type { EnviadorCorreo } from "../correo/enviador";
 import { RUTA_FORMULARIOS_INTERNA, type ClavesFirma } from "./firmaFormularios";
-import type { LimiteEnvios, VerificadorCaptcha } from "../formularios/antiSpam";
+import type { LimiteEnvios } from "../formularios/antiSpam";
 
 export interface Servidor {
   config: Configuracion;
@@ -44,10 +44,6 @@ export interface Servidor {
   avisos: EmisorAvisos;
   /** Envío de correo (hoy sin proveedor: ver `correo/enviador.ts`). */
   correo: EnviadorCorreo;
-  /** Token anti-bot de los formularios públicos (hoy abierto: ver `formularios/antiSpam.ts`). */
-  captcha: VerificadorCaptcha;
-  /** Límite de envíos por IP de los formularios públicos. */
-  limiteFormularios: LimiteEnvios;
   /**
    * Claves con las que el WORKER DE FORMULARIOS firma sus entregas (doc 43 §7). Ausente = el punto de entrada interno
    * responde 503 y no guarda nada. `siguiente` solo existe mientras se rota el secreto.
