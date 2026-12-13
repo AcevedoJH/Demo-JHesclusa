@@ -225,6 +225,13 @@
       "when": 1797005853949,
       "tag": "0031_idioma_notificaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797189051826,
+      "tag": "0032_aviso_caida_servidor",
+      "breakpoints": true
     }
   ]
 }

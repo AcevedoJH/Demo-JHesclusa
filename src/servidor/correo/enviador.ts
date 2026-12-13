@@ -10,7 +10,7 @@
  */
 /**
  * Tipo de aviso: lista CERRADA que el Worker de avisos también conoce (doc 39 §2, `KINDS`). Sirve para los
- * límites y las estadísticas del Worker; nunca cambia el contenido. Las dos últimas son emergencias: pueden usar
+ * límites y las estadísticas del Worker; nunca cambia el contenido. `service_down` es el aviso a una PERSONA de que su servidor lleva rato caído (normal: no usa la reserva ni es solo-titular). `server_down` y `emergency` son emergencias: pueden usar
  * la reserva de los últimos 20 correos del día.
  */
 export type TipoAviso =
@@ -22,6 +22,7 @@ export type TipoAviso =
   | "new_device"
   | "report_ack"
   | "server_down"
+  | "service_down"
   | "emergency"
   | "quota_warning";
 

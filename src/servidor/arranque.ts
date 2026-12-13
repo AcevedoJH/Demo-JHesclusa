@@ -29,6 +29,7 @@ import { revisarInactividad } from "./cuentas/inactividad";
 import { limpiarCambiosCorreo } from "./http/manejadoresCambioCorreo";
 import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
+import { avisarServidoresCaidos } from "./mcp/alertaCaida";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
 // El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
@@ -93,6 +94,8 @@ async function crear(): Promise<Servidor> {
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
+  // Correo de «tu servidor lleva 30 min caído» (y de «ha vuelto»): justo después de cada ronda de comprobaciones.
+  programarPeriodica(() => avisarServidoresCaidos(servidor), VALIDEZ_ESTADO_MS, 45_000);
   // Avisos en tiempo real (BE-9): cada minuto se revisan las condiciones de quien tiene la conexión abierta.
   programarPeriodica(() => sincronizarSuscritos(servidor), 60_000, 20_000);
   // Bajas pedidas por las personas (BE-14 b2): cada hora se purgan las que ya cumplieron los 14 días de gracia.
