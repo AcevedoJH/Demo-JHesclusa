@@ -58,6 +58,10 @@ export function destinoDeServidor(
     urlMcp: servidor.urlMcp,
     token: srv.boveda.descifrar(servidor.tokenMcpCifrado, contextoTokenMcp(servidor.id)),
   };
+  // El MCP multiuso (servicio propio de la plataforma, red interna) habla Streamable HTTP en `/mcp`, no el SSE
+  // antiguo de los servidores de Instagram: se le pasa el `fetch` normal para que el pool use ese transporte.
+  if (servidor.tipo === "multipurpose")
+    return { ...base, fetch: srv.fetchExterno ?? globalThis.fetch };
   if (servidor.origen !== "external") return base;
   // Un servidor EXTERNO se alcanza SOLO por el cliente seguro: DNS verificado en cada conexión, sin redirecciones,
   // límites de tiempo y tamaño, y el token solo viaja a SU host.

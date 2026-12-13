@@ -45,7 +45,7 @@ describe("servidor multiuso: configurar y editar", () => {
       within(panel).getByText(/todavía no tiene ninguna función activada/),
     ).toBeInTheDocument();
     await u.click(within(panel).getByRole("button", { name: "Configurar" }));
-    expect(await screen.findByRole("form", { name: "Avisos al móvil" })).toBeInTheDocument();
+    expect(await screen.findByLabelText("Activar más módulos:")).toBeInTheDocument();
   });
 
   it("«Ajustes» explica dónde se cambian los tokens y lleva a «Módulos»", async () => {
@@ -56,7 +56,7 @@ describe("servidor multiuso: configurar y editar", () => {
     const panel = await screen.findByRole("tabpanel");
     expect(within(panel).getByText(/se cambian en la pestaña «Módulos»/)).toBeInTheDocument();
     await u.click(within(panel).getByRole("button", { name: "Configurar" }));
-    expect(await screen.findByRole("form", { name: "Avisos al móvil" })).toBeInTheDocument();
+    expect(await screen.findByLabelText("Activar más módulos:")).toBeInTheDocument();
   });
 
   it("recién creado (?modulo=…) y vacío: «Cancelar» ofrece eliminarlo; si no, no se borra nada", async () => {

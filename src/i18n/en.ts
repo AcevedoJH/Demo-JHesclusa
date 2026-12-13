@@ -1259,6 +1259,10 @@ export const en: Record<ClaveTexto, string> = {
   modsIntro:
     "Turn on the modules you need and fill in their details. Your agent will only see the tools of the active modules. Secrets (tokens, keys) are never shown: you can replace them, but not read them.",
   modActive: "Active",
+  modActiveList: "Active modules",
+  modMore: "Activate more modules:",
+  modMorePick: "Choose a module…",
+  modNoneActive: "You have not activated any module yet. Pick one from the list above.",
   modInactive: "Not active",
   modSecretStored: "One is stored. Leave it empty to keep it or type a new one to replace it.",
   modSecretStoredPh: "Stored (not shown)",

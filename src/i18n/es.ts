@@ -1265,6 +1265,10 @@ export const es = {
   modsIntro:
     "Activa los módulos que necesitas y rellena sus datos. Tu agente solo verá las herramientas de los módulos activados. Los secretos (tokens, claves) no se muestran nunca: puedes reemplazarlos, pero no verlos.",
   modActive: "Activo",
+  modActiveList: "Módulos activos",
+  modMore: "Activar más módulos:",
+  modMorePick: "Elige un módulo…",
+  modNoneActive: "Todavía no has activado ningún módulo. Elígelo en la lista de arriba.",
   modInactive: "Sin activar",
   modSecretStored:
     "Hay uno guardado. Déjalo vacío para conservarlo o escribe uno nuevo para reemplazarlo.",
