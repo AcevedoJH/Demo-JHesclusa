@@ -23,7 +23,10 @@ import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
+import { copiarAlPortapapeles } from "@/lib/copiar";
+import { URL_PUBLICA } from "@/configuracion/sitio";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { comandoConectar } from "./ConectarClaudeCode";
 import { AjustesServidor } from "./AjustesServidor";
 import { ActividadServidor } from "./ActividadServidor";
 import { BandejaServidor } from "./BandejaServidor";
@@ -251,6 +254,25 @@ export function PaginaServidor({ id }: { id: string }) {
                     : s.estado === "online"
                       ? t("online")
                       : t("noResp")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("srvAddress")}</dt>
+                <dd>
+                  <span className="mono small">
+                    {URL_PUBLICA}/mcp/{s.slug}
+                  </span>{" "}
+                  <Boton
+                    pequeno
+                    onClick={() =>
+                      void copiarAlPortapapeles(comandoConectar(s.slug)).then((ok) =>
+                        avisar(t(ok ? "ccCopied" : "errGeneric")),
+                      )
+                    }
+                  >
+                    {t("ccCopy")}
+                  </Boton>
+                  <div className="muted small">{t("srvAddressHint")}</div>
                 </dd>
               </div>
               <div>

@@ -54,6 +54,7 @@ const EsquemaModuloCatalogo = z.object({
   enabled: z.boolean(),
   fields: z.array(EsquemaCampo),
   tools: z.array(z.object({ name: z.string(), description: z.string() })),
+  buttons: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
 });
 export type ModuloCatalogo = z.infer<typeof EsquemaModuloCatalogo>;
 

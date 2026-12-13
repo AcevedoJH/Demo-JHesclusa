@@ -96,6 +96,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
       descripcion: "Tu agente te avisa en tu móvil por Telegram.",
       activado: false,
       herramientas: [{ nombre: "notify_me", descripcion: "Te envía un aviso" }],
+      botones: [{ id: "send_test", etiqueta: "Enviar aviso de prueba" }],
       campos: [
         {
           nombre: "telegram_token",
@@ -157,6 +158,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
       descripcion: "Envía avisos a una dirección web que tú eliges (siempre con tu aprobación).",
       activado: false,
       herramientas: [{ nombre: "send_webhook", descripcion: "Propone un envío" }],
+      botones: [],
       campos: [
         {
           nombre: "url",
@@ -192,6 +194,7 @@ const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
 MODULOS_BASE.en = MODULOS_BASE.es.map((m) => ({
   ...m,
   nombre: m.id === "notify" ? "Mobile notifications" : "Outgoing webhook",
+  botones: m.botones.map((b) => ({ ...b, etiqueta: "Send test notification" })),
   descripcion:
     m.id === "notify"
       ? "Your agent notifies you on your phone via Telegram."
@@ -395,9 +398,14 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       guardados.set(`${id}:${modulo}`, { valores: nuevos });
       return verModulo(id, base);
     },
-    async ejecutarAccionModulo(id, modulo, accion, valores) {
+    async ejecutarAccionModulo(id, modulo, accion, valores): Promise<Record<string, string>> {
       await esperar();
       requerirMultiuso(id);
+      if (modulo === "notify" && accion === "send_test") {
+        if (guardados.get(`${id}:${modulo}`) === undefined)
+          throw new ErrorFuente("validacion", { campo: "channel", motivo: "not_configured" });
+        return { sent: "telegram", failed: "" };
+      }
       if (modulo !== "notify" || accion !== "detect_telegram_chat")
         throw new ErrorFuente("no_existe");
       // Como el MCP real: hace falta el token (escrito ahora o ya guardado) y que el bot haya recibido un mensaje.

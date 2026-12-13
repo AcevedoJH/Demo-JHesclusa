@@ -20,7 +20,11 @@ import { copiarAlPortapapeles } from "@/lib/copiar";
 const CABECERAS_ACCESS = GATEWAY_DETRAS_DE_ACCESS
   ? ` --header "CF-Access-Client-Id: <CF_CLIENT_ID>" --header "CF-Access-Client-Secret: <CF_CLIENT_SECRET>"`
   : "";
-const COMANDO = `claude mcp add --scope user --transport http jhesclusa-instagram ${URL_PUBLICA}/mcp/instagram${CABECERAS_ACCESS} --header "Authorization: Bearer <TOKEN>"`;
+/** El comando para conectar un servidor concreto (su `slug` es la parte final de su dirección `/mcp/<slug>`). */
+export const comandoConectar = (slug: string) =>
+  `claude mcp add --scope user --transport http jhesclusa-${slug} ${URL_PUBLICA}/mcp/${slug}${CABECERAS_ACCESS} --header "Authorization: Bearer <TOKEN>"`;
+/** El de la pantalla de tokens: sin servidor concreto, la persona sustituye <SLUG> por el de su servidor. */
+const COMANDO = comandoConectar("<SLUG>");
 
 export function ConectarClaudeCode() {
   const t = useTexto();

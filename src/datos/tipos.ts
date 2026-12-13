@@ -755,6 +755,8 @@ export interface ModuloServidor {
   activado: boolean;
   herramientas: { nombre: string; descripcion: string }[];
   campos: CampoModulo[];
+  /** Botones de acción del módulo (p. ej. «Enviar aviso de prueba»); solo tienen sentido con el módulo activo. */
+  botones: { id: string; etiqueta: string }[];
 }
 
 /** Lo que se envía al guardar un módulo: `{ campo: valor }`. Un secreto que no se envía se conserva. */

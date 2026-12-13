@@ -229,11 +229,16 @@ export const es = {
   ccTitle: "Conectar Claude Code",
   ccDesc:
     "Claude Code usa tu propia suscripción de Claude. JHesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
-  ccStep1: "Crea un token de gateway (arriba) y cópialo.",
-  ccStep2: "Ejecuta este comando en tu terminal, sustituyendo <TOKEN>:",
+  ccStep1:
+    "Crea un token de gateway (arriba) y cópialo. La dirección de cada servidor está en su pestaña «Resumen» (campo «Dirección para Claude Code»), donde también puedes copiar su comando ya relleno.",
+  ccStep2:
+    "Ejecuta este comando en tu terminal, sustituyendo <TOKEN> y <SLUG> (la parte final de la dirección de tu servidor):",
   ccStepAccess:
     "Mientras el panel esté detrás de Cloudflare Access, el comando lleva además el token de servicio (<CF_CLIENT_ID> y <CF_CLIENT_SECRET>): lo creaste en Cloudflare Zero Trust. No lo pegues en ficheros de proyectos ni en repositorios.",
   ccStep3: "En Claude Code escribe /mcp para comprobar que aparece conectado.",
+  srvAddress: "Dirección para Claude Code",
+  srvAddressHint:
+    "Es la dirección de este servidor. «Copiar comando» te da el comando completo para conectarlo; solo falta sustituir <TOKEN> por un token de gateway (sección Tokens).",
   ccCopy: "Copiar comando",
   ccCopied: "Comando copiado",
   prefTheme: "Tema",
@@ -1269,6 +1274,8 @@ export const es = {
   modMore: "Activar más módulos:",
   modMorePick: "Elige un módulo…",
   modNoneActive: "Todavía no has activado ningún módulo. Elígelo en la lista de arriba.",
+  modTestSent: "Aviso de prueba enviado por {canales}. Mira tu móvil.",
+  modTestPartial: "Aviso de prueba enviado por {canales}, pero falló en {fallidos}.",
   modInactive: "Sin activar",
   modSecretStored:
     "Hay uno guardado. Déjalo vacío para conservarlo o escribe uno nuevo para reemplazarlo.",
