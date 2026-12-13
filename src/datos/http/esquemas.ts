@@ -606,6 +606,8 @@ export const EsquemaModulo = z.object({
   description: Texto,
   enabled: z.boolean(),
   tools: z.array(z.object({ name: Texto, description: Texto })).default([]),
+  // Opcional: un MCP anterior no lo manda (entonces el módulo no tiene botones).
+  buttons: z.array(z.object({ id: Texto, label: Texto })).optional(),
   fields: z.array(
     z.object({
       name: Texto,
@@ -630,6 +632,7 @@ export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
   descripcion: d.description,
   activado: d.enabled,
   herramientas: d.tools.map((h) => ({ nombre: h.name, descripcion: h.description })),
+  botones: (d.buttons ?? []).map((b) => ({ id: b.id, etiqueta: b.label })),
   campos: d.fields.map((f) => ({
     nombre: f.name,
     tipo: f.type,

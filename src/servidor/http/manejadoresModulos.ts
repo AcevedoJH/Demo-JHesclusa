@@ -54,6 +54,7 @@ function moduloAApi(
     description: m.description,
     enabled: activo !== undefined,
     tools: m.tools,
+    buttons: m.buttons ?? [],
     fields: m.fields.map((c) => ({
       name: c.name,
       type: c.type,

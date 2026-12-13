@@ -134,6 +134,28 @@ function TarjetaModulo({
     }
   }
 
+  /** Botón del módulo (p. ej. «Enviar aviso de prueba»): usa lo YA guardado, no lo escrito en el formulario. */
+  async function ejecutarBoton(id: string) {
+    if (accionando !== null) return;
+    setError(null);
+    setAccionando(`boton:${id}`);
+    try {
+      const r = await datos.servidores.ejecutarAccionModulo(servidorId, modulo.id, id, {}, idioma);
+      const canales = (r["sent"] ?? "").split(",").filter((x) => x !== "");
+      const fallidos = (r["failed"] ?? "").split(",").filter((x) => x !== "");
+      avisar(
+        t(fallidos.length > 0 ? "modTestPartial" : "modTestSent", {
+          canales: canales.join(", "),
+          fallidos: fallidos.join(", "),
+        }),
+      );
+    } catch (err) {
+      setError(errorDe(err));
+    } finally {
+      setAccionando(null);
+    }
+  }
+
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
@@ -286,6 +308,17 @@ function TarjetaModulo({
               {t("modDeactivate")}
             </Boton>
           )}
+          {modulo.activado &&
+            modulo.botones.map((b) => (
+              <Boton
+                key={b.id}
+                type="button"
+                disabled={accionando !== null || enviando}
+                onClick={() => void ejecutarBoton(b.id)}
+              >
+                {accionando === `boton:${b.id}` ? t("cargando") : b.etiqueta}
+              </Boton>
+            ))}
           <Boton
             type="button"
             alFinal
@@ -405,9 +438,18 @@ export function ModulosServidor({
         </div>
       )}
       {soloModulo === undefined && inactivos.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
-          <label className="small muted" htmlFor="mods-mas">
-            {t("modMore")}{" "}
+        // Bien visible: aquí se activan más módulos. Mismo estilo de campo que el resto del panel.
+        <div
+          className="field"
+          style={{
+            marginBottom: 16,
+            padding: 12,
+            border: "1px solid var(--border)",
+            borderRadius: 8,
+          }}
+        >
+          <label htmlFor="mods-mas">
+            <b>{t("modMore")}</b>
           </label>
           <select
             id="mods-mas"

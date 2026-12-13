@@ -231,11 +231,16 @@ export const en: Record<ClaveTexto, string> = {
   ccTitle: "Connect Claude Code",
   ccDesc:
     "Claude Code uses your own Claude subscription. JHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
-  ccStep1: "Create a gateway token (above) and copy it.",
-  ccStep2: "Run this command in your terminal, replacing <TOKEN>:",
+  ccStep1:
+    "Create a gateway token (above) and copy it. Each server’s address is on its “Summary” tab (“Address for Claude Code”), where you can also copy its ready-made command.",
+  ccStep2:
+    "Run this command in your terminal, replacing <TOKEN> and <SLUG> (the last part of your server’s address):",
   ccStepAccess:
     "While the panel is behind Cloudflare Access, the command also carries the service token (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>) that you created in Cloudflare Zero Trust. Do not paste it into project files or repositories.",
   ccStep3: "In Claude Code type /mcp to check that it shows as connected.",
+  srvAddress: "Address for Claude Code",
+  srvAddressHint:
+    "This is this server’s address. “Copy command” gives you the full command to connect it; you only need to replace <TOKEN> with a gateway token (Tokens section).",
   ccCopy: "Copy command",
   ccCopied: "Command copied",
   prefTheme: "Theme",
@@ -1263,6 +1268,8 @@ export const en: Record<ClaveTexto, string> = {
   modMore: "Activate more modules:",
   modMorePick: "Choose a module…",
   modNoneActive: "You have not activated any module yet. Pick one from the list above.",
+  modTestSent: "Test notification sent via {canales}. Check your phone.",
+  modTestPartial: "Test notification sent via {canales}, but it failed on {fallidos}.",
   modInactive: "Not active",
   modSecretStored: "One is stored. Leave it empty to keep it or type a new one to replace it.",
   modSecretStoredPh: "Stored (not shown)",

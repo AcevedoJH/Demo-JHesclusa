@@ -118,6 +118,26 @@ describe("Módulos del servidor multiuso", () => {
     expect(within(f).queryByRole("radiogroup")).toBeNull();
   });
 
+  it("«Enviar aviso de prueba» solo sale con el módulo activo y confirma el envío", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    const f = await abrir("Avisos al móvil");
+    // Sin activar no hay botón de prueba (no hay nada guardado con qué probar).
+    expect(within(f).queryByRole("button", { name: "Enviar aviso de prueba" })).toBeNull();
+    await u.type(within(f).getByLabelText("Token del bot de Telegram"), SECRETO);
+    await u.type(within(f).getByLabelText("ID del chat"), "123");
+    await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
+    await waitFor(() =>
+      expect(
+        within(tarjeta("Avisos al móvil")).getByRole("button", { name: "Enviar aviso de prueba" }),
+      ).toBeInTheDocument(),
+    );
+    await u.click(
+      within(tarjeta("Avisos al móvil")).getByRole("button", { name: "Enviar aviso de prueba" }),
+    );
+    expect(await screen.findByText(/Aviso de prueba enviado por telegram/)).toBeInTheDocument();
+  });
+
   it("«Detectar mi chat» rellena el identificador con el token escrito; sin token lo explica junto al campo", async () => {
     const u = userEvent.setup();
     renderizar();

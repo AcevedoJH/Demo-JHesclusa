@@ -495,7 +495,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     renderizar(<PaginaTokens />);
     // La dirección del gateway vive SOLO dentro del comando de «Conectar Claude Code», no suelta en la tarjeta de tokens.
     expect(
-      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/instagram/, { selector: "pre" }),
+      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/<SLUG>/, { selector: "pre" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
