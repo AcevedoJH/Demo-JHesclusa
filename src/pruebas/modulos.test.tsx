@@ -26,8 +26,8 @@ function renderizar(soloModulo?: string, onCancelar?: () => void) {
 }
 /** Con ningún módulo activo solo hay un desplegable: se elige el módulo para ver su tarjeta. */
 async function abrir(nombre: string) {
-  const lista = await screen.findByLabelText("Activar más módulos:");
-  await userEvent.selectOptions(lista, `${nombre} · Sin activar`);
+  await userEvent.click(await screen.findByLabelText("Activar más módulos:"));
+  await userEvent.click(await screen.findByRole("option", { name: `${nombre} · Sin activar` }));
   return screen.findByRole("form", { name: nombre });
 }
 const tarjeta = (nombre: string) => screen.getByRole("form", { name: nombre });

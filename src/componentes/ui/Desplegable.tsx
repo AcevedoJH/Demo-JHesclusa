@@ -21,6 +21,8 @@ interface Props<T extends string> {
   /** Se avisa al abrir/cerrar (la hoja móvil crece para que quepa la lista). */
   onAbrir?: (abierto: boolean) => void;
   className?: string;
+  /** Botón de acción principal (azul, como «primary»): para desplegables que ofrecen AÑADIR algo. */
+  primario?: boolean;
 }
 
 export function Desplegable<T extends string>({
@@ -30,6 +32,7 @@ export function Desplegable<T extends string>({
   onCambio,
   onAbrir,
   className = "",
+  primario = false,
 }: Props<T>) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
@@ -74,7 +77,7 @@ export function Desplegable<T extends string>({
       <button
         ref={boton}
         type="button"
-        className="dd-btn"
+        className={primario ? "dd-btn primary" : "dd-btn"}
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-labelledby={`${id}-l ${id}-v`}

@@ -691,6 +691,15 @@ tr:last-child td {
   text-align: left;
   cursor: pointer;
 }
+.dd-btn.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+.dd-btn.primary:hover {
+  filter: brightness(1.08);
+}
 .dd-btn > span {
   min-width: 0;
   overflow: hidden;
