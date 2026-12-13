@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { Desplegable } from "@/componentes/ui/Desplegable";
 import { Campo } from "@/componentes/ui/Campo";
 import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
 import { Casilla } from "@/componentes/ui/Casilla";
@@ -438,31 +439,21 @@ export function ModulosServidor({
         </div>
       )}
       {soloModulo === undefined && inactivos.length > 0 && (
-        // Bien visible: aquí se activan más módulos. Mismo estilo de campo que el resto del panel.
-        <div
-          className="field"
-          style={{
-            marginBottom: 16,
-            padding: 12,
-            border: "1px solid var(--border)",
-            borderRadius: 8,
-          }}
-        >
-          <label htmlFor="mods-mas">
-            <b>{t("modMore")}</b>
-          </label>
-          <select
-            id="mods-mas"
-            value={mostradoInactivo ? mostrado.id : ""}
-            onChange={(e) => setVista(e.target.value === "" ? null : e.target.value)}
-          >
-            <option value="">{t("modMorePick")}</option>
-            {inactivos.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nombre} · {t("modInactive")}
-              </option>
-            ))}
-          </select>
+        // Bien visible: botón azul que despliega la lista de módulos aún sin activar.
+        <div style={{ marginBottom: 16, maxWidth: 360 }}>
+          <Desplegable
+            primario
+            etiqueta={t("modMore")}
+            valor={mostradoInactivo ? mostrado.id : ""}
+            opciones={[
+              { valor: "", texto: t("modMorePick") },
+              ...inactivos.map((m) => ({
+                valor: m.id,
+                texto: `${m.nombre} · ${t("modInactive")}`,
+              })),
+            ]}
+            onCambio={(v) => setVista(v === "" ? null : v)}
+          />
         </div>
       )}
       {mostrado && (
