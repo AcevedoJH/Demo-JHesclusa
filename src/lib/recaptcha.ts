@@ -2,8 +2,9 @@
  * reCAPTCHA v3 en el navegador (solo para los formularios de contacto y de denuncias).
  *
  * El script de Google se carga SOLO cuando alguien envía uno de esos formularios (no al abrir la página ni en el
- * resto del sitio) y solo si el servidor tiene clave de sitio (`GET /public-config`). Sin clave no se carga nada y
- * el envío va sin token (el servidor decide si lo acepta). La clave de sitio es pública; el secreto nunca llega aquí.
+ * resto del sitio) y solo si el Worker de formularios tiene clave de sitio (`GET {NEXT_PUBLIC_FORMS_URL}/config`, doc 43).
+ * Sin clave no se carga nada y el envío va sin token (el Worker lo rechazará: falla cerrado). La clave de sitio es
+ * pública; el secreto vive solo en el Worker y nunca llega aquí.
  */
 type Grecaptcha = {
   ready(f: () => void): void;
@@ -13,8 +14,14 @@ type Grecaptcha = {
 let claveEnCache: Promise<string | null> | null = null;
 let scriptCargado: Promise<void> | null = null;
 
+/** Dirección del Worker de formularios (se fija al compilar). Sin ella no hay formularios reales. */
+export const urlFormularios = (): string =>
+  (process.env.NEXT_PUBLIC_FORMS_URL ?? "").replace(/\/+$/, "");
+
 function pedirClave(): Promise<string | null> {
-  claveEnCache ??= fetch("/api/v1/public-config", { credentials: "same-origin" })
+  const base = urlFormularios();
+  if (base === "") return Promise.resolve(null);
+  claveEnCache ??= fetch(`${base}/config`, { credentials: "omit" })
     .then((r) => (r.ok ? (r.json() as Promise<{ recaptcha_site_key?: unknown }>) : {}))
     .then((d) => {
       const k = (d as { recaptcha_site_key?: unknown }).recaptcha_site_key;

@@ -8,12 +8,7 @@
 import { registrarAviso } from "./registro";
 import { EnviadorSinProveedor, type EnviadorCorreo } from "./correo/enviador";
 import { EnviadorWorker } from "./correo/enviadorWorker";
-import {
-  LimiteEnvios,
-  VerificadorCaptchaAbierto,
-  VerificadorRecaptchaV3,
-  type VerificadorCaptcha,
-} from "./formularios/antiSpam";
+import { LimiteEnvios } from "./formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
@@ -53,18 +48,6 @@ async function crearEnviador(
     secreto: await proveedor.obtener("AVISOS_SIGNING_SECRET"),
     ...(config.AVISOS_SIGNING_KEY_ID ? { idClave: config.AVISOS_SIGNING_KEY_ID } : {}),
   });
-}
-
-/**
- * reCAPTCHA v3 real si hay clave de sitio (`RECAPTCHA_SITE_KEY`); entonces el secreto `RECAPTCHA_SECRET` es
- * obligatorio (una configuración a medias impide arrancar). Sin clave, solo campo trampa y límite por IP.
- */
-async function crearCaptcha(
-  config: Awaited<ReturnType<typeof iniciarBase>>["config"],
-  proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
-): Promise<VerificadorCaptcha> {
-  if (!config.RECAPTCHA_SITE_KEY) return new VerificadorCaptchaAbierto();
-  return new VerificadorRecaptchaV3(await proveedor.obtener("RECAPTCHA_SECRET"));
 }
 
 /**
@@ -108,9 +91,7 @@ async function crear(): Promise<Servidor> {
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
     correo: await crearEnviador(config, proveedor),
-    captcha: await crearCaptcha(config, proveedor),
     firmaFormularios: await crearFirmaFormularios(proveedor),
-    limiteFormularios: new LimiteEnvios(),
     limiteRecuperacion: new LimiteEnvios(3),
   };
   // Aviso al arrancar si la administración no exige el JWT de Access (doc 06: debería estar en `on` en producción).

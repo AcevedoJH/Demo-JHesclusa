@@ -1501,11 +1501,11 @@ describe("cuenta y formularios", () => {
     });
     await expect(f.datos.cuenta.cambiarClave("a", "b")).rejects.toMatchObject({ codigo: "clave" });
   });
-  it("contacto: manda el token de reCAPTCHA y el campo trampa; 429 → «demasiadas_peticiones»", async () => {
+  it("contacto: va al Worker de formularios (no al panel), con token, idioma y trampa; 429 → «demasiadas_peticiones»", async () => {
     const obtenerTokenCaptcha = vi.fn(async () => "captcha-1");
     const f = fuente(
-      { "POST /api/v1/contact": { json: { reference: "C-1", received_at: AHORA } } },
-      { obtenerTokenCaptcha },
+      { "POST https://forms.example/contact": { json: { reference: "C-1", received_at: AHORA } } },
+      { obtenerTokenCaptcha, urlFormularios: "https://forms.example" },
     );
     const a = await f.datos.contacto.enviar({
       tipo: "doubt",
@@ -1517,9 +1517,15 @@ describe("cuenta y formularios", () => {
     expect(a.referencia).toBe("C-1");
     expect(obtenerTokenCaptcha).toHaveBeenCalledWith("contact");
     expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ captcha_token: "captcha-1", website: "" });
-    const g = fuente({
-      "POST /api/v1/contact": { estado: 429, cabeceras: { "Retry-After": "30" } },
-    });
+    // Es una llamada a otro origen: ni cabecera CSRF ni cookies del panel.
+    expect(f.llamadas.at(-1)!.url).toBe("https://forms.example/contact");
+    expect(Object.keys(f.llamadas.at(-1)!.cabeceras).map((k) => k.toLowerCase())).not.toContain(
+      "x-csrf-token",
+    );
+    const g = fuente(
+      { "POST https://forms.example/contact": { estado: 429, cabeceras: { "Retry-After": "30" } } },
+      { urlFormularios: "https://forms.example" },
+    );
     await expect(
       g.datos.contacto.enviar({
         tipo: "doubt",
@@ -1531,9 +1537,14 @@ describe("cuenta y formularios", () => {
     ).rejects.toMatchObject({ codigo: "demasiadas_peticiones", detalle: { esperarSegundos: 30 } });
   });
   it("denuncias: mapea los campos a la API", async () => {
-    const f = fuente({
-      "POST /api/v1/abuse-reports": { json: { reference: "D-1", received_at: AHORA } },
-    });
+    const f = fuente(
+      {
+        "POST https://forms.example/abuse-reports": {
+          json: { reference: "D-1", received_at: AHORA },
+        },
+      },
+      { urlFormularios: "https://forms.example" },
+    );
     const r = await f.datos.denuncias.enviar({
       contenido: "c",
       ubicacion: "u",
@@ -1550,6 +1561,20 @@ describe("cuenta y formularios", () => {
       child_abuse: false,
       location: "u",
     });
+  });
+
+  it("formularios sin URL del Worker configurada → «servidor» y no se llama a nadie", async () => {
+    const f = fuente({});
+    await expect(
+      f.datos.contacto.enviar({
+        tipo: "doubt",
+        asunto: "a",
+        mensaje: "m",
+        correo: "a@b.es",
+        web: "",
+      }),
+    ).rejects.toMatchObject({ codigo: "servidor" });
+    expect(f.llamadas).toHaveLength(0);
   });
 
   it("ajustes: lee y guarda el plazo de la papelera; un plazo desconocido se trata como 30", async () => {

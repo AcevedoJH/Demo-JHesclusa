@@ -268,6 +268,8 @@ export interface SolicitudContacto {
   correo: string;
   /** Campo trampa anti-spam (las personas no lo ven; los robots sí lo rellenan). */
   web: string;
+  /** Idioma de la pantalla: el acuse por correo llega en él (por defecto, castellano). */
+  idioma?: "es" | "en";
 }
 
 /** Acuse de recibo de un mensaje de soporte. */
@@ -305,6 +307,8 @@ export interface SolicitudDenuncia {
   abusoInfantil: boolean;
   /** Campo trampa anti-spam: las personas no lo ven ni lo rellenan; los robots sí. */
   web: string;
+  /** Idioma de la pantalla: el acuse por correo llega en él (por defecto, castellano). */
+  idioma?: "es" | "en";
 }
 
 /** Estado de una denuncia en la bandeja del titular: recibida → en revisión → resuelta o rechazada (final). */

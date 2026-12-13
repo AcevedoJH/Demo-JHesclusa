@@ -32,7 +32,7 @@ const TIPOS: { valor: TipoContacto; texto: ClaveTexto }[] = [
 ];
 
 export function PaginaContacto() {
-  const { t } = usePreferencias();
+  const { t, idioma } = usePreferencias();
   const datos = useDatos();
   const [tipo, setTipo] = useState<TipoContacto>("doubt");
   const [asunto, setAsunto] = useState("");
@@ -53,7 +53,7 @@ export function PaginaContacto() {
     setError(null);
     setEnviando(true);
     try {
-      setAcuse(await datos.contacto.enviar({ tipo, asunto, mensaje, correo, web: trampa }));
+      setAcuse(await datos.contacto.enviar({ tipo, asunto, mensaje, correo, web: trampa, idioma }));
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("conLimit");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("conMissing");

@@ -3,7 +3,7 @@
  * llama a los mismos manejadores que usan las rutas de Next (la tabla `RUTAS`).
  */
 import { EnviadorSinProveedor } from "@/servidor/correo/enviador";
-import { LimiteEnvios, VerificadorCaptchaAbierto } from "@/servidor/formularios/antiSpam";
+import { LimiteEnvios } from "@/servidor/formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "@/servidor/confianza/sello";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -68,8 +68,6 @@ export async function crearServidorPrueba() {
     eventos: undefined as unknown as ConcentradorEventos,
     avisos: new EmisorAvisos(),
     correo: new EnviadorSinProveedor(),
-    captcha: new VerificadorCaptchaAbierto(),
-    limiteFormularios: new LimiteEnvios(),
     limiteRecuperacion: new LimiteEnvios(3),
   };
   srv.eventos = new ConcentradorEventos(
