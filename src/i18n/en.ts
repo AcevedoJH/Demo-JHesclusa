@@ -1276,6 +1276,14 @@ export const en: Record<ClaveTexto, string> = {
   srvCancelCreateBody:
     "This server has no function turned on yet. If you cancel, it will be deleted (it is empty, nothing is lost). Do you want to delete it?",
   srvCancelCreateErr: "The empty server could not be deleted. You can do it from its summary.",
+  modFieldFormat:
+    "“{campo}” does not have the right format. Check it is complete and has nothing extra (spaces, letters…).",
+  modNoMessages:
+    "Your bot has not received any message from you yet. Open it in Telegram, press “Start”, send it “hi” and press “Detect my chat” again.",
+  modTelegramAuth:
+    "Telegram does not recognise that token. Copy it whole from BotFather, with the number and colon at the start.",
+  modCannotDetect: "Your chat could not be detected automatically. Type it in.",
+  modChatDetected: "Chat detected: {nombre}",
   modChannel: "Channel",
   modChannelHint: "Pick one. You can use both: set them up one at a time.",
   modDeactivate: "Deactivate",

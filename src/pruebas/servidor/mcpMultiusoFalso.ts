@@ -256,6 +256,22 @@ export class McpMultiusoFalso {
       });
       return;
     }
+    // Ayuda de configuración «detectar mi chat»: el token «sinmensajes» no tiene chats; «invalido», no lo reconoce Telegram.
+    if (ruta === "/profile/modules/notify/actions/detect_telegram_chat" && req.method === "POST") {
+      const campos =
+        (vista.cuerpo as { fields?: Record<string, unknown> } | undefined)?.fields ?? {};
+      const token = campos["telegram_token"];
+      const falla = (field: string, problem: string) =>
+        this.json(res, 422, {
+          error: { code: "validation_error", params: { field, problem }, message: "x" },
+        });
+      if (typeof token !== "string" || token === "")
+        return void falla("telegram_token", "required");
+      if (token === "invalido") return void falla("telegram_token", "telegram_auth");
+      if (token === "sinmensajes") return void falla("chat_id", "no_messages");
+      this.json(res, 200, { result: { chat_id: "123456789", name: "Javier" } });
+      return;
+    }
     const mm = /^\/profile\/modules\/([^/]+)$/.exec(ruta);
     if (mm && req.method === "PUT") {
       const campos =

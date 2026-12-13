@@ -131,6 +131,37 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
     expect((await fallo(cliente.catalogo(profileId, "es"))).status).toBe(404);
   });
 
+  it("el catálogo real anuncia canales (grupo) y la ayuda «Detectar mi chat»; la ayuda valida sin salir a Internet", async () => {
+    const { profileId } = await cliente.crearPerfil();
+    const campos = (await cliente.catalogo(profileId, "es")).find((m) => m.id === "notify")!.fields;
+    expect(campos.find((c) => c.name === "tg_token")?.group).toEqual({
+      id: "telegram",
+      label: "Telegram",
+    });
+    expect(campos.find((c) => c.name === "ntfy_topic")?.group?.id).toBe("ntfy");
+    expect(campos.find((c) => c.name === "tg_chat")?.action).toEqual({
+      id: "detect_telegram_chat",
+      label: "Detectar mi chat",
+    });
+    // Sin token (ni escrito ni guardado) y con un token de formato malo: 422 con el campo, sin llamar a Telegram.
+    const sin = await fallo(
+      cliente.ejecutarAccion(profileId, "notify", "detect_telegram_chat", {}),
+    );
+    expect(sin.status).toBe(422);
+    expect(sin.extras.errors).toEqual([{ field: "tg_token", code: "required" }]);
+    const malo = await fallo(
+      cliente.ejecutarAccion(profileId, "notify", "detect_telegram_chat", {
+        tg_token: "no-es-un-token",
+      }),
+    );
+    expect(malo.extras.errors).toEqual([{ field: "tg_token", code: "invalid_format" }]);
+    // Una acción que no existe: 404.
+    expect((await fallo(cliente.ejecutarAccion(profileId, "notify", "no_existe", {}))).status).toBe(
+      404,
+    );
+    await cliente.borrarPerfil(profileId);
+  });
+
   it("un servidor no puede tocar a otro: el token de uno no vale para el otro (el MCP real lo comprueba)", async () => {
     const a = await cliente.crearPerfil();
     const b = await cliente.crearPerfil();

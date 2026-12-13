@@ -63,6 +63,7 @@ function moduloAApi(
       label: c.label,
       allowed_host: c.allowed_host,
       group: c.group ?? null,
+      action: c.action ?? null,
       // Un secreto nunca lleva valor: solo si ya hay uno guardado.
       ...(c.secret
         ? { stored: activo?.secrets[c.name]?.stored === true }
@@ -129,6 +130,31 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
       activos.find((a) => a.id === modulo),
     ),
   );
+}
+
+/** Ayuda de configuración de un campo (p. ej. «Detectar mi chat»). No guarda nada ni deja rastro del valor. */
+export async function moduloAccion(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
+  const { idUsuario } = await exigirSesion(req, srv);
+  limitarLlamadasAlServidor(srv, idUsuario);
+  const { fila, cliente, perfil } = await servidorMultiuso(srv, idUsuario, p.sid ?? "");
+  const cuerpo = await leerJson(req, Guardar);
+  const resultado = await cliente.ejecutarAccion(
+    perfil,
+    p.mid ?? "",
+    p.aid ?? "",
+    cuerpo.fields,
+    idiomaDe(req),
+  );
+  await anotar(srv.bd, {
+    actor: idUsuario,
+    propietario: idUsuario,
+    accion: "servidor.modulo_accion",
+    servidor: fila.id,
+    // Solo QUÉ se pidió: nunca los valores escritos (pueden ser un token).
+    detalles: { modulo: p.mid ?? "", accion: p.aid ?? "" },
+    ip: ipDe(req),
+  });
+  return json({ result: resultado });
 }
 
 export async function moduloQuitar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {

@@ -739,6 +739,8 @@ export interface CampoModulo {
   hostPermitido: string | null;
   /** Canal al que pertenece el campo (p. ej. Telegram / ntfy); `null` = se enseña siempre. Los grupos son alternativos. */
   grupo: { id: string; etiqueta: string } | null;
+  /** Ayuda junto al campo (p. ej. «Detectar mi chat»): botón que rellena el campo; `null` = no hay. */
+  accion: { id: string; etiqueta: string } | null;
   /** Solo secretos: ya hay uno guardado (para cambiarlo se envía otro; para conservarlo, no se envía). */
   guardado: boolean;
   /** Solo no secretos: valor actual (`null` = sin valor). */

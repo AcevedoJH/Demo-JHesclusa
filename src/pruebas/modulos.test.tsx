@@ -109,6 +109,25 @@ describe("Módulos del servidor multiuso", () => {
     expect(within(f).queryByRole("radiogroup")).toBeNull();
   });
 
+  it("«Detectar mi chat» rellena el identificador con el token escrito; sin token lo explica junto al campo", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    const f = await screen.findByRole("form", { name: "Avisos al móvil" });
+    const boton = within(f).getByRole("button", { name: "Detectar mi chat" });
+    // Sin token: el motivo sale junto al campo del token.
+    await u.click(boton);
+    expect(
+      await within(f).findAllByText("«Token del bot de Telegram» es obligatorio."),
+    ).not.toHaveLength(0);
+    // Con token: el identificador se rellena solo, y no se ha guardado nada.
+    await u.type(within(f).getByLabelText("Token del bot de Telegram"), SECRETO);
+    await u.click(boton);
+    await waitFor(() => expect(within(f).getByLabelText("ID del chat")).toHaveValue("123456789"));
+    expect(within(f).getByText("Sin activar")).toBeInTheDocument();
+    // Un campo sin ayuda no tiene botón.
+    expect(within(f).getAllByRole("button", { name: "Detectar mi chat" })).toHaveLength(1);
+  });
+
   it("«Cancelar» descarta lo escrito, no guarda nada y avisa a la página para salir", async () => {
     const u = userEvent.setup();
     let canceladas = 0;

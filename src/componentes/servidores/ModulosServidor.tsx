@@ -23,11 +23,23 @@ import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
-import type { ModuloServidor, ValoresModulo } from "@/datos/tipos";
+import type { CampoModulo, ModuloServidor, ValoresModulo } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
 
 type Texto = string | boolean;
+
+/** Texto de un error de validación del MCP: dice QUÉ campo y, si se sabe, POR QUÉ (nunca el valor escrito). */
+const MOTIVOS: Record<
+  string,
+  "modFieldRequired" | "modFieldFormat" | "modNoMessages" | "modTelegramAuth" | "modCannotDetect"
+> = {
+  required: "modFieldRequired",
+  invalid_format: "modFieldFormat",
+  no_messages: "modNoMessages",
+  telegram_auth: "modTelegramAuth",
+  cannot_detect: "modCannotDetect",
+};
 
 /** Un módulo: su ficha y su formulario. Vive con su propio estado (lo escrito se descarta al recargar). */
 function TarjetaModulo({
@@ -50,6 +62,8 @@ function TarjetaModulo({
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
+  // Campo cuya ayuda («Detectar mi chat») se está ejecutando.
+  const [accionando, setAccionando] = useState<string | null>(null);
 
   // Canales alternativos (p. ej. Telegram / ntfy): si el módulo trae campos con grupo, se elige UNO y solo se enseñan
   // sus campos, para que no parezca que hay que rellenarlos todos. Se empieza por el que ya tiene datos guardados.
@@ -74,6 +88,49 @@ function TarjetaModulo({
         ? String(inicial)
         : (inicial ?? "");
 
+  /** Convierte un fallo del servidor en el mensaje que se enseña, señalando el campo y el motivo. */
+  function errorDe(err: unknown): { texto: string; campo?: string } {
+    if (err instanceof ErrorFuente && err.codigo === "validacion") {
+      const campo = modulo.campos.find((c) => c.nombre === err.detalle.campo);
+      const clave = MOTIVOS[err.detalle.motivo ?? ""] ?? "modFieldInvalid";
+      return {
+        texto: t(clave, { campo: campo?.etiqueta ?? "" }),
+        ...(campo ? { campo: campo.nombre } : {}),
+      };
+    }
+    return { texto: t(claveDeError(err)) };
+  }
+
+  /** Ayuda junto a un campo (p. ej. «Detectar mi chat»): usa lo escrito, rellena el campo y no guarda nada. */
+  async function ejecutarAccion(c: CampoModulo) {
+    if (!c.accion || accionando !== null) return;
+    setError(null);
+    setAccionando(c.nombre);
+    try {
+      const valores: ValoresModulo = {};
+      for (const v of visibles) {
+        if (v.nombre === c.nombre || !(v.nombre in tocados)) continue;
+        const x = tocados[v.nombre]!;
+        if (x === "") continue;
+        valores[v.nombre] = x;
+      }
+      const r = await datos.servidores.ejecutarAccionModulo(
+        servidorId,
+        modulo.id,
+        c.accion.id,
+        valores,
+        idioma,
+      );
+      const nuevo = r["chat_id"] ?? Object.values(r)[0];
+      if (nuevo !== undefined) setTocados((antes) => ({ ...antes, [c.nombre]: nuevo }));
+      avisar(t("modChatDetected", { nombre: r["name"] ?? "" }));
+    } catch (err) {
+      setError(errorDe(err));
+    } finally {
+      setAccionando(null);
+    }
+  }
+
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
@@ -93,11 +150,7 @@ function TarjetaModulo({
       setTocados({});
       avisar(t("modSaved"));
     } catch (err) {
-      if (err instanceof ErrorFuente && err.codigo === "validacion") {
-        const campo = modulo.campos.find((c) => c.nombre === err.detalle.campo);
-        const motivo = err.detalle.motivo === "required" ? "modFieldRequired" : "modFieldInvalid";
-        setError({ texto: t(motivo, { campo: campo?.etiqueta ?? "" }), campo: campo?.nombre });
-      } else setError({ texto: t(claveDeError(err)) });
+      setError(errorDe(err));
     } finally {
       setEnviando(false);
     }
@@ -176,18 +229,31 @@ function TarjetaModulo({
                 </Casilla>
               );
             return (
-              <Campo
-                key={c.nombre}
-                etiqueta={c.etiqueta}
-                type={c.tipo === "url" ? "url" : c.tipo === "numero" ? "number" : "text"}
-                autoComplete="off"
-                maxLength={c.tipo === "numero" ? undefined : (c.max ?? undefined)}
-                max={c.tipo === "numero" ? (c.max ?? undefined) : undefined}
-                ayuda={c.hostPermitido ? t("modHostOnly", { host: c.hostPermitido }) : undefined}
-                error={falla}
-                value={String(valorDe(c.nombre, c.valor))}
-                onChange={(e) => setTocados({ ...tocados, [c.nombre]: e.target.value })}
-              />
+              <div key={c.nombre}>
+                <Campo
+                  etiqueta={c.etiqueta}
+                  type={c.tipo === "url" ? "url" : c.tipo === "numero" ? "number" : "text"}
+                  autoComplete="off"
+                  maxLength={c.tipo === "numero" ? undefined : (c.max ?? undefined)}
+                  max={c.tipo === "numero" ? (c.max ?? undefined) : undefined}
+                  ayuda={c.hostPermitido ? t("modHostOnly", { host: c.hostPermitido }) : undefined}
+                  error={falla}
+                  value={String(valorDe(c.nombre, c.valor))}
+                  onChange={(e) => setTocados({ ...tocados, [c.nombre]: e.target.value })}
+                />
+                {c.accion && (
+                  <div style={{ marginTop: 6 }}>
+                    <Boton
+                      type="button"
+                      pequeno
+                      disabled={accionando !== null || enviando}
+                      onClick={() => void ejecutarAccion(c)}
+                    >
+                      {accionando === c.nombre ? t("cargando") : c.accion.etiqueta}
+                    </Boton>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

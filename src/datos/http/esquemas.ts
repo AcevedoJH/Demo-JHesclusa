@@ -616,11 +616,13 @@ export const EsquemaModulo = z.object({
       label: Texto,
       allowed_host: Texto.nullable(),
       group: z.object({ id: Texto, label: Texto }).nullable().optional(),
+      action: z.object({ id: Texto, label: Texto }).nullable().optional(),
       stored: z.boolean().optional(),
       value: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
     }),
   ),
 });
+export const EsquemaResultadoAccion = z.object({ result: z.record(z.string(), z.string()) });
 export const EsquemaModulos = z.object({ modules: z.array(EsquemaModulo) });
 export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
   id: d.id,
@@ -637,6 +639,7 @@ export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
     etiqueta: f.label,
     hostPermitido: f.allowed_host,
     grupo: f.group ? { id: f.group.id, etiqueta: f.group.label } : null,
+    accion: f.action ? { id: f.action.id, etiqueta: f.action.label } : null,
     guardado: f.stored === true,
     // Un secreto jamás lleva valor, aunque el servidor lo mandara por error.
     valor: f.secret ? null : (f.value ?? null),

@@ -1283,6 +1283,14 @@ export const es = {
   srvCancelCreateBody:
     "Este servidor todavía no tiene ninguna función activada. Si cancelas, se eliminará (está vacío, no se pierde nada). ¿Quieres eliminarlo?",
   srvCancelCreateErr: "No se pudo eliminar el servidor vacío. Puedes hacerlo desde su resumen.",
+  modFieldFormat:
+    "«{campo}» no tiene el formato correcto. Revisa que esté completo y sin nada de más (espacios, letras…).",
+  modNoMessages:
+    "Tu bot todavía no ha recibido ningún mensaje tuyo. Ábrelo en Telegram, pulsa «Iniciar», escríbele «hola» y vuelve a pulsar «Detectar mi chat».",
+  modTelegramAuth:
+    "Telegram no reconoce ese token. Cópialo entero desde BotFather, con el número y los dos puntos del principio.",
+  modCannotDetect: "No se pudo detectar tu chat automáticamente. Escríbelo a mano.",
+  modChatDetected: "Chat detectado: {nombre}",
   modChannel: "Canal",
   modChannelHint: "Elige uno. Puedes usar los dos: configúralos de uno en uno.",
   modDeactivate: "Desactivar",
