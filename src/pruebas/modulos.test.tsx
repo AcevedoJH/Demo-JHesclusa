@@ -24,6 +24,12 @@ function renderizar(soloModulo?: string, onCancelar?: () => void) {
   );
   return fuente;
 }
+/** Con ningún módulo activo solo hay un desplegable: se elige el módulo para ver su tarjeta. */
+async function abrir(nombre: string) {
+  const lista = await screen.findByLabelText("Activar más módulos:");
+  await userEvent.selectOptions(lista, `${nombre} · Sin activar`);
+  return screen.findByRole("form", { name: nombre });
+}
 const tarjeta = (nombre: string) => screen.getByRole("form", { name: nombre });
 
 beforeEach(() => localStorage.clear());
@@ -37,22 +43,25 @@ describe("Módulos del servidor multiuso", () => {
 
   it("genera un formulario por módulo con los campos del esquema; los secretos son contraseñas", async () => {
     renderizar();
-    const avisos = await screen.findByRole("form", { name: "Avisos al móvil" });
+    const avisos = await abrir("Avisos al móvil");
     expect(within(avisos).getByLabelText("Token del bot de Telegram")).toHaveAttribute(
       "type",
       "password",
     );
     expect(within(avisos).getByLabelText("ID del chat")).toHaveAttribute("type", "text");
+    expect(within(avisos).getByText("Sin activar")).toBeInTheDocument();
+    // Solo se ve UNA tarjeta a la vez: el resto de módulos están en el desplegable.
+    expect(screen.queryByRole("form", { name: "Webhook saliente" })).toBeNull();
+    await abrir("Webhook saliente");
     expect(
       within(tarjeta("Webhook saliente")).getByLabelText("Dirección de destino"),
     ).toHaveAttribute("type", "url");
-    expect(within(avisos).getByText("Sin activar")).toBeInTheDocument();
   });
 
   it("guarda, activa y NUNCA muestra el secreto guardado; un secreto vacío se conserva", async () => {
     const u = userEvent.setup();
     const fuente = renderizar();
-    const f = await screen.findByRole("form", { name: "Avisos al móvil" });
+    const f = await abrir("Avisos al móvil");
     await u.type(within(f).getByLabelText("Token del bot de Telegram"), SECRETO);
     await u.type(within(f).getByLabelText("ID del chat"), "123");
     await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
@@ -80,7 +89,7 @@ describe("Módulos del servidor multiuso", () => {
   it("un campo obligatorio vacío se explica junto al campo y no activa el módulo", async () => {
     const u = userEvent.setup();
     renderizar();
-    const f = await screen.findByRole("form", { name: "Webhook saliente" });
+    const f = await abrir("Webhook saliente");
     await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
     expect(
       await within(f).findAllByText("«Dirección de destino» es obligatorio."),
@@ -91,7 +100,7 @@ describe("Módulos del servidor multiuso", () => {
   it("los canales alternativos se eligen: solo se ven los campos del canal elegido (no los cuatro a la vez)", async () => {
     const u = userEvent.setup();
     renderizar();
-    const f = await screen.findByRole("form", { name: "Avisos al móvil" });
+    const f = await abrir("Avisos al móvil");
     // Al principio: Telegram, sin los campos de ntfy.
     expect(within(f).getByRole("radio", { name: "Telegram" })).toBeChecked();
     expect(within(f).getByLabelText("Token del bot de Telegram")).toBeInTheDocument();
@@ -112,7 +121,7 @@ describe("Módulos del servidor multiuso", () => {
   it("«Detectar mi chat» rellena el identificador con el token escrito; sin token lo explica junto al campo", async () => {
     const u = userEvent.setup();
     renderizar();
-    const f = await screen.findByRole("form", { name: "Avisos al móvil" });
+    const f = await abrir("Avisos al móvil");
     const boton = within(f).getByRole("button", { name: "Detectar mi chat" });
     // Sin token: el motivo sale junto al campo del token.
     await u.click(boton);
@@ -144,7 +153,7 @@ describe("Módulos del servidor multiuso", () => {
   it("desactivar pide confirmación y deja el módulo sin activar", async () => {
     const u = userEvent.setup();
     renderizar();
-    const f = await screen.findByRole("form", { name: "Webhook saliente" });
+    const f = await abrir("Webhook saliente");
     await u.type(within(f).getByLabelText("Dirección de destino"), "https://ejemplo.com/hook");
     await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
     await waitFor(() =>

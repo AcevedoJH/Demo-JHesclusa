@@ -393,6 +393,16 @@ export function PaginaServidor({ id }: { id: string }) {
           <ModulosServidor
             servidorId={s.id}
             {...(moduloElegido ? { soloModulo: moduloElegido } : {})}
+            onGuardado={() => {
+              // Al guardar, se piden las herramientas (así el servidor las cuenta) y se muestran ya activas.
+              void datos.servidores
+                .herramientas(s.id)
+                .catch(() => undefined)
+                .then(() => datos.servidores.obtener(s.id))
+                .then((nuevo) => setServidor(nuevo))
+                .catch(() => undefined)
+                .finally(() => setSeccion("herramientas"));
+            }}
             onCancelar={() => {
               // Servidor recién creado y sin ninguna función activada: cancelar = no quedarse con un servidor vacío.
               if (moduloElegido && (s.herramientas ?? 0) === 0) setCancelandoAlta(true);

@@ -47,10 +47,13 @@ function TarjetaModulo({
   modulo,
   onCambio,
   onCancelar,
+  onGuardado,
 }: {
   servidorId: string;
   modulo: ModuloServidor;
   onCambio: (m: ModuloServidor | null) => void;
+  /** Se llama tras guardar con éxito (la página lleva a la persona a ver las herramientas ya activas). */
+  onGuardado?: () => void;
   /** «Cancelar»: descarta lo escrito y sale de esta configuración (la página vuelve al resumen del servidor). */
   onCancelar?: () => void;
 }) {
@@ -149,6 +152,7 @@ function TarjetaModulo({
       onCambio(await datos.servidores.guardarModulo(servidorId, modulo.id, valores, idioma));
       setTocados({});
       avisar(t("modSaved"));
+      onGuardado?.();
     } catch (err) {
       setError(errorDe(err));
     } finally {
@@ -318,18 +322,23 @@ export function ModulosServidor({
   servidorId,
   soloModulo,
   onCancelar,
+  onGuardado,
 }: {
   servidorId: string;
   /** Si se indica, solo se muestra la función elegida al crear el servidor (un servidor = una función). */
   soloModulo?: string;
   /** Qué hacer al pulsar «Cancelar» en un módulo (la página vuelve al resumen del servidor). */
   onCancelar?: () => void;
+  /** Qué hacer tras guardar un módulo con éxito. */
+  onGuardado?: () => void;
 }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const [modulos, setModulos] = useState<ModuloServidor[] | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
+  // Qué módulo se está viendo: solo UNA tarjeta a la vez (no una lista interminable).
+  const [vista, setVista] = useState<string | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -367,33 +376,80 @@ export function ModulosServidor({
       </p>
     );
 
+  const visibles = modulos.filter((m) => soloModulo === undefined || m.id === soloModulo);
+  const activos = visibles.filter((m) => m.activado);
+  const inactivos = visibles.filter((m) => !m.activado);
+  // Por defecto, el primer módulo activo; si la persona eligió otro (p. ej. uno por activar), ese.
+  const mostrado =
+    visibles.find((m) => m.id === vista) ??
+    (soloModulo !== undefined ? visibles[0] : activos[0]) ??
+    null;
+  const mostradoInactivo = mostrado !== null && !mostrado.activado;
+
   return (
     // Ancho acotado: cada función cabe en una columna legible (descripción entera, campos y botones), no a pantalla completa.
     <div style={{ maxWidth: 640 }}>
       <p className="muted">{t("modsIntro")}</p>
-      {modulos
-        .filter((m) => soloModulo === undefined || m.id === soloModulo)
-        .map((m) => (
-          <TarjetaModulo
-            key={`${m.id}-${m.activado}-${m.campos.map((c) => c.guardado).join("")}`}
-            servidorId={servidorId}
-            modulo={m}
-            {...(onCancelar ? { onCancelar } : {})}
-            onCambio={(nuevo) =>
-              setModulos((lista) =>
-                (lista ?? []).map((x) =>
-                  x.id === m.id
-                    ? (nuevo ?? {
-                        ...x,
-                        activado: false,
-                        campos: x.campos.map((c) => ({ ...c, guardado: false, valor: null })),
-                      })
-                    : x,
-                ),
-              )
-            }
+      {soloModulo === undefined && activos.length > 1 && (
+        <div style={{ marginBottom: 12 }}>
+          <SelectorSegmentado
+            etiquetaGrupo={t("modActiveList")}
+            valor={mostradoInactivo ? "" : (mostrado?.id ?? "")}
+            onCambio={(v) => setVista(v)}
+            opciones={activos.map((m) => ({
+              valor: m.id,
+              contenido: m.nombre,
+              etiqueta: m.nombre,
+            }))}
           />
-        ))}
+        </div>
+      )}
+      {soloModulo === undefined && inactivos.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <label className="small muted" htmlFor="mods-mas">
+            {t("modMore")}{" "}
+          </label>
+          <select
+            id="mods-mas"
+            value={mostradoInactivo ? mostrado.id : ""}
+            onChange={(e) => setVista(e.target.value === "" ? null : e.target.value)}
+          >
+            <option value="">{t("modMorePick")}</option>
+            {inactivos.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre} · {t("modInactive")}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {mostrado && (
+        <TarjetaModulo
+          key={`${mostrado.id}-${mostrado.activado}-${mostrado.campos.map((c) => c.guardado).join("")}`}
+          servidorId={servidorId}
+          modulo={mostrado}
+          {...(mostradoInactivo && soloModulo === undefined
+            ? { onCancelar: () => setVista(null) }
+            : onCancelar
+              ? { onCancelar }
+              : {})}
+          {...(onGuardado ? { onGuardado } : {})}
+          onCambio={(nuevo) =>
+            setModulos((lista) =>
+              (lista ?? []).map((x) =>
+                x.id === mostrado.id
+                  ? (nuevo ?? {
+                      ...x,
+                      activado: false,
+                      campos: x.campos.map((c) => ({ ...c, guardado: false, valor: null })),
+                    })
+                  : x,
+              ),
+            )
+          }
+        />
+      )}
+      {!mostrado && visibles.length > 0 && <p className="muted">{t("modNoneActive")}</p>}
       {modulos.length === 0 && <p className="muted">{t("modsNone")}</p>}
     </div>
   );
