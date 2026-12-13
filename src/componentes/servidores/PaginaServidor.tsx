@@ -377,6 +377,7 @@ export function PaginaServidor({ id }: { id: string }) {
           <ModulosServidor
             servidorId={s.id}
             {...(moduloElegido ? { soloModulo: moduloElegido } : {})}
+            onCancelar={() => setSeccion("resumen")}
           />
         </div>
       )}

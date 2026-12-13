@@ -9,12 +9,16 @@ import { crearFuenteDatosMock } from "@/datos/mock";
 
 const SECRETO = "TOKEN-SECRETO-DE-TELEGRAM";
 
-function renderizar(soloModulo?: string) {
+function renderizar(soloModulo?: string, onCancelar?: () => void) {
   const fuente = crearFuenteDatosMock(0, { multiuso: true });
   render(
     <Proveedores>
       <ProveedorDatos fuente={fuente}>
-        <ModulosServidor servidorId="s-multiuso" {...(soloModulo ? { soloModulo } : {})} />
+        <ModulosServidor
+          servidorId="s-multiuso"
+          {...(soloModulo ? { soloModulo } : {})}
+          {...(onCancelar ? { onCancelar } : {})}
+        />
       </ProveedorDatos>
     </Proveedores>,
   );
@@ -81,6 +85,40 @@ describe("Módulos del servidor multiuso", () => {
     expect(
       await within(f).findAllByText("«Dirección de destino» es obligatorio."),
     ).not.toHaveLength(0);
+    expect(within(f).getByText("Sin activar")).toBeInTheDocument();
+  });
+
+  it("los canales alternativos se eligen: solo se ven los campos del canal elegido (no los cuatro a la vez)", async () => {
+    const u = userEvent.setup();
+    renderizar();
+    const f = await screen.findByRole("form", { name: "Avisos al móvil" });
+    // Al principio: Telegram, sin los campos de ntfy.
+    expect(within(f).getByRole("radio", { name: "Telegram" })).toBeChecked();
+    expect(within(f).getByLabelText("Token del bot de Telegram")).toBeInTheDocument();
+    expect(within(f).queryByLabelText("Tema secreto (16-64 caracteres)")).toBeNull();
+    // Al elegir ntfy: salen los de ntfy y se esconden los de Telegram.
+    await u.click(within(f).getByRole("radio", { name: "ntfy" }));
+    expect(within(f).getByLabelText("Tema secreto (16-64 caracteres)")).toBeInTheDocument();
+    expect(within(f).queryByLabelText("Token del bot de Telegram")).toBeNull();
+    expect(within(f).queryByLabelText("ID del chat")).toBeNull();
+  });
+
+  it("un módulo sin canales (webhook) no enseña el selector", async () => {
+    renderizar("webhook");
+    const f = await screen.findByRole("form", { name: "Webhook saliente" });
+    expect(within(f).queryByRole("radiogroup")).toBeNull();
+  });
+
+  it("«Cancelar» descarta lo escrito, no guarda nada y avisa a la página para salir", async () => {
+    const u = userEvent.setup();
+    let canceladas = 0;
+    renderizar("webhook", () => canceladas++);
+    const f = await screen.findByRole("form", { name: "Webhook saliente" });
+    const url = within(f).getByLabelText("Dirección de destino");
+    await u.type(url, "https://ejemplo.com/hook");
+    await u.click(within(f).getByRole("button", { name: "Cancelar" }));
+    expect(canceladas).toBe(1);
+    expect(url).toHaveValue("");
     expect(within(f).getByText("Sin activar")).toBeInTheDocument();
   });
 

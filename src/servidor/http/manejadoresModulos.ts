@@ -62,6 +62,7 @@ function moduloAApi(
       max: c.max,
       label: c.label,
       allowed_host: c.allowed_host,
+      group: c.group ?? null,
       // Un secreto nunca lleva valor: solo si ya hay uno guardado.
       ...(c.secret
         ? { stored: activo?.secrets[c.name]?.stored === true }

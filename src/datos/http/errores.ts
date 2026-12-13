@@ -116,8 +116,11 @@ export function traducirError(
       ? { intentosFallidos: problema.failed_attempts }
       : {}),
     ...(codigo === "demasiadas_peticiones" && espera !== null ? { esperarSegundos: espera } : {}),
-    ...(["servidor_no_valido", "url_no_permitida", "confianza", "limite"].includes(codigo) &&
-    problema?.errors?.[0]
+    // `validacion` también: la configuración de un módulo multiuso dice QUÉ campo falla (`tg_chat`…) y por qué;
+    // sin esto la pantalla mostraba «El valor de «» no es válido» sin nombrar el campo.
+    ...(["servidor_no_valido", "url_no_permitida", "confianza", "limite", "validacion"].includes(
+      codigo,
+    ) && problema?.errors?.[0]
       ? {
           ...(problema.errors[0].field !== undefined ? { campo: problema.errors[0].field } : {}),
           ...(problema.errors[0].code !== undefined ? { motivo: problema.errors[0].code } : {}),

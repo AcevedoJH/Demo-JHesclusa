@@ -615,6 +615,7 @@ export const EsquemaModulo = z.object({
       max: z.number().nullable(),
       label: Texto,
       allowed_host: Texto.nullable(),
+      group: z.object({ id: Texto, label: Texto }).nullable().optional(),
       stored: z.boolean().optional(),
       value: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
     }),
@@ -635,6 +636,7 @@ export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
     max: f.max,
     etiqueta: f.label,
     hostPermitido: f.allowed_host,
+    grupo: f.group ? { id: f.group.id, etiqueta: f.group.label } : null,
     guardado: f.stored === true,
     // Un secreto jamás lleva valor, aunque el servidor lo mandara por error.
     valor: f.secret ? null : (f.value ?? null),

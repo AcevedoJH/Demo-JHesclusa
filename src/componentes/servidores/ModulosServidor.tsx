@@ -18,6 +18,7 @@ import { CampoSecreto } from "@/componentes/ui/CampoSecreto";
 import { Casilla } from "@/componentes/ui/Casilla";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
+import { SelectorSegmentado } from "@/componentes/ui/SelectorSegmentado";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
@@ -33,10 +34,13 @@ function TarjetaModulo({
   servidorId,
   modulo,
   onCambio,
+  onCancelar,
 }: {
   servidorId: string;
   modulo: ModuloServidor;
   onCambio: (m: ModuloServidor | null) => void;
+  /** «Cancelar»: descarta lo escrito y sale de esta configuración (la página vuelve al resumen del servidor). */
+  onCancelar?: () => void;
 }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
@@ -46,6 +50,22 @@ function TarjetaModulo({
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
+
+  // Canales alternativos (p. ej. Telegram / ntfy): si el módulo trae campos con grupo, se elige UNO y solo se enseñan
+  // sus campos, para que no parezca que hay que rellenarlos todos. Se empieza por el que ya tiene datos guardados.
+  const grupos = modulo.campos.reduce<{ id: string; etiqueta: string }[]>(
+    (lista, c) =>
+      c.grupo && !lista.some((g) => g.id === c.grupo!.id) ? [...lista, c.grupo] : lista,
+    [],
+  );
+  const [grupoElegido, setGrupoElegido] = useState<string | null>(
+    grupos.find((g) => modulo.campos.some((c) => c.grupo?.id === g.id && (c.guardado || c.valor)))
+      ?.id ??
+      grupos[0]?.id ??
+      null,
+  );
+  // Campos que se ven ahora: los sin grupo (siempre) y los del grupo elegido.
+  const visibles = modulo.campos.filter((c) => !c.grupo || c.grupo.id === grupoElegido);
 
   const valorDe = (nombre: string, inicial: string | number | boolean | null): Texto =>
     nombre in tocados
@@ -59,7 +79,8 @@ function TarjetaModulo({
     if (enviando) return;
     // Solo se envían los campos tocados (y, en un módulo nuevo, los que tengan valor).
     const valores: ValoresModulo = {};
-    for (const c of modulo.campos) {
+    // Solo se envía lo del canal que se está viendo: lo escrito en otro canal y abandonado no se guarda.
+    for (const c of visibles) {
       if (!(c.nombre in tocados)) continue;
       const v = tocados[c.nombre]!;
       if (c.secreto && v === "") continue; // vacío = conservar el guardado
@@ -108,8 +129,28 @@ function TarjetaModulo({
             <div className="muted small">{modulo.descripcion}</div>
           </div>
         </div>
+        {grupos.length > 1 && (
+          <div style={{ marginTop: 10 }}>
+            <p className="small" style={{ margin: "0 0 6px" }}>
+              <b>{t("modChannel")}</b> <span className="muted">{t("modChannelHint")}</span>
+            </p>
+            <SelectorSegmentado
+              etiquetaGrupo={t("modChannel")}
+              valor={grupoElegido ?? ""}
+              onCambio={(v) => {
+                setGrupoElegido(v);
+                setError(null);
+              }}
+              opciones={grupos.map((g) => ({
+                valor: g.id,
+                contenido: g.etiqueta,
+                etiqueta: g.etiqueta,
+              }))}
+            />
+          </div>
+        )}
         <div className="form" style={{ marginTop: 10 }}>
-          {modulo.campos.map((c) => {
+          {visibles.map((c) => {
             const falla = error?.campo === c.nombre ? error.texto : undefined;
             if (c.secreto)
               return (
@@ -175,7 +216,20 @@ function TarjetaModulo({
               {t("modDeactivate")}
             </Boton>
           )}
-          <Boton type="submit" variante="primary" alFinal disabled={enviando}>
+          <Boton
+            type="button"
+            alFinal
+            disabled={enviando}
+            onClick={() => {
+              // Nada de lo escrito se guarda: se vacía el formulario y se sale.
+              setTocados({});
+              setError(null);
+              onCancelar?.();
+            }}
+          >
+            {t("cancel")}
+          </Boton>
+          <Boton type="submit" variante="primary" disabled={enviando}>
             {t(modulo.activado ? "modSave" : "modSaveActivate")}
           </Boton>
         </div>
@@ -197,10 +251,13 @@ function TarjetaModulo({
 export function ModulosServidor({
   servidorId,
   soloModulo,
+  onCancelar,
 }: {
   servidorId: string;
   /** Si se indica, solo se muestra la función elegida al crear el servidor (un servidor = una función). */
   soloModulo?: string;
+  /** Qué hacer al pulsar «Cancelar» en un módulo (la página vuelve al resumen del servidor). */
+  onCancelar?: () => void;
 }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
@@ -245,7 +302,8 @@ export function ModulosServidor({
     );
 
   return (
-    <div>
+    // Ancho acotado: cada función cabe en una columna legible (descripción entera, campos y botones), no a pantalla completa.
+    <div style={{ maxWidth: 640 }}>
       <p className="muted">{t("modsIntro")}</p>
       {modulos
         .filter((m) => soloModulo === undefined || m.id === soloModulo)
@@ -254,6 +312,7 @@ export function ModulosServidor({
             key={`${m.id}-${m.activado}-${m.campos.map((c) => c.guardado).join("")}`}
             servidorId={servidorId}
             modulo={m}
+            {...(onCancelar ? { onCancelar } : {})}
             onCambio={(nuevo) =>
               setModulos((lista) =>
                 (lista ?? []).map((x) =>
