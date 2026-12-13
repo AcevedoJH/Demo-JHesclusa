@@ -485,7 +485,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.queryByRole("button", { name: /Revocar: Claude Code/ })).not.toBeInTheDocument();
   });
 
-  it("muestra la dirección del gateway y el comando para Claude Code, que se puede copiar", async () => {
+  it("«Conectar Claude Code»: se elige el servidor y el comando sale ya relleno con su dirección; se puede copiar", async () => {
     const usuario = userEvent.setup();
     const escribir = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -493,10 +493,16 @@ describe("Tokens y conexión: tokens de gateway", () => {
       configurable: true,
     });
     renderizar(<PaginaTokens />);
-    // La dirección del gateway vive SOLO dentro del comando de «Conectar Claude Code», no suelta en la tarjeta de tokens.
-    expect(
-      await screen.findByText(/jhesclusa\.acevedojavier\.dev\/mcp\/<SLUG>/, { selector: "pre" }),
-    ).toBeInTheDocument();
+    const selector = await screen.findByLabelText("Servidor a conectar");
+    await waitFor(() => expect(selector).not.toBeDisabled());
+    const nombres = within(selector)
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(nombres.length).toBeGreaterThan(0);
+    // Sin `<SLUG>` ni nada que teclear salvo el token: la dirección es la del servidor elegido.
+    const comando = await screen.findByText(/claude mcp add/);
+    expect(comando).toHaveTextContent(/jhesclusa\.acevedojavier\.dev\/mcp\/[a-z0-9-]+ /);
+    expect(comando.textContent ?? "").not.toContain("<SLUG>");
     expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
     expect(escribir).toHaveBeenCalledWith(
@@ -505,17 +511,28 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(await screen.findByText("Comando copiado")).toBeInTheDocument();
   });
 
-  it("el comando nunca pide claves de Anthropic: solo el token de gateway", async () => {
+  it("el comando nunca pide claves de Anthropic: solo el token de gateway (y SIN Cloudflare para una persona normal)", async () => {
     renderizar(<PaginaTokens />);
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Bearer <TOKEN>");
-    // Credenciales en la configuración privada de la persona (no en un .mcp.json del proyecto) y las dos
-    // cabeceras de Cloudflare Access mientras el gateway esté detrás de Access.
     expect(comando).toHaveTextContent("--scope user");
-    expect(comando).toHaveTextContent('"CF-Access-Client-Id: <CF_CLIENT_ID>"');
-    expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
+    // Una persona normal no tiene token de servicio de Cloudflare: no se le pide nada de eso.
+    expect(comando.textContent ?? "").not.toContain("CF-Access");
+    expect(screen.queryByText(/Solo para ti, como titular/)).toBeNull();
     expect(comando.textContent ?? "").not.toMatch(/jhes_|[0-9a-f]{32}/);
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
+  });
+
+  it("el TITULAR sí ve las cabeceras de Cloudflare Access (mientras el gateway esté detrás de Access)", async () => {
+    sessionStorage.setItem(
+      "jah-sesion-demo",
+      JSON.stringify({ correo: "titular@ejemplo.com", rol: "owner" }),
+    );
+    renderizar(<PaginaTokens />);
+    const comando = await screen.findByText(/claude mcp add/);
+    await waitFor(() => expect(comando).toHaveTextContent('"CF-Access-Client-Id: <CF_CLIENT_ID>"'));
+    expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
+    expect(screen.getByText(/Solo para ti, como titular/)).toBeInTheDocument();
   });
 });
 

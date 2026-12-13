@@ -26,7 +26,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 import { URL_PUBLICA } from "@/configuracion/sitio";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
-import { comandoConectar } from "./ConectarClaudeCode";
+import { comandoConectar, useEsTitular } from "./ConectarClaudeCode";
 import { AjustesServidor } from "./AjustesServidor";
 import { ActividadServidor } from "./ActividadServidor";
 import { BandejaServidor } from "./BandejaServidor";
@@ -43,6 +43,7 @@ export function PaginaServidor({ id }: { id: string }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const recargarSecciones = useRecargarSecciones();
+  const esTitular = useEsTitular();
   const avisar = useAviso();
   const { hace, refrescar } = useHace();
   // null = cargando; "no_existe" = no hay (o no es suyo).
@@ -265,7 +266,7 @@ export function PaginaServidor({ id }: { id: string }) {
                   <Boton
                     pequeno
                     onClick={() =>
-                      void copiarAlPortapapeles(comandoConectar(s.slug)).then((ok) =>
+                      void copiarAlPortapapeles(comandoConectar(s.slug, esTitular)).then((ok) =>
                         avisar(t(ok ? "ccCopied" : "errGeneric")),
                       )
                     }
