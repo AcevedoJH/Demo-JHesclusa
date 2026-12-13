@@ -54,6 +54,9 @@ export function PaginaServidor({ id }: { id: string }) {
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
   const [confirmandoDesconexion, setConfirmandoDesconexion] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  // Cancelar la configuración de un servidor multiuso recién creado y todavía vacío: se ofrece eliminarlo.
+  const [cancelandoAlta, setCancelandoAlta] = useState(false);
+  const [quitandoAlta, setQuitandoAlta] = useState(false);
   const [cambiando, setCambiando] = useState(false);
   const [reconfirmando, setReconfirmando] = useState(false);
 
@@ -233,6 +236,11 @@ export function PaginaServidor({ id }: { id: string }) {
         >
           <Tarjeta relleno>
             {!s.conectado && <p className="muted">{t("srvDisconnectedNote")}</p>}
+            {s.tipo === "multipurpose" && s.conectado && (s.herramientas ?? 0) === 0 && (
+              <Alerta tipo="warn" style={{ marginBottom: 12 }}>
+                {t("srvEmptyMulti")}
+              </Alerta>
+            )}
             {sinConexion && <p className="muted">{t("srvOfflineNote")}</p>}
             <dl className="datos-servidor">
               <div>
@@ -283,6 +291,14 @@ export function PaginaServidor({ id }: { id: string }) {
               <Boton disabled={comprobando || !s.conectado} onClick={() => void comprobar()}>
                 {t("srvCheckNow")}
               </Boton>
+              {s.tipo === "multipurpose" && (
+                <Boton
+                  variante={(s.herramientas ?? 0) === 0 ? "primary" : "normal"}
+                  onClick={() => setSeccion("modulos")}
+                >
+                  {t("srvConfigure")}
+                </Boton>
+              )}
               {(s.tipo === "approval-queue" || s.tipo === "multipurpose") && s.conectado && (
                 <Link href="/inbox" className="btn">
                   {t("srvGoInbox")}
@@ -377,7 +393,11 @@ export function PaginaServidor({ id }: { id: string }) {
           <ModulosServidor
             servidorId={s.id}
             {...(moduloElegido ? { soloModulo: moduloElegido } : {})}
-            onCancelar={() => setSeccion("resumen")}
+            onCancelar={() => {
+              // Servidor recién creado y sin ninguna función activada: cancelar = no quedarse con un servidor vacío.
+              if (moduloElegido && (s.herramientas ?? 0) === 0) setCancelandoAlta(true);
+              else setSeccion("resumen");
+            }}
           />
         </div>
       )}
@@ -388,7 +408,12 @@ export function PaginaServidor({ id }: { id: string }) {
           id={idPanel(ID_BASE, "ajustes")}
           aria-labelledby={idPestana(ID_BASE, "ajustes")}
         >
-          <AjustesServidor key={s.version} servidor={s} onCambio={setServidor} />
+          <AjustesServidor
+            key={s.version}
+            servidor={s}
+            onCambio={setServidor}
+            onIrAModulos={() => setSeccion("modulos")}
+          />
         </div>
       )}
 
@@ -404,6 +429,32 @@ export function PaginaServidor({ id }: { id: string }) {
         }}
       >
         <p style={{ marginTop: 0 }}>{t("srvDisconnectText")}</p>
+      </ModalConfirmar>
+
+      <ModalConfirmar
+        abierto={cancelandoAlta}
+        titulo={t("srvCancelCreateTitle")}
+        textoAccion={t("srvCancelCreateAction")}
+        conCasilla={false}
+        ocupado={quitandoAlta}
+        onCerrar={() => setCancelandoAlta(false)}
+        onConfirmar={() => {
+          setQuitandoAlta(true);
+          datos.servidores
+            .eliminar(s.id, s.nombre)
+            .then(() => {
+              recargarSecciones();
+              avisar(t("srvDeletedToast"));
+              router.push("/servers");
+            })
+            .catch(() => {
+              setCancelandoAlta(false);
+              avisar(t("srvCancelCreateErr"));
+            })
+            .finally(() => setQuitandoAlta(false));
+        }}
+      >
+        <p style={{ marginTop: 0 }}>{t("srvCancelCreateBody")}</p>
       </ModalConfirmar>
 
       <ModalReconfirmar

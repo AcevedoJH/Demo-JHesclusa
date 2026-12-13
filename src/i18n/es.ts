@@ -1273,6 +1273,16 @@ export const es = {
   modTools: "Herramientas de este módulo:",
   modSave: "Guardar cambios",
   modSaveActivate: "Guardar y activar",
+  srvConfigure: "Configurar",
+  srvEmptyMulti:
+    "Este servidor todavía no tiene ninguna función activada: tu agente no verá ninguna herramienta. Pulsa «Configurar» para activarla.",
+  setMultiTokensNote:
+    "Aquí cambias el nombre y la categoría. Los tokens y datos de cada función (Telegram, ntfy…) se cambian en la pestaña «Módulos», sin perder el servidor ni su historial.",
+  srvCancelCreateTitle: "Cancelar la creación",
+  srvCancelCreateAction: "Eliminar el servidor",
+  srvCancelCreateBody:
+    "Este servidor todavía no tiene ninguna función activada. Si cancelas, se eliminará (está vacío, no se pierde nada). ¿Quieres eliminarlo?",
+  srvCancelCreateErr: "No se pudo eliminar el servidor vacío. Puedes hacerlo desde su resumen.",
   modChannel: "Canal",
   modChannelHint: "Elige uno. Puedes usar los dos: configúralos de uno en uno.",
   modDeactivate: "Desactivar",

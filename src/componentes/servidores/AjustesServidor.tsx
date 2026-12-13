@@ -25,13 +25,15 @@ interface Props {
   servidor: ServidorMcp;
   /** Se llama con el servidor ya actualizado (trae la versión nueva). */
   onCambio: (servidor: ServidorMcp) => void;
+  /** Solo servidores multiuso: lleva a la pestaña «Módulos», donde se cambian los tokens de cada función. */
+  onIrAModulos?: () => void;
 }
 
 type Fallo = { clave: ClaveTexto; campo?: string } | null;
 const mostrar = (f: Fallo, t: ReturnType<typeof useTexto>) =>
   f && <Alerta tipo="err">{t(f.clave, f.campo ? { campo: f.campo } : undefined)}</Alerta>;
 
-export function AjustesServidor({ servidor, onCambio }: Props) {
+export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
   const t = useTexto();
   const datos = useDatos();
   const recargarSecciones = useRecargarSecciones();
@@ -127,6 +129,14 @@ export function AjustesServidor({ servidor, onCambio }: Props) {
     <div style={{ display: "grid", gap: 16 }}>
       <Tarjeta relleno>
         <h3 style={{ marginTop: 0 }}>{t("setGeneralTitle")}</h3>
+        {servidor.tipo === "multipurpose" && onIrAModulos && (
+          <p className="muted small" style={{ marginTop: 0 }}>
+            {t("setMultiTokensNote")}{" "}
+            <Boton type="button" pequeno onClick={onIrAModulos}>
+              {t("srvConfigure")}
+            </Boton>
+          </p>
+        )}
         <form onSubmit={alGuardarGeneral} noValidate>
           {mostrar(falloGeneral, t)}
           <div className="form">

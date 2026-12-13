@@ -1266,6 +1266,16 @@ export const en: Record<ClaveTexto, string> = {
   modTools: "Tools of this module:",
   modSave: "Save changes",
   modSaveActivate: "Save and activate",
+  srvConfigure: "Configure",
+  srvEmptyMulti:
+    "This server has no function turned on yet: your agent won't see any tool. Press “Configure” to turn one on.",
+  setMultiTokensNote:
+    "Here you change the name and category. The tokens and details of each function (Telegram, ntfy…) are changed in the “Modules” tab, without losing the server or its history.",
+  srvCancelCreateTitle: "Cancel creation",
+  srvCancelCreateAction: "Delete the server",
+  srvCancelCreateBody:
+    "This server has no function turned on yet. If you cancel, it will be deleted (it is empty, nothing is lost). Do you want to delete it?",
+  srvCancelCreateErr: "The empty server could not be deleted. You can do it from its summary.",
   modChannel: "Channel",
   modChannelHint: "Pick one. You can use both: set them up one at a time.",
   modDeactivate: "Deactivate",
