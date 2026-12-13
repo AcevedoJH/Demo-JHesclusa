@@ -29,6 +29,8 @@ import { revisarInactividad } from "./cuentas/inactividad";
 import { limpiarCambiosCorreo } from "./http/manejadoresCambioCorreo";
 import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
+import { ErrorSecretoNoEncontrado } from "./secretos/proveedor";
+import type { ClavesFirma } from "./http/firmaFormularios";
 import { avisarServidoresCaidos } from "./mcp/alertaCaida";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
@@ -65,6 +67,29 @@ async function crearCaptcha(
   return new VerificadorRecaptchaV3(await proveedor.obtener("RECAPTCHA_SECRET"));
 }
 
+/**
+ * Claves de firma del Worker de formularios (doc 43 §7). Opcionales: sin `FORMS_SIGNING_SECRET` el punto de entrada
+ * interno queda cerrado (503). `FORMS_SIGNING_SECRET_NEXT` solo existe durante una rotación. Un secreto corto
+ * (< 32 caracteres) es una configuración mala: impide arrancar.
+ */
+async function crearFirmaFormularios(
+  proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
+): Promise<ClavesFirma | null> {
+  const leer = async (n: "FORMS_SIGNING_SECRET" | "FORMS_SIGNING_SECRET_NEXT") => {
+    try {
+      const v = await proveedor.obtener(n);
+      if (v.length < 32) throw new Error(`${n} debe tener al menos 32 caracteres`);
+      return v;
+    } catch (e) {
+      if (e instanceof ErrorSecretoNoEncontrado) return null;
+      throw e;
+    }
+  };
+  const actual = await leer("FORMS_SIGNING_SECRET");
+  if (!actual) return null;
+  return { actual, siguiente: await leer("FORMS_SIGNING_SECRET_NEXT") };
+}
+
 async function crear(): Promise<Servidor> {
   const { config, proveedor, bd, boveda } = await iniciarBase();
   const secreto = await proveedor.obtener("BETTER_AUTH_SECRET");
@@ -84,6 +109,7 @@ async function crear(): Promise<Servidor> {
     avisos: new EmisorAvisos(),
     correo: await crearEnviador(config, proveedor),
     captcha: await crearCaptcha(config, proveedor),
+    firmaFormularios: await crearFirmaFormularios(proveedor),
     limiteFormularios: new LimiteEnvios(),
     limiteRecuperacion: new LimiteEnvios(3),
   };
