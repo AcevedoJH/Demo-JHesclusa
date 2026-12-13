@@ -14,6 +14,7 @@ import * as rolesAdmin from "./manejadoresRolesAdmin";
 import * as medidas from "./manejadoresMedidas";
 import * as listaDenuncias from "./manejadoresDenuncias";
 import * as formularios from "./manejadoresFormularios";
+import * as formulariosInternos from "./manejadoresFormulariosInternos";
 import * as retencion from "./manejadoresRetencion";
 import * as declaraciones from "./manejadoresDeclaraciones";
 import * as externos from "./manejadoresExternos";
@@ -94,6 +95,7 @@ export const RUTAS = {
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,
   "PATCH /admin/abuse-reports/:id": listaDenuncias.denunciaDecidir,
   "GET /public-config": formularios.configPublica,
+  "POST /internal/forms": formulariosInternos.formularioInterno,
   "POST /contact": formularios.contactoEnviar,
   "POST /abuse-reports": formularios.denunciaEnviar,
   "PUT /admin/measures/:id/retention": retencion.medidaConservar,

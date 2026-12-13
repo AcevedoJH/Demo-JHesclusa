@@ -23,6 +23,7 @@ import {
 import { ErrorHttp, noAutenticado, validacion } from "./errores";
 import type { Limitador } from "./limitador";
 import type { EnviadorCorreo } from "../correo/enviador";
+import { RUTA_FORMULARIOS_INTERNA, type ClavesFirma } from "./firmaFormularios";
 import type { LimiteEnvios, VerificadorCaptcha } from "../formularios/antiSpam";
 
 export interface Servidor {
@@ -47,6 +48,11 @@ export interface Servidor {
   captcha: VerificadorCaptcha;
   /** Límite de envíos por IP de los formularios públicos. */
   limiteFormularios: LimiteEnvios;
+  /**
+   * Claves con las que el WORKER DE FORMULARIOS firma sus entregas (doc 43 §7). Ausente = el punto de entrada interno
+   * responde 503 y no guarda nada. `siguiente` solo existe mientras se rota el secreto.
+   */
+  firmaFormularios?: ClavesFirma | null;
   /** Límite de peticiones de «olvidé mi contraseña» por IP (3 por hora; en memoria). */
   limiteRecuperacion: LimiteEnvios;
   /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
@@ -148,6 +154,9 @@ export function cookiesDe(respuestaLibreria: Response, destino = new Headers()):
 /** Antes de cualquier acción que modifica: comprueba el origen y el token CSRF (`403 csrf_invalid`). */
 export function exigirMutacion(req: Request, srv: Servidor): void {
   if (!METODOS_QUE_MODIFICAN.has(req.method)) return;
+  // La entrega del Worker de formularios es de servidor a servidor: sin navegador, sin cookies y sin token CSRF.
+  // Su protección es la firma HMAC (`firmaFormularios.ts`), que se exige dentro del propio manejador.
+  if (new URL(req.url).pathname === RUTA_FORMULARIOS_INTERNA) return;
   const cookie = leerCookie(req.headers.get("cookie"), nombreCookieCsrf(srv.produccion));
   if (
     !origenValido(req, srv.origenPanel) ||
