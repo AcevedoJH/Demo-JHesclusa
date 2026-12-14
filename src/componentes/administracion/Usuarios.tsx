@@ -162,6 +162,7 @@ export function Usuarios() {
               <th>{t("email")}</th>
               <th>{t("usrRole")}</th>
               <th>{t("colStatus")}</th>
+              <th>{t("usr2fa")}</th>
               <th>{t("usrLast")}</th>
               <th>
                 <span className="sin-ver">{t("colActions")}</span>
@@ -194,6 +195,16 @@ export function Usuarios() {
                     </>
                   )}
                 </td>
+                <td>
+                  {/* Cómo protege la cuenta: aplicación (factor fuerte) o código por correo (más débil). */}
+                  {u.metodo2FA === "totp" ? (
+                    <Etiqueta estado="online">{t("usr2faApp")}</Etiqueta>
+                  ) : u.metodo2FA === "email" ? (
+                    <Etiqueta estado="pending_approval">{t("usr2faEmail")}</Etiqueta>
+                  ) : (
+                    <span className="muted">{t("usr2faNone")}</span>
+                  )}
+                </td>
                 <td className="muted">{ultimaConexion(u.ultimaConexion)}</td>
                 <td>
                   {/* El titular no se modifica desde aquí. */}
@@ -211,7 +222,7 @@ export function Usuarios() {
             ))}
             {coinciden.length === 0 && (
               <tr>
-                <td colSpan={6} className="empty">
+                <td colSpan={7} className="empty">
                   {t("usrNone")}
                 </td>
               </tr>
