@@ -5,6 +5,15 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 // En las pruebas no hay enrutador real de Next.js.
+// El gateway ya no está detrás de Access; un test fuerza lo contrario para comprobar la rama del titular.
+const flags = vi.hoisted(() => ({ acceso: false }));
+vi.mock("@/configuracion/sitio", async (original) => ({
+  ...(await original<typeof import("@/configuracion/sitio")>()),
+  get GATEWAY_DETRAS_DE_ACCESS() {
+    return flags.acceso;
+  },
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/servers",
@@ -40,6 +49,7 @@ async function fuenteCon2FA(): Promise<FuenteDatos> {
 }
 
 beforeEach(() => {
+  flags.acceso = false;
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -617,6 +627,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
 
   it("el TITULAR sí ve las cabeceras de Cloudflare Access en el comando (mientras el gateway esté detrás de Access), sin explicaciones de Cloudflare", async () => {
     const usuario = userEvent.setup();
+    flags.acceso = true;
     sessionStorage.setItem(
       "jah-sesion-demo",
       JSON.stringify({ correo: "titular@ejemplo.com", rol: "owner" }),

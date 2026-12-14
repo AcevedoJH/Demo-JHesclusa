@@ -29,6 +29,8 @@ export interface OpcionesComando {
   modo: ModoComando;
   /** ¿Es el titular? Solo él necesita las cabeceras de Cloudflare Access. */
   titular: boolean;
+  /** ¿El gateway está detrás de Access? Por defecto, lo que diga `GATEWAY_DETRAS_DE_ACCESS` (las pruebas lo fuerzan). */
+  conAccess?: boolean;
 }
 
 export const OPCIONES_POR_DEFECTO: OpcionesComando = {
@@ -62,11 +64,14 @@ interface Secreto {
 }
 
 /** Marcadores del comando simple y secretos del oculto, en el orden en que se piden. */
-function datos(titular: boolean): {
+function datos(
+  titular: boolean,
+  conAccess: boolean,
+): {
   secretos: Secreto[];
   cabeceras: { nombre: string; variable: string; marcador: string }[];
 } {
-  const acceso = titular && GATEWAY_DETRAS_DE_ACCESS;
+  const acceso = titular && conAccess;
   const cabeceras = acceso
     ? [
         { nombre: "CF-Access-Client-Id", variable: "JH_CF_ID", marcador: "<CF_CLIENT_ID>" },
@@ -90,8 +95,8 @@ function datos(titular: boolean): {
 }
 
 export function comandoConectar(slug: string, opciones: Partial<OpcionesComando> = {}): string {
-  const { sistema, modo, titular } = { ...OPCIONES_POR_DEFECTO, ...opciones };
-  const { secretos, cabeceras } = datos(titular);
+  const { sistema, modo, titular, conAccess } = { ...OPCIONES_POR_DEFECTO, ...opciones };
+  const { secretos, cabeceras } = datos(titular, conAccess ?? GATEWAY_DETRAS_DE_ACCESS);
   const base = `claude mcp add --scope user --transport http jhesclusa-${slug} ${URL_PUBLICA}/mcp/${slug}`;
   const oculto = modo === "oculto";
   const ps = sistema === "windows-powershell";

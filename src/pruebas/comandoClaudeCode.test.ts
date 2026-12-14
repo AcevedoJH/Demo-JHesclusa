@@ -16,12 +16,24 @@ const SECRETO_ID = "CFID-abc123";
 const SECRETO_CF = "CFSEC-xyz789";
 const TOKEN = "TOKEN-qwe456";
 
+describe("comandoConectar con el gateway SIN Access (situación actual)", () => {
+  it("ni el titular ve cabeceras de Cloudflare: solo el token de gateway", () => {
+    for (const sistema of SISTEMAS) {
+      for (const modo of MODOS) {
+        const c = comandoConectar("instagram", { sistema, modo, titular: true });
+        expect(c).not.toContain("CF-Access");
+        expect(c).toContain('--header "Authorization: Bearer ');
+      }
+    }
+  });
+});
+
 describe("comandoConectar: todas las combinaciones de sistema y tipo", () => {
   for (const sistema of SISTEMAS) {
     for (const titular of [false, true]) {
       it(`${sistema} · ${titular ? "titular" : "persona normal"}: dirección, ámbito y cabeceras correctas`, () => {
         for (const modo of MODOS) {
-          const c = comandoConectar("instagram", { sistema, modo, titular });
+          const c = comandoConectar("instagram", { sistema, modo, titular, conAccess: true });
           expect(c).toContain(`${URL_PUBLICA}/mcp/instagram`);
           expect(c).toContain("--scope user --transport http jhesclusa-instagram");
           expect(c).toContain('--header "Authorization: Bearer ');
@@ -35,12 +47,22 @@ describe("comandoConectar: todas las combinaciones de sistema y tipo", () => {
     }
 
     it(`${sistema}: el sencillo es UNA línea con marcadores y el oculto no lleva marcadores`, () => {
-      const simple = comandoConectar("instagram", { sistema, modo: "simple", titular: true });
+      const simple = comandoConectar("instagram", {
+        sistema,
+        modo: "simple",
+        titular: true,
+        conAccess: true,
+      });
       expect(simple).not.toContain("\n");
       expect(simple).toContain("<TOKEN>");
       expect(simple).toContain("<CF_CLIENT_ID>");
       expect(simple).toContain("<CF_CLIENT_SECRET>");
-      const oculto = comandoConectar("instagram", { sistema, modo: "oculto", titular: true });
+      const oculto = comandoConectar("instagram", {
+        sistema,
+        modo: "oculto",
+        titular: true,
+        conAccess: true,
+      });
       expect(oculto).not.toContain("\n");
       expect(oculto).not.toMatch(/<TOKEN>|<CF_CLIENT/);
       // El valor de cada secreto solo aparece como variable, nunca escrito.
@@ -111,7 +133,12 @@ describe.skipIf(!hayBash)("comandoConectar ejecutado de verdad en bash", () => {
   for (const titular of [false, true]) {
     const quien = titular ? "titular" : "persona normal";
     it(`sencillo (${quien}): con los marcadores sustituidos llama a claude con los valores`, () => {
-      const c = comandoConectar("instagram", { sistema: "linux", modo: "simple", titular })
+      const c = comandoConectar("instagram", {
+        sistema: "linux",
+        modo: "simple",
+        titular,
+        conAccess: true,
+      })
         .replace("<CF_CLIENT_ID>", SECRETO_ID)
         .replace("<CF_CLIENT_SECRET>", SECRETO_CF)
         .replace("<TOKEN>", TOKEN);
@@ -122,7 +149,12 @@ describe.skipIf(!hayBash)("comandoConectar ejecutado de verdad en bash", () => {
     });
 
     it(`oculto (${quien}): lee los secretos de la entrada, los pasa a claude y no deja variables`, () => {
-      const c = comandoConectar("instagram", { sistema: "linux", modo: "oculto", titular });
+      const c = comandoConectar("instagram", {
+        sistema: "linux",
+        modo: "oculto",
+        titular,
+        conAccess: true,
+      });
       const entrada = titular ? `${SECRETO_ID}\n${SECRETO_CF}\n${TOKEN}\n` : `${TOKEN}\n`;
       const args = ejecutarEnBash(
         `${c}; echo "tras:[$JH_TOKEN$JH_CF_ID$JH_CF_SECRETO]" >&2`,
