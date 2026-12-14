@@ -5,6 +5,13 @@
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
+import {
+  aplicarCambios,
+  ErrorPreferenciasNoValidas,
+  normalizarPreferencias,
+  type CambiosPreferenciasApi,
+  type PreferenciasApi,
+} from "./preferencias";
 
 /** Plazos de la papelera aprobados por el titular (2026-11-29). No hay «nunca» (RGPD art. 5.1.e). */
 export const DIAS_PAPELERA_PERMITIDOS = [7, 14, 30, 60, 90] as const;
@@ -26,6 +33,8 @@ export interface AjustesApi {
   confirmations: Record<ClaveConfirmacion, boolean>;
   /** Idioma de los correos; `null` = sin elegir. */
   notification_language: "es" | "en" | null;
+  /** Preferencias por temas (avisos…), ver `preferencias.ts`. */
+  preferences: PreferenciasApi;
 }
 
 /** Lo que se acepta al guardar: solo lo que cambia. */
@@ -33,6 +42,7 @@ export interface CambiosAjustesApi {
   trash_retention_days?: number;
   confirmations?: Partial<Record<ClaveConfirmacion, boolean>>;
   notification_language?: "es" | "en" | null;
+  preferences?: CambiosPreferenciasApi;
 }
 
 /** Error de validación: la ruta lo convierte en `422 validation_failed`. */
@@ -49,6 +59,7 @@ async function leer(bd: Bd, idUsuario: string): Promise<AjustesApi> {
   const idioma = fila?.idiomaNotificaciones;
   return {
     notification_language: idioma === "es" || idioma === "en" ? idioma : null,
+    preferences: normalizarPreferencias(fila?.preferencias),
     trash_retention_days: fila?.diasPapelera ?? DIAS_PAPELERA_POR_DEFECTO,
     // Lo que no esté guardado vale «pedir confirmación» (el lado seguro).
     confirmations: {
@@ -84,7 +95,14 @@ export async function guardarAjustes(
     }
   }
 
+  let preferencias: PreferenciasApi;
   const actuales = await leer(bd, idUsuario);
+  try {
+    preferencias = aplicarCambios(actuales.preferences, cambios.preferences ?? {});
+  } catch (e) {
+    if (e instanceof ErrorPreferenciasNoValidas) throw new ErrorAjustesNoValidos(e.campo);
+    throw e;
+  }
   const nuevas = { ...actuales.confirmations, ...confirmaciones };
   const idiomaNuevo = lang === undefined ? actuales.notification_language : lang;
   await bd
@@ -93,6 +111,7 @@ export async function guardarAjustes(
       userId: idUsuario,
       diasPapelera: dias ?? actuales.trash_retention_days,
       idiomaNotificaciones: idiomaNuevo,
+      preferencias,
       confirmaciones: Object.fromEntries(CONFIRMACIONES.map((c) => [CLAVE_BD[c], nuevas[c]])),
     })
     .onConflictDoUpdate({
@@ -100,6 +119,7 @@ export async function guardarAjustes(
       set: {
         diasPapelera: dias ?? actuales.trash_retention_days,
         idiomaNotificaciones: idiomaNuevo,
+        preferencias,
         confirmaciones: Object.fromEntries(CONFIRMACIONES.map((c) => [CLAVE_BD[c], nuevas[c]])),
       },
     });

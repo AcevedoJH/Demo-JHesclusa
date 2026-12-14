@@ -15,6 +15,7 @@
  * se prueba fácil y no toca la red ni la base de datos.
  */
 import { contarSinAviso } from "../cuentas/inactividad";
+import { leerPreferencias, type PreferenciasAvisos } from "../ajustes/preferencias";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { avisos, servidoresMcp, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -88,6 +89,8 @@ export interface EntradaCondiciones {
    * No se programa su baja; decide el titular (p. ej. contactarlas por otra vía).
    */
   inactivasSinAviso?: number;
+  /** Preferencias de avisos de la persona (silenciados y antelación); sin ellas, los valores por defecto. */
+  preferencias?: Pick<PreferenciasAvisos, "muted_types" | "token_warning_days">;
   ahora?: number;
 }
 
@@ -115,7 +118,7 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     .filter((d): d is number => d !== null);
   if (dias.length > 0) {
     const minimo = Math.min(...dias);
-    if (minimo <= AVISO_TOKEN_DIAS) {
+    if (minimo <= (e.preferencias?.token_warning_days ?? AVISO_TOKEN_DIAS)) {
       lista.push({
         clave: "token_caducidad",
         tipo: "instagram_token_expiring",
@@ -204,7 +207,9 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
       datos: { count: e.inactivasSinAviso ?? 0 },
     });
   }
-  return lista;
+  // Lo que la persona silenció no aparece… salvo lo CRÍTICO: un token a punto de caducar o un servicio parado se ve siempre.
+  const silenciados = new Set<string>(e.preferencias?.muted_types ?? []);
+  return lista.filter((c) => c.severidad === "critical" || !silenciados.has(c.tipo));
 }
 
 /** Cuánto dura la última respuesta de `/status` antes de volver a preguntar (los avisos se recalculan a menudo). */
@@ -282,7 +287,9 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
     ? { rotadoEn: servicio.rotadoEn, estado: await estadoDelServicio(srv, servicio) }
     : undefined;
   const inactivasSinAviso = persona?.rol === "owner" ? await contarSinAviso(srv.bd, new Date()) : 0;
+  const preferencias = (await leerPreferencias(srv.bd, idUsuario)).notices;
   return condicionesDe({
+    preferencias,
     dosFactores: persona?.dosFactores ?? false,
     inactivasSinAviso,
     ...(servicioMcp ? { servicioMcp } : {}),

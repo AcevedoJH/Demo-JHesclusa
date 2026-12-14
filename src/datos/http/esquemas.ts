@@ -11,8 +11,15 @@
  */
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
-import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO } from "../tipos";
+import {
+  DIAS_ANTELACION_TOKEN,
+  DIAS_ANTELACION_TOKEN_DEFECTO,
+  DIAS_PAPELERA,
+  DIAS_PAPELERA_DEFECTO,
+  TIPOS_AVISO,
+} from "../tipos";
 import type {
+  DiasAntelacionToken,
   AcuseContacto,
   AcuseDenuncia,
   DenunciaRecibida,
@@ -1024,6 +1031,28 @@ export const EsquemaAjustes = z.object({
       trash: true,
       disconnect_server: true,
     }),
+  /** Preferencias por temas; lo que falte o no se reconozca vale el valor por defecto. */
+  preferences: z
+    .object({
+      notices: z
+        .object({
+          muted_types: z.array(z.string()).default([]),
+          token_warning_days: z.number().int().default(DIAS_ANTELACION_TOKEN_DEFECTO),
+          email_server_down: z.boolean().default(true),
+        })
+        .default({
+          muted_types: [],
+          token_warning_days: DIAS_ANTELACION_TOKEN_DEFECTO,
+          email_server_down: true,
+        }),
+    })
+    .default({
+      notices: {
+        muted_types: [],
+        token_warning_days: DIAS_ANTELACION_TOKEN_DEFECTO,
+        email_server_down: true,
+      },
+    }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
   diasPapelera: (DIAS_PAPELERA as readonly number[]).includes(d.trash_retention_days)
@@ -1035,6 +1064,15 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     revocarInvitacion: d.confirmations.revoke_invitation,
     enviarAPapelera: d.confirmations.trash,
     desconectarServidor: d.confirmations.disconnect_server,
+  },
+  avisos: {
+    silenciados: TIPOS_AVISO.filter((t) => d.preferences.notices.muted_types.includes(t)),
+    diasAntelacionToken: (DIAS_ANTELACION_TOKEN as readonly number[]).includes(
+      d.preferences.notices.token_warning_days,
+    )
+      ? (d.preferences.notices.token_warning_days as DiasAntelacionToken)
+      : DIAS_ANTELACION_TOKEN_DEFECTO,
+    correoServidorCaido: d.preferences.notices.email_server_down,
   },
 });
 

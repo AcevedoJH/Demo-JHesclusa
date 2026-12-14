@@ -1011,6 +1011,40 @@ export type ClaveConfirmacion = (typeof CLAVES_CONFIRMACION)[number];
 export type Confirmaciones = Record<ClaveConfirmacion, boolean>;
 
 /** Preferencias de la cuenta que se guardan en el servidor. */
+/** Con cuántos días de antelación avisa el buzón de que caduca el token de Instagram. */
+export const DIAS_ANTELACION_TOKEN = [30, 14, 7] as const;
+export type DiasAntelacionToken = (typeof DIAS_ANTELACION_TOKEN)[number];
+export const DIAS_ANTELACION_TOKEN_DEFECTO: DiasAntelacionToken = 14;
+
+/** Todos los tipos de aviso del buzón (los silenciables). */
+export const TIPOS_AVISO: readonly TipoAviso[] = [
+  "two_factor_missing",
+  "instagram_token_expiring",
+  "instagram_token_no_date",
+  "server_offline",
+  "jobs_failed",
+  "mcp_admin_token_old",
+  "mcp_admin_token_no_date",
+  "mcp_rotation_unfinished",
+  "inactivity_unnotified",
+];
+/** Los que solo le salen al TITULAR (administra el servicio multiuso y las cuentas). */
+export const TIPOS_AVISO_TITULAR: readonly TipoAviso[] = [
+  "mcp_admin_token_old",
+  "mcp_admin_token_no_date",
+  "mcp_rotation_unfinished",
+  "inactivity_unnotified",
+];
+
+/** Preferencias de avisos (Preferencias → Avisos). Lo crítico se ve siempre, aunque se silencie su tipo. */
+export interface PreferenciasAvisos {
+  /** Tipos de aviso que la persona no quiere ver en el buzón. */
+  silenciados: TipoAviso[];
+  diasAntelacionToken: DiasAntelacionToken;
+  /** ¿Correo cuando un servidor suyo lleva ≥ 30 min caído? */
+  correoServidorCaido: boolean;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1018,6 +1052,7 @@ export interface AjustesUsuario {
   confirmaciones: Confirmaciones;
   /** Idioma de los correos que recibe la persona; `null` = sin elegir. */
   idiomaNotificaciones: "es" | "en" | null;
+  avisos: PreferenciasAvisos;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1025,6 +1060,7 @@ export interface CambiosAjustes {
   diasPapelera?: DiasPapelera;
   confirmaciones?: Partial<Confirmaciones>;
   idiomaNotificaciones?: "es" | "en" | null;
+  avisos?: Partial<PreferenciasAvisos>;
 }
 
 /* ------------------------------------------------------------------ */

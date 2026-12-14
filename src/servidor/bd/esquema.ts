@@ -211,6 +211,8 @@ export const ajustesUsuario = pgTable("ajustes_usuario", {
     .default({ revocarToken: true, revocarInvitacion: true, enviarAPapelera: true }),
   /** Idioma de los correos que recibe la persona: «es», «en» o nada (sin elegir). */
   idiomaNotificaciones: text("idioma_notificaciones"),
+  /** Preferencias nuevas por temas (avisos, hora…); las valida `servidor/ajustes/preferencias.ts`. */
+  preferencias: jsonb("preferencias").$type<Record<string, unknown>>().notNull().default({}),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
     .notNull()
     .defaultNow()

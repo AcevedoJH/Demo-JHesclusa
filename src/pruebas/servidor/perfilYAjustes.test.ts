@@ -123,6 +123,9 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     expect(a).toEqual({
       trash_retention_days: 30,
       notification_language: null,
+      preferences: {
+        notices: { muted_types: [], token_warning_days: 14, email_server_down: true },
+      },
       confirmations: {
         revoke_token: true,
         revoke_invitation: true,
@@ -139,6 +142,9 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     expect(a).toEqual({
       trash_retention_days: 90,
       notification_language: null,
+      preferences: {
+        notices: { muted_types: [], token_warning_days: 14, email_server_down: true },
+      },
       confirmations: {
         revoke_token: false,
         revoke_invitation: true,
@@ -171,6 +177,49 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       guardarAjustes(bd, id, { confirmations: { trash: "no" as never } }),
     ).rejects.toBeInstanceOf(ErrorAjustesNoValidos);
     expect((await obtenerAjustes(bd, id)).trash_retention_days).toBe(30);
+  });
+
+  it("preferencias de avisos: se guardan por partes, se recuerdan y no pisan lo demás", async () => {
+    const id = await titular();
+    await guardarAjustes(bd, id, { trash_retention_days: 60 });
+    let a = await guardarAjustes(bd, id, {
+      preferences: { notices: { muted_types: ["server_offline", "jobs_failed"] } },
+    });
+    expect(a.preferences.notices).toEqual({
+      muted_types: ["server_offline", "jobs_failed"],
+      token_warning_days: 14,
+      email_server_down: true,
+    });
+    a = await guardarAjustes(bd, id, {
+      preferences: { notices: { token_warning_days: 30, email_server_down: false } },
+    });
+    expect(a.preferences.notices).toEqual({
+      muted_types: ["server_offline", "jobs_failed"],
+      token_warning_days: 30,
+      email_server_down: false,
+    });
+    expect(a.trash_retention_days).toBe(60);
+    expect(() => EsquemaAjustes.parse(a)).not.toThrow();
+    // Guardar otra cosa no toca las preferencias.
+    expect((await guardarAjustes(bd, id, { trash_retention_days: 7 })).preferences).toEqual(
+      a.preferences,
+    );
+  });
+
+  it("preferencias de avisos: rechaza tipos desconocidos, antelaciones no permitidas y valores que no son verdadero/falso", async () => {
+    const id = await titular();
+    const malos = [
+      { muted_types: ["no_existe"] },
+      { token_warning_days: 10 },
+      { token_warning_days: 0 },
+      { email_server_down: "si" as never },
+    ];
+    for (const n of malos) {
+      await expect(guardarAjustes(bd, id, { preferences: { notices: n } })).rejects.toBeInstanceOf(
+        ErrorAjustesNoValidos,
+      );
+    }
+    expect((await obtenerAjustes(bd, id)).preferences.notices.token_warning_days).toBe(14);
   });
 });
 
