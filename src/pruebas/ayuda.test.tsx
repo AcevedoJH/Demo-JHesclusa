@@ -100,7 +100,7 @@ describe("pantalla Ayuda", () => {
   it("un usuario normal no ve ni busca los temas de administración", async () => {
     const usuario = userEvent.setup();
     renderizar("normal");
-    expect(await screen.findByText(/Mostrando 11 de 11 temas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Mostrando 18 de 18 temas/)).toBeInTheDocument();
     expect(screen.queryByText("Invitar a personas")).not.toBeInTheDocument();
     await usuario.type(screen.getByLabelText("Buscar en la ayuda"), "moderación");
     expect(screen.queryByText("Revisar casos de moderación")).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("pantalla Ayuda", () => {
 
   it("el titular ve todos los temas, también los de administración", async () => {
     renderizar("titular");
-    expect(await screen.findByText(/Mostrando 14 de 14 temas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Mostrando 21 de 21 temas/)).toBeInTheDocument();
     expect(titulos()).toContain("Usuarios y permisos de administración");
   });
 

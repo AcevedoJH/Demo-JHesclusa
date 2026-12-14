@@ -1059,6 +1059,7 @@ export const es = {
   helpNoneHint: "Prueba con otra palabra o escríbenos a soporte.",
   helpContactCta: "¿No encuentras lo que buscas?",
   helpContactLink: "Contactar con soporte",
+  guidePasos: "Paso a paso",
   navCollapse: "Contraer el menú",
   navPin: "Abrir el menú",
   tabPublished: "Publicadas",

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
 import { Desplegables } from "@/componentes/sitio/Desplegables";
+import { CuerpoGuia } from "@/componentes/ui/CuerpoGuia";
 import { EsquemaProteccion } from "@/componentes/sitio/EsquemaProteccion";
 import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
@@ -199,16 +200,6 @@ export function IndiceTutoriales() {
   );
 }
 
-/** Un párrafo con «1) … 2) … 3) …» se pinta como pasos numerados; si no, devuelve `null`. */
-function pasosDe(parrafo: string): string[] | null {
-  if (!/^1\)\s/.test(parrafo)) return null;
-  const pasos = parrafo
-    .split(/\s(?=\d\)\s)/)
-    .map((x) => x.replace(/^\d\)\s*/, "").trim())
-    .filter(Boolean);
-  return pasos.length >= 2 ? pasos : null;
-}
-
 export function PaginaTutorial({ slug }: { slug: string }) {
   const { idioma: i } = usePreferencias();
   const { sesion } = useSesion();
@@ -236,21 +227,7 @@ export function PaginaTutorial({ slug }: { slug: string }) {
       </p>
       <h1>{a.titulo[i]}</h1>
       <p className="muted sitio-resumen">{a.resumen[i]}</p>
-      {a.cuerpo[i].map((p) => {
-        const pasos = pasosDe(p);
-        return pasos ? (
-          <section key={p} aria-label={S.pasoAPaso[i]} className="sitio-tuto-pasos">
-            <h2>{S.pasoAPaso[i]}</h2>
-            <ol>
-              {pasos.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ol>
-          </section>
-        ) : (
-          <p key={p}>{p}</p>
-        );
-      })}
+      <CuerpoGuia parrafos={a.cuerpo[i]} etiquetaPasos={S.pasoAPaso[i]} />
       {a.enlace && (
         <aside className="sitio-tuto-ir">
           <Link

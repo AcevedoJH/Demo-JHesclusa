@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { Campo } from "@/componentes/ui/Campo";
+import { CuerpoGuia } from "@/componentes/ui/CuerpoGuia";
 import { IconoDesplegar } from "@/componentes/ui/Iconos";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
@@ -80,11 +81,13 @@ export function Ayuda() {
                 </button>
               </h2>
               <div id={idCuerpo} hidden={!abierto} style={{ marginTop: 8 }}>
-                {a.cuerpo[idioma].map((parrafo, i) => (
-                  <p key={i} className="small">
-                    {parrafo}
-                  </p>
-                ))}
+                <div className="small">
+                  <CuerpoGuia
+                    parrafos={a.cuerpo[idioma]}
+                    etiquetaPasos={t("guidePasos")}
+                    nivel={3}
+                  />
+                </div>
                 {a.enlace && <Link href={a.enlace.ruta}>{a.enlace.texto[idioma]}</Link>}
               </div>
             </Tarjeta>

@@ -1319,3 +1319,58 @@ tr:last-child td {
 .cat-tarjeta:hover {
   box-shadow: 0 2px 10px rgba(20, 28, 45, 0.1);
 }
+
+/* Guías (Ayuda y tutoriales públicos): subtítulos, pasos y notas que se entienden de un vistazo. */
+.guia-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 10px;
+  font-size: var(--fs-lg);
+}
+.guia-titulo::before {
+  content: "";
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.guia-pasos li > span {
+  line-height: 1.55;
+}
+.guia-pasos li {
+  align-items: center;
+}
+.guia-nota {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+}
+.guia-nota p {
+  margin: 0;
+}
+.guia-nota-icono {
+  flex: none;
+  line-height: 1.5;
+}
+.guia-nota-necesitas {
+  background: var(--info-bg);
+  border-left-color: var(--info);
+}
+.guia-nota-consejo {
+  background: var(--ok-bg);
+  border-left-color: var(--ok);
+}
+.guia-nota-ojo {
+  background: var(--warn-bg);
+  border-left-color: var(--warn);
+}
+.sitio-tuto-pasos h3 {
+  font-size: var(--fs-lg);
+  margin: 0 0 10px;
+}
