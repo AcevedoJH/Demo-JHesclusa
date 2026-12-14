@@ -17,7 +17,7 @@
 import { contarSinAviso } from "../cuentas/inactividad";
 import { leerPreferencias, type PreferenciasAvisos } from "../ajustes/preferencias";
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { avisos, servidoresMcp, user } from "../bd/esquema";
+import { avisos, servidoresMcp, tokensGateway, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 import type { Servidor } from "../http/contexto";
 import { conEstadoAlDia } from "../mcp/salud";
@@ -38,15 +38,17 @@ export type TipoAviso =
   | "mcp_admin_token_old"
   | "mcp_admin_token_no_date"
   | "mcp_rotation_unfinished"
-  | "inactivity_unnotified";
+  | "inactivity_unnotified"
+  | "gateway_token_expiring";
 
 /** Plazo de rotación del token de administración del MCP (doc 36 · R3) y cuándo el retraso pasa a crítico. */
 export const AVISO_MCP_TOKEN_DIAS = 30;
 export const AVISO_MCP_TOKEN_CRITICO_DIAS = 45;
 
-/** Días a partir de los cuales se avisa de la caducidad del token de Instagram, y cuándo pasa a crítico. */
-export const AVISO_TOKEN_DIAS = 14;
+/** Un token (de Instagram o de gateway) con 3 días o menos pasa a «crítico». */
 export const AVISO_TOKEN_CRITICO_DIAS = 3;
+/** Un token de gateway ya caducado se sigue avisando este tiempo (después ya no aporta nada). */
+export const DIAS_AVISO_TOKEN_CADUCADO = 30;
 
 /** Una condición detectada ahora mismo. `datos` solo lleva lo imprescindible para redactar el texto (sin secretos). */
 export interface Condicion {
@@ -65,6 +67,10 @@ export interface ServidorParaAvisos {
   desactivadoPorTitular: boolean;
   ultimoEstado: string | null;
   tokenExternoEmitidoEn: string | null;
+  /** Días que vale el token de Instagram desde que se emitió (por defecto 60). */
+  tokenVigenciaDias?: number;
+  /** Antelación del aviso de caducidad (3, 7, 14 o 30); `null`/ausente = sin aviso para este servidor. */
+  tokenAvisoDias?: number | null;
   /** Solo multiuso: cuántas propuestas fallaron (`null`/ausente = no se pudo consultar: no se inventa el aviso). */
   propuestasFallidas?: number | null;
 }
@@ -79,6 +85,17 @@ export interface ServicioParaAvisos {
   estado: EstadoMcp | null;
 }
 
+/** Lo mínimo de un token de gateway para decidir si avisa de su caducidad. */
+export interface TokenGatewayParaAvisos {
+  id: string;
+  nombre: string;
+  revocado: boolean;
+  /** Instante de caducidad (ms); `null` = no caduca. */
+  expiraEn: number | null;
+  /** Antelación del aviso (3, 7, 14 o 30); `null` = sin aviso para este token. */
+  avisoDias: number | null;
+}
+
 export interface EntradaCondiciones {
   dosFactores: boolean;
   servidores: ServidorParaAvisos[];
@@ -90,7 +107,9 @@ export interface EntradaCondiciones {
    */
   inactivasSinAviso?: number;
   /** Preferencias de avisos de la persona (silenciados y antelación); sin ellas, los valores por defecto. */
-  preferencias?: Pick<PreferenciasAvisos, "muted_types" | "token_warning_days">;
+  preferencias?: Pick<PreferenciasAvisos, "muted_types" | "token_alerts">;
+  /** Tokens de gateway de la persona (para avisar de su caducidad). */
+  tokensGateway?: TokenGatewayParaAvisos[];
   ahora?: number;
 }
 
@@ -111,14 +130,22 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
   // Un servidor desconectado por la persona (ADR-031) o desactivado por el titular no da avisos.
   const vivos = e.servidores.filter((s) => s.conectado && !s.desactivadoPorTitular);
 
-  // 2. Token de Instagram: solo en servidores con cola de aprobación. Se avisa del MÁS próximo a caducar.
-  const colas = vivos.filter((s) => s.tipo === "approval-queue");
-  const dias = colas
-    .map((s) => diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora))
-    .filter((d): d is number => d !== null);
-  if (dias.length > 0) {
-    const minimo = Math.min(...dias);
-    if (minimo <= (e.preferencias?.token_warning_days ?? AVISO_TOKEN_DIAS)) {
+  // 2. Token de Instagram (solo si la persona activó este aviso en Preferencias; se activa solo al guardar un
+  //    servidor con «avísame»). Cada servidor trae SU antelación: se avisa del MÁS próximo a caducar de los que
+  //    tienen aviso. La fecha del token solo se pide en servidores con cola (el del propio titular) y en el multiuso.
+  const alertaInstagram = e.preferencias?.token_alerts.instagram === true;
+  if (alertaInstagram) {
+    const conToken = vivos.filter((s) => s.tipo === "approval-queue" || s.tipo === "multipurpose");
+    const dias = conToken
+      .filter((s) => s.tokenAvisoDias != null)
+      .map((s) => ({
+        d: diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora, s.tokenVigenciaDias),
+        antes: s.tokenAvisoDias as number,
+      }))
+      .filter((x): x is { d: number; antes: number } => x.d !== null && x.d <= x.antes)
+      .map((x) => x.d);
+    if (dias.length > 0) {
+      const minimo = Math.min(...dias);
       lista.push({
         clave: "token_caducidad",
         tipo: "instagram_token_expiring",
@@ -126,15 +153,38 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
         datos: { days: minimo },
       });
     }
+    // Sin fecha anotada no se puede avisar de la caducidad (el fallo sería silencioso): se avisa de eso.
+    if (
+      conToken.some(
+        (s) =>
+          s.tipo === "approval-queue" &&
+          diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora, s.tokenVigenciaDias) === null,
+      )
+    ) {
+      lista.push({
+        clave: "token_sin_fecha",
+        tipo: "instagram_token_no_date",
+        severidad: "warn",
+        datos: {},
+      });
+    }
   }
-  // Sin fecha anotada no se puede avisar de la caducidad (el fallo sería silencioso): se avisa de eso.
-  if (colas.some((s) => diasRestantesToken(s.tokenExternoEmitidoEn, e.ahora) === null)) {
-    lista.push({
-      clave: "token_sin_fecha",
-      tipo: "instagram_token_no_date",
-      severidad: "warn",
-      datos: {},
-    });
+
+  // 2b. Tokens de gateway (los de Claude Code…): solo si activó este aviso y el token tiene «avísame».
+  if (e.preferencias?.token_alerts.gateway === true) {
+    const ahora = e.ahora ?? Date.now();
+    for (const t of e.tokensGateway ?? []) {
+      if (t.revocado || t.expiraEn === null || t.avisoDias === null) continue;
+      const dias = Math.ceil((t.expiraEn - ahora) / 86_400_000);
+      if (dias > t.avisoDias || dias < -DIAS_AVISO_TOKEN_CADUCADO) continue;
+      const restantes = Math.max(0, dias);
+      lista.push({
+        clave: `gateway_token:${t.id}`,
+        tipo: "gateway_token_expiring",
+        severidad: restantes <= AVISO_TOKEN_CRITICO_DIAS ? "critical" : "warn",
+        datos: { token_id: t.id, token_name: t.nombre, days: restantes },
+      });
+    }
   }
 
   // 3. Servidor conectado que no responde: un aviso por servidor.
@@ -288,8 +338,19 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
     : undefined;
   const inactivasSinAviso = persona?.rol === "owner" ? await contarSinAviso(srv.bd, new Date()) : 0;
   const preferencias = (await leerPreferencias(srv.bd, idUsuario)).notices;
+  const tokens = await srv.bd
+    .select()
+    .from(tokensGateway)
+    .where(eq(tokensGateway.propietario, idUsuario));
   return condicionesDe({
     preferencias,
+    tokensGateway: tokens.map((t) => ({
+      id: t.id,
+      nombre: t.nombre,
+      revocado: t.revocadoEn !== null,
+      expiraEn: t.expiraEn ? t.expiraEn.getTime() : null,
+      avisoDias: t.avisoDias,
+    })),
     dosFactores: persona?.dosFactores ?? false,
     inactivasSinAviso,
     ...(servicioMcp ? { servicioMcp } : {}),
@@ -302,6 +363,8 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
       desactivadoPorTitular: f.desactivadoPorTitular,
       ultimoEstado: f.ultimoEstado,
       tokenExternoEmitidoEn: f.tokenExternoEmitidoEn,
+      tokenVigenciaDias: f.tokenExternoVigenciaDias,
+      tokenAvisoDias: f.tokenExternoAvisoDias,
     })),
   });
 }

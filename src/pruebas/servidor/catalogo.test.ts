@@ -89,7 +89,12 @@ describe("POST /catalog/:id/activate", () => {
       category: "otros",
       connected: true,
     });
-    expect(JSON.stringify(r.cuerpo)).not.toMatch(/token|mpm_|prf_|multipurpose-mcp/i);
+    // (Los campos de caducidad del token de Instagram llevan «token» en su nombre y no son secretos.)
+    const sinCaducidad = JSON.stringify(r.cuerpo).replace(
+      /"token_(issued_on|valid_days|warning_days|days_left)"/g,
+      '"caducidad"',
+    );
+    expect(sinCaducidad).not.toMatch(/token|mpm_|prf_|multipurpose-mcp/i);
     expect(mcp.perfilesVivos.size).toBe(1);
     const [fila] = await servidoresDeLaBd();
     expect(fila!.tokenMcpCifrado).not.toContain("mpm_");

@@ -5,7 +5,7 @@
  * (sin terminal) y cambio de las credenciales cifradas (solo la persona titular, con su contraseña de nuevo).
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -19,6 +19,13 @@ import type { ServidorMcp } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
+import {
+  aCambiosIg,
+  BloqueCaducidadIg,
+  caducidadIgValida,
+  estadoInicialIg,
+  type EstadoCaducidadIg,
+} from "./CaducidadToken";
 import { CATEGORIAS_SERVIDOR, type CategoriaServidor } from "@/lib/categoriasServidor";
 
 interface Props {
@@ -41,6 +48,9 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
   const { sesion } = useSesion();
   const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
   const conCola = servidor.tipo === "approval-queue";
+  // Con cola o multiuso: tienen fecha de emisión, «válido por» y aviso del token de Instagram (el multiuso solo
+  // tiene el token de Instagram si el módulo está en uso; el servidor decide con `tokenEmitidoEn`).
+  const conTokenIg = conCola || servidor.tipo === "multipurpose";
 
   // — Datos generales
   const [nombre, setNombre] = useState(servidor.nombre);
@@ -49,8 +59,22 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
   const [guardando, setGuardando] = useState(false);
 
   // — Fecha del token
-  const [fecha, setFecha] = useState(servidor.tokenEmitidoEn ?? "");
+  const [cad, setCad] = useState<EstadoCaducidadIg>(estadoInicialIg(servidor));
   const [falloFecha, setFalloFecha] = useState<Fallo>(null);
+
+  // Servidor multiuso: solo tiene token de Instagram si ese módulo está activado.
+  const [igActivo, setIgActivo] = useState(false);
+  useEffect(() => {
+    if (servidor.tipo !== "multipurpose" || !servidor.conectado) return;
+    let activo = true;
+    datos.servidores
+      .modulos(servidor.id, "es")
+      .then((l) => activo && setIgActivo(l.some((m) => m.id === "instagram" && m.activado)))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos, servidor.id, servidor.tipo, servidor.conectado]);
 
   // — Credenciales
   const [tokenAdmin, setTokenAdmin] = useState("");
@@ -78,7 +102,9 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
       fallo({
         clave:
           err instanceof ErrorFuente && err.codigo === "validacion"
-            ? cambios.tokenEmitidoEn !== undefined
+            ? cambios.tokenEmitidoEn !== undefined ||
+              cambios.tokenValidoDias !== undefined ||
+              cambios.tokenAvisoDias !== undefined
               ? "setTokenBad"
               : "errMineFields"
             : claveDeError(err),
@@ -177,7 +203,7 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
         </form>
       </Tarjeta>
 
-      {conCola && (
+      {conTokenIg && (conCola || igActivo) && (
         <Tarjeta relleno>
           <h3 style={{ marginTop: 0 }}>{t("setTokenTitle")}</h3>
           <p className="muted">{t("setTokenHelp")}</p>
@@ -190,21 +216,32 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (fecha !== "") void guardar({ tokenEmitidoEn: fecha }, setFalloFecha, "setSaved");
+              if (!caducidadIgValida(cad)) return;
+              void guardar(
+                {
+                  tokenEmitidoEn: cad.emitido === "" ? null : cad.emitido,
+                  ...(aCambiosIg(cad).validoDias !== undefined
+                    ? { tokenValidoDias: aCambiosIg(cad).validoDias }
+                    : {}),
+                  tokenAvisoDias: aCambiosIg(cad).avisoDias ?? null,
+                },
+                setFalloFecha,
+                "setSaved",
+              );
             }}
             noValidate
           >
-            <Campo
-              etiqueta={t("setTokenDate")}
-              type="date"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
+            <BloqueCaducidadIg
+              id="set-cad"
+              valor={cad}
+              onChange={setCad}
+              deshabilitado={guardando}
             />
             <div className="actions" style={{ border: 0, marginTop: 12, flexWrap: "wrap" }}>
               <Boton
                 variante="primary"
                 type="submit"
-                disabled={guardando || fecha === "" || fecha === (servidor.tokenEmitidoEn ?? "")}
+                disabled={guardando || !caducidadIgValida(cad)}
               >
                 {t("setSave")}
               </Boton>
@@ -212,8 +249,11 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
                 <Boton
                   disabled={guardando}
                   onClick={() =>
-                    void guardar({ tokenEmitidoEn: null }, setFalloFecha, "setSaved", () =>
-                      setFecha(""),
+                    void guardar(
+                      { tokenEmitidoEn: null, tokenAvisoDias: null },
+                      setFalloFecha,
+                      "setSaved",
+                      () => setCad((c) => ({ ...c, emitido: "", aviso: null })),
                     )
                   }
                 >

@@ -27,6 +27,13 @@ import { useDatos } from "@/datos/fuente";
 import type { CampoModulo, ModuloServidor, ValoresModulo } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
+import {
+  aCambiosIg,
+  BloqueCaducidadIg,
+  caducidadIgValida,
+  estadoInicialIg,
+  type EstadoCaducidadIg,
+} from "./CaducidadToken";
 
 type Texto = string | boolean;
 
@@ -66,6 +73,20 @@ function TarjetaModulo({
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
+  // Solo en el módulo de Instagram: caducidad de su token (se carga con los datos del servidor).
+  const esInstagram = modulo.id === "instagram";
+  const [caducidad, setCaducidad] = useState<EstadoCaducidadIg | null>(null);
+  useEffect(() => {
+    if (!esInstagram) return;
+    let activo = true;
+    datos.servidores
+      .obtener(servidorId)
+      .then((s) => activo && setCaducidad(estadoInicialIg(s)))
+      .catch(() => activo && setCaducidad(estadoInicialIg()));
+    return () => {
+      activo = false;
+    };
+  }, [datos, esInstagram, servidorId]);
   // Campo cuya ayuda («Detectar mi chat») se está ejecutando.
   const [accionando, setAccionando] = useState<string | null>(null);
 
@@ -160,6 +181,7 @@ function TarjetaModulo({
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
+    if (esInstagram && caducidad && !caducidadIgValida(caducidad)) return;
     // Solo se envían los campos tocados (y, en un módulo nuevo, los que tengan valor).
     const valores: ValoresModulo = {};
     // Solo se envía lo del canal que se está viendo: lo escrito en otro canal y abandonado no se guarda.
@@ -172,7 +194,15 @@ function TarjetaModulo({
     setError(null);
     setEnviando(true);
     try {
-      onCambio(await datos.servidores.guardarModulo(servidorId, modulo.id, valores, idioma));
+      onCambio(
+        await datos.servidores.guardarModulo(
+          servidorId,
+          modulo.id,
+          valores,
+          idioma,
+          esInstagram && caducidad ? aCambiosIg(caducidad) : undefined,
+        ),
+      );
       setTocados({});
       avisar(t("modSaved"));
       onGuardado?.();
@@ -284,6 +314,16 @@ function TarjetaModulo({
             );
           })}
         </div>
+        {esInstagram && caducidad && (
+          <div style={{ marginTop: 10 }}>
+            <BloqueCaducidadIg
+              id={`mod-cad-${servidorId}`}
+              valor={caducidad}
+              onChange={setCaducidad}
+              deshabilitado={enviando}
+            />
+          </div>
+        )}
         <p className="small" style={{ margin: "10px 0 0" }}>
           <b>{t("modTools")}</b>{" "}
           <span className="mono small">{modulo.herramientas.map((h) => h.nombre).join(", ")}</span>

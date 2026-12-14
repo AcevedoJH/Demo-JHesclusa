@@ -369,7 +369,7 @@ describe("ajustes del servidor", () => {
   it("anota la fecha del token (se ve cuántos días le quedan), la rechaza si es futura y se puede borrar", async () => {
     const usuario = await abrirAjustes();
     expect(screen.getByRole("status")).toHaveTextContent("Al token le quedan 20 días.");
-    const campo = screen.getByLabelText("Fecha de emisión");
+    const campo = screen.getByLabelText("Fecha de emisión del token");
     await usuario.clear(campo);
     await usuario.type(campo, "2099-01-01");
     const botones = screen.getAllByRole("button", { name: "Guardar" });

@@ -11,15 +11,9 @@
  */
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
-import {
-  DIAS_ANTELACION_TOKEN,
-  DIAS_ANTELACION_TOKEN_DEFECTO,
-  DIAS_PAPELERA,
-  DIAS_PAPELERA_DEFECTO,
-  TIPOS_AVISO,
-} from "../tipos";
+import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO, MODOS_CORREO_FALLO, TIPOS_AVISO } from "../tipos";
 import type {
-  DiasAntelacionToken,
+  ModoCorreoFallo,
   AcuseContacto,
   AcuseDenuncia,
   DenunciaRecibida,
@@ -346,6 +340,8 @@ export const EsquemaServidor = z.object({
   last_checked_at: FechaHora,
   token_issued_on: Texto.nullable().optional(),
   token_days_left: z.number().int().nullable().optional(),
+  token_valid_days: z.number().int().optional(),
+  token_warning_days: z.number().int().nullable().optional(),
   trust_declaration: z.object({ accepted_at: FechaHora, host: Texto, version: Texto }).optional(),
   requires_reconfirmation: z.boolean().optional(),
   disabled_by_owner: z.boolean().optional(),
@@ -457,6 +453,8 @@ export const aServidor = (d: z.infer<typeof EsquemaServidor>): ServidorMcp => ({
   ...(d.contract_version ? { versionContrato: d.contract_version } : {}),
   ...(d.token_issued_on !== undefined ? { tokenEmitidoEn: d.token_issued_on } : {}),
   ...(d.token_days_left !== undefined ? { tokenDiasRestantes: d.token_days_left } : {}),
+  ...(d.token_valid_days !== undefined ? { tokenValidoDias: d.token_valid_days } : {}),
+  ...(d.token_warning_days !== undefined ? { tokenAvisoDias: d.token_warning_days } : {}),
   herramientas: d.tools_count,
   ultimaComprobacion: d.last_checked_at,
   ...(d.requires_reconfirmation ? { requiereReconfirmacion: true } : {}),
@@ -595,7 +593,9 @@ export const EsquemaToken = z.object({
   scope: z.union([z.literal("all"), z.array(Texto)]),
   created_at: FechaHora,
   last_used_at: FechaHora.nullable(),
-  status: z.enum(["active", "revoked"]),
+  status: z.enum(["active", "revoked", "expired"]),
+  expires_at: FechaHora.nullable().default(null),
+  warn_days: z.number().int().nullable().default(null),
 });
 export const aToken = (d: z.infer<typeof EsquemaToken>): TokenGateway => ({
   id: d.id,
@@ -603,6 +603,8 @@ export const aToken = (d: z.infer<typeof EsquemaToken>): TokenGateway => ({
   alcance: d.scope,
   creadoEn: d.created_at,
   ultimoUso: d.last_used_at,
+  caducaEn: d.expires_at,
+  avisoDias: d.warn_days,
   estado: d.status,
 });
 export const EsquemaTokenCreado = z.object({ token: Texto, record: EsquemaToken });
@@ -1037,20 +1039,25 @@ export const EsquemaAjustes = z.object({
       notices: z
         .object({
           muted_types: z.array(z.string()).default([]),
-          token_warning_days: z.number().int().default(DIAS_ANTELACION_TOKEN_DEFECTO),
+          token_alerts: z
+            .object({ instagram: z.boolean().default(false), gateway: z.boolean().default(false) })
+            .default({ instagram: false, gateway: false }),
           email_server_down: z.boolean().default(true),
+          publication_failed_email: z.string().default("instant"),
         })
         .default({
           muted_types: [],
-          token_warning_days: DIAS_ANTELACION_TOKEN_DEFECTO,
+          token_alerts: { instagram: false, gateway: false },
           email_server_down: true,
+          publication_failed_email: "instant",
         }),
     })
     .default({
       notices: {
         muted_types: [],
-        token_warning_days: DIAS_ANTELACION_TOKEN_DEFECTO,
+        token_alerts: { instagram: false, gateway: false },
         email_server_down: true,
+        publication_failed_email: "instant",
       },
     }),
 });
@@ -1067,12 +1074,13 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
   },
   avisos: {
     silenciados: TIPOS_AVISO.filter((t) => d.preferences.notices.muted_types.includes(t)),
-    diasAntelacionToken: (DIAS_ANTELACION_TOKEN as readonly number[]).includes(
-      d.preferences.notices.token_warning_days,
-    )
-      ? (d.preferences.notices.token_warning_days as DiasAntelacionToken)
-      : DIAS_ANTELACION_TOKEN_DEFECTO,
+    alertasToken: d.preferences.notices.token_alerts,
     correoServidorCaido: d.preferences.notices.email_server_down,
+    correoFalloPublicacion: (MODOS_CORREO_FALLO as readonly string[]).includes(
+      d.preferences.notices.publication_failed_email,
+    )
+      ? (d.preferences.notices.publication_failed_email as ModoCorreoFallo)
+      : "instant",
   },
 });
 
@@ -1090,6 +1098,8 @@ export const EsquemaAviso = z.object({
     "mcp_admin_token_no_date",
     "mcp_rotation_unfinished",
     "inactivity_unnotified",
+    "gateway_token_expiring",
+    "gateway_token_expiring",
   ]),
   severity: z.enum(["info", "warn", "critical"]),
   data: z.record(z.string(), z.union([z.string(), z.number()])),

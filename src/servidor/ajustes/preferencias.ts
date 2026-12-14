@@ -5,8 +5,12 @@
  * falte se rellena con el valor por defecto (el lado seguro: seguir avisando).
  *
  *   notices.muted_types         tipos de aviso del buzón que la persona no quiere ver
- *   notices.token_warning_days  con cuántos días de antelación avisa que caduca el token de Instagram (30, 14 o 7)
+ *   notices.token_alerts        ¿avisos de caducidad de tokens? `instagram` (token del servidor) y `gateway` (tokens de
+ *                               conexión). Por defecto APAGADOS; se encienden solos al guardar un servidor o un token con
+ *                               «avísame». Con cuánta antelación avisa lo decide cada servidor/token (3, 7, 14 o 30 días).
  *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 30 min caído? (por defecto sí)
+ *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: al instante (defecto), en un
+ *                               resumen diario o nunca
  */
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
@@ -15,8 +19,6 @@ import type { Bd } from "../bd/tipos";
 /** Tipos de aviso del buzón que se pueden silenciar (los mismos que genera `avisos/servicio.ts`). */
 export const TIPOS_AVISO = [
   "two_factor_missing",
-  "instagram_token_expiring",
-  "instagram_token_no_date",
   "server_offline",
   "jobs_failed",
   "mcp_admin_token_old",
@@ -26,13 +28,18 @@ export const TIPOS_AVISO = [
 ] as const;
 export type TipoAvisoSilenciable = (typeof TIPOS_AVISO)[number];
 
-export const DIAS_ANTELACION_TOKEN = [30, 14, 7] as const;
-export const DIAS_ANTELACION_TOKEN_POR_DEFECTO = 14;
+/** Antelación posible de un aviso de caducidad (la elige cada servidor o token al guardarlo). */
+export const DIAS_ANTELACION_AVISO = [3, 7, 14, 30] as const;
+export type AlertasToken = { instagram: boolean; gateway: boolean };
+
+export const MODOS_CORREO_FALLO = ["instant", "daily", "off"] as const;
+export type ModoCorreoFallo = (typeof MODOS_CORREO_FALLO)[number];
 
 export type PreferenciasAvisos = {
   muted_types: TipoAvisoSilenciable[];
-  token_warning_days: number;
+  token_alerts: AlertasToken;
   email_server_down: boolean;
+  publication_failed_email: ModoCorreoFallo;
 };
 
 export type PreferenciasApi = {
@@ -40,9 +47,15 @@ export type PreferenciasApi = {
 };
 
 /** Lo que se acepta al guardar: solo lo que cambia, por temas. */
-/** `muted_types` llega como texto libre: `aplicarCambios` comprueba que cada uno sea un tipo real. */
+/** `muted_types` y `publication_failed_email` llegan como texto libre: `aplicarCambios` comprueba cada valor. */
 export interface CambiosPreferenciasApi {
-  notices?: Partial<Omit<PreferenciasAvisos, "muted_types">> & { muted_types?: string[] };
+  notices?: Partial<
+    Omit<PreferenciasAvisos, "muted_types" | "publication_failed_email" | "token_alerts">
+  > & {
+    muted_types?: string[];
+    publication_failed_email?: string;
+    token_alerts?: Partial<AlertasToken>;
+  };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -56,8 +69,9 @@ export class ErrorPreferenciasNoValidas extends Error {
 export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
   notices: {
     muted_types: [],
-    token_warning_days: DIAS_ANTELACION_TOKEN_POR_DEFECTO,
+    token_alerts: { instagram: false, gateway: false },
     email_server_down: true,
+    publication_failed_email: "instant",
   },
 };
 
@@ -71,15 +85,18 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const silenciados = Array.isArray(av["muted_types"])
     ? TIPOS_AVISO.filter((t) => (av["muted_types"] as unknown[]).includes(t))
     : [];
-  const dias = av["token_warning_days"];
+  const al = esObjeto(av["token_alerts"]) ? av["token_alerts"] : {};
   return {
     notices: {
       muted_types: [...silenciados],
-      token_warning_days: (DIAS_ANTELACION_TOKEN as readonly unknown[]).includes(dias)
-        ? (dias as number)
-        : DIAS_ANTELACION_TOKEN_POR_DEFECTO,
+      token_alerts: { instagram: al["instagram"] === true, gateway: al["gateway"] === true },
       email_server_down:
         typeof av["email_server_down"] === "boolean" ? av["email_server_down"] : true,
+      publication_failed_email: (MODOS_CORREO_FALLO as readonly unknown[]).includes(
+        av["publication_failed_email"],
+      )
+        ? (av["publication_failed_email"] as ModoCorreoFallo)
+        : "instant",
     },
   };
 }
@@ -101,15 +118,25 @@ export function aplicarCambios(
     const pedidos = n.muted_types;
     nuevos.muted_types = TIPOS_AVISO.filter((t) => pedidos.includes(t));
   }
-  if (n.token_warning_days !== undefined) {
-    if (!(DIAS_ANTELACION_TOKEN as readonly number[]).includes(n.token_warning_days))
-      throw new ErrorPreferenciasNoValidas("preferences.notices.token_warning_days");
-    nuevos.token_warning_days = n.token_warning_days;
+  if (n.token_alerts !== undefined) {
+    const t = n.token_alerts;
+    const raro =
+      typeof t !== "object" ||
+      t === null ||
+      Object.keys(t).some((k) => k !== "instagram" && k !== "gateway") ||
+      Object.values(t).some((v) => typeof v !== "boolean");
+    if (raro) throw new ErrorPreferenciasNoValidas("preferences.notices.token_alerts");
+    nuevos.token_alerts = { ...nuevos.token_alerts, ...t };
   }
   if (n.email_server_down !== undefined) {
     if (typeof n.email_server_down !== "boolean")
       throw new ErrorPreferenciasNoValidas("preferences.notices.email_server_down");
     nuevos.email_server_down = n.email_server_down;
+  }
+  if (n.publication_failed_email !== undefined) {
+    if (!(MODOS_CORREO_FALLO as readonly string[]).includes(n.publication_failed_email))
+      throw new ErrorPreferenciasNoValidas("preferences.notices.publication_failed_email");
+    nuevos.publication_failed_email = n.publication_failed_email as ModoCorreoFallo;
   }
   return { ...actuales, notices: nuevos };
 }
@@ -125,4 +152,28 @@ export async function leerPreferencias(
     .from(ajustesUsuario)
     .where(eq(ajustesUsuario.userId, idUsuario));
   return normalizarPreferencias(f?.p);
+}
+
+/**
+ * Enciende solo el aviso de caducidad de tokens cuando la persona guarda un servidor o un token con «avísame»
+ * (así no tiene que ir además a Preferencias). No apaga nunca nada.
+ */
+export async function activarAlertaToken(
+  bd: Bd,
+  idUsuario: string,
+  cual: keyof AlertasToken,
+): Promise<void> {
+  const actuales = await leerPreferencias(bd, idUsuario);
+  if (actuales.notices.token_alerts[cual]) return;
+  const nuevas: PreferenciasApi = {
+    ...actuales,
+    notices: {
+      ...actuales.notices,
+      token_alerts: { ...actuales.notices.token_alerts, [cual]: true },
+    },
+  };
+  await bd
+    .insert(ajustesUsuario)
+    .values({ userId: idUsuario, preferencias: nuevas })
+    .onConflictDoUpdate({ target: ajustesUsuario.userId, set: { preferencias: nuevas } });
 }

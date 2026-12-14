@@ -12,6 +12,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
+import { activarAlertaToken } from "../ajustes/preferencias";
 import { servidoresMcp } from "../bd/esquema";
 import { CATEGORIA_POR_MODULO, clienteDeMultiuso, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
 import type { ClienteMultiuso, ModuloCatalogo } from "../mcp/clienteMultiuso";
@@ -24,9 +25,9 @@ import {
   type Parametros,
   type Servidor,
 } from "./contexto";
-import { ErrorHttp, noEncontrado } from "./errores";
+import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
-import { servidorDeLaPersona } from "./manejadoresServidores";
+import { servidorDeLaPersona, validarCaducidadToken } from "./manejadoresServidores";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
@@ -92,6 +93,10 @@ const Guardar = z
       z.string().regex(/^[a-z][a-z0-9_]{0,40}$/),
       z.union([z.string().max(5000), z.number(), z.boolean()]),
     ),
+    /** Solo en el módulo de Instagram: caducidad del token (fecha de emisión, «válido por» y antelación del aviso). */
+    token_issued_on: z.string().nullable().optional(),
+    token_valid_days: z.number().optional(),
+    token_warning_days: z.number().nullable().optional(),
   })
   .strict()
   .refine((c) => Object.keys(c.fields).length <= 20);
@@ -103,6 +108,21 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
   const cuerpo = await leerJson(req, Guardar);
   const idioma = idiomaDe(req);
   const modulo = p.mid ?? "";
+  // La caducidad se valida ANTES de tocar el MCP: un dato mal escrito no deja nada a medias.
+  const conCaducidad =
+    cuerpo.token_issued_on !== undefined ||
+    cuerpo.token_valid_days !== undefined ||
+    cuerpo.token_warning_days !== undefined;
+  if (conCaducidad && modulo !== "instagram")
+    throw validacion([{ field: "token_issued_on", code: "invalid" }]);
+  const caducidad = validarCaducidadToken(
+    {
+      issuedOn: cuerpo.token_issued_on,
+      validDays: cuerpo.token_valid_days,
+      warningDays: cuerpo.token_warning_days,
+    },
+    fila,
+  );
   // 422 con el campo y el motivo (nunca el valor) si no es válido; 404 si el módulo no existe.
   await cliente.guardarModulo(perfil, modulo, cuerpo.fields, idioma);
   const [catalogo, activos] = await Promise.all([
@@ -111,6 +131,11 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
   ]);
   const m = catalogo.find((x) => x.id === modulo);
   if (!m) throw noEncontrado();
+  if (conCaducidad) {
+    await srv.bd.update(servidoresMcp).set(caducidad).where(eq(servidoresMcp.id, fila.id));
+    if (typeof cuerpo.token_warning_days === "number")
+      await activarAlertaToken(srv.bd, idUsuario, "instagram");
+  }
   // La sección del menú sigue al primer módulo: un servidor «otros» pasa a la categoría de su módulo.
   const categoria = CATEGORIA_POR_MODULO[modulo];
   if (categoria && fila.categoria === "otros" && categoria !== "otros") {

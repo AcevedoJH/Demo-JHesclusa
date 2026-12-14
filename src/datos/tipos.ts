@@ -644,7 +644,8 @@ export type TipoAviso =
   | "mcp_admin_token_old"
   | "mcp_admin_token_no_date"
   | "mcp_rotation_unfinished"
-  | "inactivity_unnotified";
+  | "inactivity_unnotified"
+  | "gateway_token_expiring";
 
 /** Un aviso del buzón tal como lo ve la interfaz. `datos` solo lleva lo necesario para el texto (sin secretos). */
 export interface AvisoBuzon {
@@ -795,6 +796,10 @@ export interface ServidorMcp {
   tokenEmitidoEn?: string | null;
   /** Días que le quedan a ese token (`null` = no se sabe porque falta la fecha). */
   tokenDiasRestantes?: number | null;
+  /** Días que vale ese token desde que se emitió («válido por»; por defecto 60). */
+  tokenValidoDias?: number;
+  /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+  tokenAvisoDias?: number | null;
   /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
   herramientas: number | null;
   ultimaComprobacion: string;
@@ -944,6 +949,9 @@ export interface SolicitudServidorPropio {
   categoria: CategoriaServidor;
   /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
   tokenEmitidoEn?: string;
+  /** «Válido por» (días) y antelación del aviso de caducidad (`null`/ausente = sin aviso). */
+  tokenValidoDias?: number;
+  tokenAvisoDias?: number | null;
   /** La contraseña de la persona: se vuelve a pedir antes de dar de alta (reautenticación reciente). */
   clave: string;
 }
@@ -956,7 +964,39 @@ export interface TokenGateway {
   alcance: string[] | "all";
   creadoEn: string;
   ultimoUso: string | null;
-  estado: "active" | "revoked";
+  /** Cuándo caduca; `null` = no caduca. */
+  caducaEn: string | null;
+  /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+  avisoDias: number | null;
+  estado: "active" | "revoked" | "expired";
+}
+
+/** Antelaciones de aviso que se ofrecen (días antes de caducar): 3, 7, 14 o 30 (un mes). */
+export const ANTELACIONES_AVISO = [3, 7, 14, 30] as const;
+/** Antelación por defecto que propone la interfaz al marcar «avísame». */
+export const ANTELACION_AVISO_DEFECTO = 7;
+/** Opciones de «válido por» del token de Instagram (días); además de «personalizado». */
+export const VIGENCIAS_INSTAGRAM = [30, 60, 90, 180] as const;
+/** «Válido por» por defecto del token de Instagram (Instagram da unos 2 meses). */
+export const VIGENCIA_INSTAGRAM_DEFECTO = 60;
+/** Opciones de caducidad de un token de gateway (días), además de «no caduca» y «personalizado». */
+export const VIGENCIAS_GATEWAY = [30, 90, 180, 365] as const;
+/** Máximo de días que se admite en una caducidad personalizada. */
+export const MAX_VIGENCIA_DIAS = 3650;
+
+/** Caducidad de un token de gateway al crearlo. */
+export interface CaducidadNuevoToken {
+  /** Días que vale; `null` = no caduca. */
+  dias: number | null;
+  /** Antelación del aviso (3, 7, 14 o 30); `null` = sin aviso. */
+  avisoDias: number | null;
+}
+
+/** Caducidad del token de Instagram de un servidor (solo se envía lo que cambia). */
+export interface CaducidadInstagram {
+  emitidoEn?: string | null;
+  validoDias?: number;
+  avisoDias?: number | null;
 }
 
 /** Resultado de crear un token: el valor completo SOLO se devuelve esta vez (en BD solo queda su huella). */
@@ -1010,17 +1050,20 @@ export type ClaveConfirmacion = (typeof CLAVES_CONFIRMACION)[number];
 /** `true` = pedir confirmación (valor por defecto de todas). */
 export type Confirmaciones = Record<ClaveConfirmacion, boolean>;
 
-/** Preferencias de la cuenta que se guardan en el servidor. */
-/** Con cuántos días de antelación avisa el buzón de que caduca el token de Instagram. */
-export const DIAS_ANTELACION_TOKEN = [30, 14, 7] as const;
-export type DiasAntelacionToken = (typeof DIAS_ANTELACION_TOKEN)[number];
-export const DIAS_ANTELACION_TOKEN_DEFECTO: DiasAntelacionToken = 14;
+/** Qué alertas de caducidad de tokens tiene activadas la cuenta (apagadas por defecto; se encienden solas al pedir «avísame»). */
+export interface AlertasToken {
+  instagram: boolean;
+  gateway: boolean;
+}
+
+/** Cuándo llega el correo de «una publicación o un envío falló». */
+export const MODOS_CORREO_FALLO = ["instant", "daily", "off"] as const;
+export type ModoCorreoFallo = (typeof MODOS_CORREO_FALLO)[number];
 
 /** Todos los tipos de aviso del buzón (los silenciables). */
+/** (Los de caducidad de tokens no se silencian aquí: los gobiernan las alertas de tokens.) */
 export const TIPOS_AVISO: readonly TipoAviso[] = [
   "two_factor_missing",
-  "instagram_token_expiring",
-  "instagram_token_no_date",
   "server_offline",
   "jobs_failed",
   "mcp_admin_token_old",
@@ -1040,9 +1083,12 @@ export const TIPOS_AVISO_TITULAR: readonly TipoAviso[] = [
 export interface PreferenciasAvisos {
   /** Tipos de aviso que la persona no quiere ver en el buzón. */
   silenciados: TipoAviso[];
-  diasAntelacionToken: DiasAntelacionToken;
+  /** Alertas de caducidad de tokens (de Instagram y de gateway). */
+  alertasToken: AlertasToken;
   /** ¿Correo cuando un servidor suyo lleva ≥ 30 min caído? */
   correoServidorCaido: boolean;
+  /** Correo cuando una publicación o un envío falla: al instante, resumen diario o nunca. */
+  correoFalloPublicacion: ModoCorreoFallo;
 }
 
 export interface AjustesUsuario {

@@ -124,7 +124,12 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       trash_retention_days: 30,
       notification_language: null,
       preferences: {
-        notices: { muted_types: [], token_warning_days: 14, email_server_down: true },
+        notices: {
+          muted_types: [],
+          token_alerts: { instagram: false, gateway: false },
+          email_server_down: true,
+          publication_failed_email: "instant",
+        },
       },
       confirmations: {
         revoke_token: true,
@@ -143,7 +148,12 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       trash_retention_days: 90,
       notification_language: null,
       preferences: {
-        notices: { muted_types: [], token_warning_days: 14, email_server_down: true },
+        notices: {
+          muted_types: [],
+          token_alerts: { instagram: false, gateway: false },
+          email_server_down: true,
+          publication_failed_email: "instant",
+        },
       },
       confirmations: {
         revoke_token: false,
@@ -187,17 +197,23 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     });
     expect(a.preferences.notices).toEqual({
       muted_types: ["server_offline", "jobs_failed"],
-      token_warning_days: 14,
+      token_alerts: { instagram: false, gateway: false },
       email_server_down: true,
+      publication_failed_email: "instant",
     });
     a = await guardarAjustes(bd, id, {
-      preferences: { notices: { token_warning_days: 30, email_server_down: false } },
+      preferences: { notices: { token_alerts: { instagram: true }, email_server_down: false } },
     });
     expect(a.preferences.notices).toEqual({
       muted_types: ["server_offline", "jobs_failed"],
-      token_warning_days: 30,
+      token_alerts: { instagram: true, gateway: false },
       email_server_down: false,
+      publication_failed_email: "instant",
     });
+    a = await guardarAjustes(bd, id, {
+      preferences: { notices: { publication_failed_email: "daily" } },
+    });
+    expect(a.preferences.notices.publication_failed_email).toBe("daily");
     expect(a.trash_retention_days).toBe(60);
     expect(() => EsquemaAjustes.parse(a)).not.toThrow();
     // Guardar otra cosa no toca las preferencias.
@@ -210,16 +226,17 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     const id = await titular();
     const malos = [
       { muted_types: ["no_existe"] },
-      { token_warning_days: 10 },
-      { token_warning_days: 0 },
+      { token_alerts: { instagram: "si" as never } },
+      { token_alerts: { otro: true } as never },
       { email_server_down: "si" as never },
+      { publication_failed_email: "siempre" },
     ];
     for (const n of malos) {
       await expect(guardarAjustes(bd, id, { preferences: { notices: n } })).rejects.toBeInstanceOf(
         ErrorAjustesNoValidos,
       );
     }
-    expect((await obtenerAjustes(bd, id)).preferences.notices.token_warning_days).toBe(14);
+    expect((await obtenerAjustes(bd, id)).preferences.notices.token_alerts.instagram).toBe(false);
   });
 });
 

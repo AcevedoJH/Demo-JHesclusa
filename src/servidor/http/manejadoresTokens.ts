@@ -11,9 +11,11 @@
  *  - Todo es de la persona: un id de otra persona da `404`, igual que si no existiera.
  */
 import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { z } from "zod";
+import { activarAlertaToken } from "../ajustes/preferencias";
 import { anotar } from "../auditoria";
+import { antelacionValida, vigenciaValida } from "../mcp/tokenExterno";
 import { servidoresMcp, tokensGateway, user } from "../bd/esquema";
 import { generarToken, huellaDe } from "../gateway/tokens";
 import {
@@ -36,6 +38,10 @@ const Creacion = z
   .object({
     name: z.string().trim().min(1).max(80),
     scope: z.union([z.literal("all"), z.array(z.string().trim().min(1).max(120)).min(1).max(50)]),
+    /** Días que vale el token (1–3650); `null` o ausente = no caduca. */
+    expires_in_days: z.number().nullable().optional(),
+    /** Días de antelación del aviso de caducidad (3, 7, 14 o 30); `null` o ausente = sin aviso. */
+    warn_days: z.number().nullable().optional(),
   })
   .strict();
 
@@ -49,7 +55,13 @@ function aRegistro(f: FilaToken, nombres: Map<string, string>) {
       : f.servidores.map((id) => nombres.get(id)).filter((n): n is string => n !== undefined),
     created_at: f.creadoEn.toISOString(),
     last_used_at: f.ultimoUso ? f.ultimoUso.toISOString() : null,
-    status: f.revocadoEn ? ("revoked" as const) : ("active" as const),
+    status: f.revocadoEn
+      ? ("revoked" as const)
+      : f.expiraEn && f.expiraEn.getTime() <= Date.now()
+        ? ("expired" as const)
+        : ("active" as const),
+    expires_at: f.expiraEn ? f.expiraEn.toISOString() : null,
+    warn_days: f.avisoDias,
   };
 }
 
@@ -104,7 +116,14 @@ export async function tokenCrear(req: Request, srv: Servidor): Promise<Response>
   const activos = await srv.bd
     .select({ id: tokensGateway.id })
     .from(tokensGateway)
-    .where(and(eq(tokensGateway.propietario, s.idUsuario), isNull(tokensGateway.revocadoEn)));
+    .where(
+      and(
+        eq(tokensGateway.propietario, s.idUsuario),
+        isNull(tokensGateway.revocadoEn),
+        // Un token caducado ya no cuenta: no se puede usar.
+        or(isNull(tokensGateway.expiraEn), gt(tokensGateway.expiraEn, new Date())),
+      ),
+    );
   if (activos.length >= MAX_TOKENS_ACTIVOS) throw new ErrorHttp(409, "limit_reached");
 
   // Alcance: de nombres (lo que elige la persona) a ids. Un nombre desconocido o repetido no se adivina.
@@ -122,6 +141,17 @@ export async function tokenCrear(req: Request, srv: Servidor): Promise<Response>
     }
   }
 
+  const dias = cuerpo.expires_in_days ?? null;
+  if (dias !== null && !vigenciaValida(dias))
+    throw validacion([{ field: "expires_in_days", code: "invalid" }]);
+  const aviso = cuerpo.warn_days ?? null;
+  if (aviso !== null && !antelacionValida(aviso))
+    throw validacion([{ field: "warn_days", code: "invalid" }]);
+  // Avisar de una caducidad que no existe no tiene sentido.
+  if (aviso !== null && dias === null)
+    throw validacion([{ field: "expires_in_days", code: "required" }]);
+  const expiraEn = dias === null ? null : new Date(Date.now() + dias * 86_400_000);
+
   const token = generarToken();
   const [fila] = await srv.bd
     .insert(tokensGateway)
@@ -131,15 +161,23 @@ export async function tokenCrear(req: Request, srv: Servidor): Promise<Response>
       huella: huellaDe(token),
       todos,
       servidores,
+      expiraEn,
+      avisoDias: aviso,
       claveIdempotencia: clave,
     })
     .returning();
+  // Al pedir el aviso, la preferencia de la cuenta se activa sola (nunca se apaga sola).
+  if (aviso !== null) await activarAlertaToken(srv.bd, s.idUsuario, "gateway");
   await anotar(srv.bd, {
     actor: s.idUsuario,
     propietario: s.idUsuario,
     accion: "token_gateway.crear",
     referencia: fila.id,
-    detalles: { alcance: todos ? "todos" : servidores.length },
+    detalles: {
+      alcance: todos ? "todos" : servidores.length,
+      caduca_en_dias: dias,
+      aviso_dias: aviso,
+    },
     ip: ipDe(req),
   });
   const nombres = await nombresDeServidores(srv, s.idUsuario);

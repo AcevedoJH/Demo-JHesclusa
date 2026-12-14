@@ -20,7 +20,20 @@ import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
-import type { ServidorMcp, TokenGateway } from "@/datos/tipos";
+import {
+  VIGENCIAS_GATEWAY,
+  type CaducidadNuevoToken,
+  type ServidorMcp,
+  type TokenGateway,
+} from "@/datos/tipos";
+import {
+  AvisoAntelacion,
+  diasDeVigencia,
+  SelectorVigencia,
+  valorVigenciaDe,
+  type OpcionVigencia,
+  type ValorVigencia,
+} from "./CaducidadToken";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 import { useHace } from "./useHace";
@@ -31,6 +44,11 @@ export const MAX_FILAS_SIN_SCROLL = 10;
 /** Valor que representa «todos los servidores» en el selector de alcance. */
 const TODOS = "__todos__";
 
+/** Opciones de «Caduca en» de un token de gateway: 30 días, 3, 6 y 12 meses. */
+const OPCIONES_CADUCIDAD: OpcionVigencia[] = VIGENCIAS_GATEWAY.map((dias) =>
+  dias === 30 ? { dias } : { dias, meses: dias === 365 ? 12 : dias / 30 },
+);
+
 /** Formulario del token nuevo (vive dentro del Modal: al cerrarse se limpia solo). */
 function FormularioToken({
   servidores,
@@ -40,18 +58,31 @@ function FormularioToken({
 }: {
   servidores: ServidorMcp[];
   numero: number;
-  onCrear: (nombre: string, alcance: string[] | "all") => Promise<void>;
+  onCrear: (
+    nombre: string,
+    alcance: string[] | "all",
+    caducidad: CaducidadNuevoToken,
+  ) => Promise<void>;
   onCerrar: () => void;
 }) {
   const t = useTexto();
   const [nombre, setNombre] = useState(t("tokenNameDefault", { n: numero }));
   const [alcance, setAlcance] = useState(TODOS);
   const [enviando, setEnviando] = useState(false);
+  // Por defecto, 3 meses y sin aviso (la casilla «avísame» es opcional).
+  const [vigencia, setVigencia] = useState<ValorVigencia>(valorVigenciaDe(90, OPCIONES_CADUCIDAD));
+  const [aviso, setAviso] = useState<number | null>(null);
+  const dias = diasDeVigencia(vigencia);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
+    if (dias === "invalido") return;
     setEnviando(true);
-    await onCrear(nombre, alcance === TODOS ? "all" : [alcance]);
+    await onCrear(nombre, alcance === TODOS ? "all" : [alcance], {
+      dias,
+      // Avisar de algo que no caduca no tiene sentido: sin caducidad no hay aviso.
+      avisoDias: dias === null ? null : aviso,
+    });
     setEnviando(false);
   }
 
@@ -75,10 +106,24 @@ function FormularioToken({
             ))}
           </select>
         </div>
+        <SelectorVigencia
+          id="caducidad-token"
+          etiqueta={t("expExpiresIn")}
+          opciones={OPCIONES_CADUCIDAD}
+          permitirNunca
+          valor={vigencia}
+          onChange={setVigencia}
+        />
+        {dias !== null && <AvisoAntelacion id="aviso-token" dias={aviso} onChange={setAviso} />}
       </div>
       <div className="actions" style={{ border: 0, marginTop: 12 }}>
         <Boton onClick={onCerrar}>{t("cancel")}</Boton>
-        <Boton variante="primary" type="submit" alFinal disabled={enviando || nombre.trim() === ""}>
+        <Boton
+          variante="primary"
+          type="submit"
+          alFinal
+          disabled={enviando || nombre.trim() === "" || dias === "invalido"}
+        >
           {t("tokCreate")}
         </Boton>
       </div>
@@ -130,9 +175,9 @@ export function TokensGateway() {
     };
   }, [datos, refrescar, intento]);
 
-  async function crear(nombre: string, alcance: string[] | "all") {
+  async function crear(nombre: string, alcance: string[] | "all", caducidad: CaducidadNuevoToken) {
     try {
-      const creado = await datos.tokens.crear(nombre, alcance);
+      const creado = await datos.tokens.crear(nombre, alcance, caducidad);
       setTokens((lista) => [creado.registro, ...(lista ?? [])]);
       setRecienCreado(creado.token);
       setModalAbierto(false);
@@ -220,6 +265,7 @@ export function TokensGateway() {
                 <th>{t("colName")}</th>
                 <th>{t("colScope")}</th>
                 <th>{t("colLastUse")}</th>
+                <th>{t("tokColExpires")}</th>
                 <th>{t("colStatus")}</th>
                 <th>
                   <span className="sin-ver">{t("colActions")}</span>
@@ -234,13 +280,33 @@ export function TokensGateway() {
                   </td>
                   <td>{tk.alcance === "all" ? t("scopeAll") : tk.alcance.join(", ")}</td>
                   <td className="muted">{tk.ultimoUso ? hace(tk.ultimoUso) : t("never")}</td>
+                  <td className="muted">
+                    {tk.caducaEn ? (
+                      <>
+                        {new Date(tk.caducaEn).toLocaleDateString()}
+                        {tk.avisoDias !== null && (
+                          <span className="small" style={{ display: "block" }}>
+                            {t("tokExpiresWarn", { n: tk.avisoDias })}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      t("tokExpiresNever")
+                    )}
+                  </td>
                   <td>
                     <Etiqueta estado={tk.estado === "active" ? "online" : "rejected"}>
-                      {t(tk.estado === "active" ? "active" : "revoked")}
+                      {t(
+                        tk.estado === "active"
+                          ? "active"
+                          : tk.estado === "expired"
+                            ? "expired"
+                            : "revoked",
+                      )}
                     </Etiqueta>
                   </td>
                   <td>
-                    {tk.estado === "active" && (
+                    {(tk.estado === "active" || tk.estado === "expired") && (
                       <Boton
                         pequeno
                         variante="danger"

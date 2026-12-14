@@ -36,6 +36,15 @@ export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAv
         texto: Number(a.datos["days"]) === 0 ? "tokenExpired" : "tokenAlertN",
         variables: { n: Number(a.datos["days"] ?? 0) },
       };
+    case "gateway_token_expiring":
+      return {
+        texto: Number(a.datos["days"]) === 0 ? "gwTokenExpired" : "gwTokenAlertN",
+        variables: {
+          nombre: String(a.datos["token_name"] ?? ""),
+          n: Number(a.datos["days"] ?? 0),
+        },
+        accion: { ruta: "/settings/tokens", texto: "gwTokenOpen" },
+      };
     case "server_offline":
       return {
         texto: "avServerOffline",

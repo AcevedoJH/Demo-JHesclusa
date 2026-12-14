@@ -128,7 +128,7 @@ async function contexto(req: Request, srv: Servidor, p: Parametros) {
 }
 
 /** La cola del servidor, con la forma común: el cliente clásico, o el adaptador del multiuso. */
-async function colaDe(
+export async function colaDe(
   srv: Servidor,
   fila: FilaServidor,
   idioma: "es" | "en",
@@ -158,11 +158,15 @@ export async function estadisticas(req: Request, srv: Servidor): Promise<Respons
   // Un servidor desconectado no da avisos (ADR-031).
   const colas = filas.filter((f) => f.tipo === "approval-queue" && f.conectado);
   const dias = colas
-    .map((f) => diasRestantesToken(f.tokenExternoEmitidoEn))
+    .map((f) => diasRestantesToken(f.tokenExternoEmitidoEn, Date.now(), f.tokenExternoVigenciaDias))
     .filter((d): d is number => d !== null);
   return json({
     token_expires_in_days: dias.length ? Math.min(...dias) : null,
-    token_date_missing: colas.some((f) => diasRestantesToken(f.tokenExternoEmitidoEn) === null),
+    token_date_missing: colas.some(
+      (f) =>
+        diasRestantesToken(f.tokenExternoEmitidoEn, Date.now(), f.tokenExternoVigenciaDias) ===
+        null,
+    ),
   });
 }
 

@@ -24,7 +24,14 @@ import {
   ErrorComprobacion,
 } from "../mcp/comprobacionAlta";
 import { registrarServidorCola, validarDatosServidorCola } from "../mcp/registro";
-import { diasRestantesToken, fechaEmisionValida } from "../mcp/tokenExterno";
+import { activarAlertaToken } from "../ajustes/preferencias";
+import {
+  antelacionValida,
+  diasRestantesToken,
+  fechaEmisionRazonable,
+  fechaEmisionValida,
+  vigenciaValida,
+} from "../mcp/tokenExterno";
 import { slugDe } from "@/lib/urlServidor";
 import { clienteDeMultiuso, darDeBajaPerfilMultiuso, TIPO_MULTIUSO } from "../mcp/servidorMultiuso";
 import { ColaMultiuso } from "../mcp/colaMultiuso";
@@ -96,10 +103,17 @@ export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
         }
       : {}),
     // Solo en servidores con cola: cuándo se emitió el token de Instagram y los días que le quedan (`null` = no se sabe).
-    ...(f.tipo === "approval-queue"
+    // Con cola y multiuso: vigencia («válido por») y antelación del aviso (`null` = sin aviso).
+    ...(f.tipo === "approval-queue" || f.tipo === "multipurpose"
       ? {
           token_issued_on: f.tokenExternoEmitidoEn ?? null,
-          token_days_left: diasRestantesToken(f.tokenExternoEmitidoEn),
+          token_valid_days: f.tokenExternoVigenciaDias,
+          token_warning_days: f.tokenExternoAvisoDias,
+          token_days_left: diasRestantesToken(
+            f.tokenExternoEmitidoEn,
+            Date.now(),
+            f.tokenExternoVigenciaDias,
+          ),
         }
       : {}),
   };
@@ -143,12 +157,53 @@ export async function servidorObtener(
   return json(servidorAApi(fila, bloqueado), 200, new Headers({ etag: `"${fila.version}"` }));
 }
 
+/**
+ * Valida y traduce la caducidad del token de Instagram (fecha de emisión, «válido por» y antelación del aviso) a
+ * columnas. Lanza `422` con el campo. Pedir aviso sin fecha conocida no tiene sentido (no habría con qué contar).
+ */
+export function validarCaducidadToken(
+  c: {
+    issuedOn?: string | null;
+    validDays?: number;
+    warningDays?: number | null;
+  },
+  actual: Pick<FilaServidor, "tokenExternoEmitidoEn"> | null,
+): Partial<FilaServidor> {
+  const r: Partial<FilaServidor> = {};
+  if (c.issuedOn !== undefined) {
+    if (c.issuedOn !== null && !fechaEmisionRazonable(c.issuedOn))
+      throw validacion([{ field: "token_issued_on", code: "invalid" }]);
+    r.tokenExternoEmitidoEn = c.issuedOn;
+  }
+  if (c.validDays !== undefined) {
+    if (!vigenciaValida(c.validDays))
+      throw validacion([{ field: "token_valid_days", code: "invalid" }]);
+    r.tokenExternoVigenciaDias = c.validDays;
+  }
+  if (c.warningDays !== undefined) {
+    if (c.warningDays !== null && !antelacionValida(c.warningDays))
+      throw validacion([{ field: "token_warning_days", code: "invalid" }]);
+    const fecha =
+      r.tokenExternoEmitidoEn !== undefined
+        ? r.tokenExternoEmitidoEn
+        : (actual?.tokenExternoEmitidoEn ?? null);
+    if (c.warningDays !== null && !fecha)
+      throw validacion([{ field: "token_issued_on", code: "required" }]);
+    r.tokenExternoAvisoDias = c.warningDays;
+  }
+  return r;
+}
+
 const Edicion = z
   .object({
     name: z.string().trim().min(1).max(60).optional(),
     category: z.enum(CATEGORIAS).optional(),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram; `null` la borra. Solo servidores con cola. */
     token_issued_on: z.string().nullable().optional(),
+    /** Días que vale el token desde que se emitió (1–3650). */
+    token_valid_days: z.number().optional(),
+    /** Días de antelación del aviso de caducidad (3, 7, 14 o 30); `null` = sin aviso. */
+    token_warning_days: z.number().nullable().optional(),
   })
   .strict()
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "sin cambios" });
@@ -177,24 +232,24 @@ export async function servidorEditar(
   if (version !== fila.version) {
     throw new ErrorHttp(412, "version_conflict", { currentVersion: fila.version });
   }
-  if (cambios.token_issued_on !== undefined) {
-    const f = cambios.token_issued_on;
-    if (fila.tipo !== "approval-queue")
-      throw validacion([{ field: "token_issued_on", code: "invalid" }]);
-    // Una fecha que no existe o que está en el futuro (con un día de margen por la zona horaria) no vale.
-    if (
-      f !== null &&
-      (!fechaEmisionValida(f) || Date.parse(`${f}T00:00:00Z`) > Date.now() + 86_400_000)
-    ) {
-      throw validacion([{ field: "token_issued_on", code: "invalid" }]);
-    }
-  }
+  const quiereToken =
+    cambios.token_issued_on !== undefined ||
+    cambios.token_valid_days !== undefined ||
+    cambios.token_warning_days !== undefined;
+  if (quiereToken && fila.tipo !== "approval-queue" && fila.tipo !== "multipurpose")
+    throw validacion([{ field: "token_issued_on", code: "invalid" }]);
+  const caducidad = validarCaducidadToken(
+    {
+      issuedOn: cambios.token_issued_on,
+      validDays: cambios.token_valid_days,
+      warningDays: cambios.token_warning_days,
+    },
+    fila,
+  );
   const nuevos: Partial<FilaServidor> = {
     ...(cambios.name !== undefined ? { nombre: cambios.name } : {}),
     ...(cambios.category !== undefined ? { categoria: cambios.category } : {}),
-    ...(cambios.token_issued_on !== undefined
-      ? { tokenExternoEmitidoEn: cambios.token_issued_on }
-      : {}),
+    ...caducidad,
     version: fila.version + 1,
   };
   // Atómico: solo cambia si la versión sigue siendo la que vio la persona.
@@ -204,6 +259,9 @@ export async function servidorEditar(
     .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.version, version)))
     .returning();
   if (!nueva) throw new ErrorHttp(412, "version_conflict", { currentVersion: fila.version + 1 });
+  // Al pedir el aviso, la preferencia de la cuenta se activa sola (nunca se apaga sola).
+  if (typeof cambios.token_warning_days === "number")
+    await activarAlertaToken(srv.bd, a.idUsuario, "instagram");
   await anotar(srv.bd, {
     actor: a.idUsuario,
     propietario: a.idUsuario,
@@ -495,6 +553,8 @@ const AltaPlataforma = z
     category: z.enum(CATEGORIAS).default("social"),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
     token_issued_on: z.string().trim().optional(),
+    token_valid_days: z.number().optional(),
+    token_warning_days: z.number().nullable().optional(),
   })
   .strict();
 
@@ -559,6 +619,15 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
     ]);
   }
 
+  const caducidad = validarCaducidadToken(
+    {
+      issuedOn: c.token_issued_on,
+      validDays: c.token_valid_days,
+      warningDays: c.token_warning_days,
+    },
+    null,
+  );
+
   const propios = await srv.bd
     .select({ slug: servidoresMcp.slug })
     .from(servidoresMcp)
@@ -589,7 +658,12 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
   }
 
   const { id } = await registrarServidorCola(srv.bd, srv.boveda, datos);
-  await srv.bd.update(servidoresMcp).set({ categoria: c.category }).where(eq(servidoresMcp.id, id));
+  await srv.bd
+    .update(servidoresMcp)
+    .set({ categoria: c.category, ...caducidad })
+    .where(eq(servidoresMcp.id, id));
+  if (typeof c.token_warning_days === "number")
+    await activarAlertaToken(srv.bd, a.idUsuario, "instagram");
   const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, id));
   const alDia = await comprobarServidor(srv, fila!);
   await anotar(srv.bd, {

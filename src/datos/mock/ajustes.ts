@@ -8,9 +8,8 @@ import type { FuenteAjustes } from "../fuente";
 import {
   CLAVES_CONFIRMACION,
   DIAS_PAPELERA,
-  DIAS_ANTELACION_TOKEN,
-  DIAS_ANTELACION_TOKEN_DEFECTO,
   DIAS_PAPELERA_DEFECTO,
+  MODOS_CORREO_FALLO,
   TIPOS_AVISO,
   type AjustesUsuario,
 } from "../tipos";
@@ -24,8 +23,9 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     idiomaNotificaciones: null,
     avisos: {
       silenciados: [],
-      diasAntelacionToken: DIAS_ANTELACION_TOKEN_DEFECTO,
+      alertasToken: { instagram: false, gateway: false },
       correoServidorCaido: true,
+      correoFalloPublicacion: "instant",
     },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
@@ -38,7 +38,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   const copia = (): AjustesUsuario => ({
     ...ajustes,
     confirmaciones: { ...ajustes.confirmaciones },
-    avisos: { ...ajustes.avisos, silenciados: [...ajustes.avisos.silenciados] },
+    avisos: {
+      ...ajustes.avisos,
+      silenciados: [...ajustes.avisos.silenciados],
+      alertasToken: { ...ajustes.avisos.alertasToken },
+    },
   });
 
   return {
@@ -63,9 +67,12 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       if (av) {
         if (
           (av.silenciados !== undefined && av.silenciados.some((t) => !TIPOS_AVISO.includes(t))) ||
-          (av.diasAntelacionToken !== undefined &&
-            !(DIAS_ANTELACION_TOKEN as readonly number[]).includes(av.diasAntelacionToken)) ||
-          (av.correoServidorCaido !== undefined && typeof av.correoServidorCaido !== "boolean")
+          (av.alertasToken !== undefined &&
+            (typeof av.alertasToken.instagram !== "boolean" ||
+              typeof av.alertasToken.gateway !== "boolean")) ||
+          (av.correoServidorCaido !== undefined && typeof av.correoServidorCaido !== "boolean") ||
+          (av.correoFalloPublicacion !== undefined &&
+            !(MODOS_CORREO_FALLO as readonly string[]).includes(av.correoFalloPublicacion))
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, avisos: { ...ajustes.avisos, ...av } };
