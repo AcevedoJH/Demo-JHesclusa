@@ -474,6 +474,31 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.queryByTestId("token-nuevo")).toBeNull();
   });
 
+  it("con más de 10 tokens (activos + revocados) la lista se desplaza dentro de su caja; con 10 o menos, no", async () => {
+    const fuente = crearFuenteDatosMock(0);
+    const base = (await fuente.tokens.listar())[0]!;
+    const con = (n: number): FuenteDatos => ({
+      ...fuente,
+      tokens: {
+        ...fuente.tokens,
+        listar: async () =>
+          Array.from({ length: n }, (_, i) => ({
+            ...base,
+            id: `tk-${i}`,
+            nombre: `Token ${i}`,
+            estado: i % 2 ? ("revoked" as const) : ("active" as const),
+          })),
+      },
+    });
+    const diez = renderizar(<PaginaTokens />, con(10));
+    expect(await diez.findByText("Token 9")).toBeInTheDocument();
+    expect(diez.container.querySelector(".table-wrap-scroll")).toBeNull();
+    diez.unmount();
+    const once = renderizar(<PaginaTokens />, con(11));
+    expect(await once.findByText("Token 10")).toBeInTheDocument();
+    expect(once.container.querySelector(".table-wrap-scroll")).not.toBeNull();
+  });
+
   it("revocar un token activo lo marca como revocado", async () => {
     const usuario = userEvent.setup();
     renderizar(<PaginaTokens />);
@@ -520,24 +545,70 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));
     expect(escribir).toHaveBeenCalledWith(
-      expect.stringMatching(/^claude mcp add --scope user --transport http /),
+      expect.stringMatching(/claude mcp add --scope user --transport http /),
     );
     expect(await screen.findByText("Comando copiado")).toBeInTheDocument();
   });
 
-  it("el comando nunca pide claves de Anthropic: solo el token de gateway (y SIN Cloudflare para una persona normal)", async () => {
+  it("el comando nunca pide claves de Anthropic: por defecto el SENCILLO, solo con <TOKEN> y SIN Cloudflare para una persona normal", async () => {
     renderizar(<PaginaTokens />);
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Bearer <TOKEN>");
     expect(comando).toHaveTextContent("--scope user");
-    // Una persona normal no tiene token de servicio de Cloudflare: no se le pide nada de eso.
     expect(comando.textContent ?? "").not.toContain("CF-Access");
-    expect(screen.queryByText(/Solo para ti, como titular/)).toBeNull();
+    expect(comando.textContent ?? "").not.toContain("read -rs");
+    // Una persona normal no oye hablar de Cloudflare ni de Zero Trust.
+    expect(
+      screen.getByText(/cambia <TOKEN> por el token que acabas de crear y ejecútalo/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Cloudflare|Zero Trust/i)).toBeNull();
+    // El sencillo avisa de que el token queda a la vista.
+    expect(screen.getByText(/lleva el token escrito/)).toBeInTheDocument();
     expect(comando.textContent ?? "").not.toMatch(/jhes_|[0-9a-f]{32}/);
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
   });
 
-  it("el TITULAR sí ve las cabeceras de Cloudflare Access (mientras el gateway esté detrás de Access)", async () => {
+  it("«Con secretos ocultos»: la terminal pide el token sin mostrarlo y el aviso tranquiliza; la elección se recuerda", async () => {
+    const usuario = userEvent.setup();
+    const { unmount } = renderizar(<PaginaTokens />);
+    await usuario.selectOptions(await screen.findByLabelText("Tipo de comando"), "oculto");
+    const comando = await screen.findByText(/claude mcp add/);
+    expect(comando).toHaveTextContent("read -rs JH_TOKEN");
+    expect(comando).toHaveTextContent("Bearer $JH_TOKEN");
+    expect(comando.textContent ?? "").not.toContain("<TOKEN>");
+    expect(screen.getByText(/Te pedirá el token que acabas de crear/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/no se ve en pantalla \(queda oculto por seguridad/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/lleva el token escrito/)).toBeNull();
+    // Se recuerda en este navegador: al volver a abrir la pantalla sigue elegido.
+    unmount();
+    renderizar(<PaginaTokens />);
+    expect(await screen.findByLabelText("Tipo de comando")).toHaveValue("oculto");
+  });
+
+  it("el selector de sistema operativo cambia la terminal y el comando (PowerShell usa Read-Host)", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<PaginaTokens />);
+    const so = await screen.findByLabelText("Sistema operativo");
+    expect(
+      within(so)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Linux", "macOS", "Windows (PowerShell)", "Windows (Git Bash o WSL)"]);
+    await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
+    await usuario.selectOptions(so, "windows-powershell");
+    const comando = await screen.findByText(/claude mcp add/);
+    expect(comando).toHaveTextContent("Read-Host");
+    expect(comando).toHaveTextContent("-AsSecureString");
+    expect(comando.textContent ?? "").not.toContain("read -rs");
+    expect(screen.getByText(">_ PowerShell")).toBeInTheDocument();
+    await usuario.selectOptions(so, "macos");
+    expect(await screen.findByText(/read -rs JH_TOKEN/)).toBeInTheDocument();
+  });
+
+  it("el TITULAR sí ve las cabeceras de Cloudflare Access en el comando (mientras el gateway esté detrás de Access), sin explicaciones de Cloudflare", async () => {
+    const usuario = userEvent.setup();
     sessionStorage.setItem(
       "jah-sesion-demo",
       JSON.stringify({ correo: "titular@ejemplo.com", rol: "owner" }),
@@ -546,7 +617,13 @@ describe("Tokens y conexión: tokens de gateway", () => {
     const comando = await screen.findByText(/claude mcp add/);
     await waitFor(() => expect(comando).toHaveTextContent('"CF-Access-Client-Id: <CF_CLIENT_ID>"'));
     expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
-    expect(screen.getByText(/Solo para ti, como titular/)).toBeInTheDocument();
+    expect(screen.getByText(/y los otros dos marcadores/)).toBeInTheDocument();
+    expect(screen.queryByText(/Zero Trust/)).toBeNull();
+    // En el oculto, la terminal los pide uno a uno.
+    await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
+    await waitFor(() => expect(comando).toHaveTextContent("read -rs JH_CF_SECRETO"));
+    expect(comando).toHaveTextContent('"CF-Access-Client-Id: $JH_CF_ID"');
+    expect(screen.getByText(/Te pedirá tus datos de acceso y el token/)).toBeInTheDocument();
   });
 });
 

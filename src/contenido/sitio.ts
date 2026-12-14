@@ -189,8 +189,8 @@ export const ETIQUETAS_PORTADA = {
           en: "Revocable access tokens",
         },
         {
-          es: "Conectar Claude Code a través de JHesclusa",
-          en: "Connect Claude Code through JHesclusa",
+          es: "Conectar Claude Code (Linux, macOS y Windows), con opción de secretos ocultos",
+          en: "Connect Claude Code (Linux, macOS and Windows), with a hidden-secrets option",
         },
         {
           es: "Avisos al móvil por Telegram",

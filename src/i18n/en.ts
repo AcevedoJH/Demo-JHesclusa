@@ -232,14 +232,35 @@ export const en: Record<ClaveTexto, string> = {
   ccDesc:
     "Claude Code uses your own Claude subscription. JHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
   ccStep1: "Create a gateway token (above) and copy it.",
-  ccStep2:
-    "Copy this command and run it in your terminal. You only need to replace <TOKEN> with the token you just created:",
-  ccStepAccess:
-    "Only for you, as the owner: while the panel sits behind Cloudflare Access, the command also carries your service token (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>), the one you created in Cloudflare Zero Trust. Do not paste it into project files or repositories. Other people need nothing from Cloudflare.",
+  ccStepConfig: "Set up your command for your system and preferences:",
+  ccOsLabel: "Operating system",
+  ccOsLinux: "Linux",
+  ccOsMac: "macOS",
+  ccOsWinPs: "Windows (PowerShell)",
+  ccOsWinBash: "Windows (Git Bash or WSL)",
+  ccModeLabel: "Command type",
+  ccModeSimple: "Simple",
+  ccModeHidden: "With hidden secrets",
+  ccModeHintSimple:
+    "Shorter and easier to read: you edit the token in the command yourself. Meant for when you are on your own.",
+  ccModeHintHidden:
+    "Longer, but the terminal asks for the token and what you paste is not shown on screen or saved in the history.",
+  ccRunSimple:
+    "Copy the command, replace <TOKEN> with the token you just created and run it in your terminal:",
+  ccRunSimpleAccess:
+    "Copy the command, replace <TOKEN> with the token you just created and the other two placeholders (<CF_CLIENT_ID> and <CF_CLIENT_SECRET>) with your access details, and run it in your terminal:",
+  ccRunHidden:
+    "Copy the command, paste it into your terminal and press Enter. It will ask for the token you just created: paste it when prompted.",
+  ccRunHiddenAccess:
+    "Copy the command, paste it into your terminal and press Enter. It will ask for your access details and the token you just created, one by one: paste them when prompted.",
+  ccAvisoSimple:
+    "This command has the token written in it: when you paste it, it is visible on screen and may stay in the terminal history. Use it only when you are on your own; if you prefer it hidden, choose “With hidden secrets”. Do not paste it into chats, project files or repositories.",
+  ccSecretoAviso:
+    "Don’t worry: what you paste when the terminal asks is not shown on screen (it is hidden for security; at most you will see asterisks) and is not saved in the history either. It is normal to see nothing happen: paste and press Enter. Each server’s own tokens (for example Instagram’s) do not go in this command: JHesclusa stores them encrypted.",
   ccStep3: "In Claude Code type /mcp to check that it shows as connected.",
   srvAddress: "Address for Claude Code",
   srvAddressHint:
-    "This is this server’s address. “Copy command” gives you the full command to connect it; you only need to replace <TOKEN> with a gateway token (Tokens section).",
+    "This is this server’s address. “Copy command” gives you the full command to connect it, for the system and type you chose in “Tokens & connection” (otherwise the simple one).",
   ccPick: "Pick the server you want to connect to Claude Code:",
   ccPickLabel: "Server to connect",
   ccNoServers: "You have no servers yet. Create one first in “Servers”.",

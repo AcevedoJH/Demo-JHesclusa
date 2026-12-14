@@ -25,6 +25,9 @@ import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 import { useHace } from "./useHace";
 
+/** Con más tokens que estos (activos + revocados) la lista deja de crecer y se desplaza dentro de su caja. */
+export const MAX_FILAS_SIN_SCROLL = 10;
+
 /** Valor que representa «todos los servidores» en el selector de alcance. */
 const TODOS = "__todos__";
 
@@ -205,7 +208,12 @@ export function TokensGateway() {
           {t("cargando")}
         </p>
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("gwTitle")}>
+        <div
+          className={`table-wrap${tokens.length > MAX_FILAS_SIN_SCROLL ? " table-wrap-scroll" : ""}`}
+          tabIndex={0}
+          role="region"
+          aria-label={t("gwTitle")}
+        >
           <table>
             <thead>
               <tr>
