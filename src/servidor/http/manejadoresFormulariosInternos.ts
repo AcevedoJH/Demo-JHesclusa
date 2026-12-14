@@ -10,13 +10,14 @@
  * IDEMPOTENTE por referencia: repetir la misma entrega responde 200 `duplicate` y no duplica nada.
  * Sin secreto configurado (`FORMS_SIGNING_SECRET`) el punto de entrada responde 503 y no hace nada.
  */
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { anotar } from "../auditoria";
 import { denuncias, mensajesContacto } from "../bd/esquema";
 import { cadenaLimpia } from "../moderacion/texto";
-import { ErrorHttp, validacion } from "./errores";
+import { demasiadasPeticiones, ErrorHttp, validacion } from "./errores";
 import { verificarFirma } from "./firmaFormularios";
-import { json, type Servidor } from "./contexto";
+import { ipDe, json, type Servidor } from "./contexto";
 
 export const MAX_CUERPO_INTERNO = 32 * 1024;
 
@@ -84,12 +85,23 @@ export async function formularioInterno(req: Request, srv: Servidor): Promise<Re
   const declarado = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > MAX_CUERPO_INTERNO)
     throw new ErrorHttp(413, "payload_too_large");
+
+  // Límite por ORIGEN de las firmas malas (como en el login): 20 fallos en 15 min desde una IP la bloquean. Se usa una
+  // «cuenta» distinta en cada llamada para que solo cuente el contador por IP: nunca se bloquea «la ruta» entera, así
+  // que el Worker legítimo (que no falla) no puede quedarse fuera por lo que haga un atacante.
+  const ip = ipDe(req);
+  const sinCuenta = `firma-formularios:${randomUUID()}`;
+  const espera = srv.limitador.bloqueo(ip, sinCuenta);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+
   const texto = await req.text();
   if (Buffer.byteLength(texto) > MAX_CUERPO_INTERNO) throw new ErrorHttp(413, "payload_too_large");
 
   // La firma va ANTES que cualquier otra cosa: quien no la tiene no averigua nada del formato.
-  if (verificarFirma(srv.firmaFormularios, req.headers, texto) !== "ok")
+  if (verificarFirma(srv.firmaFormularios, req.headers, texto) !== "ok") {
+    srv.limitador.registrarFallo(ip, sinCuenta);
     throw new ErrorHttp(401, "bad_signature");
+  }
 
   let bruto: unknown;
   try {
