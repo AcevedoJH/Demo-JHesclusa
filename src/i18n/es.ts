@@ -754,7 +754,7 @@ export const es = {
     "Google Authenticator, Microsoft Authenticator u otra. Más segura y vale para todas las acciones.",
   tfaChooseMail: "Código por correo",
   tfaChooseMailHint:
-    "Te enviamos un código a tu correo cada vez que entras. Más sencilla, pero más débil: no vale para añadir servidores externos ni crear tokens de gateway.",
+    "Te enviamos un código a tu correo cada vez que entras. Más sencilla, pero más débil. Ten en cuenta que con el correo no podrás generar tokens (ni añadir servidores externos): para eso necesitarás activar también la aplicación autenticadora.",
   tfaMailSent:
     "Te hemos enviado un código de 6 dígitos a tu correo. Escríbelo aquí; caduca en 10 minutos.",
   acc2faOnMail: "Activada (por correo)",

@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { Interruptor } from "@/componentes/ui/Interruptor";
 import { Modal } from "@/componentes/ui/Modal";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
@@ -236,7 +237,14 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
               </Boton>
             </p>
             <p className="small" style={{ margin: "6px 0" }}>
-              <b>{t("acc2fa")}</b>:{" "}
+              <b>{t("acc2fa")}</b>{" "}
+              {/* Apagado: pulsarlo abre la ventana para elegir el método. Encendido: pulsarlo pide la contraseña para apagarlo. */}
+              <Interruptor
+                activado={cuenta.dosFactores}
+                aria-label={t("acc2fa")}
+                disabled={cuenta.dosFactores && dosFactoresObligatorio}
+                onCambio={() => setVentana(cuenta.dosFactores ? "desactivar" : "dosFactores")}
+              />{" "}
               <Etiqueta estado={cuenta.dosFactores ? "online" : "rejected"}>
                 {t(
                   cuenta.dosFactores
@@ -246,25 +254,9 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                     : "accOff",
                 )}
               </Etiqueta>{" "}
-              {cuenta.dosFactores ? (
-                <>
-                  <Boton
-                    pequeno
-                    variante="danger"
-                    disabled={dosFactoresObligatorio}
-                    onClick={() => setVentana("desactivar")}
-                  >
-                    {t("acc2faDisable")}
-                  </Boton>{" "}
-                  {cuenta.metodoDosFactores === "email" && (
-                    <Boton pequeno variante="primary" onClick={() => setVentana("dosFactoresApp")}>
-                      {t("acc2faUseApp")}
-                    </Boton>
-                  )}
-                </>
-              ) : (
-                <Boton pequeno variante="primary" onClick={() => setVentana("dosFactores")}>
-                  {t("accEnable")}
+              {cuenta.dosFactores && cuenta.metodoDosFactores === "email" && (
+                <Boton pequeno variante="primary" onClick={() => setVentana("dosFactoresApp")}>
+                  {t("acc2faUseApp")}
                 </Boton>
               )}
             </p>

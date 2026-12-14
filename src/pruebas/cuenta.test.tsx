@@ -194,7 +194,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
   it("activar el 2FA: código malo no activa; el bueno muestra los 10 códigos de recuperación una vez", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    await usuario.click(await screen.findByRole("switch", { name: "Verificación en dos pasos" }));
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
@@ -239,10 +239,12 @@ describe("Mi cuenta: perfil y seguridad", () => {
   it("2FA por correo: se elige, se manda el código, se activa y la cuenta lo dice; para acciones sensibles pide la aplicación", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    await usuario.click(await screen.findByRole("switch", { name: "Verificación en dos pasos" }));
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
+    // Al elegir el correo se avisa de que con él no se pueden generar tokens.
+    expect(within(modal).getByText(/no podrás generar tokens/)).toBeInTheDocument();
     await usuario.click(within(modal).getByRole("button", { name: "Código por correo" }));
     await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
     await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
@@ -255,6 +257,13 @@ describe("Mi cuenta: perfil y seguridad", () => {
       ).toBeNull(),
     );
     expect(screen.getByText("Activada (por correo)")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Verificación en dos pasos" })).toBeChecked();
+    // Apagarlo con el interruptor abre la ventana que pide la contraseña (no se apaga solo).
+    await usuario.click(screen.getByRole("switch", { name: "Verificación en dos pasos" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Desactivar la verificación en dos pasos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Verificación en dos pasos" })).toBeChecked();
     // Puede pasarse a la aplicación autenticadora (factor fuerte).
     expect(
       screen.getByRole("button", { name: "Usar aplicación autenticadora" }),
@@ -264,7 +273,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
   it("el titular no puede desactivar el 2FA (es obligatorio para quien administra); un usuario normal sí", async () => {
     const usuario = userEvent.setup();
     const { unmount } = renderizar("titular");
-    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    await usuario.click(await screen.findByRole("switch", { name: "Verificación en dos pasos" }));
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
@@ -274,7 +283,10 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
     await usuario.click(within(modal).getByRole("button", { name: "Verificar y activar" }));
     await usuario.click(await within(modal).findByRole("button", { name: "Hecho" }));
-    expect(screen.getByRole("button", { name: "Desactivar" })).toBeDisabled();
+    // Encendido (aria-checked) y bloqueado: no se puede apagar.
+    const interruptor = screen.getByRole("switch", { name: "Verificación en dos pasos" });
+    expect(interruptor).toBeChecked();
+    expect(interruptor).toBeDisabled();
     expect(screen.getByText(/obligatoria para tu rol de administración/)).toBeInTheDocument();
     unmount();
   });
