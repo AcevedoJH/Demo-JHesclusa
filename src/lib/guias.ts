@@ -36,6 +36,11 @@ export function pasosDe(parrafo: string): string[] | null {
   return pasos.length >= 2 ? pasos : null;
 }
 
+/** Un subtítulo «Parte 1 · …», «Part 2 · …», «Opción A · …» u «Option B · …» abre un desplegable con lo que le sigue. */
+export function esParte(titulo: string): boolean {
+  return /^(Parte|Part|Opción|Option)\s+[\dA-Z]+\s·/.test(titulo);
+}
+
 export function bloquesDe(parrafos: readonly string[]): BloqueGuia[] {
   return parrafos.map((p): BloqueGuia => {
     if (p.startsWith("## ")) return { tipo: "titulo", texto: p.slice(3).trim() };

@@ -1060,6 +1060,8 @@ export const es = {
   helpContactCta: "¿No encuentras lo que buscas?",
   helpContactLink: "Contactar con soporte",
   guidePasos: "Paso a paso",
+  guideOpenAll: "Abrir todas las partes",
+  guideCloseAll: "Cerrar todas las partes",
   navCollapse: "Contraer el menú",
   navPin: "Abrir el menú",
   tabPublished: "Publicadas",

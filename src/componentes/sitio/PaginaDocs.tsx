@@ -227,7 +227,12 @@ export function PaginaTutorial({ slug }: { slug: string }) {
       </p>
       <h1>{a.titulo[i]}</h1>
       <p className="muted sitio-resumen">{a.resumen[i]}</p>
-      <CuerpoGuia parrafos={a.cuerpo[i]} etiquetaPasos={S.pasoAPaso[i]} />
+      <CuerpoGuia
+        parrafos={a.cuerpo[i]}
+        etiquetaPasos={S.pasoAPaso[i]}
+        etiquetaAbrir={i === "es" ? "Abrir todas las partes" : "Open all parts"}
+        etiquetaCerrar={i === "es" ? "Cerrar todas las partes" : "Close all parts"}
+      />
       {a.enlace && (
         <aside className="sitio-tuto-ir">
           <Link

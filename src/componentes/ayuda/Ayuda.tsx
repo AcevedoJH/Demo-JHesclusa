@@ -85,6 +85,8 @@ export function Ayuda() {
                   <CuerpoGuia
                     parrafos={a.cuerpo[idioma]}
                     etiquetaPasos={t("guidePasos")}
+                    etiquetaAbrir={t("guideOpenAll")}
+                    etiquetaCerrar={t("guideCloseAll")}
                     nivel={3}
                   />
                 </div>

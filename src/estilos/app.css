@@ -966,11 +966,12 @@ p a.btn {
   content: counter(paso);
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
+  font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   margin-bottom: 8px;
 }
@@ -1851,13 +1852,13 @@ a.faq-mas {
 .sitio-tuto-pasos li {
   counter-increment: tuto;
   display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 12px;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
   align-items: start;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 12px 14px;
+  padding: 10px 12px;
 }
 .sitio-tuto-pasos li::before {
   content: counter(tuto);
@@ -2146,6 +2147,21 @@ a.faq-mas {
   width: 100%;
   max-width: 28rem;
   margin: 0.5rem 0 1rem;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.sitio-docs-buscar:hover {
+  border-color: var(--accent);
+}
+.sitio-docs-buscar:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .sitio-docs-seccion {
   margin-top: 1.5rem;
