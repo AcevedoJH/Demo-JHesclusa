@@ -1056,6 +1056,7 @@ export const en: Record<ClaveTexto, string> = {
   helpNoneHint: "Try another word or write to support.",
   helpContactCta: "Can’t find what you are looking for?",
   helpContactLink: "Contact support",
+  guidePasos: "Step by step",
   navCollapse: "Collapse the menu",
   navPin: "Open the menu",
   tabPublished: "Published",

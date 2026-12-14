@@ -929,6 +929,13 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
 /** Identificadores de los artículos de la Ayuda que se ofrecen como tutoriales públicos (doc 35 §6). */
 export const TUTORIALES_PUBLICOS: readonly string[] = [
   "conectar-claude-code",
+  "datos-de-cada-servicio",
+  "datos-instagram",
+  "datos-telegram",
+  "datos-ntfy",
+  "datos-correo",
+  "datos-webhook",
+  "datos-api",
   "tokens-gateway",
   "aprobar-publicaciones",
   "servidores-mcp",
