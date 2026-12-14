@@ -393,9 +393,7 @@ describe("comando restablecer-clave (emergencia del titular)", () => {
 
   it("el 2FA se conserva salvo que se pida --quitar-2fa; entonces se desactiva y queda anotado", async () => {
     await titular();
-    const [t] = await bd.select().from(user);
-    await bd.insert(twoFactor).values({ id: "tf1", secret: "x", backupCodes: "y", userId: t.id });
-    await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, t.id));
+    // El helper activa el flag del usuario y le da UNA aplicación autenticadora confirmada (una fila en `two_factor`).
     await activarDosFactoresDelTitular(bd);
     secretos.Contraseña = NUEVA;
 
