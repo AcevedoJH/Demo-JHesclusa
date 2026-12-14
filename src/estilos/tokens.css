@@ -85,6 +85,8 @@
   /* Marca (ver ../logo/README.md) */
   --brand-blue: #2f6df6;
   --brand-navy: #0b1b4a;
+  /* Texto «Hesclusa» junto al símbolo: el mismo azul medio que lleva el logo de los correos (legible en claro y en oscuro) */
+  --brand-wordmark: #4a7ff5;
   --brand-amber: #ffc857;
   --brand-white: #ffffff;
 

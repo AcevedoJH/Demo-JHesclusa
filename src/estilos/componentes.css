@@ -11,6 +11,10 @@
   gap: 10px;
   font-weight: var(--fw-bold);
 }
+/* El nombre junto al símbolo («J»): azul de marca, como en el logo de los correos, en vez del color del texto */
+.brand > span {
+  color: var(--brand-wordmark);
+}
 .brand-mark {
   width: 30px;
   height: 30px;
