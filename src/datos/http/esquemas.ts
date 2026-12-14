@@ -11,8 +11,16 @@
  */
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
-import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO, MODOS_CORREO_FALLO, TIPOS_AVISO } from "../tipos";
+import {
+  DIAS_PAPELERA,
+  DIAS_PAPELERA_DEFECTO,
+  FORMATOS_HORA,
+  MODOS_CORREO_FALLO,
+  TIPOS_AVISO,
+  ZONA_HORARIA_DEFECTO,
+} from "../tipos";
 import type {
+  FormatoHora,
   ModoCorreoFallo,
   AcuseContacto,
   AcuseDenuncia,
@@ -1051,6 +1059,12 @@ export const EsquemaAjustes = z.object({
           email_server_down: true,
           publication_failed_email: "instant",
         }),
+      display: z
+        .object({
+          time_zone: z.string().default(ZONA_HORARIA_DEFECTO),
+          time_format: z.string().default("auto"),
+        })
+        .default({ time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" }),
     })
     .default({
       notices: {
@@ -1059,6 +1073,7 @@ export const EsquemaAjustes = z.object({
         email_server_down: true,
         publication_failed_email: "instant",
       },
+      display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1081,6 +1096,12 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     )
       ? (d.preferences.notices.publication_failed_email as ModoCorreoFallo)
       : "instant",
+  },
+  pantalla: {
+    zonaHoraria: d.preferences.display.time_zone,
+    formatoHora: (FORMATOS_HORA as readonly string[]).includes(d.preferences.display.time_format)
+      ? (d.preferences.display.time_format as FormatoHora)
+      : "auto",
   },
 });
 

@@ -10,7 +10,7 @@ import { mensajeFalloPublicacion } from "@/servidor/correo/mensajeFalloPublicaci
 import type { Servidor } from "@/servidor/http/contexto";
 import {
   avisarFallosDePublicacion,
-  HORA_RESUMEN_UTC,
+  HORA_RESUMEN,
   HORAS_MAX_ANTIGUEDAD_FALLO,
 } from "@/servidor/mcp/alertaFallos";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
@@ -68,8 +68,8 @@ afterEach(async () => {
   await cerrarBd();
 });
 
-/** Una hora UTC después del resumen diario. */
-const MANANA = new Date(`2026-12-15T${String(HORA_RESUMEN_UTC + 1).padStart(2, "0")}:00:00Z`);
+/** Madrid en diciembre es UTC+1: a las 08:00 UTC ya son las 09:00 locales (después de HORA_RESUMEN). */
+const MANANA = new Date(`2026-12-15T${String(HORA_RESUMEN).padStart(2, "0")}:00:00Z`);
 const MADRUGADA = new Date("2026-12-15T03:00:00Z");
 
 describe("aviso de publicación fallida (por defecto: al instante)", () => {
@@ -160,6 +160,22 @@ describe("preferencia «correo cuando falla una publicación»", () => {
     // Nuevo fallo el mismo día: espera al resumen siguiente.
     fallo();
     await avisarFallosDePublicacion(srv, new Date(MANANA.getTime() + 3_600_000));
+    expect(correo.enviados).toHaveLength(1);
+  });
+
+  it("«daily»: la hora del resumen es la de la ZONA de la persona, no la UTC", async () => {
+    await guardarAjustes(bd, ana, {
+      preferences: {
+        notices: { publication_failed_email: "daily" },
+        display: { time_zone: "America/Mexico_City" }, // UTC−6 en diciembre
+      },
+    });
+    fallo();
+    // 08:00 UTC = 02:00 en Ciudad de México: todavía de madrugada.
+    await avisarFallosDePublicacion(srv, new Date("2026-12-15T08:00:00Z"));
+    expect(correo.enviados).toHaveLength(0);
+    // 14:00 UTC = 08:00 allí: ya toca.
+    await avisarFallosDePublicacion(srv, new Date("2026-12-15T14:00:00Z"));
     expect(correo.enviados).toHaveLength(1);
   });
 

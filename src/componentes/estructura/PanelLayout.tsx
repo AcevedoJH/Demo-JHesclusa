@@ -10,7 +10,7 @@
  *    o al cambiar de pantalla; también al pulsar el velo de fondo o la X del propio cajón.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoCerrar, IconoMenu } from "@/componentes/ui/Iconos";
 import { CampanaAvisos } from "@/componentes/avisos/CampanaAvisos";
@@ -25,13 +25,31 @@ import { useSesion } from "@/datos/sesion";
 import { cumple } from "@/lib/permisos";
 import { CLAVE_MENU, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
-import { ZONA } from "@/lib/zonaHoraria";
+import { fijarPreferenciasHora, zonaActual, ZONA } from "@/lib/zonaHoraria";
+import { useVersionHora } from "@/componentes/panel/useZonaHoraria";
+import { useDatos } from "@/datos/fuente";
 
 export function PanelLayout({ children }: { children: ReactNode }) {
   const t = useTexto();
   const router = useRouter();
   const ruta = usePathname();
   const { sesion, cerrar } = useSesion();
+  const datosFuente = useDatos();
+  // Zona horaria y formato de hora de la persona: se cargan al entrar y, si cambian, se repinta la pantalla.
+  const versionHora = useVersionHora();
+  const autenticada = sesion.estado === "autenticado";
+  useEffect(() => {
+    if (!autenticada) return;
+    let activo = true;
+    datosFuente.ajustes
+      .obtener()
+      .then((a) => activo && fijarPreferenciasHora(a.pantalla.zonaHoraria, a.pantalla.formatoHora))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+      fijarPreferenciasHora(ZONA, "auto");
+    };
+  }, [autenticada, datosFuente]);
   // Se guarda EN QUÉ pantalla se abrió el menú: así se cierra solo al navegar, sin efectos.
   const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
   const menuAbierto = menuAbiertoEn === ruta;
@@ -146,13 +164,13 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                   </div>
                   <div className="topbar-derecha">
                     <span className="muted small">
-                      {t("tz")} <b>{ZONA}</b>
+                      {t("tz")} <b>{zonaActual()}</b>
                     </span>
                     {/* Buzón de avisos (ADR-032): sustituye a las franjas amarillas. */}
                     <CampanaAvisos />
                   </div>
                 </div>
-                {children}
+                <Fragment key={versionHora}>{children}</Fragment>
                 <PieLegal />
               </main>
             </div>

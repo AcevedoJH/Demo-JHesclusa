@@ -1328,22 +1328,34 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.idiomaNotificaciones !== undefined && {
               notification_language: cambios.idiomaNotificaciones,
             }),
-            ...(cambios.avisos && {
+            ...((cambios.avisos || cambios.pantalla) && {
               preferences: {
-                notices: {
-                  ...(cambios.avisos.silenciados !== undefined && {
-                    muted_types: cambios.avisos.silenciados,
-                  }),
-                  ...(cambios.avisos.alertasToken !== undefined && {
-                    token_alerts: cambios.avisos.alertasToken,
-                  }),
-                  ...(cambios.avisos.correoServidorCaido !== undefined && {
-                    email_server_down: cambios.avisos.correoServidorCaido,
-                  }),
-                  ...(cambios.avisos.correoFalloPublicacion !== undefined && {
-                    publication_failed_email: cambios.avisos.correoFalloPublicacion,
-                  }),
-                },
+                ...(cambios.pantalla && {
+                  display: {
+                    ...(cambios.pantalla.zonaHoraria !== undefined && {
+                      time_zone: cambios.pantalla.zonaHoraria,
+                    }),
+                    ...(cambios.pantalla.formatoHora !== undefined && {
+                      time_format: cambios.pantalla.formatoHora,
+                    }),
+                  },
+                }),
+                ...(cambios.avisos && {
+                  notices: {
+                    ...(cambios.avisos.silenciados !== undefined && {
+                      muted_types: cambios.avisos.silenciados,
+                    }),
+                    ...(cambios.avisos.alertasToken !== undefined && {
+                      token_alerts: cambios.avisos.alertasToken,
+                    }),
+                    ...(cambios.avisos.correoServidorCaido !== undefined && {
+                      email_server_down: cambios.avisos.correoServidorCaido,
+                    }),
+                    ...(cambios.avisos.correoFalloPublicacion !== undefined && {
+                      publication_failed_email: cambios.avisos.correoFalloPublicacion,
+                    }),
+                  },
+                }),
               },
             }),
             ...(cambios.confirmaciones && {
