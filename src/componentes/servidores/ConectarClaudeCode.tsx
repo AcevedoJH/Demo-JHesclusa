@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * «Conectar Claude Code»: los pasos y el comando listo para copiar. Claude Code usa SU PROPIA
+ * «Conectar Claude Code»: los pasos y el comando listo para copiar (la persona elige su sistema operativo y si
+ * quiere el comando sencillo o el de secretos ocultos; la generación está en `lib/comandoClaudeCode.ts`). Claude Code usa SU PROPIA
  * suscripción de Claude; el panel solo le da un token de gateway (ADR-011): nunca pide claves de
- * Anthropic. El comando lleva «<TOKEN>» como marcador: la persona pega el token que acaba de crear.
+ * Anthropic.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -12,23 +13,11 @@ import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
 import type { ServidorMcp } from "@/datos/tipos";
-import { GATEWAY_DETRAS_DE_ACCESS, URL_PUBLICA } from "@/configuracion/sitio";
+import { GATEWAY_DETRAS_DE_ACCESS } from "@/configuracion/sitio";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
-
-/**
- * El comando que se copia. Va en el ámbito «user» (`--scope user`): así las credenciales se guardan en la
- * configuración privada de Claude Code de la persona y NO en un fichero del proyecto (`.mcp.json`), que podría
- * acabar en un repositorio. Las dos cabeceras de Cloudflare solo aparecen mientras el gateway esté detrás de Access
- * y SOLO para el titular (es quien tiene el token de servicio de Access); el resto de personas solo necesita su
- * token de gateway.
- */
-export const comandoConectar = (slug: string, conAccess = false) =>
-  `claude mcp add --scope user --transport http jhesclusa-${slug} ${URL_PUBLICA}/mcp/${slug}${
-    conAccess && GATEWAY_DETRAS_DE_ACCESS
-      ? ` --header "CF-Access-Client-Id: <CF_CLIENT_ID>" --header "CF-Access-Client-Secret: <CF_CLIENT_SECRET>"`
-      : ""
-  } --header "Authorization: Bearer <TOKEN>"`;
+import { comandoConectar, esModo, esSistema, terminalDe } from "@/lib/comandoClaudeCode";
+import { useConfigComando } from "./useConfigComando";
 
 /** ¿Es la persona con sesión el titular? Solo él necesita las cabeceras de Cloudflare Access. */
 export function useEsTitular(): boolean {
@@ -43,6 +32,8 @@ export function ConectarClaudeCode() {
   const esTitular = useEsTitular();
   const [servidores, setServidores] = useState<ServidorMcp[] | null>(null);
   const [elegido, setElegido] = useState("");
+  const { sistema, modo, setSistema, setModo } = useConfigComando();
+  const conAccess = esTitular && GATEWAY_DETRAS_DE_ACCESS;
 
   useEffect(() => {
     let activo = true;
@@ -62,20 +53,19 @@ export function ConectarClaudeCode() {
   }, [datos]);
 
   const servidor = servidores?.find((x) => x.id === elegido);
-  const comando = servidor ? comandoConectar(servidor.slug, esTitular) : "";
+  const comando = servidor
+    ? comandoConectar(servidor.slug, { sistema, modo, titular: esTitular })
+    : "";
 
   async function copiar() {
     avisar(t((await copiarAlPortapapeles(comando)) ? "ccCopied" : "errGeneric"));
   }
 
   return (
-    <Tarjeta relleno style={{ marginBottom: 16 }}>
+    <Tarjeta relleno className="cc-tarjeta" style={{ marginBottom: 16 }}>
       <h2>{t("ccTitle")}</h2>
       <p className="muted small">{t("ccDesc")}</p>
-      <ol
-        className="small"
-        style={{ margin: "10px 0 0", paddingLeft: 20, display: "grid", gap: 10 }}
-      >
+      <ol className="cc-pasos small">
         <li>
           {t("ccPick")}
           {servidores !== null && servidores.length === 0 ? (
@@ -83,7 +73,7 @@ export function ConectarClaudeCode() {
               {t("ccNoServers")}
             </p>
           ) : (
-            <div className="field" style={{ marginTop: 6, maxWidth: 360 }}>
+            <div className="field cc-selector">
               <select
                 aria-label={t("ccPickLabel")}
                 value={elegido}
@@ -100,18 +90,71 @@ export function ConectarClaudeCode() {
           )}
         </li>
         <li>{t("ccStep1")}</li>
+        <li>
+          {t("ccStepConfig")}
+          <div className="cc-opciones">
+            <div className="field">
+              <label htmlFor="cc-sistema">{t("ccOsLabel")}</label>
+              <select
+                id="cc-sistema"
+                value={sistema}
+                onChange={(e) => esSistema(e.target.value) && setSistema(e.target.value)}
+              >
+                <option value="linux">{t("ccOsLinux")}</option>
+                <option value="macos">{t("ccOsMac")}</option>
+                <option value="windows-powershell">{t("ccOsWinPs")}</option>
+                <option value="windows-bash">{t("ccOsWinBash")}</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="cc-modo">{t("ccModeLabel")}</label>
+              <select
+                id="cc-modo"
+                value={modo}
+                onChange={(e) => esModo(e.target.value) && setModo(e.target.value)}
+              >
+                <option value="simple">{t("ccModeSimple")}</option>
+                <option value="oculto">{t("ccModeHidden")}</option>
+              </select>
+            </div>
+          </div>
+          <p className="muted small cc-ayuda-modo">
+            {t(modo === "oculto" ? "ccModeHintHidden" : "ccModeHintSimple")}
+          </p>
+        </li>
         {servidor && (
           <li>
-            {t("ccStep2")}
-            <pre className="code" style={{ marginTop: 6 }}>
-              {comando}
-            </pre>
-            <Boton pequeno style={{ marginTop: 6 }} onClick={copiar}>
-              {t("ccCopy")}
-            </Boton>
+            {t(
+              modo === "oculto"
+                ? conAccess
+                  ? "ccRunHiddenAccess"
+                  : "ccRunHidden"
+                : conAccess
+                  ? "ccRunSimpleAccess"
+                  : "ccRunSimple",
+            )}
+            <div className="cc-comando">
+              <div className="cc-comando-barra">
+                <span className="cc-comando-terminal" aria-hidden="true">
+                  &gt;_ {terminalDe(sistema)}
+                </span>
+                <Boton pequeno variante="primary" onClick={copiar}>
+                  {t("ccCopy")}
+                </Boton>
+              </div>
+              <pre className="code" tabIndex={0}>
+                {comando}
+              </pre>
+            </div>
+            <p
+              className={`cc-aviso small${modo === "oculto" ? "" : " cc-aviso-simple"}`}
+              role="note"
+            >
+              <b aria-hidden="true">{modo === "oculto" ? "🔒 " : "⚠ "}</b>
+              {t(modo === "oculto" ? "ccSecretoAviso" : "ccAvisoSimple")}
+            </p>
           </li>
         )}
-        {esTitular && GATEWAY_DETRAS_DE_ACCESS && <li>{t("ccStepAccess")}</li>}
         <li>{t("ccStep3")}</li>
       </ol>
     </Tarjeta>
