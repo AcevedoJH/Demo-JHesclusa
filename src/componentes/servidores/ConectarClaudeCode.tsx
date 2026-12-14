@@ -121,6 +121,11 @@ export function ConectarClaudeCode() {
           <p className="muted small cc-ayuda-modo">
             {t(modo === "oculto" ? "ccModeHintHidden" : "ccModeHintSimple")}
           </p>
+          {modo === "simple" && (
+            <p className="muted small cc-ayuda-modo" data-testid="cc-ayuda-so">
+              {t("ccOsHintSimple")}
+            </p>
+          )}
         </li>
         {servidor && (
           <li>
