@@ -29,6 +29,7 @@ describe("usuarios de ejemplo", () => {
         "correo",
         "estado",
         "id",
+        "metodo2FA",
         "nombre",
         "permisos",
         "rol",

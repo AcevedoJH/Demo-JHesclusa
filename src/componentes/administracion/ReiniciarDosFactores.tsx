@@ -59,6 +59,9 @@ export function ReiniciarDosFactores({ usuario, onReiniciado }: Props) {
         <p className="small muted">{t("tfaResetNone")}</p>
       ) : !abierto ? (
         <>
+          <p className="small">
+            {usuario.metodo2FA === "email" ? t("tfaResetMethodEmail") : t("tfaResetMethodApp")}
+          </p>
           <p className="small">{t("tfaResetText")}</p>
           <Boton type="button" onClick={() => setAbierto(true)}>
             {t("tfaResetBtn")}

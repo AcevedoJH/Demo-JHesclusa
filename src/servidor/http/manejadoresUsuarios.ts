@@ -69,6 +69,12 @@ const ultimaConexion = sql<
   Date | string | null
 >`(select max(s."updated_at") from "session" s where s."user_id" = "user"."id")`;
 
+/**
+ * ¿Tiene la persona una aplicación autenticadora YA confirmada? (el factor fuerte). Con el 2FA activado: sí = aplicación,
+ * no = código por correo (misma regla que `metodoDosFactores`; aquí en SQL para no hacer una consulta por fila).
+ */
+const aplicacionConfirmada = sql<boolean>`exists (select 1 from "two_factor" tf where tf."user_id" = "user"."id" and tf."verified" is not false)`;
+
 export const resumen = (
   u: {
     id: string;
@@ -79,6 +85,7 @@ export const resumen = (
     avisosN: number;
     createdAt: Date;
     twoFactorEnabled: boolean | null;
+    appConfirmada?: boolean | null;
     ultima: Date | string | null;
     senales: number | string;
     avisoInactividadEn?: Date | null;
@@ -93,6 +100,8 @@ export const resumen = (
   status: u.estado,
   warnings: u.avisosN,
   two_factor_enabled: u.twoFactorEnabled === true,
+  // Método del segundo factor (solo para que el titular lo distinga): `totp` = aplicación, `email` = código por correo.
+  two_factor_method: u.twoFactorEnabled === true ? (u.appConfirmada ? "totp" : "email") : null,
   joined_at: u.createdAt.toISOString(),
   last_seen_at: u.ultima ? new Date(u.ultima).toISOString() : null,
   // Señales de posible evasión SIN revisar (BE-12 a5): solo un aviso para el titular, nunca una medida.
@@ -111,6 +120,7 @@ export const columnas = {
   avisosN: user.avisosN,
   createdAt: user.createdAt,
   twoFactorEnabled: user.twoFactorEnabled,
+  appConfirmada: aplicacionConfirmada,
   ultima: ultimaConexion,
   avisoInactividadEn: user.avisoInactividadEn,
   senales: sql<number>`(select count(*) from "senales_evasion" se where se."cuenta" = "user"."id" and se."revisada_en" is null)`,

@@ -782,6 +782,13 @@ export const es = {
   usrAll: "Todos",
   usrRole: "Rol",
   usrLast: "Última conexión",
+  usr2fa: "2FA",
+  usr2faApp: "Aplicación",
+  usr2faEmail: "Correo",
+  usr2faNone: "No",
+  tfaResetMethodApp: "Método actual: aplicación autenticadora (factor fuerte).",
+  tfaResetMethodEmail:
+    "Método actual: código por correo (no vale para añadir servidores externos, crear tokens ni recibir permisos de administración).",
   usrJoined: "Alta",
   usrManage: "Gestionar",
   usrActive: "Activo",
