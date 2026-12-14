@@ -166,3 +166,53 @@ describe("guías de «dónde consigo los datos» (tutoriales públicos)", () => 
     within(container).getByText(/BotFather/, { selector: "b" });
   });
 });
+
+describe("enlazado interno entre guías", () => {
+  const todos = ARTICULOS_AYUDA.flatMap((a) =>
+    (["es", "en"] as const).flatMap((i) =>
+      [...a.cuerpo[i].join("\n").matchAll(/\]\(\/aprender\/([a-z0-9-]+)\)/g)].map((m) => ({
+        desde: a.id,
+        idioma: i,
+        a: m[1] ?? "",
+      })),
+    ),
+  );
+
+  it("todo enlace a /aprender/<guía> apunta a un tutorial público que existe", () => {
+    expect(todos.length).toBeGreaterThan(10);
+    for (const e of todos)
+      expect(TUTORIALES_PUBLICOS, `${e.desde}/${e.idioma} → ${e.a}`).toContain(e.a);
+  });
+
+  it("el mapa enlaza con cada una de las seis guías, con el título como enlace, en español e inglés", () => {
+    const mapa = ARTICULOS_AYUDA.find((a) => a.id === "datos-de-cada-servicio")!;
+    for (const i of ["es", "en"] as const) {
+      const enlaces = [
+        ...mapa.cuerpo[i].join("\n").matchAll(/\]\(\/aprender\/([a-z0-9-]+)\)/g),
+      ].map((m) => m[1]);
+      for (const g of DATOS.filter((x) => x !== "datos-de-cada-servicio"))
+        expect(enlaces, `${g}/${i}`).toContain(g);
+    }
+  });
+
+  it("cada guía de un servicio vuelve al mapa y propone el siguiente paso (Claude Code)", () => {
+    for (const id of DATOS.filter((x) => x !== "datos-de-cada-servicio")) {
+      const a = ARTICULOS_AYUDA.find((x) => x.id === id)!;
+      for (const i of ["es", "en"] as const) {
+        const t = a.cuerpo[i].join("\n");
+        expect(t, `${id}/${i}`).toContain("(/aprender/datos-de-cada-servicio)");
+        expect(t, `${id}/${i}`).toContain("(/aprender/conectar-claude-code)");
+      }
+    }
+  });
+
+  it("en la página del mapa, los títulos de las guías son enlaces que llevan a su tutorial", () => {
+    renderizar("datos-de-cada-servicio");
+    const hrefs = (nombre: string) =>
+      screen.getAllByRole("link", { name: nombre }).map((a) => a.getAttribute("href"));
+    expect(hrefs("Instagram: consigue tu clave de acceso y tu ID")).toContain(
+      "/aprender/datos-instagram",
+    );
+    expect(hrefs("Consulta a una API")).toContain("/aprender/datos-api");
+  });
+});

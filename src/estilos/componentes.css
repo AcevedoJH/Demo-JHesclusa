@@ -1374,3 +1374,46 @@ tr:last-child td {
   font-size: var(--fs-lg);
   margin: 0 0 10px;
 }
+
+/* Partes desplegables de las guías (Parte 1, Parte 2…): solo se ve el título; se abre la que toca. */
+.guia-partes-acciones {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.guia-parte {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.guia-parte > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.guia-parte > summary::-webkit-details-marker {
+  display: none;
+}
+.guia-parte > summary::before {
+  content: "▸";
+  color: var(--accent);
+  transition: transform 0.15s;
+}
+.guia-parte[open] > summary::before {
+  transform: rotate(90deg);
+}
+.guia-parte > summary:hover {
+  background: var(--info-bg);
+}
+.guia-parte > summary .guia-titulo {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.guia-parte-cuerpo {
+  padding: 0 14px 12px;
+}

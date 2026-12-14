@@ -113,10 +113,10 @@ describe("pantalla Ayuda", () => {
     expect(titulos()).toContain("Usuarios y permisos de administración");
   });
 
-  it("escribir «claude» deja el tema de Claude Code, que sale abierto al ser el único", async () => {
+  it("escribir una palabra clave exclusiva («anthropic») deja el tema de Claude Code, que sale abierto al ser el único", async () => {
     const usuario = userEvent.setup();
     renderizar("normal");
-    await usuario.type(await screen.findByLabelText("Buscar en la ayuda"), "claude");
+    await usuario.type(await screen.findByLabelText("Buscar en la ayuda"), "anthropic");
     expect(titulos()).toEqual(["Conectar Claude Code"]);
     const boton = screen.getByRole("button", { name: /Conectar Claude Code/ });
     expect(boton).toHaveAttribute("aria-expanded", "true");
