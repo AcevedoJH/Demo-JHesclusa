@@ -370,7 +370,12 @@ describe("ajustes", () => {
       trash_retention_days: 90,
       notification_language: null,
       preferences: {
-        notices: { muted_types: [], token_warning_days: 14, email_server_down: true },
+        notices: {
+          muted_types: [],
+          token_alerts: { instagram: false, gateway: false },
+          email_server_down: true,
+          publication_failed_email: "instant",
+        },
       },
       confirmations: {
         revoke_token: false,
@@ -392,19 +397,21 @@ describe("ajustes", () => {
     expect(b.status).toBe(422);
     // Las preferencias de avisos también se validan por HTTP y señalan el campo.
     const d = await c.pedir("PUT /me/settings", {
-      preferences: { notices: { token_warning_days: 10 } },
+      preferences: { notices: { token_alerts: { instagram: "si" } } },
     });
     expect([d.status, d.cuerpo.errors[0].field]).toEqual([
       422,
-      "preferences.notices.token_warning_days",
+      "preferences.notices.token_alerts.instagram",
     ]);
     const ok = await c.pedir("PUT /me/settings", {
-      preferences: { notices: { muted_types: ["server_offline"], token_warning_days: 7 } },
+      preferences: {
+        notices: { muted_types: ["server_offline"], token_alerts: { instagram: true } },
+      },
     });
     expect(ok.status).toBe(200);
     expect(ok.cuerpo.preferences.notices).toMatchObject({
       muted_types: ["server_offline"],
-      token_warning_days: 7,
+      token_alerts: { instagram: true, gateway: false },
     });
   });
 

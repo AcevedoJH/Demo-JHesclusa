@@ -538,8 +538,11 @@ const CambiosAjustes = z.object({
       notices: z
         .object({
           muted_types: z.array(z.string()).optional(),
-          token_warning_days: z.number().int().optional(),
+          token_alerts: z
+            .object({ instagram: z.boolean().optional(), gateway: z.boolean().optional() })
+            .optional(),
           email_server_down: z.boolean().optional(),
+          publication_failed_email: z.string().optional(),
         })
         .optional(),
     })

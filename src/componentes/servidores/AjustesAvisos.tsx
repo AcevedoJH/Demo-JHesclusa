@@ -11,10 +11,10 @@ import { Casilla } from "@/componentes/ui/Casilla";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
 import {
-  DIAS_ANTELACION_TOKEN,
+  MODOS_CORREO_FALLO,
   TIPOS_AVISO,
   TIPOS_AVISO_TITULAR,
-  type DiasAntelacionToken,
+  type ModoCorreoFallo,
   type PreferenciasAvisos,
   type TipoAviso,
 } from "@/datos/tipos";
@@ -24,16 +24,21 @@ import { useTexto } from "@/i18n/proveedor";
 import { useEsTitular } from "./ConectarClaudeCode";
 
 /** Texto de cada tipo de aviso en la lista de opciones. */
-const NOMBRE: Record<TipoAviso, ClaveTexto> = {
+const NOMBRE: Partial<Record<TipoAviso, ClaveTexto>> = {
   two_factor_missing: "avKindTwoFactor",
-  instagram_token_expiring: "avKindTokenExpiring",
-  instagram_token_no_date: "avKindTokenNoDate",
   server_offline: "avKindServerOffline",
   jobs_failed: "avKindJobsFailed",
   mcp_admin_token_old: "avKindMcpTokenOld",
   mcp_admin_token_no_date: "avKindMcpTokenNoDate",
   mcp_rotation_unfinished: "avKindMcpRotation",
   inactivity_unnotified: "avKindInactivity",
+};
+
+/** Texto de cada modo del correo de fallos. */
+const MODO_FALLO: Record<ModoCorreoFallo, ClaveTexto> = {
+  instant: "avSetFailedInstant",
+  daily: "avSetFailedDaily",
+  off: "avSetFailedOff",
 };
 
 export function AjustesAvisos() {
@@ -43,6 +48,24 @@ export function AjustesAvisos() {
   const esTitular = useEsTitular();
   // null = todavía cargando (los controles quedan desactivados hasta saber lo guardado).
   const [prefs, setPrefs] = useState<PreferenciasAvisos | null>(null);
+
+  // ¿Hay algo de lo que avisar? Sin servidor con Instagram / sin tokens de gateway, la alerta no se puede activar.
+  const [hayInstagram, setHayInstagram] = useState(false);
+  const [hayTokens, setHayTokens] = useState(false);
+  useEffect(() => {
+    let activo = true;
+    datos.servidores
+      .listar()
+      .then((l) => activo && setHayInstagram(l.some((s) => s.tokenEmitidoEn !== undefined)))
+      .catch(() => undefined);
+    datos.tokens
+      .listar()
+      .then((l) => activo && setHayTokens(l.some((x) => x.estado !== "revoked")))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
 
   useEffect(() => {
     let activo = true;
@@ -92,32 +115,61 @@ export function AjustesAvisos() {
             disabled={prefs === null}
             onChange={(e) => alternarTipo(tipo, e.target.checked)}
           >
-            {t(NOMBRE[tipo])}
+            {t(NOMBRE[tipo] ?? "avKindTwoFactor")}
           </Casilla>
         ))}
       </div>
 
-      <div className="field field-corto" style={{ marginTop: 16 }}>
-        <label htmlFor="dias-antelacion-token">{t("avSetTokenDays")}</label>
-        <select
-          id="dias-antelacion-token"
-          value={prefs?.diasAntelacionToken ?? ""}
-          disabled={prefs === null}
+      <h3 className="small" style={{ marginTop: 16 }}>
+        {t("avSetTokensTitle")}
+      </h3>
+      <div className="form">
+        <Casilla
+          checked={prefs?.alertasToken.instagram ?? false}
+          disabled={prefs === null || !hayInstagram}
           onChange={(e) =>
-            void guardar({ diasAntelacionToken: Number(e.target.value) as DiasAntelacionToken })
+            prefs &&
+            void guardar({ alertasToken: { ...prefs.alertasToken, instagram: e.target.checked } })
           }
         >
-          {DIAS_ANTELACION_TOKEN.map((n) => (
-            <option key={n} value={n}>
-              {t("avSetTokenDaysOpt", { n })}
-            </option>
-          ))}
-        </select>
+          {t("avSetTokenIg")}
+        </Casilla>
+        {!hayInstagram && <p className="muted small">{t("avSetTokenIgNone")}</p>}
+        <Casilla
+          checked={prefs?.alertasToken.gateway ?? false}
+          disabled={prefs === null || !hayTokens}
+          onChange={(e) =>
+            prefs &&
+            void guardar({ alertasToken: { ...prefs.alertasToken, gateway: e.target.checked } })
+          }
+        >
+          {t("avSetTokenGw")}
+        </Casilla>
+        {!hayTokens && <p className="muted small">{t("avSetTokenGwNone")}</p>}
+        <p className="muted small">{t("avSetTokenHint")}</p>
       </div>
 
       <h3 className="small" style={{ marginTop: 16 }}>
         {t("avSetEmailTitle")}
       </h3>
+      <div className="field field-corto">
+        <label htmlFor="correo-fallo-publicacion">{t("avSetFailedLbl")}</label>
+        <select
+          id="correo-fallo-publicacion"
+          value={prefs?.correoFalloPublicacion ?? ""}
+          disabled={prefs === null}
+          onChange={(e) =>
+            void guardar({ correoFalloPublicacion: e.target.value as ModoCorreoFallo })
+          }
+        >
+          {MODOS_CORREO_FALLO.map((m) => (
+            <option key={m} value={m}>
+              {t(MODO_FALLO[m])}
+            </option>
+          ))}
+        </select>
+        <p className="muted small">{t("avSetFailedHint")}</p>
+      </div>
       <div className="form">
         <Casilla
           checked={prefs?.correoServidorCaido ?? true}

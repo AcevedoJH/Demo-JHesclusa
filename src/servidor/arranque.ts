@@ -29,6 +29,7 @@ import { purgarHistorialAntiguo } from "./moderacion/retencion";
 import { ErrorSecretoNoEncontrado } from "./secretos/proveedor";
 import type { ClavesFirma } from "./http/firmaFormularios";
 import { avisarServidoresCaidos } from "./mcp/alertaCaida";
+import { avisarFallosDePublicacion } from "./mcp/alertaFallos";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
 // El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
@@ -116,6 +117,8 @@ async function crear(): Promise<Servidor> {
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
   // Correo de «tu servidor lleva 30 min caído» (y de «ha vuelto»): justo después de cada ronda de comprobaciones.
   programarPeriodica(() => avisarServidoresCaidos(servidor), VALIDEZ_ESTADO_MS, 45_000);
+  // Correo cuando una publicación o un envío FALLA (según la preferencia de cada persona).
+  programarPeriodica(() => avisarFallosDePublicacion(servidor), 5 * 60_000, 55_000);
   // Avisos en tiempo real (BE-9): cada minuto se revisan las condiciones de quien tiene la conexión abierta.
   programarPeriodica(() => sincronizarSuscritos(servidor), 60_000, 20_000);
   // Bajas pedidas por las personas (BE-14 b2): cada hora se purgan las que ya cumplieron los 14 días de gracia.

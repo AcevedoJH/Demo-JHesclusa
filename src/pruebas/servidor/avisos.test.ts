@@ -2,6 +2,7 @@
 // Buzón de avisos (BE-9 v2, ADR-032): condiciones, sincronización sin duplicados, visto, descartar y aislamiento.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
+import { activarAlertaToken } from "@/servidor/ajustes/preferencias";
 import { avisos, serviciosMcp, servidoresMcp, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import type { Servidor } from "@/servidor/http/contexto";
@@ -38,38 +39,88 @@ const srvBase: ServidorParaAvisos = {
   desactivadoPorTitular: false,
   ultimoEstado: "online",
   tokenExternoEmitidoEn: diasAtras(10),
+  tokenAvisoDias: 14,
 };
+const conAlertas: { muted_types: never[]; token_alerts: { instagram: boolean; gateway: boolean } } =
+  {
+    muted_types: [],
+    token_alerts: { instagram: true, gateway: false },
+  };
 const claves = (c: ReturnType<typeof condicionesDe>) => c.map((x) => x.clave);
 
 describe("condiciones de los avisos (lógica pura)", () => {
-  it("preferencias: la antelación del token cambia cuándo empieza a avisar", () => {
-    const entrada = {
+  it("token de Instagram: solo avisa si la preferencia está activa y el servidor tiene antelación propia", () => {
+    const alertas = { instagram: true, gateway: false };
+    const prefs = { muted_types: [], token_alerts: alertas };
+    const entrada = (emitido: number, aviso: number | null, vigencia?: number) => ({
       dosFactores: true,
-      servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(55) }],
       ahora: AHORA,
-    };
-    // Quedan ~5 días: con 7 de antelación avisa; con el valor por defecto (14) también; con 30 también.
-    for (const n of [7, 14, 30]) {
-      expect(
-        claves(
-          condicionesDe({ ...entrada, preferencias: { muted_types: [], token_warning_days: n } }),
-        ),
-      ).toEqual(["token_caducidad"]);
-    }
-    // Quedan ~10 días: con 7 NO avisa todavía; con 14 sí.
-    const diez = { ...entrada, servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(50) }] };
+      servidores: [
+        {
+          ...srvBase,
+          tokenExternoEmitidoEn: diasAtras(emitido),
+          tokenAvisoDias: aviso,
+          tokenVigenciaDias: vigencia,
+        },
+      ],
+      preferencias: prefs,
+    });
+    // Quedan ~5 días: con 7 de antelación avisa; con 3 no.
+    expect(claves(condicionesDe(entrada(55, 7)))).toEqual(["token_caducidad"]);
+    expect(claves(condicionesDe(entrada(55, 3)))).toEqual([]);
+    // Sin antelación configurada en el servidor: nada.
+    expect(claves(condicionesDe(entrada(58, null)))).toEqual([]);
+    // Preferencia apagada (defecto): nada, aunque el servidor tenga aviso.
     expect(
-      claves(condicionesDe({ ...diez, preferencias: { muted_types: [], token_warning_days: 7 } })),
+      claves(
+        condicionesDe({
+          ...entrada(58, 7),
+          preferencias: { muted_types: [], token_alerts: { instagram: false, gateway: false } },
+        }),
+      ),
     ).toEqual([]);
+    // Vigencia propia (90 días): 85 días transcurridos → quedan 5.
+    expect(claves(condicionesDe(entrada(85, 7, 90)))).toEqual(["token_caducidad"]);
+    expect(claves(condicionesDe(entrada(55, 7, 90)))).toEqual([]);
+  });
+
+  it("token de gateway: avisa antes de caducar (crítico ≤ 3 días) solo con la preferencia activa", () => {
+    const tok = (dias: number, aviso: number | null, revocado = false) => ({
+      dosFactores: true,
+      ahora: AHORA,
+      servidores: [],
+      preferencias: { muted_types: [], token_alerts: { instagram: false, gateway: true } },
+      tokensGateway: [
+        {
+          id: "t1",
+          nombre: "Claude",
+          revocado,
+          expiraEn: AHORA + dias * 86_400_000,
+          avisoDias: aviso,
+        },
+      ],
+    });
+    expect(claves(condicionesDe(tok(10, 7)))).toEqual([]);
+    const c = condicionesDe(tok(5, 7));
+    expect(claves(c)).toEqual(["gateway_token:t1"]);
+    expect(c[0]?.severidad).toBe("warn");
+    expect(condicionesDe(tok(2, 7))[0]?.severidad).toBe("critical");
+    expect(claves(condicionesDe(tok(2, null)))).toEqual([]);
+    expect(claves(condicionesDe(tok(2, 7, true)))).toEqual([]);
     expect(
-      claves(condicionesDe({ ...diez, preferencias: { muted_types: [], token_warning_days: 14 } })),
-    ).toEqual(["token_caducidad"]);
+      claves(
+        condicionesDe({
+          ...tok(2, 7),
+          preferencias: { muted_types: [], token_alerts: { instagram: false, gateway: false } },
+        }),
+      ),
+    ).toEqual([]);
   });
 
   it("preferencias: un tipo silenciado no sale… salvo si es CRÍTICO", () => {
     const silenciar = (tipos: string[]) => ({
       muted_types: tipos as never,
-      token_warning_days: 14,
+      token_alerts: { instagram: true, gateway: false },
     });
     // 2FA sin activar (warn): silenciado → no sale.
     const sin2fa = { dosFactores: false, servidores: [], ahora: AHORA };
@@ -81,7 +132,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
     const tok = (dias: number) => ({
       dosFactores: true,
       ahora: AHORA,
-      servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(60 - dias) }],
+      servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(60 - dias), tokenAvisoDias: 14 }],
       preferencias: silenciar(["instagram_token_expiring"]),
     });
     expect(claves(condicionesDe(tok(10)))).toEqual([]);
@@ -118,6 +169,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
       condicionesDe({
         dosFactores: true,
         servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(60 - dias) }],
+        preferencias: conAlertas,
         ahora: AHORA,
       });
     expect(con(14)[0]).toMatchObject({
@@ -134,6 +186,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
     const c = condicionesDe({
       dosFactores: true,
       servidores: [{ ...srvBase, tokenExternoEmitidoEn: null }],
+      preferencias: conAlertas,
       ahora: AHORA,
     });
     expect(claves(c)).toEqual(["token_sin_fecha"]);
@@ -146,6 +199,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
         { ...srvBase, id: "a", tokenExternoEmitidoEn: diasAtras(55) },
         { ...srvBase, id: "b", tokenExternoEmitidoEn: diasAtras(20) },
       ],
+      preferencias: conAlertas,
       ahora: AHORA,
     });
     expect(c[0]?.datos).toEqual({ days: 5 });
@@ -196,10 +250,13 @@ beforeEach(async () => {
     .update(servidoresMcp)
     .set({
       tokenExternoEmitidoEn: new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10),
+      tokenExternoAvisoDias: 14,
       ultimoEstado: "online",
       ultimaComprobacion: new Date(),
     })
     .where(eq(servidoresMcp.id, idServidor));
+  // La preferencia de avisar del token está apagada por defecto: estas pruebas la necesitan encendida.
+  await activarAlertaToken(bd, idTitular, "instagram");
 });
 afterEach(async () => {
   await mcp.cerrar();

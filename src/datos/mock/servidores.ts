@@ -6,15 +6,17 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
-import type {
-  DeclaracionFirmada,
-  EntradaActividad,
-  ExternoDePlataforma,
-  HerramientaMcp,
-  HostBloqueado,
-  ModuloServidor,
-  SeccionServidores,
-  ServidorMcp,
+import {
+  ANTELACIONES_AVISO,
+  type CaducidadInstagram,
+  type DeclaracionFirmada,
+  type EntradaActividad,
+  type ExternoDePlataforma,
+  type HerramientaMcp,
+  type HostBloqueado,
+  type ModuloServidor,
+  type SeccionServidores,
+  type ServidorMcp,
 } from "../tipos";
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
@@ -233,6 +235,8 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       version: 1,
       tokenEmitidoEn: iso(t0 - 40 * 86_400_000).slice(0, 10),
       tokenDiasRestantes: 20,
+      tokenValidoDias: 60,
+      tokenAvisoDias: 14,
       herramientas: 2,
       ultimaComprobacion: iso(t0 - 12_000),
     },
@@ -269,6 +273,10 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       categoria: "otros",
       conectado: true,
       version: 1,
+      tokenEmitidoEn: null,
+      tokenDiasRestantes: null,
+      tokenValidoDias: 60,
+      tokenAvisoDias: null,
       herramientas: null,
       ultimaComprobacion: iso(t0 - 12_000),
     });
@@ -371,6 +379,44 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     };
   };
 
+  /** Aplica fecha de emisión, «válido por» y aviso (mismas reglas que el servidor real) y recalcula los días. */
+  const aplicarCaducidad = (s: ServidorMcp, c: CaducidadInstagram) => {
+    if (c.emitidoEn !== undefined) {
+      const f = c.emitidoEn;
+      if (f !== null) {
+        const ms = Date.parse(`${f}T00:00:00Z`);
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(f) ||
+          Number.isNaN(ms) ||
+          ms > reloj().getTime() + 86_400_000
+        )
+          throw new ErrorFuente("validacion", { campo: "token_issued_on", motivo: "invalid" });
+      }
+      s.tokenEmitidoEn = f;
+    }
+    if (c.validoDias !== undefined) {
+      if (!Number.isInteger(c.validoDias) || c.validoDias < 1 || c.validoDias > 3650)
+        throw new ErrorFuente("validacion", { campo: "token_valid_days", motivo: "invalid" });
+      s.tokenValidoDias = c.validoDias;
+    }
+    if (c.avisoDias !== undefined) {
+      if (c.avisoDias !== null && !ANTELACIONES_AVISO.includes(c.avisoDias as 3))
+        throw new ErrorFuente("validacion", { campo: "token_warning_days", motivo: "invalid" });
+      if (c.avisoDias !== null && !(c.emitidoEn !== undefined ? c.emitidoEn : s.tokenEmitidoEn))
+        throw new ErrorFuente("validacion", { campo: "token_issued_on", motivo: "required" });
+      s.tokenAvisoDias = c.avisoDias;
+    }
+    s.tokenDiasRestantes = s.tokenEmitidoEn
+      ? Math.max(
+          0,
+          (s.tokenValidoDias ?? 60) -
+            Math.floor(
+              (reloj().getTime() - Date.parse(`${s.tokenEmitidoEn}T00:00:00Z`)) / 86_400_000,
+            ),
+        )
+      : null;
+  };
+
   const requerir = (id: string): ServidorMcp => {
     const s = servidores.find((x) => x.id === id);
     if (!s) throw new ErrorFuente("no_existe");
@@ -383,9 +429,9 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       requerirMultiuso(id);
       return MODULOS_BASE[idioma].map((m) => verModulo(id, m));
     },
-    async guardarModulo(id, modulo, valores, idioma) {
+    async guardarModulo(id, modulo, valores, idioma, caducidad) {
       await esperar();
-      requerirMultiuso(id);
+      const srvMulti = requerirMultiuso(id);
       const base = MODULOS_BASE[idioma].find((m) => m.id === modulo);
       if (!base) throw new ErrorFuente("no_existe");
       const previo = guardados.get(`${id}:${modulo}`)?.valores ?? {};
@@ -395,6 +441,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         (c) => c.obligatorio && (nuevos[c.nombre] === undefined || nuevos[c.nombre] === ""),
       );
       if (falta) throw new ErrorFuente("validacion", { campo: falta.nombre, motivo: "required" });
+      if (caducidad && modulo === "instagram") aplicarCaducidad(srvMulti, caducidad);
       guardados.set(`${id}:${modulo}`, { valores: nuevos });
       return verModulo(id, base);
     },
@@ -468,32 +515,26 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         (cambios.categoria !== undefined && !CATEGORIAS_SERVIDOR.includes(cambios.categoria)) ||
         (cambios.nombre === undefined &&
           cambios.categoria === undefined &&
-          cambios.tokenEmitidoEn === undefined)
+          cambios.tokenEmitidoEn === undefined &&
+          cambios.tokenValidoDias === undefined &&
+          cambios.tokenAvisoDias === undefined)
       ) {
         throw new ErrorFuente("validacion");
       }
       if (nombre) s.nombre = nombre;
       if (cambios.categoria) s.categoria = cambios.categoria;
-      if (cambios.tokenEmitidoEn !== undefined) {
-        const f = cambios.tokenEmitidoEn;
-        if (s.tipo !== "approval-queue") throw new ErrorFuente("validacion");
-        if (f === null) {
-          s.tokenEmitidoEn = null;
-          s.tokenDiasRestantes = null;
-        } else {
-          const ms = Date.parse(`${f}T00:00:00Z`);
-          if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(f) ||
-            Number.isNaN(ms) ||
-            ms > reloj().getTime() + 86_400_000
-          )
-            throw new ErrorFuente("validacion");
-          s.tokenEmitidoEn = f;
-          s.tokenDiasRestantes = Math.max(
-            0,
-            60 - Math.floor((reloj().getTime() - ms) / 86_400_000),
-          );
-        }
+      if (
+        cambios.tokenEmitidoEn !== undefined ||
+        cambios.tokenValidoDias !== undefined ||
+        cambios.tokenAvisoDias !== undefined
+      ) {
+        if (s.tipo !== "approval-queue" && s.tipo !== "multipurpose")
+          throw new ErrorFuente("validacion");
+        aplicarCaducidad(s, {
+          emitidoEn: cambios.tokenEmitidoEn,
+          validoDias: cambios.tokenValidoDias,
+          avisoDias: cambios.tokenAvisoDias,
+        });
       }
       s.version += 1;
       return structuredClone(s);
@@ -531,19 +572,18 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         categoria: s.categoria,
         conectado: true,
         version: 1,
-        tokenEmitidoEn: s.tokenEmitidoEn ?? null,
-        tokenDiasRestantes: s.tokenEmitidoEn
-          ? Math.max(
-              0,
-              60 -
-                Math.floor(
-                  (reloj().getTime() - Date.parse(`${s.tokenEmitidoEn}T00:00:00Z`)) / 86_400_000,
-                ),
-            )
-          : null,
+        tokenEmitidoEn: null,
+        tokenDiasRestantes: null,
+        tokenValidoDias: 60,
+        tokenAvisoDias: null,
         herramientas: null,
         ultimaComprobacion: reloj().toISOString(),
       };
+      aplicarCaducidad(nuevo, {
+        emitidoEn: s.tokenEmitidoEn ?? null,
+        validoDias: s.tokenValidoDias,
+        avisoDias: s.tokenAvisoDias,
+      });
       servidores = [...servidores, nuevo];
       return structuredClone(nuevo);
     },

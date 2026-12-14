@@ -59,6 +59,8 @@ import type {
   SolicitudServidorPropio,
   TokenCreado,
   TokenGateway,
+  CaducidadInstagram,
+  CaducidadNuevoToken,
   Usuario,
   UsuarioListado,
   EntradaRegistro,
@@ -188,6 +190,8 @@ export interface FuenteServidores {
     modulo: string,
     valores: ValoresModulo,
     idioma: "es" | "en",
+    /** Solo en el módulo de Instagram: caducidad de su token (fecha de emisión, «válido por» y aviso). */
+    caducidad?: CaducidadInstagram,
   ): Promise<ModuloServidor>;
   /**
    * Ayuda de configuración de un campo (p. ej. «Detectar mi chat»): NO guarda nada; devuelve un resultado para
@@ -216,6 +220,9 @@ export interface FuenteServidores {
       categoria?: CategoriaServidor;
       /** Fecha (AAAA-MM-DD) de emisión del token de Instagram; `null` la borra. */
       tokenEmitidoEn?: string | null;
+      /** «Válido por» (días) y antelación del aviso (3, 7, 14 o 30; `null` = sin aviso). */
+      tokenValidoDias?: number;
+      tokenAvisoDias?: number | null;
     },
   ): Promise<ServidorMcp>;
   /**
@@ -299,7 +306,11 @@ export interface FuenteServidores {
 export interface FuenteTokens {
   listar(): Promise<TokenGateway[]>;
   /** Crea un token. El valor completo se devuelve SOLO aquí. */
-  crear(nombre: string, alcance: string[] | "all"): Promise<TokenCreado>;
+  crear(
+    nombre: string,
+    alcance: string[] | "all",
+    caducidad?: CaducidadNuevoToken,
+  ): Promise<TokenCreado>;
   revocar(id: string): Promise<TokenGateway>;
   /** Borra del todo un token YA revocado (uno activo no se puede borrar: primero se revoca). */
   borrar(id: string): Promise<void>;

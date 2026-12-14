@@ -297,6 +297,10 @@ export const servidoresMcp = pgTable(
     versionContrato: text("version_contrato").notNull().default("1"),
     /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
     tokenExternoEmitidoEn: text("token_externo_emitido_en"),
+    /** Cuántos días vale el token de Instagram desde que se emitió (Meta da ~60, pero la persona puede cambiarlo). */
+    tokenExternoVigenciaDias: integer("token_externo_vigencia_dias").notNull().default(60),
+    /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+    tokenExternoAvisoDias: integer("token_externo_aviso_dias"),
     /** Categoría (ADR-029): `social`, `correo`, `calendario`, `notas`, `mensajeria` u `otros`. */
     categoria: text("categoria").notNull().default("social"),
     /** ADR-031: `false` = DESCONECTADO por la persona (temporal): el gateway lo rechaza y no se comprueba. No es lo mismo que «sin conexión». */
@@ -430,6 +434,10 @@ export const tokensGateway = pgTable(
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     ultimoUso: timestamp("ultimo_uso", { withTimezone: true }),
     revocadoEn: timestamp("revocado_en", { withTimezone: true }),
+    /** Cuándo caduca (el gateway lo rechaza desde ese momento); `null` = no caduca. */
+    expiraEn: timestamp("expira_en", { withTimezone: true }),
+    /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+    avisoDias: integer("aviso_dias"),
   },
   (t) => [
     uniqueIndex("tokens_gateway_huella").on(t.huella),

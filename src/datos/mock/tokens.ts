@@ -34,6 +34,8 @@ export function crearFuenteTokensMock(opciones: OpcionesTokensMock = {}): Fuente
       alcance: ["Instagram RecuperaFit"],
       creadoEn: iso(t0 - 30 * 86_400_000),
       ultimoUso: iso(t0 - 2 * 3_600_000),
+      caducaEn: iso(t0 + 60 * 86_400_000),
+      avisoDias: 14,
       estado: "active",
     },
     {
@@ -42,6 +44,8 @@ export function crearFuenteTokensMock(opciones: OpcionesTokensMock = {}): Fuente
       alcance: "all",
       creadoEn: iso(t0 - 60 * 86_400_000),
       ultimoUso: null,
+      caducaEn: null,
+      avisoDias: null,
       estado: "revoked",
     },
   ];
@@ -53,7 +57,7 @@ export function crearFuenteTokensMock(opciones: OpcionesTokensMock = {}): Fuente
       return structuredClone(tokens);
     },
 
-    async crear(nombre, alcance) {
+    async crear(nombre, alcance, caducidad) {
       await esperar();
       const limpio = nombre.trim();
       if (limpio === "" || limpio.length > 80) {
@@ -61,12 +65,22 @@ export function crearFuenteTokensMock(opciones: OpcionesTokensMock = {}): Fuente
           problemas: [{ campo: "texto", mensaje: "Nombre obligatorio (máx. 80)" }],
         });
       }
+      const dias = caducidad?.dias ?? null;
+      const aviso = caducidad?.avisoDias ?? null;
+      if (
+        (dias !== null && (!Number.isInteger(dias) || dias < 1 || dias > 3650)) ||
+        (aviso !== null && ![3, 7, 14, 30].includes(aviso)) ||
+        (aviso !== null && dias === null)
+      )
+        throw new ErrorFuente("validacion");
       const registro: TokenGateway = {
         id: `t-${++contador}-${Math.random().toString(16).slice(2, 6)}`,
         nombre: limpio,
         alcance,
         creadoEn: reloj().toISOString(),
         ultimoUso: null,
+        caducaEn: dias === null ? null : iso(reloj().getTime() + dias * 86_400_000),
+        avisoDias: aviso,
         estado: "active",
       };
       tokens = [registro, ...tokens];

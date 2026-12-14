@@ -239,6 +239,13 @@
       "when": 1797274705619,
       "tag": "0033_preferencias_usuario",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797282533653,
+      "tag": "0034_caducidad_tokens",
+      "breakpoints": true
     }
   ]
 }

@@ -78,7 +78,9 @@ export async function autenticarGateway(
     .select()
     .from(tokensGateway)
     .where(eq(tokensGateway.huella, huellaDe(valor)));
+  // Revocado o CADUCADO: misma respuesta que un token desconocido.
   if (!token || token.revocadoEn) throw noAutenticado();
+  if (token.expiraEn && token.expiraEn.getTime() <= ahora()) throw noAutenticado();
 
   // Cuenta SUSPENDIDA por moderación (BE-6, 6.8): sus tokens no sirven a ningún servidor (los externos son de
   // terceros y no se les sigue enviando nada en nombre de una cuenta suspendida). Misma respuesta para todos.

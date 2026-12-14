@@ -16,6 +16,13 @@ import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
+import {
+  aCambiosIg,
+  BloqueCaducidadIg,
+  caducidadIgValida,
+  estadoInicialIg,
+  type EstadoCaducidadIg,
+} from "./CaducidadToken";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
@@ -39,7 +46,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const [tokenMcp, setTokenMcp] = useState("");
   const [slug, setSlug] = useState("");
   const [categoria, setCategoria] = useState<CategoriaServidor>("social");
-  const [emitido, setEmitido] = useState("");
+  const [caducidad, setCaducidad] = useState<EstadoCaducidadIg>(estadoInicialIg());
   const [clave, setClave] = useState("");
   const [error, setError] = useState<{ clave: ClaveTexto; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -49,6 +56,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
     urlAdmin.trim() !== "" &&
     tokenAdmin !== "" &&
     clave !== "" &&
+    caducidadIgValida(caducidad) &&
     !enviando;
 
   async function alEnviar(e: FormEvent) {
@@ -65,7 +73,11 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
         ...(tokenMcp !== "" ? { tokenMcp } : {}),
         ...(slug.trim() !== "" ? { slug: slug.trim() } : {}),
         categoria,
-        ...(emitido !== "" ? { tokenEmitidoEn: emitido } : {}),
+        ...(caducidad.emitido !== "" ? { tokenEmitidoEn: caducidad.emitido } : {}),
+        tokenValidoDias: aCambiosIg(caducidad).validoDias ?? 60,
+        ...(aCambiosIg(caducidad).avisoDias != null
+          ? { tokenAvisoDias: aCambiosIg(caducidad).avisoDias }
+          : {}),
         clave,
       });
       avisar(t("mineOk"));
@@ -133,12 +145,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
             ))}
           </select>
         </div>
-        <Campo
-          etiqueta={t("mineIssued")}
-          type="date"
-          value={emitido}
-          onChange={(e) => setEmitido(e.target.value)}
-        />
+        <BloqueCaducidadIg id="mine-cad" valor={caducidad} onChange={setCaducidad} />
         <Campo
           etiqueta={t("trustPw")}
           type="password"

@@ -736,11 +736,48 @@ export const es = {
   avKindMcpTokenNoDate: "Falta la fecha del token de administración del servicio multiuso",
   avKindMcpRotation: "Hay una rotación del token del servicio multiuso a medias",
   avKindInactivity: "Cuentas inactivas a las que no se pudo avisar",
-  avSetTokenDays: "Avisar de que caduca el token de Instagram con",
-  avSetTokenDaysOpt: "{n} días de antelación",
+  avSetTokensTitle: "Caducidad de tokens",
+  avSetTokenIg: "Avisarme cuando el token de Instagram esté a punto de caducar",
+  avSetTokenGw: "Avisarme cuando un token de gateway esté a punto de caducar",
+  avSetTokenIgNone:
+    "Aún no tienes ningún servidor con Instagram: no se puede activar. Se activará sola cuando guardes uno con «avísame».",
+  avSetTokenGwNone:
+    "Aún no tienes ningún token de gateway: no se puede activar. Se activará sola cuando crees uno con «avísame».",
+  avSetTokenHint:
+    "La antelación (3, 7, 14 o 30 días) se elige en cada servidor o token, al crearlo o editarlo.",
+  expValidFor: "Válido por",
+  expExpiresIn: "Caduca en",
+  expDaysOpt: "{n} días",
+  expMonthsOpt: "{n} meses",
+  expNever: "No caduca",
+  expCustom: "Personalizado…",
+  expCustomDays: "Número de días",
+  expBadDays: "Indica un número entero de días entre 1 y 3650.",
+  expIssuedLbl: "Fecha de emisión del token",
+  expIssuedHelp:
+    "El día en que Instagram emitió o renovó el token. Suele valer unos 2 meses; si Instagram cambia el plazo, ajusta «Válido por».",
+  expWarnChk: "Avísame cuando esté a punto de caducar",
+  expWarnLead: "Antelación del aviso",
+  expWarnOpt: "{n} días antes",
+  expWarnOpt30: "30 días (un mes) antes",
+  expWarnNeedsDate: "Para avisar hace falta la fecha de emisión.",
+  tokColExpires: "Caduca",
+  tokExpiresNever: "No caduca",
+  tokExpiresWarn: "Aviso {n} días antes",
+  expired: "Caducado",
+  gwTokenAlertN:
+    "El token de gateway «{nombre}» caduca en {n} días. Crea uno nuevo antes de que pase.",
+  gwTokenExpired: "El token de gateway «{nombre}» ha caducado. Crea uno nuevo.",
+  gwTokenOpen: "Ver tokens",
   avSetEmailTitle: "Avisos por correo",
   avSetEmailDown:
     "Enviarme un correo si uno de mis servidores lleva más de 30 minutos sin responder",
+  avSetFailedLbl: "Cuando falla una publicación o un envío, avisarme por correo",
+  avSetFailedInstant: "Al instante",
+  avSetFailedDaily: "En un resumen diario",
+  avSetFailedOff: "No enviarme correo",
+  avSetFailedHint:
+    "El correo lleva el servidor, el tipo de envío y el motivo, nunca el contenido. Los fallos siempre aparecen en la bandeja y en la campana.",
   avSetSaved: "Preferencias de avisos guardadas",
   confSetTitle: "Confirmaciones",
   confSetDesc:
@@ -1216,7 +1253,7 @@ export const es = {
   setSaved: "Cambios guardados",
   setTokenTitle: "Token de Instagram",
   setTokenHelp:
-    "Anota el día en que emitiste o renovaste el token (dura unos 60 días): el panel te avisará antes de que caduque. No hace falta usar la terminal.",
+    "Anota el día en que emitiste o renovaste el token y cuánto dura (Instagram suele dar unos 2 meses): si quieres, el panel te avisará antes de que caduque. No hace falta usar la terminal.",
   setTokenDate: "Fecha de emisión",
   setTokenClear: "Borrar la fecha",
   setTokenDays: "Al token le quedan {n} días.",
@@ -1297,7 +1334,6 @@ export const es = {
   mineMcpUrl: "Dirección del MCP (opcional)",
   mineMcpToken: "Token del MCP (opcional)",
   mineSlug: "Dirección corta (opcional)",
-  mineIssued: "Fecha de emisión del token de Instagram (opcional)",
   mineOk: "Servidor añadido",
   mineNeedOwner: "Solo la persona titular puede añadir servidores propios.",
   errMineInvalid:

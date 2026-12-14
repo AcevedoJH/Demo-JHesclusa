@@ -448,6 +448,12 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.tokenEmitidoEn !== undefined
               ? { token_issued_on: cambios.tokenEmitidoEn }
               : {}),
+            ...(cambios.tokenValidoDias !== undefined
+              ? { token_valid_days: cambios.tokenValidoDias }
+              : {}),
+            ...(cambios.tokenAvisoDias !== undefined
+              ? { token_warning_days: cambios.tokenAvisoDias }
+              : {}),
           },
           esquema: EsquemaServidor,
         }),
@@ -476,6 +482,8 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
               ? { mcp_url: s.urlMcp, mcp_token: s.tokenMcp }
               : {}),
             ...(s.tokenEmitidoEn ? { token_issued_on: s.tokenEmitidoEn } : {}),
+            ...(s.tokenValidoDias !== undefined ? { token_valid_days: s.tokenValidoDias } : {}),
+            ...(s.tokenAvisoDias != null ? { token_warning_days: s.tokenAvisoDias } : {}),
           },
           esquema: EsquemaServidor,
         }),
@@ -567,12 +575,21 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       });
       return r.modules.map(aModulo);
     },
-    async guardarModulo(id, modulo, valores, idioma) {
+    async guardarModulo(id, modulo, valores, idioma, caducidad) {
       return aModulo(
         await c.pedir({
           metodo: "PUT",
           ruta: `${API}/servers/${encodeURIComponent(id)}/modules/${encodeURIComponent(modulo)}?lang=${idioma}`,
-          cuerpo: { fields: valores },
+          cuerpo: {
+            fields: valores,
+            ...(caducidad?.emitidoEn !== undefined ? { token_issued_on: caducidad.emitidoEn } : {}),
+            ...(caducidad?.validoDias !== undefined
+              ? { token_valid_days: caducidad.validoDias }
+              : {}),
+            ...(caducidad?.avisoDias !== undefined
+              ? { token_warning_days: caducidad.avisoDias }
+              : {}),
+          },
           esquema: EsquemaModulo,
         }),
       );
@@ -916,12 +933,17 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     async listar() {
       return (await todos(`${API}/gateway-tokens`, EsquemaToken)).map(aToken);
     },
-    async crear(nombre, alcance) {
+    async crear(nombre, alcance, caducidad) {
       return aTokenCreado(
         await c.pedir({
           metodo: "POST",
           ruta: `${API}/gateway-tokens`,
-          cuerpo: { name: nombre, scope: alcance },
+          cuerpo: {
+            name: nombre,
+            scope: alcance,
+            ...(caducidad?.dias != null ? { expires_in_days: caducidad.dias } : {}),
+            ...(caducidad?.avisoDias != null ? { warn_days: caducidad.avisoDias } : {}),
+          },
           idempotente: true, // el valor del token solo se ve una vez: un reintento no debe crear otro
           esquema: EsquemaTokenCreado,
         }),
@@ -1312,11 +1334,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                   ...(cambios.avisos.silenciados !== undefined && {
                     muted_types: cambios.avisos.silenciados,
                   }),
-                  ...(cambios.avisos.diasAntelacionToken !== undefined && {
-                    token_warning_days: cambios.avisos.diasAntelacionToken,
+                  ...(cambios.avisos.alertasToken !== undefined && {
+                    token_alerts: cambios.avisos.alertasToken,
                   }),
                   ...(cambios.avisos.correoServidorCaido !== undefined && {
                     email_server_down: cambios.avisos.correoServidorCaido,
+                  }),
+                  ...(cambios.avisos.correoFalloPublicacion !== undefined && {
+                    publication_failed_email: cambios.avisos.correoFalloPublicacion,
                   }),
                 },
               },

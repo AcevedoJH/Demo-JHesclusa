@@ -135,6 +135,8 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       created_at: iso(t.creadoEn),
       last_used_at: iso(t.ultimoUso),
       revoked_at: iso(t.revocadoEn),
+      expires_at: iso(t.expiraEn),
+      warn_days: t.avisoDias,
     })),
     sessions: sesiones.map((x) => ({
       created_at: iso(x.createdAt),

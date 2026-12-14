@@ -463,6 +463,47 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.getByText("Mi portátil nuevo")).toBeInTheDocument();
   });
 
+  it("al crear un token se elige cuándo caduca (3 meses por defecto, personalizado o nunca) y con cuánta antelación avisar", async () => {
+    const usuario = userEvent.setup();
+    const fuente = await fuenteCon2FA();
+    renderizar(<PaginaTokens />, fuente);
+    await usuario.click(await screen.findByRole("button", { name: "+ Nuevo token" }));
+    const modal = await screen.findByRole("dialog", { name: "Nuevo token de gateway" });
+    const caduca = await within(modal).findByLabelText("Caduca en");
+    expect(caduca).toHaveValue("90");
+    expect(
+      within(caduca)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["30 días", "3 meses", "6 meses", "12 meses", "No caduca", "Personalizado…"]);
+    // Personalizado: pide el número de días y no deja crear con uno que no vale.
+    await usuario.selectOptions(caduca, "custom");
+    const dias = within(modal).getByLabelText("Número de días");
+    await usuario.type(dias, "0");
+    expect(within(modal).getByRole("alert")).toHaveTextContent(/entre 1 y 3650/);
+    expect(within(modal).getByRole("button", { name: "Crear token" })).toBeDisabled();
+    await usuario.clear(dias);
+    await usuario.type(dias, "45");
+    // «Avísame»: aparece la antelación (3, 7, 14 o un mes).
+    await usuario.click(within(modal).getByLabelText("Avísame cuando esté a punto de caducar"));
+    const aviso = within(modal).getByLabelText("Antelación del aviso");
+    expect(
+      within(aviso)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["3 días antes", "7 días antes", "14 días antes", "30 días (un mes) antes"]);
+    await usuario.selectOptions(aviso, "14");
+    await usuario.click(within(modal).getByRole("button", { name: "Crear token" }));
+    const ventana = await screen.findByRole("dialog", { name: "Token creado" });
+    await usuario.click(within(ventana).getByRole("button", { name: "Ya lo he copiado" }));
+    const creado = (await fuente.tokens.listar()).find(
+      (x) => x.nombre !== "Claude Code — portátil" && x.estado === "active",
+    );
+    expect(creado?.avisoDias).toBe(14);
+    const dias45 = Math.round((Date.parse(creado!.caducaEn!) - Date.now()) / 86_400_000);
+    expect(dias45).toBe(45);
+  });
+
   it("la ventana del token solo se cierra con la X o con el botón: ni Escape ni un clic fuera lo cierran", async () => {
     const usuario = userEvent.setup();
     renderizar(<PaginaTokens />, await fuenteCon2FA());
@@ -659,22 +700,54 @@ describe("Preferencias: avisos", () => {
     await usuario.click(caida);
     expect(await screen.findByText("Preferencias de avisos guardadas")).toBeInTheDocument();
     expect(caida).not.toBeChecked();
-    const dias = screen.getByLabelText("Avisar de que caduca el token de Instagram con");
-    expect(dias).toHaveValue("14");
-    expect(
-      within(dias)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual(["30 días de antelación", "14 días de antelación", "7 días de antelación"]);
-    await usuario.selectOptions(dias, "7");
+    // Caducidad de tokens: apagadas por defecto; con servidor y token de ejemplo se pueden activar.
+    const tokIg = screen.getByLabelText(
+      "Avisarme cuando el token de Instagram esté a punto de caducar",
+    );
+    await waitFor(() => expect(tokIg).toBeEnabled());
+    expect(tokIg).not.toBeChecked();
+    await usuario.click(tokIg);
+    await waitFor(() => expect(tokIg).toBeChecked());
     const correo = screen.getByLabelText(/Enviarme un correo si uno de mis servidores/);
     await usuario.click(correo);
     await waitFor(() => expect(correo).not.toBeChecked());
+    const fallo = screen.getByLabelText(
+      "Cuando falla una publicación o un envío, avisarme por correo",
+    );
+    expect(fallo).toHaveValue("instant");
+    expect(
+      within(fallo)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Al instante", "En un resumen diario", "No enviarme correo"]);
+    await usuario.selectOptions(fallo, "daily");
+    await waitFor(() => expect(fallo).toHaveValue("daily"));
     expect((await fuente.ajustes.obtener()).avisos).toEqual({
       silenciados: ["server_offline"],
-      diasAntelacionToken: 7,
+      alertasToken: { instagram: true, gateway: false },
       correoServidorCaido: false,
+      correoFalloPublicacion: "daily",
     });
+  });
+
+  it("sin servidor ni token de gateway, las casillas de caducidad aparecen DESHABILITADAS y lo explican", async () => {
+    const base = crearFuenteDatosMock(0);
+    const vacia = {
+      ...base,
+      servidores: { ...base.servidores, listar: async () => [] },
+      tokens: { ...base.tokens, listar: async () => [] },
+    } as typeof base;
+    renderizar(<PaginaPreferencias />, vacia);
+    const ig = await screen.findByLabelText(
+      "Avisarme cuando el token de Instagram esté a punto de caducar",
+    );
+    const gw = screen.getByLabelText("Avisarme cuando un token de gateway esté a punto de caducar");
+    await waitFor(() => expect(screen.getByLabelText("Un servidor no responde")).toBeEnabled());
+    expect(ig).toBeDisabled();
+    expect(gw).toBeDisabled();
+    expect(ig).not.toBeChecked();
+    expect(screen.getByText(/Aún no tienes ningún servidor con Instagram/)).toBeInTheDocument();
+    expect(screen.getByText(/Aún no tienes ningún token de gateway/)).toBeInTheDocument();
   });
 
   it("el TITULAR sí ve los avisos del servicio multiuso", async () => {
