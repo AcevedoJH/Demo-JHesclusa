@@ -125,6 +125,8 @@ export interface UsuarioListado {
   alta: string;
   /** Verificación en dos pasos activada (obligatoria para ser administrador). */
   tiene2FA: boolean;
+  /** Cómo la tiene: aplicación autenticadora (`totp`, factor fuerte) o código por correo (`email`); `null` si no la tiene. */
+  metodo2FA: "totp" | "email" | null;
   /**
    * Señales de posible evasión de una penalización SIN revisar (BE-12 a5): la IP o la red de esta cuenta coincide con
    * la de una cuenta penalizada. Solo un aviso para el titular; nunca limita nada.

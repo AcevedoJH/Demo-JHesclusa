@@ -253,7 +253,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     cuerpo: {
       es: [
         "En «Ajustes → Mi cuenta» puedes cambiar tu contraseña (al hacerlo se cierran las demás sesiones), activar la verificación en dos pasos y añadir passkeys.",
-        "Al activar la verificación en dos pasos se te muestran 10 códigos de recuperación, una sola vez: guárdalos en un lugar seguro. Cada uno sirve una vez, por si pierdes el acceso a tu aplicación de autenticación.",
+        "Al activar la verificación en dos pasos eliges el método. «Aplicación autenticadora» (recomendado): escaneas un código QR con tu aplicación (o escribes la clave a mano si no puedes escanearlo) y se te muestran 10 códigos de recuperación, una sola vez: guárdalos en un lugar seguro; cada uno sirve una vez, por si pierdes el acceso a tu aplicación.",
+        "«Código por correo» (solo para usuarios normales): al entrar, tras la contraseña, te mandamos a tu correo un código de 6 dígitos de un solo uso que caduca a los 10 minutos (puedes pedir otro). No hay códigos de recuperación: tu correo es la recuperación, así que protégelo bien. Este método no vale para añadir servidores externos, crear tokens de acceso ni recibir permisos de administración: para eso hace falta la aplicación autenticadora. Si pierdes el acceso a tu segundo factor, escribe a soporte: el titular comprobará tu identidad y podrá reiniciártelo.",
         "Si cambias de correo, el nuevo queda pendiente hasta que abras el enlace que te enviamos; tu correo anterior recibe un aviso con un enlace para revertir el cambio durante 7 días.",
         "Puedes ver tus sesiones abiertas y cerrar las demás en cualquier momento.",
         "Te recomendamos añadir un correo de recuperación (en «Mi cuenta», es opcional): un segundo correo tuyo, que confirmas con un enlace, para recuperar el acceso si pierdes el principal. Si usas el mismo que el de acceso, también vale. Al pedir recuperar la contraseña, el enlace va al correo que escribas y una copia al otro.",
@@ -262,7 +263,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
       ],
       en: [
         "In “Settings → My account” you can change your password (the other sessions are closed when you do), turn on two-step verification and add passkeys.",
-        "When you turn on two-step verification you are shown 10 recovery codes, only once: keep them somewhere safe. Each works once, in case you lose access to your authenticator app.",
+        "When you turn on two-step verification you choose the method. “Authenticator app” (recommended): you scan a QR code with your app (or type the key by hand if you cannot scan it) and you are shown 10 recovery codes, only once: keep them somewhere safe; each works once, in case you lose access to your app.",
+        "“Code by email” (regular users only): when you sign in, after the password, we email you a single-use 6-digit code that expires after 10 minutes (you can ask for another). There are no recovery codes: your email is the recovery, so protect it well. This method is not valid for adding external servers, creating access tokens or receiving administration permissions: those need the authenticator app. If you lose access to your second factor, write to support: the owner will verify your identity and can reset it for you.",
         "If you change your email, the new one stays pending until you open the link we send you; your old email gets a notice with a link to undo the change for 7 days.",
         "You can see your open sessions and close the others at any time.",
         "We recommend adding a recovery email (in “My account”, optional): a second email of yours, confirmed with a link, to regain access if you lose the main one. Using the same one as your sign-in email also works. When you ask to recover your password, the link goes to the address you type and a copy to the other one.",

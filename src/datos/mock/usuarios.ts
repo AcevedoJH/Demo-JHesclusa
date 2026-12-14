@@ -78,6 +78,8 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         ultimaConexion: new Date(ahora.getTime() - ((n * 9) % 400) * 86_400_000).toISOString(),
         alta: sumarDias(ahora, -(60 + n * 7)),
         tiene2FA: n % 3 !== 0,
+        // Unos cuantos usan el código por correo (solo usuarios normales pueden).
+        metodo2FA: n % 3 === 0 ? null : n % 4 === 0 ? ("email" as const) : ("totp" as const),
         senalesPendientes: 0,
       };
     }),
@@ -88,8 +90,14 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     permisos: ["moderation"],
     caducaRol: sumarDias(ahora, 60),
     tiene2FA: true, // quien es administrador ya tiene la verificación en dos pasos
+    metodo2FA: "totp", // y con aplicación: el correo no vale para administrar
   });
-  Object.assign(usuarios[8], { rol: "admin", permisos: ["invitations"], tiene2FA: true });
+  Object.assign(usuarios[8], {
+    rol: "admin",
+    permisos: ["invitations"],
+    tiene2FA: true,
+    metodo2FA: "totp",
+  });
   usuarios.push({
     id: "u-titular",
     nombre: "Titular",
@@ -102,6 +110,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     ultimaConexion: ahora.toISOString(),
     alta: "2026-01-10",
     tiene2FA: true,
+    metodo2FA: "totp",
     senalesPendientes: 0,
   });
 
@@ -296,6 +305,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       if (u.rol === "owner") throw new ErrorFuente("prohibido");
       if (!u.tiene2FA) throw new ErrorFuente("estado");
       u.tiene2FA = false;
+      u.metodo2FA = null;
       return structuredClone(u);
     },
 

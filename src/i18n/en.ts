@@ -781,6 +781,13 @@ export const en: Record<ClaveTexto, string> = {
   usrAll: "All",
   usrRole: "Role",
   usrLast: "Last connection",
+  usr2fa: "2FA",
+  usr2faApp: "App",
+  usr2faEmail: "Email",
+  usr2faNone: "No",
+  tfaResetMethodApp: "Current method: authenticator app (strong factor).",
+  tfaResetMethodEmail:
+    "Current method: code by email (not valid for adding external servers, creating tokens or receiving admin permissions).",
   usrJoined: "Joined",
   usrManage: "Manage",
   usrActive: "Active",

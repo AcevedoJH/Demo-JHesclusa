@@ -706,6 +706,7 @@ export const EsquemaUsuarioListado = z.object({
   last_seen_at: FechaHora.nullable().default(null),
   joined_at: FechaHora,
   two_factor_enabled: z.boolean(),
+  two_factor_method: z.enum(["totp", "email"]).nullable().default(null),
   pending_evasion_signals: z.number().int().min(0).default(0),
 });
 export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): UsuarioListado => ({
@@ -720,6 +721,7 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
   ultimaConexion: d.last_seen_at,
   alta: d.joined_at.slice(0, 10),
   tiene2FA: d.two_factor_enabled,
+  metodo2FA: d.two_factor_enabled ? (d.two_factor_method ?? "totp") : null,
   senalesPendientes: d.pending_evasion_signals,
 });
 

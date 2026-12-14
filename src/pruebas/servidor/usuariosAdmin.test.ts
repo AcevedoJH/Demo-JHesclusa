@@ -108,12 +108,27 @@ describe("listado", () => {
         "role_expires_on",
         "status",
         "two_factor_enabled",
+        "two_factor_method",
         "warnings",
       ].sort(),
     );
     expect(ana).toMatchObject({ role: "user", status: "active", warnings: 0, last_seen_at: null });
     // Nada de hashes, tokens ni contraseñas en ninguna parte de la respuesta.
     expect(JSON.stringify(r.cuerpo)).not.toMatch(/password|hash|token|secret/i);
+  });
+
+  it("distingue el método del 2FA: aplicación (totp), código por correo (email) o ninguno", async () => {
+    const idApp = await crearPersona("app@ejemplo.com", "App", { twoFactorEnabled: true });
+    await ponerAplicacion2fa(bd, idApp);
+    await crearPersona("correo@ejemplo.com", "Correo", { twoFactorEnabled: true }); // activado, sin clave de aplicación
+    await crearPersona("nada@ejemplo.com", "Nada");
+    const r = await listar();
+    const metodo = (n: string) =>
+      r.cuerpo.items.find((u: { name: string }) => u.name === n).two_factor_method;
+    expect(metodo("App")).toBe("totp");
+    expect(metodo("Correo")).toBe("email");
+    expect(metodo("Nada")).toBeNull();
+    expect(metodo("Titular")).toBe("totp"); // el titular siempre usa aplicación
   });
 
   it("la última conexión sale de la sesión más reciente (el titular acaba de entrar)", async () => {

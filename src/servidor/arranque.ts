@@ -23,6 +23,7 @@ import { avisarCaducidades } from "./admin/avisoCaducidad";
 import { purgarBajasVencidas } from "./cuentas/purga";
 import { revisarInactividad } from "./cuentas/inactividad";
 import { limpiarCambiosCorreo } from "./http/manejadoresCambioCorreo";
+import { avisarDenunciasSinResolver } from "./formularios/avisoDenunciasSinResolver";
 import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
 import { ErrorSecretoNoEncontrado } from "./secretos/proveedor";
@@ -122,6 +123,8 @@ async function crear(): Promise<Servidor> {
   // Historial de medidas: a los 12 meses de levantada la sanción (una vez al día basta).
   programarPeriodica(() => purgarHistorialAntiguo(servidor), 24 * 60 * 60_000, 50_000);
   programarPeriodica(() => purgarFormulariosAntiguos(servidor), 24 * 60 * 60_000, 60_000);
+  // Denuncias abiertas desde hace 90 días: aviso al titular, una sola vez por denuncia (doc 10 §17.7).
+  programarPeriodica(() => avisarDenunciasSinResolver(servidor), 24 * 60 * 60_000, 65_000);
   // Inactividad de 12 meses (doc 20 §3.8b): aviso a los 11 meses y baja a los 12, una pasada al día.
   programarPeriodica(() => revisarInactividad(servidor), 24 * 60 * 60_000, 70_000);
   programarPeriodica(() => limpiarCambiosCorreo(servidor), 24 * 60 * 60_000, 80_000);
