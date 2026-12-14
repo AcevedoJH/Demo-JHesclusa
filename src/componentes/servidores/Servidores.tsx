@@ -121,7 +121,12 @@ export function Servidores() {
         </div>
       </div>
 
-      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("title_servers")}>
+      <Tarjeta
+        className="table-wrap tarjeta-servidores"
+        tabIndex={0}
+        role="region"
+        aria-label={t("title_servers")}
+      >
         <table>
           <thead>
             <tr>

@@ -48,7 +48,7 @@ describe("cabecera y resumen", () => {
     expect(screen.getByText("Plataforma")).toBeInTheDocument();
     expect(screen.getAllByText("En línea").length).toBeGreaterThan(0);
     expect(screen.getByText("/mcp/instagram")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Servidores MCP/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /servidores MCP/i })).toHaveAttribute(
       "href",
       "/servers",
     );
@@ -104,7 +104,7 @@ describe("cabecera y resumen", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Este servidor no existe o no es tuyo.",
     );
-    expect(screen.getByRole("link", { name: /Servidores MCP/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /servidores MCP/i })).toBeInTheDocument();
     unmount();
     let llamadas = 0;
     renderizar(

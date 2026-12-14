@@ -101,11 +101,12 @@ export function Catalogo() {
       <p className="muted">{t("catIntro")}</p>
       {secciones.map((seccion) => (
         <div key={seccion.id}>
-          <h2>{seccion.titulo[idioma]}</h2>
+          <h2 className="cat-seccion">{seccion.titulo[idioma]}</h2>
           {seccion.servidores.map((s) => (
             <Tarjeta
               key={s.id}
               relleno
+              className="cat-tarjeta"
               style={{
                 display: "flex",
                 gap: 12,
@@ -152,7 +153,7 @@ export function Catalogo() {
         }}
       />
 
-      <h2>{t("catSec2")}</h2>
+      <h2 className="cat-seccion">{t("catSec2")}</h2>
       <Tarjeta relleno style={{ marginBottom: 16 }}>
         <span className="muted">{t("catSoon")}</span>
       </Tarjeta>

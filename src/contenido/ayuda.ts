@@ -178,17 +178,20 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
       es: [
         "Cada servidor MCP conectado pertenece a una categoría (redes sociales, correo, notas…). El menú lateral muestra una sección por cada categoría que tenga al menos un servidor conectado; «Redes sociales» es la de Instagram.",
         "Se trabaja con un servidor a la vez. Si la categoría tiene uno solo, verás su nombre arriba. Si tiene varios, verás un desplegable «Servidor» con los pendientes de cada uno (y «sin conexión» si alguno no responde). El panel recuerda en este navegador cuál elegiste.",
-        "Para cambiar la categoría de un servidor, abre su página en «Servidores MCP» → «Ajustes».",
+        "Para cambiar la categoría de un servidor, abre su página en «Mis servidores MCP» → «Ajustes».",
       ],
       en: [
         "Each connected MCP server belongs to a category (social media, email, notes…). The side menu shows one section for each category that has at least one connected server; “Social media” is the Instagram one.",
         "You work with one server at a time. If the category has just one, you will see its name at the top. If it has several, you will see a “Server” drop-down with the pending items of each (and “offline” if one does not respond). The panel remembers in this browser which one you chose.",
-        "To change a server’s category, open its page under “MCP servers” → “Settings”.",
+        "To change a server’s category, open its page under “My MCP servers” → “Settings”.",
       ],
     },
     palabras:
       "servidor servidores categoria seccion selector desplegable redes sociales correo notas menu server category section selector dropdown",
-    enlace: { ruta: "/servers", texto: { es: "Ir a Servidores MCP", en: "Go to MCP servers" } },
+    enlace: {
+      ruta: "/servers",
+      texto: { es: "Ir a Mis servidores MCP", en: "Go to My MCP servers" },
+    },
   },
   {
     id: "servidores-mcp",
@@ -202,14 +205,14 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "En «Servidores MCP» ves tus servidores y su estado. «Explorar» muestra las herramientas que ofrece cada uno (puedes abrir varios a la vez y cerrarlos cuando quieras) y «Ver esquema» enseña qué datos acepta cada herramienta.",
+        "En «Mis servidores MCP» ves tus servidores y su estado. «Explorar» muestra las herramientas que ofrece cada uno (puedes abrir varios a la vez y cerrarlos cuando quieras) y «Ver esquema» enseña qué datos acepta cada herramienta.",
         "Los servidores de la plataforma los opera JHesclusa. Un servidor EXTERNO lo opera un tercero: no lo hemos revisado ni lo avalamos. Por eso, antes de añadirlo, se te muestra un aviso y debes marcar la casilla de confianza con la dirección exacta y confirmar con tu contraseña. Guardamos esa declaración como constancia.",
         "Solo se admiten nombres de dominio públicos con HTTPS (puertos 443 u 8443): las direcciones IP, los nombres internos y las que no usan HTTPS se rechazan por seguridad. Para añadir uno necesitas tener activada la verificación en dos pasos y confirmar tu contraseña; puedes tener hasta 5 servidores externos.",
         "Al guardarlo se comprueba que responde como servidor MCP y se anotan sus herramientas: solo esas quedan permitidas. Si más adelante añade, quita o cambia herramientas, el servidor se marca «Reconfirmar» y NO se puede usar (tampoco desde tu agente) hasta que veas qué cambió y firmes de nuevo; las herramientas nuevas quedan bloqueadas hasta que las actives tú.",
         "El titular de JHesclusa puede desactivar un servidor externo para todos o bloquear un dominio entero si recibe avisos de abuso: el servidor deja de usarse al instante (tampoco desde tu agente), pero puedes quitarlo. En «Ajustes → Privacidad y datos» ves todas tus declaraciones (altas y reconfirmaciones) y puedes exportar el registro completo. Es un registro que no se puede borrar ni modificar: si quitas un servidor, su declaración queda marcada como revocada.",
       ],
       en: [
-        "In “MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
+        "In “My MCP servers” you see your servers and their status. “Explore” shows the tools each one offers (you can open several at once and close them whenever you like) and “View schema” shows what data each tool accepts.",
         "Platform servers are operated by JHesclusa. An EXTERNAL server is operated by a third party: we have not reviewed it and do not endorse it. That is why, before adding it, you see a notice and must tick the trust box with the exact address and confirm with your password. We keep that declaration as a record.",
         "Only public domain names over HTTPS are accepted (ports 443 or 8443): IP addresses, internal names and addresses without HTTPS are rejected for safety. To add one you need two-step verification turned on and must confirm your password; you can have up to 5 external servers.",
         "When you save it we check that it answers as an MCP server and note its tools: only those are allowed. If it later adds, removes or changes tools, the server is marked “Reconfirm” and CANNOT be used (not even from your agent) until you see what changed and sign again; new tools stay blocked until you enable them.",
@@ -218,7 +221,10 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     palabras:
       "servidor externo declaración confianza https ssrf herramientas esquema explorar añadir server external trust tools schema add",
-    enlace: { ruta: "/servers", texto: { es: "Ir a «Servidores MCP»", en: "Go to “MCP servers”" } },
+    enlace: {
+      ruta: "/servers",
+      texto: { es: "Ir a «Mis servidores MCP»", en: "Go to “My MCP servers”" },
+    },
   },
   {
     id: "servidor-multiuso",
@@ -229,19 +235,22 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
     cuerpo: {
       es: [
-        "Desde el «Catálogo» puedes configurar el servidor multiuso: eliges los módulos que necesitas (Instagram, webhook saliente, consulta a una API, notas y recordatorios) y tu agente solo verá las herramientas de los módulos que actives.",
+        "Desde el «Catálogo MCP» puedes configurar el servidor multiuso: eliges los módulos que necesitas (Instagram, webhook saliente, consulta a una API, notas y recordatorios) y tu agente solo verá las herramientas de los módulos que actives.",
         "Los datos secretos (tokens, claves) se guardan cifrados, solo se usan para tus llamadas y nunca se mezclan con los de otras personas. Al escribirlos se ocultan; el botón «Ver» los muestra unos segundos para que compruebes que los has pegado bien.",
         "Hoy es un ejemplo de lo que vendrá: el servidor real se construirá más adelante.",
       ],
       en: [
-        "From the “Catalog” you can configure the multi-purpose server: choose the modules you need (Instagram, outgoing webhook, API lookup, notes and reminders) and your agent will only see the tools of the modules you turn on.",
+        "From the “MCP catalog” you can configure the multi-purpose server: choose the modules you need (Instagram, outgoing webhook, API lookup, notes and reminders) and your agent will only see the tools of the modules you turn on.",
         "Secret data (tokens, keys) is stored encrypted, used only for your calls and never mixed with other people’s. While you type them they are hidden; the “Show” button reveals them for a few seconds so you can check you pasted them correctly.",
         "Today it is an example of what is coming: the real server will be built later.",
       ],
     },
     palabras:
       "catálogo multiuso módulos webhook api notas instagram configurar secreto catalog modules notes configure secret",
-    enlace: { ruta: "/catalog", texto: { es: "Ir al «Catálogo»", en: "Go to the “Catalog”" } },
+    enlace: {
+      ruta: "/catalog",
+      texto: { es: "Ir al «Catálogo MCP»", en: "Go to the “MCP catalog”" },
+    },
   },
   {
     id: "mi-cuenta",
