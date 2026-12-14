@@ -105,6 +105,8 @@ export interface FuenteAcceso {
   iniciarSesion(correo: string, clave: string): Promise<ResultadoInicioSesion>;
   /** Segundo paso (tras `dos_factores`): devuelve la persona, o null si el código no es válido. */
   completarDosFactores(codigo: CodigoDosFactores): Promise<Usuario | null>;
+  /** Manda al correo el código del segundo paso (solo para quien eligió el correo como segundo factor). */
+  enviarCodigoCorreo(): Promise<void>;
   /** Cierra la sesión. */
   cerrarSesion(): Promise<void>;
 }
@@ -326,6 +328,12 @@ export interface FuenteUsuarios {
    * titular no se toca), `validacion` (sin permisos o fecha no futura) y `sin_2fa`.
    */
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
+  /**
+   * Reinicia la verificación en dos pasos de una cuenta (la persona perdió el dispositivo y los códigos):
+   * se borra su clave, se cierran sus sesiones y se le avisa. Con la contraseña del titular. Errores:
+   * `clave`, `no_existe`, `prohibido` (el titular no se toca) y `estado` (no tenía 2FA).
+   */
+  reiniciarDosFactores(id: string, clave: string): Promise<UsuarioListado>;
   /** La ficha de una cuenta (historial de medidas y declaraciones). Errores: `no_existe`, `prohibido`. */
   ficha(id: string): Promise<FichaUsuario>;
   /**
@@ -405,6 +413,13 @@ export interface FuenteCuenta {
    * Pide la contraseña (reautenticación: con una sesión robada no se puede ligar otro móvil). Error: `clave`.
    */
   iniciarDosFactores(clave: string): Promise<InicioDosFactores>;
+  /**
+   * Empieza a activar el 2FA POR CORREO: reconfirma la contraseña y manda un código al correo. Solo usuarios
+   * normales (titular y delegados usan la aplicación). Errores: `clave`, `prohibido`.
+   */
+  iniciarDosFactoresCorreo(clave: string): Promise<void>;
+  /** Confirma el código recibido y deja el 2FA por correo activado. Error: `validacion` (código incorrecto). */
+  confirmarDosFactoresCorreo(codigo: string): Promise<EstadoCuenta>;
   /** Confirma el código de 6 dígitos y devuelve los 10 códigos de recuperación (se ven UNA vez). Error: `validacion`. */
   confirmarDosFactores(
     codigo: string,

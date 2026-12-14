@@ -14,6 +14,7 @@ import {
   CORREO_TITULAR,
   crearServidorPrueba,
   ORIGEN,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 import { SECRETO_PRUEBA } from "./ayudasAuth";
 
@@ -74,6 +75,7 @@ describe("quién puede verlo", () => {
     const deleg = await entrarComo("deleg@ejemplo.com");
     // El 2FA y el rol se ponen DESPUÉS de entrar (con el 2FA activo el login pediría un segundo paso).
     await bd.update(user).set({ rol: "admin", twoFactorEnabled: true }).where(eq(user.id, id));
+    await ponerAplicacion2fa(bd, id);
     expect((await deleg.pedir("GET /admin/users")).status).toBe(403);
   });
 

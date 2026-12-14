@@ -289,6 +289,16 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       throw new ErrorFuente("no_existe");
     },
 
+    async reiniciarDosFactores(id) {
+      await esperar();
+      const u = usuarios.find((x) => x.id === id);
+      if (!u) throw new ErrorFuente("no_existe");
+      if (u.rol === "owner") throw new ErrorFuente("prohibido");
+      if (!u.tiene2FA) throw new ErrorFuente("estado");
+      u.tiene2FA = false;
+      return structuredClone(u);
+    },
+
     async cambiarRol(id, cambio) {
       await esperar();
       const u = usuarios.find((x) => x.id === id);

@@ -369,7 +369,10 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           esquema: EsquemaLogin,
         });
         // Con 2FA activado la contraseña sola no abre sesión: falta el código (segundo paso).
-        if ("two_factor_required" in r) return { tipo: "dos_factores" };
+        if ("two_factor_required" in r)
+          return r.two_factor_method
+            ? { tipo: "dos_factores", metodo: r.two_factor_method }
+            : { tipo: "dos_factores" };
         return { tipo: "ok", usuario: aUsuario(r) };
       } catch (err) {
         // Credenciales no válidas: respuesta neutra, sin decir si falló el correo o la contraseña.
@@ -378,6 +381,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         // Cualquier otro (p. ej. `demasiadas_peticiones`) lo trata la pantalla.
         throw err;
       }
+    },
+
+    async enviarCodigoCorreo() {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/login/2fa/email/send`,
+        cuerpo: {},
+        esquema: null,
+      });
     },
 
     async completarDosFactores(entrada) {
@@ -389,7 +401,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             cuerpo:
               "codigo" in entrada
                 ? { code: entrada.codigo }
-                : { recovery_code: entrada.recuperacion },
+                : "codigoCorreo" in entrada
+                  ? { email_code: entrada.codigoCorreo }
+                  : { recovery_code: entrada.recuperacion },
             esquema: EsquemaYo,
           }),
         );
@@ -965,6 +979,23 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
+    async reiniciarDosFactores(id, clave) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: clave },
+        esquema: null,
+      });
+      return aUsuarioListado(
+        await c.pedir({
+          metodo: "POST",
+          ruta: `${API}/admin/users/${encodeURIComponent(id)}/2fa/reset`,
+          cuerpo: {},
+          esquema: EsquemaUsuarioListado,
+        }),
+      );
+    },
+
     async registro(id) {
       const r = await c.pedir({
         metodo: "GET",
@@ -1200,7 +1231,24 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         cuerpo: { password: clave },
         esquema: EsquemaInicio2FA,
       });
-      return { secreto: r.secret };
+      return { secreto: r.secret, uriOtpauth: r.otpauth_uri };
+    },
+    async iniciarDosFactoresCorreo(clave) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/2fa/email/start`,
+        cuerpo: { password: clave },
+        esquema: null,
+      });
+    },
+    async confirmarDosFactoresCorreo(codigo) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/2fa/email/confirm`,
+        cuerpo: { code: codigo },
+        esquema: null,
+      });
+      return yo();
     },
     async confirmarDosFactores(codigo) {
       const r = await c.pedir({

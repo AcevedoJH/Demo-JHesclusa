@@ -25,6 +25,7 @@ import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { PermisoAdmin, ResultadoMedida, UsuarioListado } from "@/datos/tipos";
 import { RegistroCuenta } from "./RegistroCuenta";
+import { ReiniciarDosFactores } from "./ReiniciarDosFactores";
 import { SeccionMedidas } from "./SeccionMedidas";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -182,6 +183,7 @@ function Formulario({
         </div>
       </form>
       {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
+      <ReiniciarDosFactores usuario={usuario} onReiniciado={onGuardado} />
       <RegistroCuenta id={usuario.id} />
       <SeccionMedidas usuario={usuario} onMedida={onMedida} onSenales={onSenales} />
     </>

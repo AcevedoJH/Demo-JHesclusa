@@ -12,6 +12,7 @@
  *  - Cada publicación sale con `server_id` y `server_name`: la bandeja es UNIFICADA y lista para
  *    varios servidores (ADR-028).
  */
+import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -60,14 +61,15 @@ export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
   // Titular y delegados deben tener el 2FA activado para usar la bandeja (doc 20 §3.5, doc 06).
-  if (persona.rol !== "user" && !persona.twoFactorEnabled)
-    throw new ErrorHttp(403, "two_factor_missing");
+  // Titular y delegados exigen el factor FUERTE (aplicación autenticadora), no el código por correo.
+  const fuerte = await tieneDosFactoresFuertes(srv.bd, persona.id);
+  if (persona.rol !== "user" && !fuerte) throw new ErrorHttp(403, "two_factor_missing");
   return {
     idUsuario: persona.id,
     actor: persona.email.slice(0, 100),
     rol: persona.rol,
     sesion: s.token,
-    dosFactores: persona.twoFactorEnabled === true,
+    dosFactores: fuerte,
   };
 }
 

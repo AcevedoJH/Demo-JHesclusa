@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Comandos de administración: crear al titular y registrar servidores MCP (con PGlite y un MCP falso).
+import { activarDosFactoresDelTitular } from "./ayudasHttp";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
@@ -395,6 +396,7 @@ describe("comando restablecer-clave (emergencia del titular)", () => {
     const [t] = await bd.select().from(user);
     await bd.insert(twoFactor).values({ id: "tf1", secret: "x", backupCodes: "y", userId: t.id });
     await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, t.id));
+    await activarDosFactoresDelTitular(bd);
     secretos.Contraseña = NUEVA;
 
     await restablecer();

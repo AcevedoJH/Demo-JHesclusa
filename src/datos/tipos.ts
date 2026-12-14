@@ -380,6 +380,8 @@ export interface EstadoCuenta {
   /** Fecha (AAAA-MM-DD) en que declaró ser mayor de edad (se conserva como constancia). */
   edadDeclaradaEl: string;
   dosFactores: boolean;
+  /** Cómo la tiene (`null` si no la tiene). El factor por correo NO vale para las acciones sensibles. */
+  metodoDosFactores: MetodoDosFactores | null;
   passkeys: Passkey[];
   sesiones: SesionAbierta[];
   /** Fecha (AAAA-MM-DD) en que se borrará la cuenta si no se cancela la baja, o null. */
@@ -392,6 +394,8 @@ export interface EstadoCuenta {
 export interface InicioDosFactores {
   /** Clave que se introduce (o se escanea como QR) en la aplicación de autenticación. */
   secreto: string;
+  /** Dirección `otpauth://` que se dibuja como código QR (misma clave que `secreto`). */
+  uriOtpauth?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1028,10 +1032,16 @@ export interface CambiosAjustes {
 /** Resultado de enviar correo y contraseña. Con 2FA activado la contraseña sola NO abre sesión. */
 export type ResultadoInicioSesion =
   | { tipo: "ok"; usuario: Usuario }
-  /** Correo y contraseña correctos, pero falta el código de la aplicación autenticadora. */
-  | { tipo: "dos_factores" }
+  /** Correo y contraseña correctos, pero falta el código (de la aplicación o, si la eligió, el que llega por correo). */
+  | { tipo: "dos_factores"; metodo?: MetodoDosFactores }
   /** Credenciales no válidas (sin decir si falló el correo o la contraseña). */
   | { tipo: "credenciales" };
 
 /** Segundo paso: el código de 6 dígitos de la aplicación o un código de recuperación. */
-export type CodigoDosFactores = { codigo: string } | { recuperacion: string };
+/** Cómo tiene la persona su segundo factor: aplicación autenticadora (fuerte) o código por correo. */
+export type MetodoDosFactores = "totp" | "email";
+export type CodigoDosFactores =
+  | { codigo: string }
+  | { recuperacion: string }
+  /** El código de 6 dígitos que llegó al correo. */
+  | { codigoCorreo: string };

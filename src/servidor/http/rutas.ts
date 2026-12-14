@@ -11,6 +11,7 @@ import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
 import * as exportacion from "./manejadoresExportacion";
 import * as rolesAdmin from "./manejadoresRolesAdmin";
+import * as reinicio2fa from "./manejadoresReinicio2fa";
 import * as medidas from "./manejadoresMedidas";
 import * as listaDenuncias from "./manejadoresDenuncias";
 import * as formulariosInternos from "./manejadoresFormulariosInternos";
@@ -39,6 +40,7 @@ export const RUTAS = {
   "POST /auth/verify-email": verificacion.verificarCorreo,
   "POST /auth/verify-email/resend": verificacion.reenviarVerificacion,
   "POST /auth/login/2fa": m.loginDosFactores,
+  "POST /auth/login/2fa/email/send": m.loginCodigoCorreo,
   "POST /auth/logout": m.logout,
   "GET /me": m.yo,
   "PATCH /me": cambioCorreo.cambioCorreoPedir,
@@ -51,6 +53,8 @@ export const RUTAS = {
   "POST /me/cancel-deletion": baja.bajaCancelar,
   "POST /auth/2fa/start": m.dosFactoresIniciar,
   "POST /auth/2fa/confirm": m.dosFactoresConfirmar,
+  "POST /auth/2fa/email/start": m.dosFactoresCorreoIniciar,
+  "POST /auth/2fa/email/confirm": m.dosFactoresCorreoConfirmar,
   "POST /auth/2fa/disable": m.dosFactoresDesactivar,
   "POST /auth/password/change": m.cambiarClave,
   "POST /auth/password/forgot": recuperacion.recuperarSolicitar,
@@ -90,6 +94,7 @@ export const RUTAS = {
   "GET /admin/users/:id": usuarios.usuarioObtener,
   "GET /admin/users/:id/activity": usuarios.usuarioRegistro,
   "PUT /admin/users/:id/admin-role": rolesAdmin.rolAdminCambiar,
+  "POST /admin/users/:id/2fa/reset": reinicio2fa.dosFactoresReiniciar,
   "POST /admin/evasion-signals/:id/review": usuarios.senalRevisar,
   "GET /admin/abuse-reports": listaDenuncias.denunciasListar,
   "PATCH /admin/abuse-reports/:id": listaDenuncias.denunciaDecidir,

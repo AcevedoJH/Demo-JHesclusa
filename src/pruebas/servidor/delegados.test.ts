@@ -15,6 +15,7 @@ import {
   CLAVE_PRUEBA,
   CORREO_TITULAR,
   crearServidorPrueba,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 
 let srv: Servidor;
@@ -76,6 +77,7 @@ beforeEach(async () => {
   await delegada.pedir("POST /auth/login", { email: CORREO, password: CLAVE });
   idDelegada = (await bd.select().from(user).where(eq(user.email, CORREO)))[0]!.id;
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
+  await ponerAplicacion2fa(bd, idDelegada);
 });
 afterEach(() => cerrarBd());
 

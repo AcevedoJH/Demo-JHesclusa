@@ -20,6 +20,7 @@ import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import { PistaDemo } from "@/componentes/estructura/PistaDemo";
 import { ErrorFuente } from "@/datos/errores";
+import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
@@ -37,6 +38,7 @@ export default function PaginaLogin() {
   const avisar = useAviso();
   const router = useRouter();
   const { sesion, iniciar, completarDosFactores } = useSesion();
+  const datos = useDatos();
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   // Mensaje de error a mostrar (null = ninguno).
@@ -64,6 +66,8 @@ export default function PaginaLogin() {
   const [pideCodigo, setPideCodigo] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [conRecuperacion, setConRecuperacion] = useState(false);
+  // Quien eligió el código por correo no usa aplicación ni códigos de recuperación: se le manda el código al entrar.
+  const [porCorreo, setPorCorreo] = useState(false);
 
   // Si ya hay una sesión abierta, no tiene sentido ver el acceso: se va directamente a la bandeja.
   useEffect(() => {
@@ -95,8 +99,11 @@ export default function PaginaLogin() {
     try {
       const r = await iniciar(correo, clave);
       if (r.tipo === "ok") router.push(destinoTrasLogin());
-      else if (r.tipo === "dos_factores") setPideCodigo(true);
-      else setError("loginError");
+      else if (r.tipo === "dos_factores") {
+        setPideCodigo(true);
+        setPorCorreo(r.metodo === "email");
+        if (r.metodo === "email") void datos.acceso.enviarCodigoCorreo().catch(alFallar);
+      } else setError("loginError");
     } catch (err) {
       // Demasiados intentos (límite del servidor): se dice con claridad; el resto, como un fallo general.
       alFallar(err);
@@ -112,7 +119,11 @@ export default function PaginaLogin() {
     setEnviando(true);
     try {
       const correcto = await completarDosFactores(
-        conRecuperacion ? { recuperacion: codigo.trim() } : { codigo: codigo.trim() },
+        porCorreo
+          ? { codigoCorreo: codigo.trim() }
+          : conRecuperacion
+            ? { recuperacion: codigo.trim() }
+            : { codigo: codigo.trim() },
       );
       if (correcto) router.push(destinoTrasLogin());
       else setError("login2faError");
@@ -128,6 +139,7 @@ export default function PaginaLogin() {
     setPideCodigo(false);
     setCodigo("");
     setConRecuperacion(false);
+    setPorCorreo(false);
     setClave("");
     setError(null);
   }
@@ -141,7 +153,13 @@ export default function PaginaLogin() {
             <Marca enlace />
             <h1 className="login-titulo">{t("login2faTitle")}</h1>
             <p className="muted small login-sub">
-              {t(conRecuperacion ? "login2faRecovery" : "login2faHint")}
+              {t(
+                porCorreo
+                  ? "login2faMailHint"
+                  : conRecuperacion
+                    ? "login2faRecovery"
+                    : "login2faHint",
+              )}
             </p>
             {bloqueado && (
               <AvisoEspera
@@ -170,15 +188,29 @@ export default function PaginaLogin() {
               >
                 {t("login2faVerify")}
               </Boton>
-              <Boton
-                onClick={() => {
-                  setConRecuperacion(!conRecuperacion);
-                  setCodigo("");
-                  setError(null);
-                }}
-              >
-                {t(conRecuperacion ? "login2faUseApp" : "login2faUseRecovery")}
-              </Boton>
+              {porCorreo ? (
+                <Boton
+                  onClick={() => {
+                    setError(null);
+                    void datos.acceso
+                      .enviarCodigoCorreo()
+                      .then(() => avisar(t("login2faResent")))
+                      .catch(alFallar);
+                  }}
+                >
+                  {t("login2faResend")}
+                </Boton>
+              ) : (
+                <Boton
+                  onClick={() => {
+                    setConRecuperacion(!conRecuperacion);
+                    setCodigo("");
+                    setError(null);
+                  }}
+                >
+                  {t(conRecuperacion ? "login2faUseApp" : "login2faUseRecovery")}
+                </Boton>
+              )}
               <Boton onClick={volver}>{t("login2faBack")}</Boton>
             </div>
           </form>

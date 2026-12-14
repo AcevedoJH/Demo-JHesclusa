@@ -198,6 +198,10 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
+    // Paso 0 (usuario normal): elegir el método. Aquí, la aplicación autenticadora.
+    await usuario.click(
+      within(modal).getByRole("button", { name: "Aplicación autenticadora (recomendada)" }),
+    );
     // Paso 1: la contraseña (reautenticación). Con una incorrecta no se muestra ninguna clave.
     expect(within(modal).queryByTestId("clave-2fa")).toBeNull();
     await usuario.type(within(modal).getByLabelText("Contraseña"), "incorrecta");
@@ -209,6 +213,11 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
     await waitFor(() =>
       expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY3DPEHPK3PXP"),
+    );
+    // Además de la clave escrita, se dibuja el QR para escanearlo.
+    expect(await within(modal).findByTestId("qr-2fa")).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^data:image\/png;base64,/),
     );
     const verificar = within(modal).getByRole("button", { name: "Verificar y activar" });
     expect(verificar).toBeDisabled();
@@ -225,6 +234,31 @@ describe("Mi cuenta: perfil y seguridad", () => {
     expect(screen.getByText("Activada")).toBeInTheDocument();
     // Los códigos ya no se ven en la pantalla.
     expect(screen.queryByTestId("codigos-recuperacion")).not.toBeInTheDocument();
+  });
+
+  it("2FA por correo: se elige, se manda el código, se activa y la cuenta lo dice; para acciones sensibles pide la aplicación", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Activar" }));
+    const modal = await screen.findByRole("dialog", {
+      name: "Activar la verificación en dos pasos",
+    });
+    await usuario.click(within(modal).getByRole("button", { name: "Código por correo" }));
+    await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
+    await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
+    expect(await within(modal).findByText(/Te hemos enviado un código de 6 dígitos/)).toBeVisible();
+    await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
+    await usuario.click(within(modal).getByRole("button", { name: "Verificar y activar" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Activar la verificación en dos pasos" }),
+      ).toBeNull(),
+    );
+    expect(screen.getByText("Activada (por correo)")).toBeInTheDocument();
+    // Puede pasarse a la aplicación autenticadora (factor fuerte).
+    expect(
+      screen.getByRole("button", { name: "Usar aplicación autenticadora" }),
+    ).toBeInTheDocument();
   });
 
   it("el titular no puede desactivar el 2FA (es obligatorio para quien administra); un usuario normal sí", async () => {

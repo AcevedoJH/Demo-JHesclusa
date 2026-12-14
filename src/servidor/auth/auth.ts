@@ -29,9 +29,17 @@ export interface OpcionesAuth {
   urlBase: string;
   /** Permite crear cuentas con `signUpEmail`: SOLO para el script de siembra y las pruebas. */
   permitirAltas?: boolean;
+  /** Envía el código de la verificación en dos pasos por correo. Sin él, esa opción no existe. */
+  enviarCodigo?: (persona: { id: string; email: string }, codigo: string) => Promise<void>;
 }
 
-export function crearAuth({ bd, secreto, urlBase, permitirAltas = false }: OpcionesAuth) {
+export function crearAuth({
+  bd,
+  secreto,
+  urlBase,
+  permitirAltas = false,
+  enviarCodigo,
+}: OpcionesAuth) {
   const produccion = urlBase.startsWith("https://");
   return betterAuth({
     baseURL: urlBase,
@@ -92,6 +100,19 @@ export function crearAuth({ bd, secreto, urlBase, permitirAltas = false }: Opcio
         issuer: "JHesclusa",
         totpOptions: { digits: 6, period: 30 },
         backupCodeOptions: { amount: 10, length: 10 },
+        ...(enviarCodigo
+          ? {
+              otpOptions: {
+                // 6 dígitos, 10 minutos, guardado SOLO como huella y 5 intentos por código.
+                digits: 6,
+                period: 10,
+                storeOTP: "hashed" as const,
+                allowedAttempts: 5,
+                sendOTP: ({ user: u, otp }: { user: { id: string; email: string }; otp: string }) =>
+                  enviarCodigo({ id: u.id, email: u.email }, otp),
+              },
+            }
+          : {}),
       }),
     ],
   });

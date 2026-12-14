@@ -120,6 +120,24 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     expect(screen.queryByRole("dialog", { name: "Registro de actividad de la cuenta" })).toBeNull();
   });
 
+  it("el titular reinicia la verificación en dos pasos de una cuenta; después ya no ofrece reiniciar", async () => {
+    const { usuario, modal } = await gestionar("ana.lopez@", "Ana López");
+    const seccion = within(modal).getByTestId("reinicio-2fa");
+    await usuario.click(
+      within(seccion).getByRole("button", { name: "Reiniciar verificación en dos pasos" }),
+    );
+    const confirmar = within(seccion).getByRole("button", { name: "Reiniciar" });
+    expect(confirmar).toBeDisabled(); // falta la contraseña
+    await usuario.type(within(seccion).getByLabelText("Tu contraseña"), "mi-clave");
+    await usuario.click(confirmar);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ana López" })).toBeNull());
+    await usuario.click(await screen.findByRole("button", { name: "Gestionar: Ana López" }));
+    const otra = await screen.findByRole("dialog", { name: "Ana López" });
+    const apartado = within(otra).getByTestId("reinicio-2fa");
+    expect(apartado).toHaveTextContent(/no tiene la verificación en dos pasos activada/);
+    expect(apartado.querySelector("button")).toBeNull();
+  });
+
   it("dar el rol de administrador con un permiso y una fecha con atajo; la lista lo refleja", async () => {
     const { usuario, modal } = await gestionar("ana.lopez@", "Ana López");
     expect(modal).toHaveTextContent("No ves el contenido de sus publicaciones");

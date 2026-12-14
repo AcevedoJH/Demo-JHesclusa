@@ -2,6 +2,7 @@
  * Perfil de la persona con sesión (`GET /api/v1/me` y respuesta del login). Doc 30 §3 «Perfil».
  * Forma de la respuesta = lo que valida el frontend (`EsquemaYo`): campos en `snake_case`.
  */
+import { metodoDosFactores } from "./dosFactoresCorreo";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { cambiosCorreo, session, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
@@ -23,6 +24,8 @@ export interface Perfil {
   /** Fecha (AAAA-MM-DD) de la declaración de mayoría de edad; vacío si no hay (el titular no la hace). */
   age_declared_on: string;
   two_factor_enabled: boolean;
+  /** Cómo la tiene: aplicación autenticadora (`totp`, factor fuerte) o código por correo (`email`). */
+  two_factor_method: "totp" | "email" | null;
   passkeys: { id: string; name: string; created_on: string }[];
   sessions: { id: string; device: string; last_activity_at: string; current: boolean }[];
   deletion_scheduled_for: string | null;
@@ -101,6 +104,7 @@ export async function obtenerPerfil(
     email_verified: persona.emailVerified,
     age_declared_on: "",
     two_factor_enabled: persona.twoFactorEnabled ?? false,
+    two_factor_method: await metodoDosFactores(bd, idUsuario, persona.twoFactorEnabled === true),
     passkeys: [],
     sessions: sesiones.map((s) => ({
       id: s.id,

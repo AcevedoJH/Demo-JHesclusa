@@ -410,13 +410,21 @@ export function ModulosServidor({
       </p>
     );
 
-  const visibles = modulos.filter((m) => soloModulo === undefined || m.id === soloModulo);
+  // El modo «un solo módulo» (llegada desde el catálogo con `?modulo=…`) dura SOLO mientras ese módulo siga sin
+  // activar: es la configuración guiada. Una vez activo, la URL conserva el parámetro pero hay que ver el resto de
+  // módulos (el desplegable «Activar más módulos»), con ese módulo como el seleccionado.
+  const solo =
+    soloModulo !== undefined && modulos.some((m) => m.id === soloModulo && !m.activado)
+      ? soloModulo
+      : undefined;
+  const visibles = modulos.filter((m) => solo === undefined || m.id === solo);
   const activos = visibles.filter((m) => m.activado);
   const inactivos = visibles.filter((m) => !m.activado);
-  // Por defecto, el primer módulo activo; si la persona eligió otro (p. ej. uno por activar), ese.
+  // Por defecto, el primer módulo activo (o el elegido en la URL si ya está activo); si la persona eligió otro, ese.
   const mostrado =
     visibles.find((m) => m.id === vista) ??
-    (soloModulo !== undefined ? visibles[0] : activos[0]) ??
+    (solo !== undefined ? visibles[0] : activos.find((m) => m.id === soloModulo)) ??
+    activos[0] ??
     null;
   const mostradoInactivo = mostrado !== null && !mostrado.activado;
 
@@ -424,7 +432,7 @@ export function ModulosServidor({
     // Ancho acotado: cada función cabe en una columna legible (descripción entera, campos y botones), no a pantalla completa.
     <div style={{ maxWidth: 640 }}>
       <p className="muted">{t("modsIntro")}</p>
-      {soloModulo === undefined && activos.length > 1 && (
+      {solo === undefined && activos.length > 1 && (
         <div style={{ marginBottom: 12 }}>
           <SelectorSegmentado
             etiquetaGrupo={t("modActiveList")}
@@ -438,7 +446,7 @@ export function ModulosServidor({
           />
         </div>
       )}
-      {soloModulo === undefined && inactivos.length > 0 && (
+      {solo === undefined && inactivos.length > 0 && (
         // Bien visible: botón azul que despliega la lista de módulos aún sin activar.
         <div style={{ marginBottom: 16, maxWidth: 360 }}>
           <Desplegable
@@ -461,7 +469,7 @@ export function ModulosServidor({
           key={`${mostrado.id}-${mostrado.activado}-${mostrado.campos.map((c) => c.guardado).join("")}`}
           servidorId={servidorId}
           modulo={mostrado}
-          {...(mostradoInactivo && soloModulo === undefined
+          {...(mostradoInactivo && solo === undefined
             ? { onCancelar: () => setVista(null) }
             : onCancelar
               ? { onCancelar }

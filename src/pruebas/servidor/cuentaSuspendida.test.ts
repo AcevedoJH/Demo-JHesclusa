@@ -122,6 +122,7 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/recovery-email/confirm",
       "POST /internal/forms",
       "POST /auth/login/2fa",
+      "POST /auth/login/2fa/email/send",
       "POST /auth/logout",
       "GET /me",
       "GET /me/export", // derecho de acceso: también con la cuenta suspendida (doc 10 §9)

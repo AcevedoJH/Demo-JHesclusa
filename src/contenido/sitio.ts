@@ -129,11 +129,12 @@ export const ETIQUETAS_PORTADA = {
   ],
   serviciosTitulo: { es: "Un panel, muchos servicios", en: "One panel, many services" },
   serviciosTexto: {
-    es: "Hoy el servicio disponible es Instagram, y puedes conectar tus propios servidores MCP. El correo electrónico y otros servicios están previstos y se irán sumando; hasta entonces aparecen como «Próximamente».",
-    en: "Today the available service is Instagram, and you can connect your own MCP servers. Email and other services are planned and will be added over time; until then they appear as “Coming soon”.",
+    es: "Hoy los servicios disponibles son Instagram y los avisos al móvil por Telegram, y puedes conectar tus propios servidores MCP. El correo electrónico y otros servicios están previstos y se irán sumando; hasta entonces aparecen como «Próximamente».",
+    en: "Today the available services are Instagram and phone notices through Telegram, and you can connect your own MCP servers. Email and other services are planned and will be added over time; until then they appear as “Coming soon”.",
   },
   servicios: [
     { nombre: { es: "Instagram", en: "Instagram" }, pronto: false },
+    { nombre: { es: "Avisos al móvil (Telegram)", en: "Phone notices (Telegram)" }, pronto: false },
     { nombre: { es: "Correo electrónico", en: "Email" }, pronto: true },
     { nombre: { es: "Más servicios", en: "More services" }, pronto: true },
   ],
@@ -653,15 +654,15 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Cómo protegemos lo que alojamos", en: "How we protect what we host" },
         texto: {
-          es: "• Todas las comunicaciones van cifradas.\n• Los servicios que alojamos están aislados y protegidos.\n• Las acciones importantes de tu cuenta quedan anotadas, sin guardar secretos.\n• Hay protección contra formularios falsos enviados desde otras páginas y límites de tamaño y de ritmo en las peticiones.\n• Los avisos y la vigilancia del servicio nos avisan si algo deja de responder.",
-          en: "• All communications are encrypted.\n• The services we host are isolated and protected.\n• Important actions on your account are recorded, without storing secrets.\n• There is protection against forged forms sent from other pages, and limits on request size and rate.\n• Notices and service monitoring alert us if something stops responding.",
+          es: "• Todas las comunicaciones van cifradas.\n• Los servicios que alojamos están aislados y protegidos.\n• Las acciones importantes de tu cuenta quedan anotadas, sin guardar secretos.\n• Hay protección contra formularios falsos enviados desde otras páginas y límites de tamaño y de ritmo en las peticiones.\n• Los formularios de contacto y de denuncias se reciben en un servicio aparte, con reCAPTCHA, límites por dirección y entrega firmada al panel.\n• Los avisos y la vigilancia del servicio nos avisan si algo deja de responder.",
+          en: "• All communications are encrypted.\n• The services we host are isolated and protected.\n• Important actions on your account are recorded, without storing secrets.\n• There is protection against forged forms sent from other pages, and limits on request size and rate.\n• The contact and reporting forms are received by a separate service, with reCAPTCHA, per-address limits and signed delivery to the panel.\n• Notices and service monitoring alert us if something stops responding.",
         },
       },
       {
         titulo: { es: "Lo que se está preparando", en: "What is being prepared" },
         texto: {
-          es: "Estamos terminando las copias de seguridad cifradas, vigiladas desde fuera, y el refuerzo del acceso de administración. Mientras no estén en marcha y comprobadas no las damos por hechas: cuando lo estén, esta página lo dirá.",
-          en: "We are finishing the encrypted backups, monitored from outside, and the hardening of administration access. Until they are running and checked we do not count them as done: when they are, this page will say so.",
+          es: "El acceso de administración ya está reforzado: solo se entra con una capa de acceso adicional y verificación en dos pasos. Estamos terminando las copias de seguridad cifradas, vigiladas desde fuera, y su ensayo de restauración. Mientras no estén en marcha y comprobadas no las damos por hechas: cuando lo estén, esta página lo dirá.",
+          en: "Administration access is already hardened: it requires an additional access layer and two-step verification. We are finishing the encrypted backups, monitored from outside, and their restore test. Until they are running and checked we do not count them as done: when they are, this page will say so.",
         },
       },
       {
