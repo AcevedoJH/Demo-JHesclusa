@@ -8,7 +8,10 @@ import type { FuenteAjustes } from "../fuente";
 import {
   CLAVES_CONFIRMACION,
   DIAS_PAPELERA,
+  DIAS_ANTELACION_TOKEN,
+  DIAS_ANTELACION_TOKEN_DEFECTO,
   DIAS_PAPELERA_DEFECTO,
+  TIPOS_AVISO,
   type AjustesUsuario,
 } from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
@@ -19,6 +22,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   let ajustes: AjustesUsuario = {
     diasPapelera: DIAS_PAPELERA_DEFECTO,
     idiomaNotificaciones: null,
+    avisos: {
+      silenciados: [],
+      diasAntelacionToken: DIAS_ANTELACION_TOKEN_DEFECTO,
+      correoServidorCaido: true,
+    },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -30,6 +38,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   const copia = (): AjustesUsuario => ({
     ...ajustes,
     confirmaciones: { ...ajustes.confirmaciones },
+    avisos: { ...ajustes.avisos, silenciados: [...ajustes.avisos.silenciados] },
   });
 
   return {
@@ -49,6 +58,17 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       if (lang !== undefined) {
         if (lang !== null && lang !== "es" && lang !== "en") throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, idiomaNotificaciones: lang };
+      }
+      const av = cambios.avisos;
+      if (av) {
+        if (
+          (av.silenciados !== undefined && av.silenciados.some((t) => !TIPOS_AVISO.includes(t))) ||
+          (av.diasAntelacionToken !== undefined &&
+            !(DIAS_ANTELACION_TOKEN as readonly number[]).includes(av.diasAntelacionToken)) ||
+          (av.correoServidorCaido !== undefined && typeof av.correoServidorCaido !== "boolean")
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, avisos: { ...ajustes.avisos, ...av } };
       }
       for (const [clave, pedir] of Object.entries(cambios.confirmaciones ?? {})) {
         if (

@@ -723,6 +723,25 @@ export const es = {
   confRevokeInvTitle: "Revocar invitación",
   confRevokeInvText:
     "Vas a revocar la invitación de {correo}. Su enlace y su código dejarán de valer. Podrás crear otra cuando quieras.",
+  avSetTitle: "Avisos",
+  avSetDesc:
+    "Elige qué avisos aparecen en la campana y cómo te avisamos. Lo crítico (por ejemplo, un token que caduca en 3 días o menos) se ve siempre, aunque desactives su tipo.",
+  avSetKinds: "Avisos que quieres ver en la campana",
+  avKindTwoFactor: "Recordatorio de activar la verificación en dos pasos",
+  avKindTokenExpiring: "El token de Instagram está a punto de caducar",
+  avKindTokenNoDate: "Falta anotar la fecha del token de Instagram",
+  avKindServerOffline: "Un servidor no responde",
+  avKindJobsFailed: "Hay publicaciones o envíos fallidos",
+  avKindMcpTokenOld: "Toca rotar el token de administración del servicio multiuso",
+  avKindMcpTokenNoDate: "Falta la fecha del token de administración del servicio multiuso",
+  avKindMcpRotation: "Hay una rotación del token del servicio multiuso a medias",
+  avKindInactivity: "Cuentas inactivas a las que no se pudo avisar",
+  avSetTokenDays: "Avisar de que caduca el token de Instagram con",
+  avSetTokenDaysOpt: "{n} días de antelación",
+  avSetEmailTitle: "Avisos por correo",
+  avSetEmailDown:
+    "Enviarme un correo si uno de mis servidores lleva más de 30 minutos sin responder",
+  avSetSaved: "Preferencias de avisos guardadas",
   confSetTitle: "Confirmaciones",
   confSetDesc:
     "Antes de ciertas acciones la app te pide confirmar. Elige en cuáles. Las que no se pueden deshacer (eliminar para siempre, vaciar la papelera, borrar la cuenta o cambiar un rol de administrador) siempre piden confirmación.",

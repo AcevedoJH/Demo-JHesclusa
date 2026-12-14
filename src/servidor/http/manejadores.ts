@@ -533,6 +533,17 @@ const CambiosAjustes = z.object({
   trash_retention_days: z.number().int().optional(),
   confirmations: z.record(z.string(), z.boolean()).optional(),
   notification_language: z.enum(["es", "en"]).nullable().optional(),
+  preferences: z
+    .object({
+      notices: z
+        .object({
+          muted_types: z.array(z.string()).optional(),
+          token_warning_days: z.number().int().optional(),
+          email_server_down: z.boolean().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 
 /** `PUT /me/settings`: solo se envía lo que cambia. */

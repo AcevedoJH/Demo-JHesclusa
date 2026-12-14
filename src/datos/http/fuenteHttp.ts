@@ -1306,6 +1306,21 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.idiomaNotificaciones !== undefined && {
               notification_language: cambios.idiomaNotificaciones,
             }),
+            ...(cambios.avisos && {
+              preferences: {
+                notices: {
+                  ...(cambios.avisos.silenciados !== undefined && {
+                    muted_types: cambios.avisos.silenciados,
+                  }),
+                  ...(cambios.avisos.diasAntelacionToken !== undefined && {
+                    token_warning_days: cambios.avisos.diasAntelacionToken,
+                  }),
+                  ...(cambios.avisos.correoServidorCaido !== undefined && {
+                    email_server_down: cambios.avisos.correoServidorCaido,
+                  }),
+                },
+              },
+            }),
             ...(cambios.confirmaciones && {
               confirmations: {
                 ...(cambios.confirmaciones.revocarToken !== undefined && {

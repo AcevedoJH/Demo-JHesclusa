@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
+import { guardarAjustes } from "@/servidor/ajustes/servicio";
 import { auditoria, servidoresMcp, user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
 import type { EnviadorCorreo, MensajeCorreo } from "@/servidor/correo/enviador";
@@ -168,5 +169,30 @@ describe("correo de «ha vuelto»", () => {
     await poner({ ultimoEstado: "online", caidoDesde: null, avisoCaidaEn: null });
     await avisarServidoresCaidos(srv, AHORA);
     expect(personas()).toHaveLength(0);
+  });
+});
+
+describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)", () => {
+  it("apagada: no se envía ni el aviso de caída ni el «ha vuelto», y no se reintenta cada pasada", async () => {
+    await guardarAjustes(bd, ana, { preferences: { notices: { email_server_down: false } } });
+    await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5) });
+    const r = await avisarServidoresCaidos(srv, AHORA);
+    expect(r.caidas).toBe(0);
+    expect(correo.enviados).toHaveLength(0);
+    // Quedó marcada como «ya avisada»: la siguiente pasada no la vuelve a mirar.
+    expect((await fila()).avisoCaidaEn).not.toBeNull();
+    await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 5 * MIN));
+    expect(correo.enviados).toHaveLength(0);
+    // Vuelve: tampoco hay «ha vuelto» y la marca se limpia.
+    await poner({ ultimoEstado: "online", caidoDesde: null });
+    await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 10 * MIN));
+    expect(correo.enviados).toHaveLength(0);
+    expect((await fila()).avisoCaidaEn).toBeNull();
+  });
+
+  it("encendida (por defecto): sí avisa", async () => {
+    await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5) });
+    expect((await avisarServidoresCaidos(srv, AHORA)).caidas).toBe(1);
+    expect(personas()).toHaveLength(1);
   });
 });

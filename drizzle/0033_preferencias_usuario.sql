@@ -1,0 +1,1 @@
+ALTER TABLE "ajustes_usuario" ADD COLUMN "preferencias" jsonb DEFAULT '{}'::jsonb NOT NULL;

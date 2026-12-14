@@ -42,6 +42,52 @@ const srvBase: ServidorParaAvisos = {
 const claves = (c: ReturnType<typeof condicionesDe>) => c.map((x) => x.clave);
 
 describe("condiciones de los avisos (lógica pura)", () => {
+  it("preferencias: la antelación del token cambia cuándo empieza a avisar", () => {
+    const entrada = {
+      dosFactores: true,
+      servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(55) }],
+      ahora: AHORA,
+    };
+    // Quedan ~5 días: con 7 de antelación avisa; con el valor por defecto (14) también; con 30 también.
+    for (const n of [7, 14, 30]) {
+      expect(
+        claves(
+          condicionesDe({ ...entrada, preferencias: { muted_types: [], token_warning_days: n } }),
+        ),
+      ).toEqual(["token_caducidad"]);
+    }
+    // Quedan ~10 días: con 7 NO avisa todavía; con 14 sí.
+    const diez = { ...entrada, servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(50) }] };
+    expect(
+      claves(condicionesDe({ ...diez, preferencias: { muted_types: [], token_warning_days: 7 } })),
+    ).toEqual([]);
+    expect(
+      claves(condicionesDe({ ...diez, preferencias: { muted_types: [], token_warning_days: 14 } })),
+    ).toEqual(["token_caducidad"]);
+  });
+
+  it("preferencias: un tipo silenciado no sale… salvo si es CRÍTICO", () => {
+    const silenciar = (tipos: string[]) => ({
+      muted_types: tipos as never,
+      token_warning_days: 14,
+    });
+    // 2FA sin activar (warn): silenciado → no sale.
+    const sin2fa = { dosFactores: false, servidores: [], ahora: AHORA };
+    expect(claves(condicionesDe(sin2fa))).toEqual(["dos_factores"]);
+    expect(
+      claves(condicionesDe({ ...sin2fa, preferencias: silenciar(["two_factor_missing"]) })),
+    ).toEqual([]);
+    // Token a punto de caducar: en warn se puede silenciar; en crítico (≤ 3 días) se ve siempre.
+    const tok = (dias: number) => ({
+      dosFactores: true,
+      ahora: AHORA,
+      servidores: [{ ...srvBase, tokenExternoEmitidoEn: diasAtras(60 - dias) }],
+      preferencias: silenciar(["instagram_token_expiring"]),
+    });
+    expect(claves(condicionesDe(tok(10)))).toEqual([]);
+    expect(claves(condicionesDe(tok(2)))).toEqual(["token_caducidad"]);
+  });
+
   it("con 2FA, token lejos de caducar y servidor en línea no hay avisos", () => {
     expect(condicionesDe({ dosFactores: true, servidores: [srvBase], ahora: AHORA })).toEqual([]);
   });

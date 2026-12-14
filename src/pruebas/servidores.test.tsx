@@ -646,6 +646,49 @@ describe("Tokens y conexión: tokens de gateway", () => {
   });
 });
 
+describe("Preferencias: avisos", () => {
+  it("por defecto todo activado; se puede silenciar un tipo, cambiar la antelación y apagar el correo, y se recuerda", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    renderizar(<PaginaPreferencias />, fuente);
+    const caida = await screen.findByLabelText("Un servidor no responde");
+    await waitFor(() => expect(caida).toBeEnabled());
+    expect(caida).toBeChecked();
+    // Una persona normal no ve los avisos del titular.
+    expect(screen.queryByLabelText(/servicio multiuso/)).toBeNull();
+    await usuario.click(caida);
+    expect(await screen.findByText("Preferencias de avisos guardadas")).toBeInTheDocument();
+    expect(caida).not.toBeChecked();
+    const dias = screen.getByLabelText("Avisar de que caduca el token de Instagram con");
+    expect(dias).toHaveValue("14");
+    expect(
+      within(dias)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["30 días de antelación", "14 días de antelación", "7 días de antelación"]);
+    await usuario.selectOptions(dias, "7");
+    const correo = screen.getByLabelText(/Enviarme un correo si uno de mis servidores/);
+    await usuario.click(correo);
+    await waitFor(() => expect(correo).not.toBeChecked());
+    expect((await fuente.ajustes.obtener()).avisos).toEqual({
+      silenciados: ["server_offline"],
+      diasAntelacionToken: 7,
+      correoServidorCaido: false,
+    });
+  });
+
+  it("el TITULAR sí ve los avisos del servicio multiuso", async () => {
+    sessionStorage.setItem(
+      "jah-sesion-demo",
+      JSON.stringify({ correo: "titular@ejemplo.com", rol: "owner" }),
+    );
+    renderizar(<PaginaPreferencias />);
+    expect(
+      await screen.findByLabelText(/Toca rotar el token de administración del servicio multiuso/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Preferencias: papelera", () => {
   it("por defecto 30 días; se puede cambiar a 90 y solo ofrece los plazos aprobados (sin «nunca»)", async () => {
     const usuario = userEvent.setup();
