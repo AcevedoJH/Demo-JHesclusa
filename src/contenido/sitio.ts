@@ -192,6 +192,10 @@ export const ETIQUETAS_PORTADA = {
           es: "Conectar Claude Code a través de JHesclusa",
           en: "Connect Claude Code through JHesclusa",
         },
+        {
+          es: "Avisos al móvil por Telegram",
+          en: "Phone notices through Telegram",
+        },
       ],
     },
     {
@@ -219,8 +223,8 @@ export const ETIQUETAS_PORTADA = {
       titulo: { es: "Tu cuenta, protegida", en: "Your account, protected" },
       items: [
         {
-          es: "Contraseña y verificación en dos pasos",
-          en: "Password and two-step verification",
+          es: "Contraseña y verificación en dos pasos (con aplicación o con código por correo)",
+          en: "Password and two-step verification (with an app or an emailed code)",
         },
         {
           es: "Sesiones abiertas que puedes cerrar",
@@ -314,8 +318,8 @@ export const ETIQUETAS_PORTADA = {
       titulo: { es: "Servidor multiuso configurable", en: "Configurable multi-purpose server" },
       items: [
         {
-          es: "Avisos al móvil, consulta a una API y webhook",
-          en: "Phone notices, API queries and webhooks",
+          es: "Consulta a una API y webhook",
+          en: "API queries and webhooks",
         },
         {
           es: "Correo saliente siempre con tu aprobación",
