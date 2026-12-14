@@ -61,6 +61,7 @@ interface Opc {
   marca?: number;
   firma?: string;
   texto?: string;
+  ip?: string;
 }
 async function enviar(cuerpo: unknown, o: Opc = {}): Promise<Response> {
   const texto = o.texto ?? JSON.stringify(cuerpo);
@@ -70,6 +71,7 @@ async function enviar(cuerpo: unknown, o: Opc = {}): Promise<Response> {
     "x-jh-timestamp": marca,
     "x-jh-key-id": o.clave ?? "current",
     "x-jh-signature": o.firma ?? firmaEsperada(o.secreto ?? ACTUAL, marca, texto),
+    ...(o.ip ? { "cf-connecting-ip": o.ip } : {}),
   });
   return manejar(
     new Request("https://panel.test/api/v1/internal/forms", {
@@ -114,6 +116,17 @@ describe("firma", () => {
         .status,
     ).toBe(401);
     expect(await bd.select().from(mensajesContacto)).toHaveLength(0);
+  });
+
+  it("20 firmas malas desde una IP la bloquean (429), también para una firma buena; otra IP no se ve afectada", async () => {
+    for (let i = 0; i < 20; i++)
+      expect((await enviar(contacto(), { firma: "v1=00", ip: "203.0.113.9" })).status).toBe(401);
+    const r = await enviar(contacto(), { ip: "203.0.113.9" });
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).not.toBeNull();
+    expect(await bd.select().from(mensajesContacto)).toHaveLength(0);
+    // El Worker legítimo (otra IP, sin fallos) sigue entrando.
+    expect((await enviar(contacto(), { ip: "198.51.100.7" })).status).toBe(201);
   });
 
   it("durante la rotación acepta las dos claves", async () => {
