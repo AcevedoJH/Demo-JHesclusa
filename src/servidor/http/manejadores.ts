@@ -213,9 +213,21 @@ export async function logout(req: Request, srv: Servidor): Promise<Response> {
 
 /** `GET /me`: el perfil de la persona con sesión (`401` si nadie ha entrado). */
 export async function yo(req: Request, srv: Servidor): Promise<Response> {
-  const s = await exigirSesionLimitada(req, srv); // también con la cuenta suspendida: la interfaz necesita saber quién es
+  // `?probe=1` es la pregunta «¿hay sesión?» que hace la interfaz al cargar cualquier página: sin sesión responde
+  // `200 null` en vez de `401`, para que un visitante anónimo no vea un error rojo en la consola del navegador.
+  const sondeo = new URL(req.url).searchParams.get("probe") === "1";
+  let s;
+  try {
+    s = await exigirSesionLimitada(req, srv); // también con la cuenta suspendida: la interfaz necesita saber quién es
+  } catch (err) {
+    if (sondeo && err instanceof ErrorHttp && err.status === 401) return json(null);
+    throw err;
+  }
   const perfil = await obtenerPerfil(srv.bd, s.idUsuario, s.token);
-  if (!perfil) throw new ErrorHttp(401, "unauthenticated");
+  if (!perfil) {
+    if (sondeo) return json(null);
+    throw new ErrorHttp(401, "unauthenticated");
+  }
   return json(perfil);
 }
 

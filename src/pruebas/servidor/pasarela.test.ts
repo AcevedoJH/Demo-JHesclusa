@@ -100,6 +100,14 @@ describe("sin credencial válida: 401 con «WWW-Authenticate: Bearer» (sin OAut
     expect((await manejar(peticion, srv, RUTAS["GET /me"])).status).toBe(401);
   });
 
+  it("GET /me sin sesión: 401, pero con ?probe=1 responde 200 null (sin error rojo en la consola del visitante)", async () => {
+    const sin = await manejar(new Request(`${ORIGEN}/api/v1/me`), srv, RUTAS["GET /me"]);
+    expect(sin.status).toBe(401);
+    const sondeo = await manejar(new Request(`${ORIGEN}/api/v1/me?probe=1`), srv, RUTAS["GET /me"]);
+    expect(sondeo.status).toBe(200);
+    expect(await sondeo.json()).toBeNull();
+  });
+
   it("un token REVOCADO recibe la misma respuesta que uno desconocido", async () => {
     const { c, token, id } = await crearToken();
     expect((await llamar("instagram", con(token))).status).toBe(503);
