@@ -28,6 +28,7 @@ import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { ProveedorSesion } from "@/datos/sesion";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
+import { fijarPreferenciasHora, formatoHoraActual, zonaActual } from "@/lib/zonaHoraria";
 
 /** Envuelve la pantalla con los proveedores y fuentes de ejemplo sin pausas. */
 function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosMock(0)) {
@@ -759,6 +760,30 @@ describe("Preferencias: avisos", () => {
     expect(
       await screen.findByLabelText(/Toca rotar el token de administración del servicio multiuso/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Preferencias: fecha y hora", () => {
+  it("se elige zona y formato, se guardan y se aplican a toda la pantalla", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    renderizar(<PaginaPreferencias />, fuente);
+    const zona = await screen.findByLabelText("Zona horaria");
+    await waitFor(() => expect(zona).toBeEnabled());
+    expect(zona).toHaveValue("Europe/Madrid");
+    const formato = screen.getByLabelText("Formato de hora");
+    expect(formato).toHaveValue("auto");
+    await usuario.selectOptions(formato, "12h");
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).pantalla.formatoHora).toBe("12h"),
+    );
+    await usuario.selectOptions(screen.getByLabelText("Zona horaria"), "UTC");
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).pantalla.zonaHoraria).toBe("UTC"),
+    );
+    expect(zonaActual()).toBe("UTC");
+    expect(formatoHoraActual()).toBe("12h");
+    fijarPreferenciasHora("Europe/Madrid", "auto");
   });
 });
 

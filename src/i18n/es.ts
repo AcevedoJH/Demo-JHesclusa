@@ -736,6 +736,18 @@ export const es = {
   avKindMcpTokenNoDate: "Falta la fecha del token de administración del servicio multiuso",
   avKindMcpRotation: "Hay una rotación del token del servicio multiuso a medias",
   avKindInactivity: "Cuentas inactivas a las que no se pudo avisar",
+  dtTitle: "Fecha y hora",
+  dtDesc:
+    "Elige en qué zona horaria ves las fechas del panel y cómo se escribe la hora. Se guarda al cambiar.",
+  dtZone: "Zona horaria",
+  dtDetect: "Usar la de este dispositivo",
+  dtFormat: "Formato de hora",
+  dtFormatAuto: "Según el idioma",
+  dtFormat24: "24 horas (18:30)",
+  dtFormat12: "12 horas (6:30 PM)",
+  dtNow: "Ahora mismo en esa zona: {hora}",
+  dtHint:
+    "También marca la hora del resumen diario por correo de publicaciones fallidas (a partir de las 7:00 de tu zona).",
   avSetTokensTitle: "Caducidad de tokens",
   avSetTokenIg: "Avisarme cuando el token de Instagram esté a punto de caducar",
   avSetTokenGw: "Avisarme cuando un token de gateway esté a punto de caducar",

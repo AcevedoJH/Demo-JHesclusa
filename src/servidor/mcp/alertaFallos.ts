@@ -8,7 +8,7 @@
  *   - «Ya avisado» se apunta en la auditoría (`publicacion.aviso_fallo`, referencia `<servidor>:<propuesta>`) y solo si el
  *     correo SE ENTREGÓ; si no, se reintenta en la pasada siguiente. Una propuesta nunca avisa dos veces.
  *   - Según la preferencia de la persona (`publication_failed_email`): `instant` = un correo por pasada con todo lo
- *     nuevo (agrupado, nunca uno por fallo); `daily` = un resumen al día, a partir de las 07:00 UTC y como mucho una vez
+ *     nuevo (agrupado, nunca uno por fallo); `daily` = un resumen al día, a partir de las 07:00 de SU zona horaria y como mucho una vez
  *     cada 20 h; `off` = nada (los fallos siguen en la bandeja y en la campana).
  *   - El correo lleva el servidor, el tipo de envío y el motivo; nunca el contenido ni destinatarios.
  *   - Si un servidor no responde, se salta (de eso ya se ocupa la alerta de «servidor caído»). Límite de personas por
@@ -16,7 +16,7 @@
  */
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
-import { leerPreferencias } from "../ajustes/preferencias";
+import { horaEnZona, leerPreferencias } from "../ajustes/preferencias";
 import { anotar } from "../auditoria";
 import { auditoria, servidoresMcp, user } from "../bd/esquema";
 import { mensajeFalloPublicacion, type FalloParaCorreo } from "../correo/mensajeFalloPublicacion";
@@ -28,8 +28,8 @@ import { clienteDeMultiuso, TIPO_MULTIUSO } from "./servidorMultiuso";
 /** Solo se avisa de fallos recientes. */
 export const HORAS_MAX_ANTIGUEDAD_FALLO = 48;
 export const MAX_PERSONAS_POR_PASADA = 10;
-/** Resumen diario: no antes de esta hora UTC y como mucho una vez cada tantas horas. */
-export const HORA_RESUMEN_UTC = 7;
+/** Resumen diario: no antes de esta hora LOCAL (en la zona horaria de la persona) y como mucho una vez cada tantas horas. */
+export const HORA_RESUMEN = 7;
 export const HORAS_ENTRE_RESUMENES = 20;
 const ESPERA_MS = 4000;
 const HORA_MS = 3_600_000;
@@ -122,12 +122,13 @@ export async function avisarFallosDePublicacion(
   let personas = 0;
   for (const [id, { email, filas: servidores }] of porPersona) {
     if (personas >= MAX_PERSONAS_POR_PASADA) break;
-    const modo = (await leerPreferencias(bd, id)).notices.publication_failed_email;
+    const prefs = await leerPreferencias(bd, id);
+    const modo = prefs.notices.publication_failed_email;
     if (modo === "off") continue;
 
     // Resumen diario: no antes de la hora fijada y no más de uno cada ~20 h.
     if (modo === "daily") {
-      if (ahora.getUTCHours() < HORA_RESUMEN_UTC) continue;
+      if (horaEnZona(ahora, prefs.display.time_zone) < HORA_RESUMEN) continue;
       const [ultimo] = await bd
         .select({ cuando: auditoria.cuando })
         .from(auditoria)

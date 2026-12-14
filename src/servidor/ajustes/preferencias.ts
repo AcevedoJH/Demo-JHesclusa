@@ -11,6 +11,9 @@
  *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 30 min caído? (por defecto sí)
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: al instante (defecto), en un
  *                               resumen diario o nunca
+ *   display.time_zone           zona horaria IANA con la que ve las fechas y a la que se ajusta el resumen diario
+ *                               (defecto Europe/Madrid)
+ *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
  */
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
@@ -42,9 +45,45 @@ export type PreferenciasAvisos = {
   publication_failed_email: ModoCorreoFallo;
 };
 
+export const FORMATOS_HORA = ["auto", "24h", "12h"] as const;
+export type FormatoHora = (typeof FORMATOS_HORA)[number];
+export const ZONA_POR_DEFECTO = "Europe/Madrid";
+
+export type PreferenciasPantalla = {
+  time_zone: string;
+  time_format: FormatoHora;
+};
+
 export type PreferenciasApi = {
   notices: PreferenciasAvisos;
+  display: PreferenciasPantalla;
 };
+
+/** ¿Es una zona horaria IANA que este sistema conoce («Europe/Madrid», «UTC»…)? */
+export function zonaHorariaValida(z: unknown): z is string {
+  if (
+    typeof z !== "string" ||
+    z.length > 64 ||
+    !/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+){0,2}$/.test(z)
+  )
+    return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: z });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Hora (0–23) de un instante en una zona horaria. */
+export function horaEnZona(instante: Date, zona: string): number {
+  const h = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zona,
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instante);
+  return Number(h.find((p) => p.type === "hour")?.value ?? 0);
+}
 
 /** Lo que se acepta al guardar: solo lo que cambia, por temas. */
 /** `muted_types` y `publication_failed_email` llegan como texto libre: `aplicarCambios` comprueba cada valor. */
@@ -56,6 +95,8 @@ export interface CambiosPreferenciasApi {
     publication_failed_email?: string;
     token_alerts?: Partial<AlertasToken>;
   };
+  /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
+  display?: { time_zone?: string; time_format?: string };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -73,6 +114,7 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     email_server_down: true,
     publication_failed_email: "instant",
   },
+  display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
 };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
@@ -86,7 +128,14 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
     ? TIPOS_AVISO.filter((t) => (av["muted_types"] as unknown[]).includes(t))
     : [];
   const al = esObjeto(av["token_alerts"]) ? av["token_alerts"] : {};
+  const pa = esObjeto(raiz["display"]) ? raiz["display"] : {};
   return {
+    display: {
+      time_zone: zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO,
+      time_format: (FORMATOS_HORA as readonly unknown[]).includes(pa["time_format"])
+        ? (pa["time_format"] as FormatoHora)
+        : "auto",
+    },
     notices: {
       muted_types: [...silenciados],
       token_alerts: { instagram: al["instagram"] === true, gateway: al["gateway"] === true },
@@ -106,8 +155,23 @@ export function aplicarCambios(
   actuales: PreferenciasApi,
   cambios: CambiosPreferenciasApi,
 ): PreferenciasApi {
+  const d = cambios.display;
+  let pantalla = actuales.display;
+  if (d !== undefined) {
+    pantalla = { ...pantalla };
+    if (d.time_zone !== undefined) {
+      if (!zonaHorariaValida(d.time_zone))
+        throw new ErrorPreferenciasNoValidas("preferences.display.time_zone");
+      pantalla.time_zone = d.time_zone;
+    }
+    if (d.time_format !== undefined) {
+      if (!(FORMATOS_HORA as readonly string[]).includes(d.time_format))
+        throw new ErrorPreferenciasNoValidas("preferences.display.time_format");
+      pantalla.time_format = d.time_format as FormatoHora;
+    }
+  }
   const n = cambios.notices;
-  if (n === undefined) return actuales;
+  if (n === undefined) return { ...actuales, display: pantalla };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
     if (
@@ -138,7 +202,7 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.notices.publication_failed_email");
     nuevos.publication_failed_email = n.publication_failed_email as ModoCorreoFallo;
   }
-  return { ...actuales, notices: nuevos };
+  return { ...actuales, notices: nuevos, display: pantalla };
 }
 
 /** Las preferencias de una persona (con los valores por defecto donde no haya nada guardado). */

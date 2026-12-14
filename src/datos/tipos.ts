@@ -1091,6 +1091,18 @@ export interface PreferenciasAvisos {
   correoFalloPublicacion: ModoCorreoFallo;
 }
 
+/** Formato de hora: según el idioma, 24 h o 12 h (AM/PM). */
+export const FORMATOS_HORA = ["auto", "24h", "12h"] as const;
+export type FormatoHora = (typeof FORMATOS_HORA)[number];
+/** Zona horaria por defecto (la de siempre en el panel). */
+export const ZONA_HORARIA_DEFECTO = "Europe/Madrid";
+
+/** Cómo ve la persona las fechas: su zona horaria (IANA) y el formato de hora. */
+export interface PreferenciasPantalla {
+  zonaHoraria: string;
+  formatoHora: FormatoHora;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1099,6 +1111,7 @@ export interface AjustesUsuario {
   /** Idioma de los correos que recibe la persona; `null` = sin elegir. */
   idiomaNotificaciones: "es" | "en" | null;
   avisos: PreferenciasAvisos;
+  pantalla: PreferenciasPantalla;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1107,6 +1120,7 @@ export interface CambiosAjustes {
   confirmaciones?: Partial<Confirmaciones>;
   idiomaNotificaciones?: "es" | "en" | null;
   avisos?: Partial<PreferenciasAvisos>;
+  pantalla?: Partial<PreferenciasPantalla>;
 }
 
 /* ------------------------------------------------------------------ */

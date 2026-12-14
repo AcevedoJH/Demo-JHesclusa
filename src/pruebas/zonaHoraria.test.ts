@@ -1,7 +1,11 @@
 // Pruebas de las conversiones de fecha en Europe/Madrid (incluido el cambio de hora).
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   diasDesde,
+  fijarPreferenciasHora,
+  suscribirHora,
+  versionHora,
+  zonaActual,
   formatearFechaHora,
   horaEnZona,
   inputLocalAIso,
@@ -59,5 +63,37 @@ describe("formatearFechaHora", () => {
   it("usa la zona de Madrid y el idioma pedido", () => {
     expect(formatearFechaHora("2026-12-01T17:30:00.000Z", "es")).toContain("18:30");
     expect(formatearFechaHora("2026-12-01T17:30:00.000Z", "en")).toContain("18:30");
+  });
+});
+
+describe("zona y formato elegidos por la persona", () => {
+  afterEach(() => fijarPreferenciasHora("Europe/Madrid", "auto"));
+
+  it("cambiar la zona cambia lo que se escribe; con otra zona explícita manda esa", () => {
+    const iso = "2026-12-15T18:30:00Z"; // Madrid UTC+1, México UTC−6
+    expect(horaEnZona(iso)).toBe("19:30");
+    fijarPreferenciasHora("America/Mexico_City", "auto");
+    expect(zonaActual()).toBe("America/Mexico_City");
+    expect(horaEnZona(iso)).toBe("12:30");
+    expect(isoAInputLocal(iso)).toBe("2026-12-15T12:30");
+    expect(inputLocalAIso("2026-12-15T12:30")).toBe(iso.replace(":00Z", ":00.000Z"));
+    expect(horaEnZona(iso, "Europe/Madrid")).toBe("19:30");
+  });
+
+  it("formato 12 h: «7:30 PM»; 24 h y automático: «19:30»; avisa a quien escucha solo si algo cambia", () => {
+    const iso = "2026-12-15T18:30:00Z";
+    let avisos = 0;
+    const baja = suscribirHora(() => (avisos += 1));
+    const v0 = versionHora();
+    fijarPreferenciasHora("Europe/Madrid", "12h");
+    expect(horaEnZona(iso)).toMatch(/^7:30\s?PM$/i);
+    expect(formatearFechaHora(iso, "en")).toMatch(/7:30\s?PM/i);
+    fijarPreferenciasHora("Europe/Madrid", "12h"); // igual: sin aviso
+    fijarPreferenciasHora("Europe/Madrid", "24h");
+    expect(horaEnZona(iso)).toBe("19:30");
+    expect(formatearFechaHora(iso, "es")).toContain("19:30");
+    expect(avisos).toBe(2);
+    expect(versionHora()).toBe(v0 + 2);
+    baja();
   });
 });

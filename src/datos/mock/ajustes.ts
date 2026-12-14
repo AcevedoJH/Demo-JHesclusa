@@ -9,11 +9,23 @@ import {
   CLAVES_CONFIRMACION,
   DIAS_PAPELERA,
   DIAS_PAPELERA_DEFECTO,
+  FORMATOS_HORA,
   MODOS_CORREO_FALLO,
+  ZONA_HORARIA_DEFECTO,
   TIPOS_AVISO,
   type AjustesUsuario,
 } from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
+
+/** ¿Es una zona horaria IANA que este navegador conoce? */
+function zonaValida(z: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: z });
+    return /^[A-Za-z]/.test(z);
+  } catch {
+    return false;
+  }
+}
 
 export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): FuenteAjustes {
   const latencia = opciones.latenciaMs ?? LATENCIA_MS;
@@ -27,6 +39,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       correoServidorCaido: true,
       correoFalloPublicacion: "instant",
     },
+    pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -38,6 +51,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   const copia = (): AjustesUsuario => ({
     ...ajustes,
     confirmaciones: { ...ajustes.confirmaciones },
+    pantalla: { ...ajustes.pantalla },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -76,6 +90,16 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, avisos: { ...ajustes.avisos, ...av } };
+      }
+      const pa = cambios.pantalla;
+      if (pa) {
+        if (
+          (pa.zonaHoraria !== undefined && !zonaValida(pa.zonaHoraria)) ||
+          (pa.formatoHora !== undefined &&
+            !(FORMATOS_HORA as readonly string[]).includes(pa.formatoHora))
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, pantalla: { ...ajustes.pantalla, ...pa } };
       }
       for (const [clave, pedir] of Object.entries(cambios.confirmaciones ?? {})) {
         if (

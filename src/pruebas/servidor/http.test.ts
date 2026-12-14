@@ -376,6 +376,7 @@ describe("ajustes", () => {
           email_server_down: true,
           publication_failed_email: "instant",
         },
+        display: { time_zone: "Europe/Madrid", time_format: "auto" },
       },
       confirmations: {
         revoke_token: false,

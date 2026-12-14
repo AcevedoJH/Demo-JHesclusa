@@ -545,6 +545,9 @@ const CambiosAjustes = z.object({
           publication_failed_email: z.string().optional(),
         })
         .optional(),
+      display: z
+        .object({ time_zone: z.string().optional(), time_format: z.string().optional() })
+        .optional(),
     })
     .optional(),
 });

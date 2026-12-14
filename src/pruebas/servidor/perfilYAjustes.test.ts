@@ -130,6 +130,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           email_server_down: true,
           publication_failed_email: "instant",
         },
+        display: { time_zone: "Europe/Madrid", time_format: "auto" },
       },
       confirmations: {
         revoke_token: true,
@@ -154,6 +155,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           email_server_down: true,
           publication_failed_email: "instant",
         },
+        display: { time_zone: "Europe/Madrid", time_format: "auto" },
       },
       confirmations: {
         revoke_token: false,
@@ -219,6 +221,36 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     // Guardar otra cosa no toca las preferencias.
     expect((await guardarAjustes(bd, id, { trash_retention_days: 7 })).preferences).toEqual(
       a.preferences,
+    );
+  });
+
+  it("fecha y hora: por defecto Madrid y formato automático; se guardan y se validan", async () => {
+    const id = await titular();
+    expect((await obtenerAjustes(bd, id)).preferences.display).toEqual({
+      time_zone: "Europe/Madrid",
+      time_format: "auto",
+    });
+    const a = await guardarAjustes(bd, id, {
+      preferences: { display: { time_zone: "America/Mexico_City", time_format: "12h" } },
+    });
+    expect(a.preferences.display).toEqual({ time_zone: "America/Mexico_City", time_format: "12h" });
+    // Cambiar solo una cosa no toca la otra ni los avisos.
+    const b = await guardarAjustes(bd, id, { preferences: { display: { time_format: "24h" } } });
+    expect(b.preferences.display).toEqual({ time_zone: "America/Mexico_City", time_format: "24h" });
+    expect(b.preferences.notices.email_server_down).toBe(true);
+    expect(() => EsquemaAjustes.parse(b)).not.toThrow();
+    for (const malo of [
+      { time_zone: "Marte/Olimpo" },
+      { time_zone: "../etc/passwd" },
+      { time_zone: "" },
+      { time_format: "13h" },
+    ]) {
+      await expect(
+        guardarAjustes(bd, id, { preferences: { display: malo } }),
+      ).rejects.toBeInstanceOf(ErrorAjustesNoValidos);
+    }
+    expect((await obtenerAjustes(bd, id)).preferences.display.time_zone).toBe(
+      "America/Mexico_City",
     );
   });
 
