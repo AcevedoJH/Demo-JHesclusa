@@ -29,6 +29,7 @@ import {
   CORREO_TITULAR,
   crearServidorPrueba,
   ORIGEN,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 import { MAESTRO_PRUEBA, McpMultiusoFalso } from "./mcpMultiusoFalso";
 
@@ -105,6 +106,7 @@ describe("quién puede y con qué garantías", () => {
     const c = await entrarComo("otra@ejemplo.com");
     expect((await medida("suspend", susp(), ana, c)).status).toBe(403);
     await bd.update(user).set({ rol: "admin", twoFactorEnabled: true }).where(eq(user.id, otra));
+    await ponerAplicacion2fa(bd, otra);
     expect((await medida("suspend", susp(), ana, c)).status).toBe(403);
     expect((await persona()).estado).toBe("active");
   });

@@ -18,7 +18,13 @@ import { registrarServicioMcp, SLUG_MULTIUSO } from "@/servidor/mcp/servicioMcp"
 import { MAESTRO_PRUEBA, McpMultiusoFalso } from "./mcpMultiusoFalso";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
 import { McpFalso, TOKEN_ADMIN_PRUEBA } from "./mcpFalso";
-import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";
+import {
+  ClientePrueba,
+  CLAVE_PRUEBA,
+  CORREO_TITULAR,
+  crearServidorPrueba,
+  activarDosFactoresDelTitular,
+} from "./ayudasHttp";
 
 /* ---- Parte 1: las condiciones (función pura, sin base de datos) ---- */
 
@@ -165,6 +171,7 @@ async function entrar(): Promise<ClientePrueba> {
 async function entrarLimpio(): Promise<ClientePrueba> {
   const c = await entrar();
   await bd.update(user).set({ twoFactorEnabled: true });
+  await activarDosFactoresDelTitular(bd);
   return c;
 }
 const sin2fa = () => bd.update(user).set({ twoFactorEnabled: false });
@@ -219,6 +226,7 @@ describe("GET /notices", () => {
     await c.pedir("GET /notices");
     await c.pedir("POST /notices/seen");
     await bd.update(user).set({ twoFactorEnabled: true });
+    await activarDosFactoresDelTitular(bd);
     expect((await c.pedir("GET /notices")).cuerpo.items).toEqual([]);
     const resueltos = await bd.select().from(avisos).where(eq(avisos.clave, "dos_factores"));
     expect(resueltos).toHaveLength(1);
@@ -406,6 +414,7 @@ describe("avisos en tiempo real (SSE)", () => {
     expect(await eventos.esperar("notice.created", 600)).toBeNull();
 
     await bd.update(user).set({ twoFactorEnabled: true });
+    await activarDosFactoresDelTitular(bd);
     await sincronizarSuscritos(srv);
     const resuelto = await eventos.esperar("notice.resolved");
     expect(JSON.parse(resuelto!.datos)).toEqual({ id: aviso.id, key: "dos_factores" });
@@ -437,6 +446,7 @@ describe("avisos en tiempo real (SSE)", () => {
     const pestanaA = await entrar();
     const pestanaB = await entrar();
     await bd.update(user).set({ twoFactorEnabled: true });
+    await activarDosFactoresDelTitular(bd);
     const corte = new AbortController();
     const r = await pestanaA.pedir("GET /events", undefined, { crudo: true, señal: corte.signal });
     const eventos = new EventosEscuchados(r.respuesta!.body!.getReader());

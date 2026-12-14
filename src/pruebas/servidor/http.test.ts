@@ -232,7 +232,7 @@ describe("segundo factor", () => {
     const { secreto } = await activar2FA(await entrar());
     const c = new ClientePrueba(srv);
     const paso1 = await c.pedir("POST /auth/login", credenciales);
-    expect(paso1.cuerpo).toEqual({ two_factor_required: true });
+    expect(paso1.cuerpo).toMatchObject({ two_factor_required: true });
     expect((await c.pedir("GET /me")).status).toBe(401);
     const mal = await c.pedir("POST /auth/login/2fa", { code: "000000" });
     expect([mal.status, mal.cuerpo.code]).toEqual([422, "invalid_code"]);

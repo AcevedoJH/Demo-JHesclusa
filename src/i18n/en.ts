@@ -747,6 +747,21 @@ export const en: Record<ClaveTexto, string> = {
   need2faToken:
     "To create a gateway token you must first turn on two-step verification: it gives third-party tools, such as Claude Code, access to your servers.",
   need2faLink: "Go to “My account”",
+  need2faApp:
+    "This action requires the authenticator app: an email code is not enough. Switch your two-step verification to the app.",
+  tfaChoose: "How do you want to receive your verification code when signing in?",
+  tfaChooseApp: "Authenticator app (recommended)",
+  tfaChooseAppHint:
+    "Google Authenticator, Microsoft Authenticator or similar. Stronger, and valid for every action.",
+  tfaChooseMail: "Code by email",
+  tfaChooseMailHint:
+    "We email you a code every time you sign in. Simpler but weaker: it is not valid for adding external servers or creating gateway tokens.",
+  tfaMailSent: "We emailed a 6-digit code to you. Enter it here; it expires in 10 minutes.",
+  acc2faOnMail: "On (by email)",
+  acc2faUseApp: "Use authenticator app",
+  login2faMailHint: "We emailed a 6-digit code to you. Enter it here; it expires in 10 minutes.",
+  login2faResend: "Send another code",
+  login2faResent: "Code sent again",
   socialOr: "or continue with",
   socialGoogle: "Continue with Google",
   socialMicrosoft: "Continue with Microsoft",
@@ -774,6 +789,13 @@ export const en: Record<ClaveTexto, string> = {
   usrCount: "Showing {a} of {b} users",
   usrMore: "Show {n} more",
   usrShowAll: "Show all ({n})",
+  tfaResetTitle: "Two-step verification",
+  tfaResetText:
+    "If the person lost their device and recovery codes, once you have checked their identity you can reset their two-step verification: their key is deleted, their sessions are closed and they are notified by email. They can sign in with their password and turn it on again.",
+  tfaResetBtn: "Reset two-step verification",
+  tfaResetConfirm: "Reset",
+  tfaResetNone: "This account does not have two-step verification turned on.",
+  tfaResetDone: "Two-step verification reset",
   usrPrivacy:
     "Here you see who the person is, their role and when they last connected. You cannot see the content of their posts or their credentials. To resolve questions or investigate you can open the account’s activity log (every consultation is recorded).",
   logTitle: "Account activity log",
@@ -959,7 +981,9 @@ export const en: Record<ClaveTexto, string> = {
   errPwShort: "The new password must have at least 12 characters and differ from the current one.",
   errEmailBad: "Enter a valid email, different from the current one.",
   tfaTitle: "Turn on two-step verification",
-  tfaStep1: "Enter this key in your authenticator app (or scan the QR the server will show):",
+  tfaStep1: "Scan this QR code with your authenticator app:",
+  tfaQrAlt: "QR code for the authenticator app",
+  tfaOrKey: "Can't scan it? Enter this key by hand:",
   tfaCode: "6-digit code",
   tfaVerify: "Verify and turn on",
   tfaBad: "The code is not correct. Try again.",

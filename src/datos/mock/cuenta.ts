@@ -55,6 +55,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
   const rol = opciones.rol ?? (() => sesionDemo().rol);
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   let iniciado2FA = false;
+  let iniciadoCorreo = false;
 
   const ahora = reloj();
   const estado: EstadoCuenta = {
@@ -66,6 +67,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
     correoVerificado: !/^sinverificar/i.test((opciones.correo ?? (() => sesionDemo().correo))()),
     edadDeclaradaEl: "2026-11-27",
     dosFactores: false,
+    metodoDosFactores: null,
     passkeys: [],
     sesiones: [
       { id: "s-1", dispositivo: "Chrome en Linux (este dispositivo)", ultimaActividad: ahora.toISOString(), actual: true },
@@ -129,13 +131,33 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       await esperar();
       comprobarClave(clave);
       iniciado2FA = true;
-      return { secreto: "JBSWY3DPEHPK3PXP" };
+      return {
+        secreto: "JBSWY3DPEHPK3PXP",
+        uriOtpauth: "otpauth://totp/JHesclusa:demo?secret=JBSWY3DPEHPK3PXP&issuer=JHesclusa",
+      };
+    },
+
+    async iniciarDosFactoresCorreo(clave) {
+      await esperar();
+      comprobarClave(clave);
+      if (rol() !== "user") throw new ErrorFuente("prohibido");
+      iniciadoCorreo = true;
+    },
+
+    async confirmarDosFactoresCorreo(codigo) {
+      await esperar();
+      if (!iniciadoCorreo || codigo.trim() !== CODIGO_2FA_DEMO) throw new ErrorFuente("validacion");
+      estado.dosFactores = true;
+      estado.metodoDosFactores = "email";
+      iniciadoCorreo = false;
+      return copia();
     },
 
     async confirmarDosFactores(codigo) {
       await esperar();
       if (!iniciado2FA || codigo.trim() !== CODIGO_2FA_DEMO) throw new ErrorFuente("validacion");
       estado.dosFactores = true;
+      estado.metodoDosFactores = "totp";
       iniciado2FA = false;
       return {
         codigosRecuperacion: Array.from({ length: 10 }, codigoRecuperacion),
@@ -149,6 +171,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       // Obligatorio para quien administra (doc 20 D2): no se puede quitar.
       if (rol() !== "user") throw new ErrorFuente("prohibido");
       estado.dosFactores = false;
+      estado.metodoDosFactores = null;
       return copia();
     },
 

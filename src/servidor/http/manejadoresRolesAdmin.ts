@@ -7,6 +7,7 @@
  * permiso; caducidad futura (o ninguna). Cambiar = revocar lo vigente y crear otra concesión (la tabla es de solo
  * añadir). Cada cambio queda en la auditoría (quién, a quién, permisos, caducidad, IP) y la persona recibe un correo.
  */
+import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -83,7 +84,7 @@ export async function rolAdminCambiar(
     const bd = tx as unknown as Bd;
     if (c.role === "admin") {
       if (persona.estado !== "active") throw new ErrorHttp(409, "invalid_state");
-      if (persona.twoFactorEnabled !== true) throw new ErrorHttp(409, "two_factor_missing");
+      if (!(await tieneDosFactoresFuertes(bd, id))) throw new ErrorHttp(409, "two_factor_missing");
       await concederPermisos(bd, {
         userId: id,
         permisos,

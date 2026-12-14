@@ -85,6 +85,7 @@ export const EsquemaYo = z.object({
   email_verified: z.boolean().default(true),
   age_declared_on: Fecha.default(""),
   two_factor_enabled: z.boolean().default(false),
+  two_factor_method: z.enum(["totp", "email"]).nullable().default(null),
   passkeys: z.array(z.object({ id: Texto, name: Texto, created_on: Fecha })).default([]),
   sessions: z
     .array(
@@ -112,6 +113,7 @@ export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
   correoVerificado: d.email_verified,
   edadDeclaradaEl: d.age_declared_on,
   dosFactores: d.two_factor_enabled,
+  metodoDosFactores: d.two_factor_enabled ? (d.two_factor_method ?? "totp") : null,
   passkeys: d.passkeys.map((p) => ({ id: p.id, nombre: p.name, creada: p.created_on })),
   sesiones: d.sessions.map((s) => ({
     id: s.id,
@@ -125,7 +127,10 @@ export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
 
 /** Respuesta de `POST /auth/login`: el perfil, o «falta el código del 2FA» (no se abre sesión). */
 export const EsquemaLogin = z.union([
-  z.object({ two_factor_required: z.literal(true) }),
+  z.object({
+    two_factor_required: z.literal(true),
+    two_factor_method: z.enum(["totp", "email"]).nullable().optional(),
+  }),
   EsquemaYo,
 ]);
 
@@ -147,7 +152,7 @@ export const EsquemaEstadoSuspendida = z.object({
   can_submit_statement: z.boolean().default(false),
   statements_max: z.number().int().default(3),
 });
-export const EsquemaInicio2FA = z.object({ secret: Texto });
+export const EsquemaInicio2FA = z.object({ secret: Texto, otpauth_uri: Texto.optional() });
 export const EsquemaConfirmar2FA = z.object({ recovery_codes: z.array(Texto) });
 export const EsquemaCsrf = z.object({ token: Texto });
 

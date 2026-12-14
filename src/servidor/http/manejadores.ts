@@ -9,9 +9,10 @@ import { registrarAcceso } from "../cuentas/dispositivos";
 import { anotar } from "../auditoria";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import { obtenerPerfil, type Rol } from "../auth/perfil";
+import { metodoDosFactores } from "../auth/dosFactoresCorreo";
 import { verificarContrasena } from "../auth/contrasenas";
 import { marcarReautenticada } from "../auth/reautenticacion";
-import { account, session, user } from "../bd/esquema";
+import { account, session, twoFactor, user } from "../bd/esquema";
 import { and, eq } from "drizzle-orm";
 import { avisarIntentosFallidos } from "../seguridad/avisoIntentos";
 import { comprobarEvasion, DIAS_DE_VIGILANCIA } from "../moderacion/evasion";
@@ -133,7 +134,13 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
   };
   const cabeceras = cookiesDe(r);
   if (cuerpo.twoFactorRedirect) {
-    return json({ two_factor_required: true }, 200, cabeceras);
+    // Qué segundo factor tiene (para que la pantalla ofrezca «enviar código al correo» o pida el de la aplicación).
+    const [cuenta] = await srv.bd
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, email.toLowerCase()));
+    const metodo = cuenta ? await metodoDosFactores(srv.bd, cuenta.id, true) : "totp";
+    return json({ two_factor_required: true, two_factor_method: metodo }, 200, cabeceras);
   }
   srv.limitador.registrarExito(email);
   const perfil = await obtenerPerfil(srv.bd, cuerpo.user!.id, cuerpo.token!);
@@ -150,6 +157,7 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
 
 const CodigoDosFactores = z.union([
   z.object({ code: z.string().regex(/^\d{6}$/) }),
+  z.object({ email_code: z.string().regex(/^\d{6}$/) }),
   z.object({ recovery_code: z.string().min(4).max(32) }),
 ]);
 
@@ -168,11 +176,17 @@ export async function loginDosFactores(req: Request, srv: Servidor): Promise<Res
           headers: req.headers,
           asResponse: true,
         })
-      : await srv.auth.api.verifyBackupCode({
-          body: { code: cuerpo.recovery_code },
-          headers: req.headers,
-          asResponse: true,
-        });
+      : "email_code" in cuerpo
+        ? await srv.auth.api.verifyTwoFactorOTP({
+            body: { code: cuerpo.email_code },
+            headers: req.headers,
+            asResponse: true,
+          })
+        : await srv.auth.api.verifyBackupCode({
+            body: { code: cuerpo.recovery_code },
+            headers: req.headers,
+            asResponse: true,
+          });
   if (!r.ok) {
     srv.limitador.registrarFallo(ip, "2fa:" + ip);
     throw await errorDeLibreria(r, new ErrorHttp(422, "invalid_code"));
@@ -220,7 +234,7 @@ export async function dosFactoresIniciar(req: Request, srv: Servidor): Promise<R
     if (inicio.method !== "totp") throw new ErrorHttp(500, "internal_error");
     const secreto = new URL(inicio.totpURI).searchParams.get("secret");
     if (!secreto) throw new ErrorHttp(500, "internal_error");
-    return json({ secret: secreto });
+    return json({ secret: secreto, otpauth_uri: inicio.totpURI });
   } catch (e) {
     if (e instanceof ErrorHttp) throw e;
     // Contraseña incorrecta o 2FA ya activado.
@@ -252,6 +266,76 @@ export async function dosFactoresConfirmar(req: Request, srv: Servidor): Promise
     ip: ipDe(req),
   });
   return json({ recovery_codes: backupCodes }, 200, cabeceras);
+}
+
+/**
+ * `POST /auth/login/2fa/email/send`: manda el código al correo durante el acceso (segundo paso). Solo existe para
+ * quien eligió el correo como segundo factor: a quien tiene aplicación autenticadora no se le envía nada (el envío
+ * se descarta en `dosFactoresCorreo.ts`), pero la respuesta es igual para no revelarlo.
+ */
+export async function loginCodigoCorreo(req: Request, srv: Servidor): Promise<Response> {
+  const ip = ipDe(req);
+  const clave = "2fa-correo:" + ip;
+  const espera = srv.limitador.bloqueo(ip, clave);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+  // Cada envío cuenta como un intento: tras 5 seguidos hay que esperar (evita llenar el buzón de otra persona).
+  srv.limitador.registrarFallo(ip, clave);
+  const r = await srv.auth.api.sendTwoFactorOTP({ headers: req.headers, asResponse: true });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(401, "unauthenticated"));
+  await r.body?.cancel();
+  return sinContenido(cookiesDe(r));
+}
+
+/**
+ * `POST /auth/2fa/email/start {password}`: empieza a activar el 2FA por correo (solo usuarios normales). Reconfirma
+ * la contraseña, quita cualquier intento a medias de aplicación y manda el primer código.
+ */
+export async function dosFactoresCorreoIniciar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { password } = await leerJson(req, SoloClave);
+  const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
+  if (!persona) throw new ErrorHttp(401, "unauthenticated");
+  // Titular y delegados deben usar la aplicación autenticadora (factor fuerte).
+  if ((persona.rol as Rol) !== "user") throw prohibido("two_factor_required");
+  if (persona.twoFactorEnabled) throw new ErrorHttp(409, "conflict");
+  const ip = ipDe(req);
+  const clave = "2fa-correo:" + ip;
+  const espera = srv.limitador.bloqueo(ip, clave);
+  if (espera !== null) throw demasiadasPeticiones(espera);
+  const ok = await srv.auth.api
+    .verifyPassword({ body: { password }, headers: req.headers })
+    .then(() => true)
+    .catch(() => false);
+  if (!ok) throw new ErrorHttp(403, "invalid_password");
+  srv.limitador.registrarFallo(ip, clave);
+  await srv.bd.delete(twoFactor).where(eq(twoFactor.userId, s.idUsuario));
+  const r = await srv.auth.api.sendTwoFactorOTP({ headers: req.headers, asResponse: true });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(500, "internal_error"));
+  await r.body?.cancel();
+  return sinContenido();
+}
+
+/** `POST /auth/2fa/email/confirm {code}`: con el código recibido queda activado el 2FA por correo. */
+export async function dosFactoresCorreoConfirmar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const { code } = await leerJson(req, Codigo6);
+  const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
+  if (!persona || (persona.rol as Rol) !== "user") throw prohibido("two_factor_required");
+  const r = await srv.auth.api.verifyTwoFactorOTP({
+    body: { code },
+    headers: req.headers,
+    asResponse: true,
+  });
+  if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(422, "invalid_code"));
+  const cabeceras = cookiesDe(r);
+  await r.body?.cancel();
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "dos_factores.activar_correo",
+    ip: ipDe(req),
+  });
+  return json({ method: "email" }, 200, cabeceras);
 }
 
 /** `POST /auth/2fa/disable {password}`: lo desactiva (nunca a quien administra: es obligatorio). */

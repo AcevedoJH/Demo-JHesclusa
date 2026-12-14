@@ -14,6 +14,7 @@ import {
   CLAVE_PRUEBA,
   CORREO_TITULAR,
   crearServidorPrueba,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 
 let srv: Servidor;
@@ -75,6 +76,7 @@ beforeEach(async () => {
   await delegada.pedir("POST /auth/login", { email: CORREO, password: CLAVE });
   idDelegada = (await bd.select().from(user).where(eq(user.email, CORREO)))[0]!.id;
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
+  await ponerAplicacion2fa(bd, idDelegada);
 });
 afterEach(() => cerrarBd());
 
@@ -144,6 +146,7 @@ describe("PUT /admin/users/:id/admin-role", () => {
     let r = await poner(titular, idDelegada, { role: "admin", permissions: ["invitations"] });
     expect([r.status, r.cuerpo.code]).toEqual([409, "two_factor_missing"]);
     await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
+    await ponerAplicacion2fa(bd, idDelegada);
     expect((await poner(titular, idDelegada, { role: "admin", permissions: [] })).status).toBe(422);
     expect(
       (
@@ -277,6 +280,7 @@ describe("invitación de administrador: los permisos entran en vigor al activar 
     expect(await permisosVigentes(bd, id)).toEqual(["invitations"]);
     expect((await nueva.pedir("GET /admin/invitations")).status).toBe(403); // sin 2FA
     await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, id));
+    await ponerAplicacion2fa(bd, id);
     expect((await nueva.pedir("GET /admin/invitations")).status).toBe(200);
     expect((await nueva.pedir("GET /admin/abuse-reports")).status).toBe(403);
   });

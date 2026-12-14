@@ -12,6 +12,7 @@ import { LimiteEnvios } from "./formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "./confianza/sello";
 import { crearAuth } from "./auth/auth";
+import { enviarCodigoDosFactores } from "./auth/dosFactoresCorreo";
 import { iniciarBase } from "./bootstrap";
 import type { Servidor } from "./http/contexto";
 import { Limitador } from "./http/limitador";
@@ -79,7 +80,18 @@ async function crear(): Promise<Servidor> {
   const servidor: Servidor = {
     config,
     bd,
-    auth: crearAuth({ bd, secreto, urlBase: config.APP_URL }),
+    auth: crearAuth({
+      bd,
+      secreto,
+      urlBase: config.APP_URL,
+      // El envío del código por correo usa el enviador real, que se crea justo debajo (por eso se pide al usarlo).
+      enviarCodigo: (persona, codigo) =>
+        enviarCodigoDosFactores(
+          { bd, correo: () => servidor.correo, origen: new URL(config.APP_URL).origin },
+          persona,
+          codigo,
+        ),
+    }),
     limitador: new Limitador(),
     // El token CSRF se firma con una clave DERIVADA: así no se reutiliza el secreto de sesiones tal cual.
     secretoCsrf: createHmac("sha256", secreto).update("jah:csrf:v1").digest("base64url"),

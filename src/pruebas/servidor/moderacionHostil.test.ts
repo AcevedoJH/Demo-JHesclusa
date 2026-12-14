@@ -22,6 +22,7 @@ import {
   CORREO_TITULAR,
   crearServidorPrueba,
   ORIGEN,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 
 let srv: Servidor;
@@ -144,6 +145,7 @@ describe("protección de las peticiones", () => {
     const r = await b.pedir("GET /admin/users/:id", undefined, { params: { id: ana } });
     expect(r.status).toBe(403);
     await bd.update(user).set({ rol: "admin", twoFactorEnabled: true }).where(eq(user.id, bea));
+    await ponerAplicacion2fa(bd, bea);
     expect((await b.pedir("GET /admin/users/:id", undefined, { params: { id: ana } })).status).toBe(
       403,
     );

@@ -5,6 +5,7 @@
  * Todo es de la persona dueña del servidor: el de otra persona da `404`, igual que si no existiera.
  * Cambiar la política exige el 2FA (decide qué puede hacer un agente con tus servidores) y queda en la auditoría.
  */
+import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, desc, eq, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -57,7 +58,8 @@ export async function politicaGuardar(
   const s = await exigirSesion(req, srv);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
-  if (!persona.twoFactorEnabled) throw new ErrorHttp(403, "two_factor_missing");
+  if (!(await tieneDosFactoresFuertes(srv.bd, persona.id)))
+    throw new ErrorHttp(403, "two_factor_missing");
   const fila = await servidorPropio(srv, s.idUsuario, p.sid ?? "");
   const { allowed } = await leerJson(req, Politica);
   await srv.bd

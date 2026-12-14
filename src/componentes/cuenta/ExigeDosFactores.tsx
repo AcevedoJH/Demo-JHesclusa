@@ -25,12 +25,17 @@ interface Props {
 export function ExigeDosFactores({ motivo, onCerrar, children }: Props) {
   const t = useTexto();
   const datos = useDatos();
-  const [estado, setEstado] = useState<"cargando" | "si" | "no" | "error">("cargando");
+  const [estado, setEstado] = useState<"cargando" | "si" | "no" | "correo" | "error">("cargando");
   useEffect(() => {
     let activo = true;
     datos.cuenta
       .obtener()
-      .then((c) => activo && setEstado(c.dosFactores ? "si" : "no"))
+      .then(
+        (c) =>
+          activo &&
+          // El código por correo es un factor más débil: no vale para las acciones sensibles.
+          setEstado(!c.dosFactores ? "no" : c.metodoDosFactores === "email" ? "correo" : "si"),
+      )
       .catch(() => activo && setEstado("error"));
     return () => {
       activo = false;
@@ -48,7 +53,7 @@ export function ExigeDosFactores({ motivo, onCerrar, children }: Props) {
   return (
     <>
       <Alerta tipo="warn">
-        {t(motivo)}{" "}
+        {t(estado === "correo" ? "need2faApp" : motivo)}{" "}
         {/* Al ir a «Mi cuenta» se cierra la ventana: si no, al volver seguiría abierta. */}
         <Link href="/settings/account" onClick={onCerrar}>
           {t("need2faLink")}

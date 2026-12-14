@@ -746,6 +746,23 @@ export const es = {
   need2faToken:
     "Para crear un token de gateway debes activar antes la verificación en dos pasos: da acceso a tus servidores desde herramientas de terceros, como Claude Code.",
   need2faLink: "Ir a «Mi cuenta»",
+  need2faApp:
+    "Esta acción exige la aplicación autenticadora: el código por correo no basta. Cambia tu verificación en dos pasos a la aplicación.",
+  tfaChoose: "¿Cómo quieres recibir el código de verificación al entrar?",
+  tfaChooseApp: "Aplicación autenticadora (recomendada)",
+  tfaChooseAppHint:
+    "Google Authenticator, Microsoft Authenticator u otra. Más segura y vale para todas las acciones.",
+  tfaChooseMail: "Código por correo",
+  tfaChooseMailHint:
+    "Te enviamos un código a tu correo cada vez que entras. Más sencilla, pero más débil: no vale para añadir servidores externos ni crear tokens de gateway.",
+  tfaMailSent:
+    "Te hemos enviado un código de 6 dígitos a tu correo. Escríbelo aquí; caduca en 10 minutos.",
+  acc2faOnMail: "Activada (por correo)",
+  acc2faUseApp: "Usar aplicación autenticadora",
+  login2faMailHint:
+    "Te hemos enviado un código de 6 dígitos a tu correo. Escríbelo aquí; caduca en 10 minutos.",
+  login2faResend: "Enviar otro código",
+  login2faResent: "Código enviado de nuevo",
   socialOr: "o continúa con",
   socialGoogle: "Continuar con Google",
   socialMicrosoft: "Continuar con Microsoft",
@@ -773,6 +790,13 @@ export const es = {
   usrCount: "Mostrando {a} de {b} usuarios",
   usrMore: "Mostrar {n} más",
   usrShowAll: "Mostrar todos ({n})",
+  tfaResetTitle: "Verificación en dos pasos",
+  tfaResetText:
+    "Si la persona perdió su dispositivo y sus códigos de recuperación, tras comprobar su identidad puedes reiniciar su verificación en dos pasos: se borra su clave, se cierran sus sesiones y se le avisa por correo. Podrá entrar con su contraseña y volver a activarla.",
+  tfaResetBtn: "Reiniciar verificación en dos pasos",
+  tfaResetConfirm: "Reiniciar",
+  tfaResetNone: "Esta cuenta no tiene la verificación en dos pasos activada.",
+  tfaResetDone: "Verificación en dos pasos reiniciada",
   usrPrivacy:
     "Aquí ves quién es la persona, su rol y cuándo se conectó por última vez. No ves el contenido de sus publicaciones ni sus credenciales. Para resolver dudas o investigar puedes abrir el registro de actividad de su cuenta (cada consulta queda anotada).",
   logTitle: "Registro de actividad de la cuenta",
@@ -960,8 +984,9 @@ export const es = {
   errPwShort: "La contraseña nueva debe tener al menos 12 caracteres y ser distinta de la actual.",
   errEmailBad: "Escribe un correo válido y distinto del actual.",
   tfaTitle: "Activar la verificación en dos pasos",
-  tfaStep1:
-    "Introduce esta clave en tu aplicación de autenticación (o escanea el QR que mostrará el servidor):",
+  tfaStep1: "Escanea este código QR con tu aplicación de autenticación:",
+  tfaQrAlt: "Código QR para la aplicación de autenticación",
+  tfaOrKey: "¿No puedes escanearlo? Introduce esta clave a mano:",
   tfaCode: "Código de 6 dígitos",
   tfaVerify: "Verificar y activar",
   tfaBad: "El código no es correcto. Inténtalo de nuevo.",

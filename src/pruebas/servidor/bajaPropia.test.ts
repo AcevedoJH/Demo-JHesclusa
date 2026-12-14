@@ -15,6 +15,7 @@ import {
   CORREO_TITULAR,
   crearServidorPrueba,
   ORIGEN,
+  ponerAplicacion2fa,
 } from "./ayudasHttp";
 
 let srv: Servidor;
@@ -40,8 +41,11 @@ beforeEach(async () => {
 afterEach(() => cerrarBd());
 
 /** El ayudante común activa el 2FA de TODAS las cuentas; aquí solo el del titular, para que Ana entre sin segundo paso. */
-const activarDosFactoresSoloDelTitular = () =>
-  bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.email, CORREO_TITULAR));
+const activarDosFactoresSoloDelTitular = async () => {
+  await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.email, CORREO_TITULAR));
+  const [t] = await bd.select({ id: user.id }).from(user).where(eq(user.email, CORREO_TITULAR));
+  await ponerAplicacion2fa(bd, t!.id);
+};
 const pedirBaja = (password = CLAVE_PRUEBA) => ana.pedir("DELETE /me", { password });
 const fila = async () => (await bd.select().from(user).where(eq(user.id, idAna)))[0]!;
 const enDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);

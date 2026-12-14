@@ -7,9 +7,10 @@ import { LimiteEnvios } from "@/servidor/formularios/antiSpam";
 import { createHmac } from "node:crypto";
 import { claveSello } from "@/servidor/confianza/sello";
 import { crearAuth } from "@/servidor/auth/auth";
+import { enviarCodigoDosFactores } from "@/servidor/auth/dosFactoresCorreo";
 import { sembrarTitular } from "@/servidor/auth/siembra";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
-import { user } from "@/servidor/bd/esquema";
+import { twoFactor, user } from "@/servidor/bd/esquema";
 import { resolverDestinoEventos } from "@/servidor/http/manejadoresCola";
 import { EmisorAvisos } from "@/servidor/avisos/emisor";
 import { ConcentradorEventos } from "@/servidor/mcp/concentradorEventos";
@@ -57,7 +58,13 @@ export async function crearServidorPrueba() {
   const srv: Servidor = {
     config: { DATABASE_URL: "pglite", APP_URL: ORIGEN, NODE_ENV: "test" },
     bd,
-    auth: crearAuth({ bd, secreto: SECRETO_PRUEBA, urlBase: ORIGEN }),
+    auth: crearAuth({
+      bd,
+      secreto: SECRETO_PRUEBA,
+      urlBase: ORIGEN,
+      enviarCodigo: (persona, codigo) =>
+        enviarCodigoDosFactores({ bd, correo: () => srv.correo, origen: ORIGEN }, persona, codigo),
+    }),
     limitador: new Limitador(reloj.ahora),
     secretoCsrf: createHmac("sha256", SECRETO_PRUEBA).update("jah:csrf:v1").digest("base64url"),
     claveSello: claveSello(SECRETO_PRUEBA),
@@ -89,6 +96,21 @@ export interface RespuestaPrueba {
 /** Pone el 2FA al titular directamente en la base de datos (la bandeja lo exige a quien administra). */
 export async function activarDosFactoresDelTitular(bd: Bd): Promise<void> {
   await bd.update(user).set({ twoFactorEnabled: true });
+  for (const u of await bd.select({ id: user.id }).from(user)) await ponerAplicacion2fa(bd, u.id);
+}
+
+/** Da a la persona una aplicación autenticadora ya confirmada (el factor FUERTE: no basta el flag del usuario). */
+export async function ponerAplicacion2fa(bd: Bd, idUsuario: string): Promise<void> {
+  await bd
+    .insert(twoFactor)
+    .values({
+      id: `tf-${idUsuario}`,
+      secret: "x",
+      backupCodes: "y",
+      userId: idUsuario,
+      verified: true,
+    })
+    .onConflictDoNothing();
 }
 
 export interface OpcionesPeticion {

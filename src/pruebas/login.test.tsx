@@ -63,6 +63,20 @@ describe("acceso", () => {
     await vi.waitFor(() => expect(empujar).toHaveBeenCalledWith("/inbox"));
   });
 
+  it("con 2FA por correo: avisa de que se mandó el código, no ofrece códigos de recuperación y deja reenviar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await enviarClave(usuario, "doble-correo@ejemplo.com");
+    expect(
+      await screen.findByText(/Te hemos enviado un código de 6 dígitos a tu correo/),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /código de recuperación/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Enviar otro código" })).toBeVisible();
+    await usuario.type(screen.getByLabelText("Código de 6 dígitos"), "123456");
+    await usuario.click(screen.getByRole("button", { name: "Verificar y entrar" }));
+    await vi.waitFor(() => expect(empujar).toHaveBeenCalledWith("/inbox"));
+  });
+
   it("el botón de verificar no se activa hasta tener 6 dígitos y solo admite números", async () => {
     const usuario = userEvent.setup();
     renderizar();

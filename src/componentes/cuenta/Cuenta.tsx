@@ -44,6 +44,7 @@ type Ventana =
   | "quitarRecuperacion"
   | "clave"
   | "dosFactores"
+  | "dosFactoresApp"
   | "desactivar"
   | "borrar"
   | null;
@@ -237,17 +238,30 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             <p className="small" style={{ margin: "6px 0" }}>
               <b>{t("acc2fa")}</b>:{" "}
               <Etiqueta estado={cuenta.dosFactores ? "online" : "rejected"}>
-                {t(cuenta.dosFactores ? "acc2faOn" : "accOff")}
+                {t(
+                  cuenta.dosFactores
+                    ? cuenta.metodoDosFactores === "email"
+                      ? "acc2faOnMail"
+                      : "acc2faOn"
+                    : "accOff",
+                )}
               </Etiqueta>{" "}
               {cuenta.dosFactores ? (
-                <Boton
-                  pequeno
-                  variante="danger"
-                  disabled={dosFactoresObligatorio}
-                  onClick={() => setVentana("desactivar")}
-                >
-                  {t("acc2faDisable")}
-                </Boton>
+                <>
+                  <Boton
+                    pequeno
+                    variante="danger"
+                    disabled={dosFactoresObligatorio}
+                    onClick={() => setVentana("desactivar")}
+                  >
+                    {t("acc2faDisable")}
+                  </Boton>{" "}
+                  {cuenta.metodoDosFactores === "email" && (
+                    <Boton pequeno variante="primary" onClick={() => setVentana("dosFactoresApp")}>
+                      {t("acc2faUseApp")}
+                    </Boton>
+                  )}
+                </>
               ) : (
                 <Boton pequeno variante="primary" onClick={() => setVentana("dosFactores")}>
                   {t("accEnable")}
@@ -447,6 +461,12 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
       />
       <ModalClave abierto={ventana === "clave"} onCerrar={cerrar} onCambio={cambio} />
       <ModalDosFactores abierto={ventana === "dosFactores"} onCerrar={cerrar} onCambio={cambio} />
+      <ModalDosFactores
+        abierto={ventana === "dosFactoresApp"}
+        onCerrar={cerrar}
+        onCambio={cambio}
+        soloApp
+      />
       <ModalDesactivar2FA abierto={ventana === "desactivar"} onCerrar={cerrar} onCambio={cambio} />
       <ModalBorrarCuenta abierto={ventana === "borrar"} onCerrar={cerrar} onCambio={cambio} />
     </section>

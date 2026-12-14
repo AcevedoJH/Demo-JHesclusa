@@ -9,7 +9,8 @@
  * Cada ventana vive dentro de un Modal: al cerrarse, su estado (y lo escrito) se descarta.
  */
 import { claveDeError } from "@/i18n/errores";
-import { useState, type FormEvent } from "react";
+import QRCode from "qrcode";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -385,14 +386,27 @@ export function ModalClave({ abierto, ...resto }: BaseProps) {
 /* Activar la verificación en dos pasos                                */
 /* ------------------------------------------------------------------ */
 
-function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
+function FormularioDosFactores({
+  onCerrar,
+  onCambio,
+  soloApp = false,
+}: Omit<BaseProps, "abierto"> & { soloApp?: boolean }) {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
   // Primero se pide la contraseña (reautenticación); con ella el servidor entrega la clave que se
   // introduce en la aplicación de autenticación.
+  const { sesion } = useSesion();
+  // Titular y delegados solo pueden usar la aplicación (el correo es un factor más débil); el resto elige.
+  const puedeCorreo = !soloApp && sesion.estado === "autenticado" && sesion.usuario.rol === "user";
+  const [metodo, setMetodo] = useState<"app" | "correo" | null>(puedeCorreo ? null : "app");
   const [clave, setClave] = useState("");
   const [secreto, setSecreto] = useState<string | null>(null);
+  // Con el método «correo»: ya se mandó el primer código y se espera que lo escriba.
+  const [codigoEnviado, setCodigoEnviado] = useState(false);
+  // Imagen del QR (se dibuja en el navegador a partir de la dirección otpauth; el secreto no sale de aquí).
+  const [uri, setUri] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
   const [codigo, setCodigo] = useState("");
   // Códigos de recuperación: se muestran UNA vez, al terminar.
   const [codigos, setCodigos] = useState<string[] | null>(null);
@@ -402,16 +416,40 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
     e.preventDefault();
     void enviar(
       async () => {
-        setSecreto((await datos.cuenta.iniciarDosFactores(clave)).secreto);
+        if (metodo === "correo") {
+          await datos.cuenta.iniciarDosFactoresCorreo(clave);
+          setCodigoEnviado(true);
+          return;
+        }
+        const inicio = await datos.cuenta.iniciarDosFactores(clave);
+        setUri(inicio.uriOtpauth ?? null);
+        setSecreto(inicio.secreto);
       },
       (err) => (err.codigo === "clave" ? "errPwWrong" : claveDeError(err)),
     );
   }
 
+  useEffect(() => {
+    if (uri === null) return;
+    let vigente = true;
+    QRCode.toDataURL(uri, { margin: 1, width: 220 })
+      .then((img) => vigente && setQr(img))
+      .catch(() => vigente && setQr(null)); // sin QR queda la clave escrita
+    return () => {
+      vigente = false;
+    };
+  }, [uri]);
+
   function verificar(e: FormEvent) {
     e.preventDefault();
     void enviar(
       async () => {
+        if (metodo === "correo") {
+          onCambio(await datos.cuenta.confirmarDosFactoresCorreo(codigo));
+          avisar(t("tfaDone"));
+          onCerrar();
+          return;
+        }
         const r = await datos.cuenta.confirmarDosFactores(codigo);
         onCambio(r.estado);
         setCodigos(r.codigosRecuperacion);
@@ -450,6 +488,56 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
     );
   }
 
+  // Paso 0 (solo usuarios normales): elegir cómo recibir el código.
+  if (metodo === null) {
+    return (
+      <div>
+        <p className="small">{t("tfaChoose")}</p>
+        <div className="form">
+          <Boton variante="primary" onClick={() => setMetodo("app")}>
+            {t("tfaChooseApp")}
+          </Boton>
+          <p className="small muted" style={{ margin: 0 }}>
+            {t("tfaChooseAppHint")}
+          </p>
+          <Boton onClick={() => setMetodo("correo")}>{t("tfaChooseMail")}</Boton>
+          <p className="small muted" style={{ margin: 0 }}>
+            {t("tfaChooseMailHint")}
+          </p>
+        </div>
+        <div className="actions" style={{ border: 0, marginTop: 12 }}>
+          <Boton onClick={onCerrar}>{t("cancel")}</Boton>
+        </div>
+      </div>
+    );
+  }
+
+  // Por correo, ya enviado el código: solo falta escribirlo.
+  if (metodo === "correo" && codigoEnviado) {
+    return (
+      <form onSubmit={verificar} noValidate>
+        <p className="small">{t("tfaMailSent")}</p>
+        <div className="form">
+          <Campo
+            etiqueta={t("tfaCode")}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
+          />
+          {error && <Alerta tipo="err">{t(error)}</Alerta>}
+        </div>
+        <Acciones
+          onCerrar={onCerrar}
+          textoAccion={t("tfaVerify")}
+          enviando={enviando}
+          deshabilitado={codigo.length !== 6}
+        />
+      </form>
+    );
+  }
+
   // Paso 1: la contraseña. Hasta que no es correcta no se muestra ninguna clave.
   if (secreto === null) {
     return (
@@ -478,6 +566,20 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
   return (
     <form onSubmit={verificar} noValidate>
       <p className="small">{t("tfaStep1")}</p>
+      {qr !== null && (
+        // eslint-disable-next-line @next/next/no-img-element -- imagen generada en local (data URL)
+        <img
+          src={qr}
+          alt={t("tfaQrAlt")}
+          width={220}
+          height={220}
+          style={{ display: "block", margin: "8px auto", background: "#fff" }}
+          data-testid="qr-2fa"
+        />
+      )}
+      <p className="small" style={{ textAlign: "center" }}>
+        {t("tfaOrKey")}
+      </p>
       <p
         className="mono"
         style={{ fontSize: "1.2em", textAlign: "center" }}
@@ -506,11 +608,15 @@ function FormularioDosFactores({ onCerrar, onCambio }: Omit<BaseProps, "abierto"
   );
 }
 
-export function ModalDosFactores({ abierto, ...resto }: BaseProps) {
+export function ModalDosFactores({
+  abierto,
+  soloApp,
+  ...resto
+}: BaseProps & { soloApp?: boolean }) {
   const t = useTexto();
   return (
     <Modal abierto={abierto} titulo={t("tfaTitle")} onCerrar={resto.onCerrar}>
-      <FormularioDosFactores {...resto} />
+      <FormularioDosFactores {...resto} soloApp={soloApp} />
     </Modal>
   );
 }

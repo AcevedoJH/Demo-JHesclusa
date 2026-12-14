@@ -7,6 +7,7 @@
  * no bloqueado → límites por persona → SOLO ENTONCES la sonda (`tools/list` por el cliente seguro). El servidor y
  * su declaración sellada se guardan en UNA transacción: o quedan los dos o ninguno.
  */
+import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -76,7 +77,8 @@ async function exigirFirmante(req: Request, srv: Servidor) {
   const s = await exigirSesion(req, srv);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
-  if (!persona.twoFactorEnabled) throw new ErrorHttp(403, "two_factor_missing");
+  if (!(await tieneDosFactoresFuertes(srv.bd, persona.id)))
+    throw new ErrorHttp(403, "two_factor_missing");
   limitarLlamadasAlServidor(srv, s.idUsuario);
   if (!reautenticadaReciente(s.token)) throw new ErrorHttp(403, "reauth_required");
   return s;

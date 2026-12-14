@@ -41,6 +41,23 @@ describe("Módulos del servidor multiuso", () => {
     expect(screen.queryByRole("form", { name: "Avisos al móvil" })).toBeNull();
   });
 
+  it("tras activar el módulo elegido en la URL (?modulo=…) ya salen los demás: el desplegable «Activar más módulos»", async () => {
+    const u = userEvent.setup();
+    renderizar("webhook");
+    const f = await screen.findByRole("form", { name: "Webhook saliente" });
+    // Mientras está sin activar: modo guiado, un solo módulo y sin desplegable.
+    expect(screen.queryByLabelText("Activar más módulos:")).toBeNull();
+    await u.type(within(f).getByLabelText("Dirección de destino"), "https://ejemplo.com/hook");
+    await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
+    // Ya activo: sigue la URL con el módulo, pero el desplegable con los demás aparece.
+    await waitFor(() => expect(screen.getByLabelText("Activar más módulos:")).toBeInTheDocument());
+    expect(screen.getByRole("form", { name: "Webhook saliente" })).toBeInTheDocument();
+    await u.click(screen.getByLabelText("Activar más módulos:"));
+    expect(
+      await screen.findByRole("option", { name: "Avisos al móvil · Sin activar" }),
+    ).toBeInTheDocument();
+  });
+
   it("genera un formulario por módulo con los campos del esquema; los secretos son contraseñas", async () => {
     renderizar();
     const avisos = await abrir("Avisos al móvil");

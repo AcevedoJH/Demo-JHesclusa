@@ -209,7 +209,10 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       if (inicio.startsWith("doble")) {
         // La contraseña sola NO abre sesión: queda pendiente del código.
         pendienteDosFactores = persona;
-        return { tipo: "dos_factores" };
+        // `doble-correo@…` simula una cuenta con el segundo factor por correo.
+        return inicio.startsWith("doble-correo")
+          ? { tipo: "dos_factores", metodo: "email" }
+          : { tipo: "dos_factores" };
       }
       return { tipo: "ok", usuario: abrirSesion(persona) };
     },
@@ -221,10 +224,16 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       const valido =
         "codigo" in entrada
           ? entrada.codigo.trim() === CODIGO_2FA_DEMO
-          : entrada.recuperacion.trim().toUpperCase() === CODIGO_RECUPERACION_DEMO;
+          : "codigoCorreo" in entrada
+            ? entrada.codigoCorreo.trim() === CODIGO_2FA_DEMO
+            : entrada.recuperacion.trim().toUpperCase() === CODIGO_RECUPERACION_DEMO;
       if (!valido) return null;
       pendienteDosFactores = null;
       return abrirSesion(persona);
+    },
+
+    async enviarCodigoCorreo() {
+      await esperar(0);
     },
 
     async cerrarSesion() {

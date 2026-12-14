@@ -10,6 +10,7 @@
  *    de servidores por su nombre; aquí se guardan sus ids (así un cambio de nombre no rompe el token).
  *  - Todo es de la persona: un id de otra persona da `404`, igual que si no existiera.
  */
+import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -79,7 +80,8 @@ export async function tokenCrear(req: Request, srv: Servidor): Promise<Response>
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
   // Un token da acceso a servidores que publican en tu nombre: se exige el 2FA a TODOS, no solo a quien administra.
-  if (!persona.twoFactorEnabled) throw new ErrorHttp(403, "two_factor_missing");
+  if (!(await tieneDosFactoresFuertes(srv.bd, persona.id)))
+    throw new ErrorHttp(403, "two_factor_missing");
 
   const cuerpo = await leerJson(req, Creacion);
   const clave = req.headers.get("idempotency-key")?.trim() || null;
