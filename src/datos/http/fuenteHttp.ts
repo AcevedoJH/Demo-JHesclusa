@@ -352,7 +352,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
 
     async obtenerSesion() {
       try {
-        return aUsuario(await c.pedir({ metodo: "GET", ruta: `${API}/me`, esquema: EsquemaYo }));
+        const yo = await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/me`,
+          consulta: { probe: 1 },
+          esquema: EsquemaYo.nullable(),
+        });
+        return yo === null ? null : aUsuario(yo);
       } catch (err) {
         // Sin sesión no es un fallo: es «nadie ha entrado».
         if (err instanceof ErrorFuente && err.codigo === "no_autenticado") return null;
