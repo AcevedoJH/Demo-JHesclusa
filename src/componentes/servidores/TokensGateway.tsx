@@ -3,7 +3,7 @@
 /**
  * Tokens de gateway: la credencial que usa Claude Code para llegar a tus servidores a través del
  * panel (ADR-011: nunca es una clave de Anthropic). El valor completo se muestra UNA sola vez, al
- * crearlo; después solo se ve su nombre, alcance y último uso. Se pueden revocar.
+ * crearlo; después solo se ve su nombre, alcance y último uso. Se pueden revocar y, una vez revocados, borrar de la lista.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -150,6 +150,16 @@ export function TokensGateway() {
     }
   }
 
+  async function borrar(id: string) {
+    try {
+      await datos.tokens.borrar(id);
+      setTokens((lista) => (lista ?? []).filter((x) => x.id !== id));
+      avisar(t("tokenDeleted"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
+    }
+  }
+
   async function copiar(valor: string) {
     avisar(t((await copiarAlPortapapeles(valor)) ? "ccCopied" : "errGeneric"));
   }
@@ -230,6 +240,16 @@ export function TokensGateway() {
                         aria-label={`${t("revoke")}: ${tk.nombre}`}
                       >
                         {t("revoke")}
+                      </Boton>
+                    )}
+                    {tk.estado === "revoked" && (
+                      <Boton
+                        pequeno
+                        variante="danger"
+                        onClick={() => void borrar(tk.id)}
+                        aria-label={`${t("tokenDelete")}: ${tk.nombre}`}
+                      >
+                        {t("tokenDelete")}
                       </Boton>
                     )}
                   </td>

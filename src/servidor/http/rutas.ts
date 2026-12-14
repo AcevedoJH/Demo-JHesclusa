@@ -135,6 +135,7 @@ export const RUTAS = {
   "GET /gateway-tokens": tokens.tokensListar,
   "POST /gateway-tokens": tokens.tokenCrear,
   "DELETE /gateway-tokens/:id": tokens.tokenRevocar,
+  "DELETE /gateway-tokens/:id/record": tokens.tokenBorrar,
 } as const satisfies Record<string, Manejador>;
 
 export type ClaveRuta = keyof typeof RUTAS;
