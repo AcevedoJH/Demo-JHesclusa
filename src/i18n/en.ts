@@ -243,6 +243,8 @@ export const en: Record<ClaveTexto, string> = {
   ccModeHidden: "With hidden secrets",
   ccModeHintSimple:
     "Shorter and easier to read: you edit the token in the command yourself. Meant for when you are on your own.",
+  ccOsHintSimple:
+    "The simple command is the same on every system: it is a Claude Code command and is written the same in any terminal. What changes depending on the terminal is the “With hidden secrets” command.",
   ccModeHintHidden:
     "Longer, but the terminal asks for the token and what you paste is not shown on screen or saved in the history.",
   ccRunSimple:

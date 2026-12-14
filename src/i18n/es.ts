@@ -241,6 +241,8 @@ export const es = {
   ccModeHidden: "Con secretos ocultos",
   ccModeHintSimple:
     "Más corto y fácil de leer: editas tú el token en el propio comando. Pensado para cuando estás a solas.",
+  ccOsHintSimple:
+    "El comando sencillo es igual en todos los sistemas: es un comando de Claude Code y se escribe igual en cualquier terminal. Lo que cambia según la terminal es el comando «Con secretos ocultos».",
   ccModeHintHidden:
     "Más largo, pero la terminal te pide el token y lo que pegues no se ve en pantalla ni queda en el historial.",
   ccRunSimple:

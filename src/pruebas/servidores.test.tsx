@@ -596,7 +596,15 @@ describe("Tokens y conexión: tokens de gateway", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Linux", "macOS", "Windows (PowerShell)", "Windows (Git Bash o WSL)"]);
+    // En el sencillo, el comando es igual en todos los sistemas y una línea lo explica.
+    const sencillo = (await screen.findByText(/claude mcp add/)).textContent;
+    expect(
+      screen.getByText(/El comando sencillo es igual en todos los sistemas/),
+    ).toBeInTheDocument();
+    await usuario.selectOptions(so, "macos");
+    expect((await screen.findByText(/claude mcp add/)).textContent).toBe(sencillo);
     await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
+    expect(screen.queryByText(/El comando sencillo es igual en todos los sistemas/)).toBeNull();
     await usuario.selectOptions(so, "windows-powershell");
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Read-Host");
