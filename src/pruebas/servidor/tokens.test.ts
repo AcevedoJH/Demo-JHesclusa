@@ -275,3 +275,58 @@ describe("listar y revocar", () => {
     expect(intacto.revocadoEn).toBeNull();
   });
 });
+
+describe("borrar un token revocado", () => {
+  it("un token activo NO se borra (409 not_revoked); revocado sí (204) y desaparece de la lista; repetir da 404", async () => {
+    const c = await entrar();
+    const id = (await crear(c, { name: "t", scope: "all" })).cuerpo.record.id;
+    const activo = await c.pedir("DELETE /gateway-tokens/:id/record", undefined, {
+      params: { id },
+    });
+    expect([activo.status, activo.cuerpo.code]).toEqual([409, "not_revoked"]);
+    expect(await bd.select().from(tokensGateway).where(eq(tokensGateway.id, id))).toHaveLength(1);
+
+    await c.pedir("DELETE /gateway-tokens/:id", undefined, { params: { id } });
+    const r = await c.pedir("DELETE /gateway-tokens/:id/record", undefined, { params: { id } });
+    expect(r.status).toBe(204);
+    expect(await bd.select().from(tokensGateway).where(eq(tokensGateway.id, id))).toHaveLength(0);
+    expect((await c.pedir("GET /gateway-tokens")).cuerpo.items).toHaveLength(0);
+
+    const otra = await c.pedir("DELETE /gateway-tokens/:id/record", undefined, { params: { id } });
+    expect(otra.status).toBe(404);
+    const acciones = await bd.select().from(auditoria).where(eq(auditoria.referencia, id));
+    expect(acciones.map((a) => a.accion)).toContain("token_gateway.borrar");
+  });
+
+  it("sin sesión 401; el token revocado de otra persona o un id raro dan 404 y no se borran", async () => {
+    const sin = new ClientePrueba(srv);
+    expect(
+      (
+        await sin.pedir("DELETE /gateway-tokens/:id/record", undefined, {
+          params: { id: "00000000-0000-0000-0000-000000000000" },
+        })
+      ).status,
+    ).toBe(401);
+    const c = await entrar();
+    await bd
+      .insert(user)
+      .values({ id: "otra2", name: "Otra", email: "otra2@ejemplo.com", rol: "user" });
+    const [ajeno] = await bd
+      .insert(tokensGateway)
+      .values({
+        propietario: "otra2",
+        nombre: "ajeno",
+        huella: huellaDe("q"),
+        todos: true,
+        revocadoEn: new Date(),
+      })
+      .returning();
+    for (const id of [ajeno.id, "no-es-un-id"]) {
+      const r = await c.pedir("DELETE /gateway-tokens/:id/record", undefined, { params: { id } });
+      expect([r.status, r.cuerpo.code], id).toEqual([404, "not_found"]);
+    }
+    expect(
+      await bd.select().from(tokensGateway).where(eq(tokensGateway.id, ajeno.id)),
+    ).toHaveLength(1);
+  });
+});

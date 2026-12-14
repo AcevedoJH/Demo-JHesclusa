@@ -15,7 +15,15 @@ import { z } from "zod";
 import { anotar } from "../auditoria";
 import { servidoresMcp, tokensGateway, user } from "../bd/esquema";
 import { generarToken, huellaDe } from "../gateway/tokens";
-import { exigirSesion, ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
+import {
+  exigirSesion,
+  ipDe,
+  json,
+  leerJson,
+  sinContenido,
+  type Parametros,
+  type Servidor,
+} from "./contexto";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 
 /** Máximo de tokens ACTIVOS por persona (acota el daño de una cuenta comprometida y la tabla). */
@@ -169,4 +177,32 @@ export async function tokenRevocar(req: Request, srv: Servidor, p: Parametros): 
   }
   const nombres = await nombresDeServidores(srv, s.idUsuario);
   return json(aRegistro(actual, nombres));
+}
+
+/**
+ * `DELETE /gateway-tokens/:id/record`: borra del todo un token YA REVOCADO (para no arrastrar una lista interminable).
+ * Un token activo no se borra (hay que revocarlo antes: así nadie borra por error uno que está en uso). Es de la
+ * persona: el de otra o un id raro dan `404`. Repetirlo da `404` (ya no existe). Queda en la auditoría sin el valor.
+ */
+export async function tokenBorrar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  const id = p.id ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw noEncontrado();
+  const [fila] = await srv.bd
+    .select()
+    .from(tokensGateway)
+    .where(and(eq(tokensGateway.id, id), eq(tokensGateway.propietario, s.idUsuario)));
+  if (!fila) throw noEncontrado();
+  if (!fila.revocadoEn) throw new ErrorHttp(409, "not_revoked");
+  await srv.bd
+    .delete(tokensGateway)
+    .where(and(eq(tokensGateway.id, id), eq(tokensGateway.propietario, s.idUsuario)));
+  await anotar(srv.bd, {
+    actor: s.idUsuario,
+    propietario: s.idUsuario,
+    accion: "token_gateway.borrar",
+    referencia: id,
+    ip: ipDe(req),
+  });
+  return sinContenido();
 }

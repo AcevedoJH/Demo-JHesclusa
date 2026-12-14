@@ -32,9 +32,16 @@ export function ErrorCarga({
       </Alerta>
     );
   }
+  const accesoCaducado = error instanceof ErrorFuente && error.codigo === "acceso_caducado";
   return (
     <Alerta tipo="err">
       {t(claveDeError(error, mensaje))}{" "}
+      {accesoCaducado && (
+        // Abre una página de administración: Access pide el acceso de nuevo y deja la cookie; luego «Reintentar».
+        <a href="/admin/users" target="_blank" rel="noopener noreferrer">
+          {t("renewAccess")}
+        </a>
+      )}{" "}
       <Boton pequeno onClick={onReintentar}>
         {t("retry")}
       </Boton>

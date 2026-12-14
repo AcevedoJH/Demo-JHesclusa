@@ -182,4 +182,37 @@ describe("ClienteApi", () => {
     expect(global).toHaveBeenCalledTimes(1);
     expect(global.mock.calls[0]![0].codigo).toBe("no_autenticado");
   });
+
+  describe("sesión de Access caducada en rutas de administración", () => {
+    const pedirAdmin = (fetchFn: typeof fetch, ruta = "/api/v1/admin/external-servers") =>
+      new ClienteApi({ fetch: fetchFn }).pedir({ metodo: "GET", ruta, esquema: Cosa });
+
+    it("si falla la llamada a /admin pero el servidor responde a una ruta normal → «acceso_caducado»", async () => {
+      const llamadas: string[] = [];
+      const f = (async (url: string) => {
+        llamadas.push(url);
+        if (url.startsWith("/api/v1/admin/")) throw new TypeError("Failed to fetch");
+        return new Response(null, { status: 401 });
+      }) as unknown as typeof fetch;
+      expect((await fallo(pedirAdmin(f))).codigo).toBe("acceso_caducado");
+      expect(llamadas).toEqual(["/api/v1/admin/external-servers", "/api/v1/me"]);
+    });
+
+    it("si tampoco responde la ruta normal, es de verdad una caída de red → «red»", async () => {
+      const f = (async () => {
+        throw new TypeError("Failed to fetch");
+      }) as unknown as typeof fetch;
+      expect((await fallo(pedirAdmin(f))).codigo).toBe("red");
+    });
+
+    it("fuera de /admin un fallo de red sigue siendo «red» y no pregunta nada más", async () => {
+      const llamadas: string[] = [];
+      const f = (async (url: string) => {
+        llamadas.push(url);
+        throw new TypeError("Failed to fetch");
+      }) as unknown as typeof fetch;
+      expect((await fallo(pedirAdmin(f, "/api/v1/cosa"))).codigo).toBe("red");
+      expect(llamadas).toEqual(["/api/v1/cosa"]);
+    });
+  });
 });

@@ -51,6 +51,7 @@ export type CodigoErrorFuente =
   | "correo_bloqueado"
   | "invitacion_existente"
   | "red"
+  | "acceso_caducado"
   | "servidor"
   | "respuesta_invalida"
   | "inesperado";

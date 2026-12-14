@@ -105,6 +105,20 @@ export class ClienteApi {
     }
   }
 
+  /** ¿Responde el servidor a una ruta normal (sin Access)? Cualquier respuesta HTTP vale: lo que importa es que haya red. */
+  private async hayRed(): Promise<boolean> {
+    try {
+      await this.fetchFn(`${this.baseUrl}/api/v1/me`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Envía la petición; si el servidor responde con error, lo traduce y lo lanza. */
   private async enviar<T>(p: Peticion<T>, csrf: string | null): Promise<Response> {
     const url = new URL(this.baseUrl + p.ruta, "http://base.invalid");
@@ -133,6 +147,11 @@ export class ClienteApi {
       });
     } catch {
       // Sin conexión, DNS, CORS, servidor caído…: no hay respuesta que interpretar.
+      // Salvedad: las rutas de administración están detrás de Cloudflare Access. Si la sesión de Access ha caducado,
+      // Cloudflare redirige a su login (otro dominio) y el navegador lo corta como «fallo de red». Se distingue
+      // preguntando a una ruta normal: si esa SÍ responde, hay red y lo que falta es renovar el acceso.
+      if (!p.externa && url.pathname.startsWith("/api/v1/admin/") && (await this.hayRed()))
+        throw new ErrorFuente("acceso_caducado");
       throw new ErrorFuente("red");
     }
 

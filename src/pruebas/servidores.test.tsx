@@ -485,6 +485,20 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(screen.queryByRole("button", { name: /Revocar: Claude Code/ })).not.toBeInTheDocument();
   });
 
+  it("un token revocado se puede borrar de la lista; uno activo no tiene botón «Borrar»", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<PaginaTokens />);
+    // Activo: solo «Revocar», nada de «Borrar».
+    await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
+    expect(screen.queryByRole("button", { name: /^Borrar: Claude Code/ })).not.toBeInTheDocument();
+    const ventana = await screen.findByRole("dialog", { name: "Revocar token" });
+    await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
+    // Revocado: aparece «Borrar»; al pulsarlo la fila desaparece.
+    await usuario.click(await screen.findByRole("button", { name: /^Borrar: Claude Code/ }));
+    expect(await screen.findByText("Token borrado")).toBeInTheDocument();
+    expect(screen.queryByText("Claude Code", { selector: "b" })).not.toBeInTheDocument();
+  });
+
   it("«Conectar Claude Code»: se elige el servidor y el comando sale ya relleno con su dirección; se puede copiar", async () => {
     const usuario = userEvent.setup();
     const escribir = vi.fn().mockResolvedValue(undefined);

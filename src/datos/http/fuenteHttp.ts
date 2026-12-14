@@ -916,6 +916,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         }),
       );
     },
+    async borrar(id) {
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/gateway-tokens/${id}/record`,
+        esquema: null,
+      });
+    },
   };
 
   const catalogo: FuenteCatalogo = {

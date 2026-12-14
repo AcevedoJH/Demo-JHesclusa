@@ -299,6 +299,8 @@ export interface FuenteTokens {
   /** Crea un token. El valor completo se devuelve SOLO aquí. */
   crear(nombre: string, alcance: string[] | "all"): Promise<TokenCreado>;
   revocar(id: string): Promise<TokenGateway>;
+  /** Borra del todo un token YA revocado (uno activo no se puede borrar: primero se revoca). */
+  borrar(id: string): Promise<void>;
 }
 
 /** Catálogo de servidores de la plataforma, por secciones de tareas. */

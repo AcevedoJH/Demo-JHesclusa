@@ -80,5 +80,13 @@ export function crearFuenteTokensMock(opciones: OpcionesTokensMock = {}): Fuente
       t.estado = "revoked";
       return structuredClone(t);
     },
+
+    async borrar(id) {
+      await esperar();
+      const t = tokens.find((x) => x.id === id);
+      if (!t) throw new ErrorFuente("no_existe");
+      if (t.estado !== "revoked") throw new ErrorFuente("estado");
+      tokens = tokens.filter((x) => x.id !== id);
+    },
   };
 }

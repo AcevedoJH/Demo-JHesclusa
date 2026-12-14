@@ -1159,6 +1159,16 @@ describe("tokens y catálogo", () => {
     expect(f.llamadas.at(-1)!.cabeceras["Idempotency-Key"]).toBeTruthy();
     expect((await f.datos.tokens.revocar("t1")).estado).toBe("revoked");
   });
+  it("borrar: DELETE a /gateway-tokens/:id/record (con CSRF) y sin cuerpo en la respuesta", async () => {
+    const f = fuente({ "DELETE /api/v1/gateway-tokens/t1/record": { estado: 204 } });
+    await expect(f.datos.tokens.borrar("t1")).resolves.toBeUndefined();
+    const l = f.llamadas.find((x) => x.url.endsWith("/t1/record"))!;
+    expect(l.metodo).toBe("DELETE");
+    const g = fuente({
+      "DELETE /api/v1/gateway-tokens/t1/record": { estado: 409, json: { code: "not_revoked" } },
+    });
+    await expect(g.datos.tokens.borrar("t1")).rejects.toBeInstanceOf(Error);
+  });
   it("catálogo: activar y volver a leer", async () => {
     const seccion = {
       sections: [

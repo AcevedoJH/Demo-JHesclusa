@@ -27,6 +27,8 @@ export function claveDeError(err: unknown, porDefecto: ClaveTexto = "errGeneric"
       return "errGenTooMany";
     case "red":
       return "errGenNetwork";
+    case "acceso_caducado":
+      return "errGenAccess";
     case "servidor":
     case "respuesta_invalida":
       return "errGenServer";

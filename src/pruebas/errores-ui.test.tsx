@@ -91,6 +91,7 @@ describe("claveDeError", () => {
     ["estado", "errGenConflict"],
     ["demasiadas_peticiones", "errGenTooMany"],
     ["red", "errGenNetwork"],
+    ["acceso_caducado", "errGenAccess"],
     ["servidor", "errGenServer"],
     ["respuesta_invalida", "errGenServer"],
     ["validacion", "errGeneric"],
@@ -147,6 +148,17 @@ describe.each([
     arreglar();
     await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(screen.queryByText(es.errGenNetwork)).not.toBeInTheDocument());
+  });
+
+  it("sesión de Access caducada: lo dice y ofrece «Renovar acceso» (abre administración en otra pestaña)", async () => {
+    const { fuente } = fuenteConFallo(ruta, "acceso_caducado");
+    pintar(pantalla, fuente);
+    expect(await screen.findByText(new RegExp(es.errGenAccess.slice(0, 30)))).toBeInTheDocument();
+    const enlace = screen.getByRole("link", { name: es.renewAccess });
+    expect(enlace).toHaveAttribute("href", "/admin/users");
+    expect(enlace).toHaveAttribute("target", "_blank");
+    expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   });
 
   it("fallo sin causa general (validación): muestra el mensaje propio de la pantalla", async () => {

@@ -329,6 +329,15 @@ describe("tokens de gateway de ejemplo", () => {
     expect((await f.crear("A", "all")).token).not.toBe((await f.crear("B", "all")).token);
   });
 
+  it("borrar: solo un token revocado; el activo da «estado»; después ya no está", async () => {
+    const f = crearFuenteTokensMock({ latenciaMs: 0 });
+    await expect(f.borrar("t-portatil")).rejects.toMatchObject({ codigo: "estado" });
+    await f.revocar("t-portatil");
+    await f.borrar("t-portatil");
+    expect((await f.listar()).some((t) => t.id === "t-portatil")).toBe(false);
+    await expect(f.borrar("t-portatil")).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+
   it("revocar cambia el estado; el nombre es obligatorio", async () => {
     const f = crearFuenteTokensMock({ latenciaMs: 0 });
     expect((await f.revocar("t-portatil")).estado).toBe("revoked");
