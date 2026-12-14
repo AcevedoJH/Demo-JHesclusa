@@ -755,7 +755,7 @@ export const en: Record<ClaveTexto, string> = {
     "Google Authenticator, Microsoft Authenticator or similar. Stronger, and valid for every action.",
   tfaChooseMail: "Code by email",
   tfaChooseMailHint:
-    "We email you a code every time you sign in. Simpler but weaker: it is not valid for adding external servers or creating gateway tokens.",
+    "We email you a code every time you sign in. Simpler but weaker. Keep in mind that with email you will not be able to create tokens (or add external servers): for that you will also need to turn on the authenticator app.",
   tfaMailSent: "We emailed a 6-digit code to you. Enter it here; it expires in 10 minutes.",
   acc2faOnMail: "On (by email)",
   acc2faUseApp: "Use authenticator app",

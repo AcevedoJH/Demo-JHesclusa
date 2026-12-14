@@ -11,6 +11,56 @@
   gap: 10px;
   font-weight: var(--fw-bold);
 }
+/* Interruptor (switch): pista redondeada con una bola; azul de acento cuando está activado */
+.switch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.switch-bola {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+.switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch[aria-checked="true"] .switch-bola {
+  transform: translateX(20px);
+  background: var(--accent-contrast);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.switch:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch-bola {
+    transition: none;
+  }
+}
+
 /* El nombre junto al símbolo («J»): azul de marca, como en el logo de los correos, en vez del color del texto */
 .brand > span {
   color: var(--brand-wordmark);
