@@ -135,12 +135,12 @@ describe("selector de servidor", () => {
     expect(await screen.findByRole("combobox")).toHaveValue("a");
   });
 
-  it("sin ningún servidor conectado explica por qué y enlaza a «Servidores MCP»", async () => {
+  it("sin ningún servidor conectado explica por qué y enlaza a «Mis servidores MCP»", async () => {
     renderizar(fuenteCon([]).f);
     expect(await screen.findByTestId("selector-vacio")).toHaveTextContent(
       "No tienes ningún servidor conectado",
     );
-    expect(screen.getByRole("link", { name: "Ver servidores MCP" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ver mis servidores MCP" })).toHaveAttribute(
       "href",
       "/servers",
     );

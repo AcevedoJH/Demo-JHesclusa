@@ -1214,3 +1214,108 @@ tr:last-child td {
 .cc-ayuda-modo {
   margin: 6px 0 0;
 }
+
+/* Administración del titular (Mis servidores MCP): una zona aparte, con dos herramientas bien distintas. */
+.zona-titular {
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 2px dashed var(--border-strong);
+}
+.zona-titular-cab {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.zona-titular-cab h2 {
+  margin: 0;
+}
+.zona-titular-sello {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.zona-titular-intro {
+  margin: 6px 0 0;
+  max-width: 90ch;
+}
+.ctl-bloque {
+  margin-top: 18px;
+  padding: 4px 0 4px 16px;
+  border-left: 4px solid var(--accent);
+}
+.ctl-dominios {
+  border-left-color: var(--err);
+}
+.ctl-bloque-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+}
+.ctl-bloque-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--info-bg);
+}
+.ctl-dominios .ctl-bloque-icono {
+  color: var(--err);
+  background: var(--err-bg);
+}
+.ctl-bloque-icono svg {
+  width: 16px;
+  height: 16px;
+}
+/* El bloqueo de dominio cabe en una fila corta: el botón queda junto a los campos, no al otro lado de la pantalla. */
+.ctl-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: 820px;
+}
+.ctl-form .field {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.ctl-form-boton {
+  flex: none;
+}
+.ctl-dominios .table-wrap {
+  margin-top: 14px;
+}
+
+/* Mis servidores MCP y Catálogo MCP: mismo lenguaje visual que «Tokens y conexión» (franja de acento). */
+.tarjeta-servidores {
+  border-top: 3px solid var(--accent);
+}
+.cat-seccion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cat-seccion::before {
+  content: "";
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.cat-tarjeta {
+  border-left: 4px solid var(--accent);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.cat-tarjeta:hover {
+  box-shadow: 0 2px 10px rgba(20, 28, 45, 0.1);
+}

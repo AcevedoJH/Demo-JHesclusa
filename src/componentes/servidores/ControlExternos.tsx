@@ -13,6 +13,7 @@ import { Campo } from "@/componentes/ui/Campo";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
+import { IconoEscudo, IconoServidor } from "@/componentes/ui/Iconos";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
@@ -118,152 +119,170 @@ export function ControlExternos() {
   }
 
   return (
-    <section aria-labelledby="ctl-titulo" style={{ marginTop: 24 }}>
-      <h2 id="ctl-titulo">{t("ctlTitle")}</h2>
-      <p className="muted small">{t("ctlIntro")}</p>
+    <section className="zona-titular" aria-labelledby="zona-titular-titulo">
+      <div className="zona-titular-cab">
+        <h2 id="zona-titular-titulo">{t("ctlZoneTitle")}</h2>
+        <span className="zona-titular-sello">{t("ctlZoneBadge")}</span>
+      </div>
+      <p className="muted small zona-titular-intro">{t("ctlZoneIntro")}</p>
 
-      <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlTableLabel")}>
-        {externos.length === 0 ? (
-          <p className="muted small" style={{ padding: 12 }}>
-            {t("ctlNone")}
-          </p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>{t("colName")}</th>
-                <th>{t("ctlOwner")}</th>
-                <th>{t("colStatus")}</th>
-                <th>
-                  <span className="sin-ver">{t("colActions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {externos.map((x) => (
-                <tr key={x.id}>
-                  <td>
-                    <b>{x.nombre}</b>
-                    <div className="muted small mono">{x.host}</div>
-                  </td>
-                  <td>{x.propietarioCorreo}</td>
-                  <td>
-                    {x.desactivadoPorTitular && (
-                      <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
-                    )}{" "}
-                    {x.hostBloqueado && (
-                      <Etiqueta estado="rejected">{t("ctlBadgeBlocked")}</Etiqueta>
-                    )}
-                    {!x.desactivadoPorTitular && !x.hostBloqueado && (
-                      <Etiqueta estado={x.estado === "online" ? "online" : "offline"} punto>
-                        {x.estado === "online" ? t("online") : t("noResp")}
-                      </Etiqueta>
-                    )}
-                    {x.requiereReconfirmacion && (
-                      <div style={{ marginTop: 4 }}>
-                        <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    {x.desactivadoPorTitular ? (
-                      <Boton
-                        pequeno
-                        disabled={ocupado}
-                        aria-label={`${t("ctlEnable")}: ${x.nombre}`}
-                        onClick={() => void cambiarDesactivado(x, false)}
-                      >
-                        {t("ctlEnable")}
-                      </Boton>
-                    ) : (
-                      <Boton
-                        pequeno
-                        variante="danger"
-                        disabled={ocupado}
-                        aria-label={`${t("ctlDisable")}: ${x.nombre}`}
-                        onClick={() => setADesactivar(x)}
-                      >
-                        {t("ctlDisable")}
-                      </Boton>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Tarjeta>
+      <div className="ctl-bloque ctl-externos" role="group" aria-labelledby="ctl-titulo">
+        <h3 id="ctl-titulo" className="ctl-bloque-titulo">
+          <span className="ctl-bloque-icono" aria-hidden="true">
+            <IconoServidor />
+          </span>
+          {t("ctlTitle")}
+        </h3>
+        <p className="muted small">{t("ctlIntro")}</p>
 
-      <Tarjeta relleno style={{ marginTop: 16 }}>
-        <h3 style={{ marginTop: 0 }}>{t("ctlHostsTitle")}</h3>
-        <p className="muted small">{t("ctlHostsIntro")}</p>
-        <form onSubmit={bloquear} noValidate>
-          {errorForm && <Alerta tipo="err">{t(errorForm)}</Alerta>}
-          <div className="form">
-            <Campo
-              etiqueta={t("ctlHostLabel")}
-              value={dominio}
-              placeholder="mcp.ejemplo.com"
-              autoComplete="off"
-              onChange={(e) => setDominio(e.target.value)}
-            />
-            <Campo
-              etiqueta={t("ctlReasonLabel")}
-              value={motivo}
-              maxLength={300}
-              autoComplete="off"
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </div>
-          <div className="actions" style={{ border: 0, marginTop: 12 }}>
-            <Boton
-              variante="danger"
-              type="submit"
-              alFinal
-              disabled={ocupado || dominio.trim() === ""}
-            >
-              {t("ctlBlock")}
-            </Boton>
-          </div>
-        </form>
-        {hosts.length === 0 ? (
-          <p className="muted small">{t("ctlHostsNone")}</p>
-        ) : (
-          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlHostsTitle")}>
+        <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlTableLabel")}>
+          {externos.length === 0 ? (
+            <p className="muted small" style={{ padding: 12 }}>
+              {t("ctlNone")}
+            </p>
+          ) : (
             <table>
               <thead>
                 <tr>
-                  <th>{t("accHost")}</th>
-                  <th>{t("ctlReasonLabel")}</th>
-                  <th>{t("colDate")}</th>
+                  <th>{t("colName")}</th>
+                  <th>{t("ctlOwner")}</th>
+                  <th>{t("colStatus")}</th>
                   <th>
                     <span className="sin-ver">{t("colActions")}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {hosts.map((h) => (
-                  <tr key={h.host}>
-                    <td className="mono">{h.host}</td>
-                    <td className="muted">{h.motivo || "—"}</td>
-                    <td className="muted">{formatearFechaHora(h.creadoEn, idioma)}</td>
+                {externos.map((x) => (
+                  <tr key={x.id}>
                     <td>
-                      <Boton
-                        pequeno
-                        disabled={ocupado}
-                        aria-label={`${t("ctlUnblock")}: ${h.host}`}
-                        onClick={() => setADesbloquear(h)}
-                      >
-                        {t("ctlUnblock")}
-                      </Boton>
+                      <b>{x.nombre}</b>
+                      <div className="muted small mono">{x.host}</div>
+                    </td>
+                    <td>{x.propietarioCorreo}</td>
+                    <td>
+                      {x.desactivadoPorTitular && (
+                        <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
+                      )}{" "}
+                      {x.hostBloqueado && (
+                        <Etiqueta estado="rejected">{t("ctlBadgeBlocked")}</Etiqueta>
+                      )}
+                      {!x.desactivadoPorTitular && !x.hostBloqueado && (
+                        <Etiqueta estado={x.estado === "online" ? "online" : "offline"} punto>
+                          {x.estado === "online" ? t("online") : t("noResp")}
+                        </Etiqueta>
+                      )}
+                      {x.requiereReconfirmacion && (
+                        <div style={{ marginTop: 4 }}>
+                          <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      {x.desactivadoPorTitular ? (
+                        <Boton
+                          pequeno
+                          disabled={ocupado}
+                          aria-label={`${t("ctlEnable")}: ${x.nombre}`}
+                          onClick={() => void cambiarDesactivado(x, false)}
+                        >
+                          {t("ctlEnable")}
+                        </Boton>
+                      ) : (
+                        <Boton
+                          pequeno
+                          variante="danger"
+                          disabled={ocupado}
+                          aria-label={`${t("ctlDisable")}: ${x.nombre}`}
+                          onClick={() => setADesactivar(x)}
+                        >
+                          {t("ctlDisable")}
+                        </Boton>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </Tarjeta>
+          )}
+        </Tarjeta>
+      </div>
+
+      <div className="ctl-bloque ctl-dominios" role="group" aria-labelledby="ctl-dominios-titulo">
+        <h3 id="ctl-dominios-titulo" className="ctl-bloque-titulo">
+          <span className="ctl-bloque-icono" aria-hidden="true">
+            <IconoEscudo />
+          </span>
+          {t("ctlHostsTitle")}
+        </h3>
+        <p className="muted small">{t("ctlHostsIntro")}</p>
+        <Tarjeta relleno>
+          <form onSubmit={bloquear} noValidate>
+            {errorForm && <Alerta tipo="err">{t(errorForm)}</Alerta>}
+            <div className="ctl-form">
+              <Campo
+                etiqueta={t("ctlHostLabel")}
+                value={dominio}
+                placeholder="mcp.ejemplo.com"
+                autoComplete="off"
+                onChange={(e) => setDominio(e.target.value)}
+              />
+              <Campo
+                etiqueta={t("ctlReasonLabel")}
+                value={motivo}
+                maxLength={300}
+                autoComplete="off"
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+              <Boton
+                variante="danger"
+                type="submit"
+                className="ctl-form-boton"
+                disabled={ocupado || dominio.trim() === ""}
+              >
+                {t("ctlBlock")}
+              </Boton>
+            </div>
+          </form>
+          {hosts.length === 0 ? (
+            <p className="muted small">{t("ctlHostsNone")}</p>
+          ) : (
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlHostsTitle")}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t("accHost")}</th>
+                    <th>{t("ctlReasonLabel")}</th>
+                    <th>{t("colDate")}</th>
+                    <th>
+                      <span className="sin-ver">{t("colActions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hosts.map((h) => (
+                    <tr key={h.host}>
+                      <td className="mono">{h.host}</td>
+                      <td className="muted">{h.motivo || "—"}</td>
+                      <td className="muted">{formatearFechaHora(h.creadoEn, idioma)}</td>
+                      <td>
+                        <Boton
+                          pequeno
+                          disabled={ocupado}
+                          aria-label={`${t("ctlUnblock")}: ${h.host}`}
+                          onClick={() => setADesbloquear(h)}
+                        >
+                          {t("ctlUnblock")}
+                        </Boton>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Tarjeta>
+      </div>
 
       <ModalConfirmar
         abierto={aDesactivar !== null}
