@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
+import { AjustesAvisos } from "@/componentes/servidores/AjustesAvisos";
 import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 import { Catalogo } from "@/componentes/servidores/Catalogo";
 import { Servidores } from "@/componentes/servidores/Servidores";
@@ -709,9 +710,15 @@ describe("Preferencias: avisos", () => {
     expect(tokIg).not.toBeChecked();
     await usuario.click(tokIg);
     await waitFor(() => expect(tokIg).toBeChecked());
-    const correo = screen.getByLabelText(/Enviarme un correo si uno de mis servidores/);
+    // Correo de servidor caído: un interruptor (no una casilla); al apagarlo desaparece el desplegable de servidores.
+    const correo = screen.getByRole("switch", {
+      name: /Enviarme un correo si uno de mis servidores/,
+    });
+    expect(correo).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("selector-servidores-caida")).toBeInTheDocument();
     await usuario.click(correo);
-    await waitFor(() => expect(correo).not.toBeChecked());
+    await waitFor(() => expect(correo).toHaveAttribute("aria-checked", "false"));
+    expect(screen.queryByTestId("selector-servidores-caida")).toBeNull();
     // Correo si falla una publicación: un interruptor (sin resumen diario), encendido por defecto.
     const fallo = screen.getByRole("switch", {
       name: "Cuando falla una publicación o un envío, avisarme por correo",
@@ -723,8 +730,55 @@ describe("Preferencias: avisos", () => {
       silenciados: ["server_offline"],
       alertasToken: { instagram: true, gateway: false },
       correoServidorCaido: false,
+      correoServidorCaidoServidores: null,
       correoFalloPublicacion: "off",
     });
+  });
+
+  it("correo de servidor caído: el desplegable viene con «Todos mis servidores» y deja elegir solo algunos (al menos uno)", async () => {
+    const usuario = userEvent.setup();
+    const fuente = crearFuenteDatosMock(0);
+    render(
+      <Proveedores>
+        <ProveedorDatos fuente={fuente}>
+          <ProveedorSesion>
+            <AjustesAvisos />
+          </ProveedorSesion>
+        </ProveedorDatos>
+      </Proveedores>,
+    );
+    const panelSel = await screen.findByTestId("selector-servidores-caida");
+    const boton = within(panelSel).getByRole("button", { name: /Todos mis servidores/ });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    await usuario.click(boton);
+    const todos = within(panelSel).getByRole("checkbox", { name: "Todos mis servidores" });
+    expect(todos).toBeChecked();
+    const casillas = within(panelSel)
+      .getAllByRole("checkbox")
+      .filter((c) => c !== todos);
+    expect(casillas.length).toBeGreaterThanOrEqual(2);
+    casillas.forEach((c) => expect(c).toBeChecked());
+    // Quitar uno: pasa a una lista concreta.
+    await usuario.click(casillas[0]!);
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).avisos.correoServidorCaidoServidores).toHaveLength(
+        casillas.length - 1,
+      ),
+    );
+    expect(todos).not.toBeChecked();
+    expect(within(panelSel).getByRole("button", { name: /de \d+ servidores/ })).toBeInTheDocument();
+    // Quitar todos menos uno y luego el último: no se deja (siempre al menos uno).
+    for (const c of casillas.slice(1, -1)) await usuario.click(c);
+    const ultima = casillas.at(-1)!;
+    await waitFor(() => expect(ultima).toBeChecked());
+    await usuario.click(ultima);
+    expect(await within(panelSel).findByText(/al menos un servidor/)).toBeInTheDocument();
+    expect(ultima).toBeChecked();
+    // «Todos» vuelve al valor por defecto.
+    await usuario.click(todos);
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).avisos.correoServidorCaidoServidores).toBeNull(),
+    );
   });
 
   it("sin servidor ni token de gateway, las casillas de caducidad aparecen DESHABILITADAS y lo explican", async () => {

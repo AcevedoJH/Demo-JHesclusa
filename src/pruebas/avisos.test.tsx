@@ -399,3 +399,34 @@ describe("servidor caído en el buzón: qué dice del correo según la preferenc
     );
   });
 });
+
+describe("servidor caído en el buzón: solo de los servidores elegidos", () => {
+  it("si el servidor no está entre los elegidos, dice que no se le enviará correo y enlaza a elegir", async () => {
+    const f = crearFuenteDatosMock(0);
+    f.avisos = {
+      ...crearFuenteAvisosMock(() => f, 0),
+      listar: async () =>
+        [
+          {
+            id: "a",
+            clave: "a",
+            tipo: "server_offline",
+            severidad: "warn",
+            visto: false,
+            datos: { server_id: "a", server_name: "S-a" },
+          },
+        ] as AvisoBuzon[],
+    };
+    await f.ajustes.guardar({
+      avisos: { correoServidorCaido: true, correoServidorCaidoServidores: ["otro"] },
+    });
+    renderizar(f);
+    await userEvent.click(await screen.findByRole("button", { name: /Avisos/ }));
+    const p = await screen.findByTestId("aviso-caida-correo");
+    expect(p).toHaveTextContent("no se te enviará correo de este servidor");
+    expect(within(p).getByRole("link", { name: /Elegir servidores/ })).toHaveAttribute(
+      "href",
+      "/settings/preferences#aviso-correo-caida",
+    );
+  });
+});

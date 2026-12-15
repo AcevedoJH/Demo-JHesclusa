@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * Mi cuenta → Seguridad: cerrar la sesión tras un tiempo sin actividad (de 15 min a 24 h, o nunca). Lo hace cumplir
+ * Mi cuenta → Seguridad: (1) correo al entrar desde un dispositivo nuevo (punto 10: se puede apagar; la entrada se anota
+ * igualmente en «Actividad de mi cuenta») y (2) cerrar la sesión tras un tiempo sin actividad (de 15 min a 24 h, o nunca). Lo hace cumplir
  * el servidor (`POST /me/activity` renueva el reloj) y el navegador avisa un minuto antes (`CierrePorInactividad`).
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
+import { Interruptor } from "@/componentes/ui/Interruptor";
 import { useDatos } from "@/datos/fuente";
 import { MINUTOS_INACTIVIDAD } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
@@ -28,12 +30,18 @@ export function AjustesSeguridad() {
   const avisar = useAviso();
   // `undefined` = todavía cargando; `null` = nunca.
   const [minutos, setMinutos] = useState<number | null | undefined>(undefined);
+  // `undefined` = todavía cargando.
+  const [avisoNuevo, setAvisoNuevo] = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
     let activo = true;
     datos.ajustes
       .obtener()
-      .then((a) => activo && setMinutos(a.seguridad.cierreInactividadMin))
+      .then((a) => {
+        if (!activo) return;
+        setMinutos(a.seguridad.cierreInactividadMin);
+        setAvisoNuevo(a.seguridad.avisoDispositivoNuevo);
+      })
       .catch(() => undefined);
     return () => {
       activo = false;
@@ -55,24 +63,52 @@ export function AjustesSeguridad() {
     }
   }
 
+  async function cambiarAvisoNuevo() {
+    if (avisoNuevo === undefined) return;
+    const anterior = avisoNuevo;
+    setAvisoNuevo(!anterior);
+    try {
+      const g = await datos.ajustes.guardar({ seguridad: { avisoDispositivoNuevo: !anterior } });
+      setAvisoNuevo(g.seguridad.avisoDispositivoNuevo);
+      avisar(t("avSetSaved"));
+    } catch (err) {
+      setAvisoNuevo(anterior);
+      avisar(t(claveDeError(err)));
+    }
+  }
+
   return (
-    <div className="field field-corto">
-      <label htmlFor="cierre-inactividad">{t("secIdleLbl")}</label>
-      <select
-        id="cierre-inactividad"
-        value={minutos === undefined ? "" : (minutos ?? "never")}
-        disabled={minutos === undefined}
-        onChange={(e) => void cambiar(e.target.value)}
-      >
-        {minutos === undefined && <option value="" />}
-        <option value="never">{t("secIdleNever")}</option>
-        {MINUTOS_INACTIVIDAD.map((m) => (
-          <option key={m} value={m}>
-            {t(NOMBRE[m]!)}
-          </option>
-        ))}
-      </select>
-      <p className="muted small">{t("secIdleHint")}</p>
-    </div>
+    <>
+      <div className="field">
+        <div className="cuenta-fila">
+          <Interruptor
+            activado={avisoNuevo === true}
+            aria-label={t("secNewDeviceLbl")}
+            disabled={avisoNuevo === undefined}
+            onCambio={() => void cambiarAvisoNuevo()}
+          />
+          <span>{t("secNewDeviceLbl")}</span>
+        </div>
+        <p className="muted small">{t("secNewDeviceHint")}</p>
+      </div>
+      <div className="field field-corto">
+        <label htmlFor="cierre-inactividad">{t("secIdleLbl")}</label>
+        <select
+          id="cierre-inactividad"
+          value={minutos === undefined ? "" : (minutos ?? "never")}
+          disabled={minutos === undefined}
+          onChange={(e) => void cambiar(e.target.value)}
+        >
+          {minutos === undefined && <option value="" />}
+          <option value="never">{t("secIdleNever")}</option>
+          {MINUTOS_INACTIVIDAD.map((m) => (
+            <option key={m} value={m}>
+              {t(NOMBRE[m]!)}
+            </option>
+          ))}
+        </select>
+        <p className="muted small">{t("secIdleHint")}</p>
+      </div>
+    </>
   );
 }

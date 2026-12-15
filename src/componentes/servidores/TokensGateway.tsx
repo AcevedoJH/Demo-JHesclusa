@@ -20,11 +20,7 @@ import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
-import {
-  type CaducidadNuevoToken,
-  type ServidorMcp,
-  type TokenGateway,
-} from "@/datos/tipos";
+import { type CaducidadNuevoToken, type ServidorMcp, type TokenGateway } from "@/datos/tipos";
 import {
   AvisoAntelacion,
   diasDeVigencia,

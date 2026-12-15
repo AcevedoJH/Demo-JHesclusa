@@ -200,6 +200,17 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
+    async actividad() {
+      await esperar();
+      const hace = (min: number) => new Date(reloj().getTime() - min * 60_000).toISOString();
+      return [
+        { id: "a-1", en: hace(5), accion: "acceso.login" },
+        { id: "a-2", en: hace(3 * 24 * 60), accion: "acceso.dispositivo_nuevo" },
+        { id: "a-3", en: hace(3 * 24 * 60 + 2), accion: "acceso.login" },
+        { id: "a-4", en: hace(12 * 24 * 60), accion: "token_gateway.crear" },
+      ];
+    },
+
     async reenviarVerificacion() {
       await esperar();
       if (estado.correoVerificado) throw new ErrorFuente("estado");

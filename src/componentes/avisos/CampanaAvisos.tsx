@@ -33,13 +33,23 @@ export function CampanaAvisos() {
   const idPanel = useId();
   const datos = useDatos();
   // ¿Tiene activado el correo por servidor caído? (`null` = aún no se sabe). Se consulta al abrir el buzón.
-  const [correoCaida, setCorreoCaida] = useState<boolean | null>(null);
+  const [avisosCuenta, setAvisosCuenta] = useState<{
+    activo: boolean;
+    servidores: string[] | null;
+  } | null>(null);
   useEffect(() => {
     if (!abierto) return;
     let activo = true;
     datos.ajustes
       .obtener()
-      .then((a) => activo && setCorreoCaida(a.avisos.correoServidorCaido))
+      .then(
+        (a) =>
+          activo &&
+          setAvisosCuenta({
+            activo: a.avisos.correoServidorCaido,
+            servidores: a.avisos.correoServidorCaidoServidores,
+          }),
+      )
       .catch(() => undefined);
     return () => {
       activo = false;
@@ -189,17 +199,36 @@ export function CampanaAvisos() {
                       <p>
                         <TextoNegrita texto={t(p.texto, p.variables)} />
                       </p>
-                      {a.tipo === "server_offline" && correoCaida !== null && (
-                        <p className="small" data-testid="aviso-caida-correo">
-                          {t(correoCaida ? "avServerMailOn" : "avServerMailOff")}{" "}
-                          <Link
-                            href="/settings/preferences#aviso-correo-caida"
-                            onClick={() => setAbierto(false)}
-                          >
-                            {t(correoCaida ? "avServerPrefsOn" : "avServerPrefsOff")}
-                          </Link>
-                        </p>
-                      )}
+                      {a.tipo === "server_offline" &&
+                        avisosCuenta !== null &&
+                        (() => {
+                          // Tres casos: interruptor apagado / servidor no elegido / servidor vigilado.
+                          const elegido =
+                            avisosCuenta.servidores === null ||
+                            avisosCuenta.servidores.includes(String(a.datos["server_id"]));
+                          const caso = !avisosCuenta.activo ? "off" : elegido ? "on" : "sel";
+                          const texto = {
+                            on: "avServerMailOn",
+                            off: "avServerMailOff",
+                            sel: "avServerMailNotSel",
+                          } as const;
+                          const enlace = {
+                            on: "avServerPrefsOn",
+                            off: "avServerPrefsOff",
+                            sel: "avServerPrefsNotSel",
+                          } as const;
+                          return (
+                            <p className="small" data-testid="aviso-caida-correo">
+                              {t(texto[caso])}{" "}
+                              <Link
+                                href="/settings/preferences#aviso-correo-caida"
+                                onClick={() => setAbierto(false)}
+                              >
+                                {t(enlace[caso])}
+                              </Link>
+                            </p>
+                          );
+                        })()}
                       <div className="aviso-acciones">
                         {p.accion && (
                           <Link

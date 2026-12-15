@@ -10,6 +10,7 @@ import * as cola from "./manejadoresCola";
 import * as control from "./manejadoresControlExternos";
 import * as usuarios from "./manejadoresUsuarios";
 import * as exportacion from "./manejadoresExportacion";
+import * as actividadPropia from "./manejadoresActividadPropia";
 import * as rolesAdmin from "./manejadoresRolesAdmin";
 import * as reinicio2fa from "./manejadoresReinicio2fa";
 import * as medidas from "./manejadoresMedidas";
@@ -120,6 +121,7 @@ export const RUTAS = {
   "DELETE /admin/blocked-hosts/:host": control.hostDesbloquear,
   "GET /trust-declarations": declaraciones.declaracionesListar,
   "GET /me/export": exportacion.miExportacion,
+  "GET /me/security-activity": actividadPropia.actividadPropia,
   "GET /trust-declarations/export": declaraciones.declaracionesExportar,
   "GET /stats": cola.estadisticas,
   "GET /events": cola.eventos,

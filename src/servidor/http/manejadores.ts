@@ -544,13 +544,19 @@ const CambiosAjustes = z.object({
             .object({ instagram: z.boolean().optional(), gateway: z.boolean().optional() })
             .optional(),
           email_server_down: z.boolean().optional(),
+          email_server_down_servers: z.array(z.string()).nullable().optional(),
           publication_failed_email: z.string().optional(),
         })
         .optional(),
       display: z
         .object({ time_zone: z.string().optional(), time_format: z.string().optional() })
         .optional(),
-      security: z.object({ idle_timeout_minutes: z.number().nullable().optional() }).optional(),
+      security: z
+        .object({
+          idle_timeout_minutes: z.number().nullable().optional(),
+          new_device_alert: z.boolean().optional(),
+        })
+        .optional(),
       appearance: z
         .object({
           theme: z.string().nullable().optional(),

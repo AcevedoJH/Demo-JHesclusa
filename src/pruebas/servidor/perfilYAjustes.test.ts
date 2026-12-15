@@ -128,10 +128,11 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           muted_types: [],
           token_alerts: { instagram: false, gateway: false },
           email_server_down: true,
+          email_server_down_servers: null,
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null },
+        security: { idle_timeout_minutes: null, new_device_alert: true },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
@@ -164,10 +165,11 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           muted_types: [],
           token_alerts: { instagram: false, gateway: false },
           email_server_down: true,
+          email_server_down_servers: null,
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null },
+        security: { idle_timeout_minutes: null, new_device_alert: true },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
@@ -223,6 +225,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       muted_types: ["server_offline", "jobs_failed"],
       token_alerts: { instagram: false, gateway: false },
       email_server_down: true,
+      email_server_down_servers: null,
       publication_failed_email: "instant",
     });
     a = await guardarAjustes(bd, id, {
@@ -232,6 +235,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       muted_types: ["server_offline", "jobs_failed"],
       token_alerts: { instagram: true, gateway: false },
       email_server_down: false,
+      email_server_down_servers: null,
       publication_failed_email: "instant",
     });
     a = await guardarAjustes(bd, id, {

@@ -12,7 +12,6 @@ import type { FuenteAvisos, FuenteDatos } from "../fuente";
 import type { AvisoBuzon } from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
 
-
 export function crearFuenteAvisosMock(
   fuente: () => Pick<FuenteDatos, "cuenta" | "bandeja" | "servidores">,
   latenciaMs: number = LATENCIA_MS,

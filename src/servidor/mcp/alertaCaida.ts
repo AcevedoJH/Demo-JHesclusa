@@ -18,7 +18,7 @@
 import { and, eq, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
 import { anotar } from "../auditoria";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
-import { leerPreferencias } from "../ajustes/preferencias";
+import { avisarCaidaDe, leerPreferencias } from "../ajustes/preferencias";
 import { servidoresMcp, user } from "../bd/esquema";
 import { mensajeServidorCaido, mensajeServidorRecuperado } from "../correo/mensajeServidorCaido";
 import type { Servidor } from "../http/contexto";
@@ -78,7 +78,7 @@ export async function avisarServidoresCaidos(
     if (c.estado !== "active") continue; // cuenta suspendida o de baja: no se le escribe
     // La persona apagó este correo (Preferencias → Avisos): se da la caída por «ya avisada» sin enviar nada,
     // para no volver a mirarla cada 5 minutos (y para que tampoco salga el «ha vuelto»: ver más abajo).
-    if (!(await leerPreferencias(bd, c.propietario)).notices.email_server_down) {
+    if (!avisarCaidaDe(await leerPreferencias(bd, c.propietario), c.id)) {
       await bd
         .update(servidoresMcp)
         .set({ avisoCaidaEn: ahora })
@@ -215,7 +215,7 @@ export async function avisarServidoresCaidos(
       .where(and(eq(servidoresMcp.id, v.id), isNotNull(servidoresMcp.avisoCaidaEn)))
       .returning({ id: servidoresMcp.id });
     if (borrado.length === 0 || v.estado !== "active") continue;
-    if (!(await leerPreferencias(bd, v.propietario)).notices.email_server_down) continue;
+    if (!avisarCaidaDe(await leerPreferencias(bd, v.propietario), v.id)) continue;
     try {
       const idioma = await idiomaNotificaciones(bd, v.propietario);
       await srv.correo.enviar(

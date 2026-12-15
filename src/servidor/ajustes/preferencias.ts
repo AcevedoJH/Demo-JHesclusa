@@ -9,9 +9,14 @@
  *                               conexión). Por defecto APAGADOS; se encienden solos al guardar un servidor o un token con
  *                               «avísame». Con cuánta antelación avisa lo decide cada servidor/token (3, 7, 14 o 30 días).
  *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 60 min caído? (por defecto sí)
+ *   notices.email_server_down_servers  de CUÁLES: `null` = todos sus servidores (defecto, también los que añada después) o una
+ *                               lista de ids de servidor (solo esos; hasta 100). Una lista nunca va vacía (para no avisar de
+ *                               nada se apaga el interruptor).
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: `instant` (defecto) u `off`. Sin resumen diario
  *                               (decisión del titular 2026-12-15: ahorra cuota de correo; todo se ve en el panel)
  *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
+ *   security.new_device_alert   ¿correo «nuevo acceso» al entrar desde un navegador que no conocemos? (por defecto sí; la
+ *                               entrada se anota igualmente en la auditoría y se ve en «Actividad de mi cuenta»)
  *   pause.active / pause.until  pausa general («modo vacaciones»): mientras esté activa no se aprueba nada nuevo y los
  *                               servidores multiuso quedan pausados en el MCP. `until` = último día de pausa (AAAA-MM-DD, en
  *                               su zona horaria) o `null` = hasta que la quite a mano. Pasado ese día se acaba sola.
@@ -56,8 +61,20 @@ export type PreferenciasAvisos = {
   muted_types: TipoAvisoSilenciable[];
   token_alerts: AlertasToken;
   email_server_down: boolean;
+  email_server_down_servers: string[] | null;
   publication_failed_email: ModoCorreoFallo;
 };
+
+export const MAX_SERVIDORES_AVISO_CAIDA = 100;
+
+/** ¿Hay que escribirle a esta persona si ESTE servidor lleva caído más de una hora? */
+export function avisarCaidaDe(p: PreferenciasApi, servidorId: string): boolean {
+  const n = p.notices;
+  return (
+    n.email_server_down &&
+    (n.email_server_down_servers === null || n.email_server_down_servers.includes(servidorId))
+  );
+}
 
 export const FORMATOS_HORA = ["auto", "24h", "12h"] as const;
 export type FormatoHora = (typeof FORMATOS_HORA)[number];
@@ -70,7 +87,11 @@ export type PreferenciasPantalla = {
 
 /** Minutos de inactividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
-export type PreferenciasSeguridad = { idle_timeout_minutes: number | null };
+export type PreferenciasSeguridad = {
+  idle_timeout_minutes: number | null;
+  /** ¿Correo cuando se entra desde un dispositivo nuevo? (por defecto sí) */
+  new_device_alert: boolean;
+};
 
 /** Pausa general: `until` es el ÚLTIMO día de pausa (inclusive) en la zona de la persona; `null` = sin fecha. */
 export type PreferenciasPausa = { active: boolean; until: string | null };
@@ -179,19 +200,32 @@ export function horaEnZona(instante: Date, zona: string): number {
   return Number(h.find((p) => p.type === "hour")?.value ?? 0);
 }
 
+/** Lista de ids guardada (o `null` = todos): lo que no sea una lista válida y no vacía vale «todos». */
+function listaDeServidores(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length === 0) return null;
+  const ids = v.filter(
+    (x): x is string => typeof x === "string" && x.length > 0 && x.length <= 200,
+  );
+  return ids.length === 0 ? null : [...new Set(ids)].slice(0, MAX_SERVIDORES_AVISO_CAIDA);
+}
+
 /** Lo que se acepta al guardar: solo lo que cambia, por temas. */
 /** `muted_types` y `publication_failed_email` llegan como texto libre: `aplicarCambios` comprueba cada valor. */
 export interface CambiosPreferenciasApi {
   notices?: Partial<
-    Omit<PreferenciasAvisos, "muted_types" | "publication_failed_email" | "token_alerts">
+    Omit<
+      PreferenciasAvisos,
+      "muted_types" | "publication_failed_email" | "token_alerts" | "email_server_down_servers"
+    >
   > & {
+    email_server_down_servers?: string[] | null;
     muted_types?: string[];
     publication_failed_email?: string;
     token_alerts?: Partial<AlertasToken>;
   };
   /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
   display?: { time_zone?: string; time_format?: string };
-  security?: { idle_timeout_minutes?: number | null };
+  security?: { idle_timeout_minutes?: number | null; new_device_alert?: boolean };
   pause?: { active?: boolean; until?: string | null };
   appearance?: { theme?: string | null; language?: string | null };
   tokens?: {
@@ -221,10 +255,11 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     muted_types: [],
     token_alerts: { instagram: false, gateway: false },
     email_server_down: true,
+    email_server_down_servers: null,
     publication_failed_email: "instant",
   },
   display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
-  security: { idle_timeout_minutes: null },
+  security: { idle_timeout_minutes: null, new_device_alert: true },
   pause: { active: false, until: null },
   appearance: { theme: null, language: null },
   accessibility: {
@@ -315,6 +350,7 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
       )
         ? (se["idle_timeout_minutes"] as number)
         : null,
+      new_device_alert: se["new_device_alert"] !== false,
     },
     display: {
       time_zone: zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO,
@@ -327,6 +363,7 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
       token_alerts: { instagram: al["instagram"] === true, gateway: al["gateway"] === true },
       email_server_down:
         typeof av["email_server_down"] === "boolean" ? av["email_server_down"] : true,
+      email_server_down_servers: listaDeServidores(av["email_server_down_servers"]),
       publication_failed_email: (MODOS_CORREO_FALLO as readonly unknown[]).includes(
         av["publication_failed_email"],
       )
@@ -347,7 +384,12 @@ export function aplicarCambios(
     const m = sg.idle_timeout_minutes;
     if (m !== null && !(MINUTOS_INACTIVIDAD as readonly unknown[]).includes(m))
       throw new ErrorPreferenciasNoValidas("preferences.security.idle_timeout_minutes");
-    seguridad = { idle_timeout_minutes: m };
+    seguridad = { ...seguridad, idle_timeout_minutes: m };
+  }
+  if (sg?.new_device_alert !== undefined) {
+    if (typeof sg.new_device_alert !== "boolean")
+      throw new ErrorPreferenciasNoValidas("preferences.security.new_device_alert");
+    seguridad = { ...seguridad, new_device_alert: sg.new_device_alert };
   }
   let aspecto = actuales.appearance;
   const asp = cambios.appearance;
@@ -497,6 +539,19 @@ export function aplicarCambios(
     if (typeof n.email_server_down !== "boolean")
       throw new ErrorPreferenciasNoValidas("preferences.notices.email_server_down");
     nuevos.email_server_down = n.email_server_down;
+  }
+  if (n.email_server_down_servers !== undefined) {
+    const l = n.email_server_down_servers;
+    if (l !== null) {
+      const mal =
+        !Array.isArray(l) ||
+        l.length === 0 ||
+        l.length > MAX_SERVIDORES_AVISO_CAIDA ||
+        l.some((x) => typeof x !== "string" || x.length < 1 || x.length > 200);
+      if (mal)
+        throw new ErrorPreferenciasNoValidas("preferences.notices.email_server_down_servers");
+    }
+    nuevos.email_server_down_servers = l === null ? null : [...new Set(l)];
   }
   if (n.publication_failed_email !== undefined) {
     if (!(MODOS_CORREO_FALLO as readonly string[]).includes(n.publication_failed_email))

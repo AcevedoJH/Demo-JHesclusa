@@ -1091,6 +1091,8 @@ export interface PreferenciasAvisos {
   alertasToken: AlertasToken;
   /** ¿Correo cuando un servidor suyo lleva ≥ 60 min caído? */
   correoServidorCaido: boolean;
+  /** De qué servidores: `null` = todos (también los que añada después) o la lista de ids elegidos (nunca vacía). */
+  correoServidorCaidoServidores: string[] | null;
   /** Correo cuando una publicación o un envío falla: al instante, resumen diario o nunca. */
   correoFalloPublicacion: ModoCorreoFallo;
 }
@@ -1111,6 +1113,17 @@ export interface PreferenciasPantalla {
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
 export interface PreferenciasSeguridad {
   cierreInactividadMin: number | null;
+  /** ¿Correo al entrar desde un dispositivo nuevo? (por defecto sí) */
+  avisoDispositivoNuevo: boolean;
+}
+
+/** Una línea de «Actividad de mi cuenta»: lo que la propia persona ve de SU cuenta (sin IP ni intentos fallidos). */
+export interface ActividadCuentaEntrada {
+  id: string;
+  /** Fecha y hora (ISO). */
+  en: string;
+  /** Código estable de la acción (`acceso.login`, `cuenta.cambiar_correo`…). */
+  accion: string;
 }
 
 /** Pausa general («modo vacaciones»): `hasta` = último día de pausa (AAAA-MM-DD) o `null` = hasta que la quite. */
