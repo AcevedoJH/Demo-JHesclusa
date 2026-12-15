@@ -69,6 +69,8 @@ beforeEach(async () => {
         birth_date: "1990-01-01",
         age_declaration: true,
         terms_accepted: true,
+        full_name: "Persona de Prueba",
+        identity_declaration: true,
       })
     ).status,
   ).toBe(201);
@@ -267,6 +269,8 @@ describe("invitación de administrador: los permisos entran en vigor al activar 
       birth_date: "1990-01-01",
       age_declaration: true,
       terms_accepted: true,
+      full_name: "Persona de Prueba",
+      identity_declaration: true,
     });
     expect(r.status).toBe(201);
     const nueva = new ClientePrueba(srv);

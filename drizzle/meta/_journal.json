@@ -260,6 +260,13 @@
       "when": 1797320729538,
       "tag": "0036_aviso_caida_titular",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797332026704,
+      "tag": "0037_perfil_nombre_avatar",
+      "breakpoints": true
     }
   ]
 }

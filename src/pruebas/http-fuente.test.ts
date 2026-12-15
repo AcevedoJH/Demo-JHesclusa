@@ -121,6 +121,9 @@ describe("acceso", () => {
       fechaNacimiento: "1990-01-01",
       declaraMayorEdad: true,
       aceptaTerminos: true,
+      nombreUsuario: "ana",
+      nombreCompleto: "Ana López",
+      declaraIdentidad: true,
     };
     const r = (estado: number, json?: object) =>
       fuente({ "POST /api/v1/auth/register": { estado, json } }).datos.acceso.registrar(solicitud);
@@ -143,7 +146,7 @@ describe("acceso", () => {
     const u = await fuente({
       "GET /api/v1/me": { json: yo({ role: "user" }) },
     }).datos.acceso.obtenerSesion();
-    expect(u).toEqual({ correo: "a@b.es", nombre: "Ana", rol: "user", permisos: [] });
+    expect(u).toEqual({ correo: "a@b.es", nombre: "Ana", avatar: null, rol: "user", permisos: [] });
     await expect(
       fuente({ "GET /api/v1/me": { estado: 500 } }).datos.acceso.obtenerSesion(),
     ).rejects.toMatchObject({ codigo: "servidor" });
@@ -1493,6 +1496,7 @@ describe("cuenta y formularios", () => {
       current_password: "a",
       new_password: "una-clave-larga-9",
       keep_sessions: false,
+      close_sessions: "all",
     });
   });
   it("cambiar la contraseña manteniendo las sesiones: manda keep_sessions=true y relee /me", async () => {
@@ -1503,6 +1507,38 @@ describe("cuenta y formularios", () => {
     expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9", true)).not.toBeNull();
     expect(f.llamadas.find((l) => l.url.endsWith("/password/change"))!.cuerpo).toMatchObject({
       keep_sessions: true,
+    });
+  });
+  it("cambiar la contraseña cerrando solo las demás: manda close_sessions=others y relee /me (esta sigue abierta)", async () => {
+    const f = fuente({
+      "POST /api/v1/auth/password/change": { estado: 204 },
+      "GET /api/v1/me": { json: yo() },
+    });
+    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9", "others")).not.toBeNull();
+    expect(f.llamadas.find((l) => l.url.endsWith("/password/change"))!.cuerpo).toMatchObject({
+      keep_sessions: false,
+      close_sessions: "others",
+    });
+  });
+  it("cambiar el perfil: PUT /me/profile con name, full_name (+declaración) y avatar, y relee /me", async () => {
+    const f = fuente({
+      "PUT /api/v1/me/profile": { estado: 204 },
+      "GET /api/v1/me": {
+        json: { ...yo(), name: "ana", full_name: "Ana López", avatar: "f1" },
+      },
+    });
+    const cuenta = await f.datos.cuenta.cambiarPerfil({
+      nombre: "ana",
+      nombreCompleto: "Ana López",
+      declaraIdentidad: true,
+      avatar: "f1",
+    });
+    expect(cuenta).toMatchObject({ nombre: "ana", nombreCompleto: "Ana López", avatar: "f1" });
+    expect(f.llamadas.find((l) => l.url.endsWith("/me/profile"))!.cuerpo).toEqual({
+      name: "ana",
+      full_name: "Ana López",
+      identity_declaration: true,
+      avatar: "f1",
     });
   });
   it("contraseña mala al cambiar → «clave»", async () => {

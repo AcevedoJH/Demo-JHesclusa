@@ -62,7 +62,17 @@ export const user = pgTable(
   "user",
   {
     id: text("id").primaryKey(),
+    /** Nombre de usuario: el que se ve en el panel. NO es el nombre real (ver `nombreCompleto`). */
     name: text("name").notNull(),
+    /**
+     * Nombre completo real, SOLO para moderación y requerimientos legales (doc 10/18/19): no se muestra a nadie salvo
+     * al titular al gestionar la cuenta. Lo declara la persona como verdadero al registrarse (`nombreDeclaradoEn`).
+     * `null` en las cuentas anteriores a esta columna: se les pide completarlo en su perfil.
+     */
+    nombreCompleto: text("nombre_completo"),
+    nombreDeclaradoEn: timestamp("nombre_declarado_en", { withTimezone: true }),
+    /** Avatar prediseñado elegido (id de `lib/avatares.ts`); `null` = iniciales. No se suben fotos. */
+    avatar: text("avatar"),
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),

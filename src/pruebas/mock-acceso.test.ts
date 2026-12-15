@@ -13,6 +13,9 @@ const base: SolicitudRegistro = {
   fechaNacimiento: "1990-01-01",
   declaraMayorEdad: true,
   aceptaTerminos: true,
+  nombreUsuario: "invitada",
+  nombreCompleto: "Persona Invitada",
+  declaraIdentidad: true,
 };
 
 // Latencia 0 para que las pruebas sean instantáneas.

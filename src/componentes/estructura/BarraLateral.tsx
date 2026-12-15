@@ -4,11 +4,12 @@
  * Barra lateral del panel: marca, menú de navegación, preferencias (tema e idioma), datos de la
  * persona y cierre de sesión. En pantallas estrechas se muestra como un cajón (clase «open»).
  */
+import { Avatar } from "@/componentes/ui/Avatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
-import { IconoCerrar, IconoChevron, IconoFlecha } from "@/componentes/ui/Iconos";
+import { IconoCerrar, IconoChevron, IconoFlecha, IconoLapiz } from "@/componentes/ui/Iconos";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import {
@@ -218,13 +219,21 @@ export function BarraLateral({
         <Preferencias variante="completo" />
       </div>
       <div className="userbox">
-        <div className="avatar" aria-hidden="true">
-          {usuario.nombre.charAt(0).toUpperCase()}
-        </div>
+        <Avatar nombre={usuario.nombre} avatar={usuario.avatar} />
         <div className="solo-expandido">
           <div style={{ fontWeight: 600 }}>{usuario.nombre}</div>
           <div className="muted small">{t(ETIQUETA_ROL[usuario.rol])}</div>
         </div>
+        {/* Lápiz: lleva directo a la tarjeta «Perfil» de Mi cuenta (ancla #perfil). */}
+        <Link
+          href="/settings/account#perfil"
+          className="lapiz solo-expandido"
+          aria-label={t("profEditLink")}
+          title={t("profEditLink")}
+          onClick={onCerrarMenu}
+        >
+          <IconoLapiz />
+        </Link>
       </div>
       <div className="solo-expandido">
         <Boton pequeno onClick={onCerrarSesion} style={{ marginTop: 10 }}>

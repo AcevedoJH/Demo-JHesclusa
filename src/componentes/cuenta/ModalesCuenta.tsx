@@ -20,7 +20,7 @@ import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
-import type { EstadoCuenta } from "@/datos/tipos";
+import type { EstadoCuenta, ModoSesionesClave } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
@@ -309,8 +309,19 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
   const avisar = useAviso();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
-  // Por defecto desmarcada: se cierran TODAS las sesiones (también esta) y hay que volver a entrar.
-  const [mantener, setMantener] = useState(false);
+  // Por defecto: se cierran TODAS las sesiones (también esta) y hay que volver a entrar. Si la persona eligió otra
+  // opción en Mi cuenta → Seguridad, sale marcada esa (siempre se puede cambiar aquí).
+  const [sesiones, setSesiones] = useState<ModoSesionesClave>("all");
+  useEffect(() => {
+    let activo = true;
+    datos.ajustes
+      .obtener()
+      .then((a) => activo && setSesiones(a.seguridad.sesionesAlCambiarClave))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
   const { caducar } = useSesion();
   const { enviando, error, setError, enviar } = useEnvio();
 
@@ -319,7 +330,7 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
     if (!claveValida(nueva) || nueva === actual) return setError("errPwShort");
     void enviar(
       async () => {
-        const estado = await datos.cuenta.cambiarClave(actual, nueva, mantener);
+        const estado = await datos.cuenta.cambiarClave(actual, nueva, sesiones);
         if (estado) {
           onCambio(estado);
           avisar(t("pwChanged"));
@@ -357,10 +368,19 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
           value={nueva}
           onChange={(e) => setNueva(e.target.value)}
         />
-        <Casilla checked={mantener} onChange={(e) => setMantener(e.target.checked)}>
-          {t("pwKeep")}
-        </Casilla>
-        <p className="muted small">{t("pwKeepHint")}</p>
+        <div className="field field-zona">
+          <label htmlFor="pw-sesiones">{t("pwSessLbl")}</label>
+          <select
+            id="pw-sesiones"
+            value={sesiones}
+            onChange={(e) => setSesiones(e.target.value as ModoSesionesClave)}
+          >
+            <option value="all">{t("pwSessAll")}</option>
+            <option value="others">{t("pwSessOthers")}</option>
+            <option value="none">{t("pwSessNone")}</option>
+          </select>
+        </div>
+        <p className="muted small">{t("pwSessHint")}</p>
         {error && <Alerta tipo="err">{t(error)}</Alerta>}
       </div>
       <Acciones

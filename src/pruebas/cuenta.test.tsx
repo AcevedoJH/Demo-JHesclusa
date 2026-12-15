@@ -11,6 +11,7 @@ import { crearFuenteDatosMock } from "@/datos/mock";
 const descargas: { nombre: string; contenido: unknown }[] = [];
 vi.mock("@/lib/descargar", () => ({
   descargarJson: (nombre: string, contenido: unknown) => descargas.push({ nombre, contenido }),
+  descargarCsv: (nombre: string, contenido: unknown) => descargas.push({ nombre, contenido }),
 }));
 
 const personas = {
@@ -26,11 +27,14 @@ const personas = {
 function renderizar(
   persona: keyof typeof personas = "normal",
   seccion: "cuenta" | "privacidad" = "cuenta",
+  fuenteDada?: ReturnType<typeof crearFuenteDatosMock>,
 ) {
   sessionStorage.setItem("jah-sesion-demo", JSON.stringify(personas[persona]));
+  // La fuente de ejemplo lee la sesión al crearse: se crea DESPUÉS de guardarla.
+  const fuente = fuenteDada ?? crearFuenteDatosMock(0);
   return render(
     <Proveedores>
-      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+      <ProveedorDatos fuente={fuente}>
         <ProveedorSesion>
           <Cuenta seccion={seccion} />
         </ProveedorSesion>
@@ -46,6 +50,36 @@ beforeEach(() => {
 });
 
 describe("Mi cuenta: perfil y seguridad", () => {
+  it("perfil: se ve compacto, «Editar» abre la edición y guarda nombre, nombre completo (con declaración) y avatar", async () => {
+    renderizar();
+    const tarjeta = await screen.findByTestId("tarjeta-perfil");
+    expect(within(tarjeta).getByText("Usuario")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Sin indicar todavía")).toBeInTheDocument();
+    await userEvent.click(within(tarjeta).getByRole("button", { name: "Editar" }));
+    const usuario = within(tarjeta).getByLabelText("Nombre de usuario");
+    await userEvent.clear(usuario);
+    await userEvent.type(usuario, "ana");
+    const completo = within(tarjeta).getByLabelText("Nombre completo");
+    await userEvent.type(completo, "Ana López García");
+    const guardar = within(tarjeta).getByRole("button", { name: "Guardar cambios" });
+    // Falta declarar que el nombre es verdadero: el botón responde y señala qué falta.
+    await userEvent.click(guardar);
+    expect(await within(tarjeta).findByText(/Marca la declaración/)).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/Faltan datos obligatorios/)).toBeInTheDocument();
+    await userEvent.click(
+      within(tarjeta).getByLabelText(/Declaro que este nombre completo es verdadero/),
+    );
+    await userEvent.click(within(tarjeta).getByRole("radio", { name: "Tonos cálidos 1" }));
+    // «En uso» sigue lo que se va pulsando (un dibujo, no las iniciales).
+    expect(within(within(tarjeta).getByTestId("avatar-en-uso")).queryByText("AL")).toBeNull();
+    expect(within(tarjeta).getByTestId("avatar-en-uso").querySelector("svg")).not.toBeNull();
+    await userEvent.click(guardar);
+    expect(await screen.findByText("Perfil guardado.")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Ana López García")).toBeInTheDocument();
+    const guardada = JSON.parse(sessionStorage.getItem("jah-sesion-demo")!);
+    expect(guardada).toMatchObject({ nombre: "ana", avatar: "p01" });
+  });
+
   it("muestra el correo, la declaración de edad, el 2FA desactivado y las sesiones", async () => {
     renderizar();
     expect(await screen.findByText("yo@ejemplo.com", { exact: false })).toBeInTheDocument();
@@ -171,16 +205,19 @@ describe("Mi cuenta: perfil y seguridad", () => {
     ).toBeInTheDocument();
   });
 
-  it("cambiar la contraseña con «Mantener abiertas mis sesiones»: la casilla sale desmarcada y las sesiones siguen", async () => {
+  it("cambiar la contraseña: el selector de sesiones sale en «cerrar todas»; con «Mantener todas» las sesiones siguen", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
     const modal = await screen.findByRole("dialog", { name: "Cambiar contraseña" });
-    const casilla = within(modal).getByLabelText(
-      "Mantener abiertas mis sesiones en todos mis dispositivos",
-    );
-    expect(casilla).not.toBeChecked();
-    await usuario.click(casilla);
+    const sel = within(modal).getByLabelText("Qué hacer con tus sesiones");
+    expect(sel).toHaveValue("all");
+    expect(Array.from((sel as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+      "all",
+      "others",
+      "none",
+    ]);
+    await usuario.selectOptions(sel, "none");
     await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
     await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
@@ -189,6 +226,37 @@ describe("Mi cuenta: perfil y seguridad", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText(/Firefox en Windows/)).toBeInTheDocument();
+  });
+
+  it("cambiar la contraseña con «Cerrar las demás y seguir aquí»: solo queda esta sesión y no hay que volver a entrar", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    const modal = await screen.findByRole("dialog", { name: "Cambiar contraseña" });
+    await usuario.selectOptions(
+      within(modal).getByLabelText("Qué hacer con tus sesiones"),
+      "others",
+    );
+    await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(
+      await screen.findByText(/Contraseña cambiada. Tus sesiones siguen abiertas/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Firefox en Windows/)).toBeNull();
+  });
+
+  it("la opción elegida en Mi cuenta → Seguridad sale preseleccionada al cambiar la contraseña", async () => {
+    const usuario = userEvent.setup();
+    sessionStorage.setItem("jah-sesion-demo", JSON.stringify(personas.normal));
+    const fuente = crearFuenteDatosMock(0);
+    await fuente.ajustes.guardar({ seguridad: { sesionesAlCambiarClave: "others" } });
+    renderizar("normal", "cuenta", fuente);
+    await usuario.click(await screen.findByRole("button", { name: "Cambiar contraseña" }));
+    const modal = await screen.findByRole("dialog", { name: "Cambiar contraseña" });
+    await vi.waitFor(() =>
+      expect(within(modal).getByLabelText("Qué hacer con tus sesiones")).toHaveValue("others"),
+    );
   });
 
   it("activar el 2FA: código malo no activa; el bueno muestra los 10 códigos de recuperación una vez", async () => {
@@ -389,18 +457,50 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     const usuario = userEvent.setup();
     renderizar("normal", "privacidad");
     await usuario.click(
-      await screen.findByRole("button", { name: "Ver y descargar mis datos (JSON)" }),
+      await screen.findByRole("button", { name: "Ver y descargar mis datos (JSON o CSV)" }),
     );
-    // Primero se ve; no se descarga nada hasta pulsar «Descargar archivo».
+    // Primero se ve; no se descarga nada hasta pulsar «Descargar JSON».
     expect(await screen.findByTestId("vista-datos")).toBeInTheDocument();
     expect(descargas).toHaveLength(0);
-    await usuario.click(screen.getByRole("button", { name: "Descargar archivo" }));
+    await usuario.click(screen.getByRole("button", { name: "Descargar JSON" }));
     await waitFor(() => expect(descargas).toHaveLength(1));
     const texto = JSON.stringify(descargas[0]?.contenido);
     expect(descargas[0]?.nombre).toBe("mis-datos-jhesclusa.json");
     expect(texto).toContain("yo@ejemplo.com");
     expect(texto).toContain("Claude Code — portátil"); // nombre del token
     expect(texto).not.toMatch(/jah_ejemplo_|password|clave|secreto|Bearer/i);
+  });
+
+  it("perfil: pulsar Guardar con el nombre completo vacío lo señala en el campo y junto al botón", async () => {
+    renderizar();
+    const tarjeta = await screen.findByTestId("tarjeta-perfil");
+    await userEvent.click(within(tarjeta).getByRole("button", { name: "Editar" }));
+    await userEvent.type(within(tarjeta).getByLabelText("Nombre de usuario"), "x");
+    await userEvent.click(within(tarjeta).getByRole("button", { name: "Guardar cambios" }));
+    expect(within(tarjeta).getByLabelText("Nombre completo")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(within(tarjeta).getByText(/El nombre completo es obligatorio/)).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/Faltan datos obligatorios/)).toBeInTheDocument();
+    await userEvent.type(within(tarjeta).getByLabelText("Nombre completo"), "Ana López");
+    expect(within(tarjeta).queryByText(/El nombre completo es obligatorio/)).toBeNull();
+  });
+
+  it("descargar mis datos en CSV: columnas campo,valor, sin secretos", async () => {
+    const usuario = userEvent.setup();
+    renderizar("normal", "privacidad");
+    await usuario.click(
+      await screen.findByRole("button", { name: "Ver y descargar mis datos (JSON o CSV)" }),
+    );
+    await screen.findByTestId("vista-datos");
+    await usuario.click(screen.getByRole("button", { name: "Descargar CSV" }));
+    await waitFor(() => expect(descargas).toHaveLength(1));
+    expect(descargas[0]?.nombre).toBe("mis-datos-jhesclusa.csv");
+    const texto = String(descargas[0]?.contenido);
+    expect(texto.startsWith("campo,valor\r\n")).toBe(true);
+    expect(texto).toContain("cuenta.correo,yo@ejemplo.com");
+    expect(texto).not.toMatch(/jah_ejemplo_|password|secreto|Bearer/i);
   });
 
   it("borrar la cuenta: casilla y contraseña obligatorias; programa la baja a 14 días y se puede cancelar", async () => {
@@ -424,7 +524,7 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     await usuario.click(confirmar);
     expect(
       await screen.findByText(
-        /Baja programada: tu cuenta y tus datos se eliminarán el \d{4}-\d{2}-\d{2}/,
+        /Baja programada: tu cuenta y tus datos se eliminarán el \d{4}-\d{2}-\d{2} \(quedan \d+ día/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Borrar mi cuenta" })).toBeDisabled();

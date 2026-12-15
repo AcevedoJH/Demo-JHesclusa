@@ -41,6 +41,7 @@ describe("preferences.security.new_device_alert", () => {
     expect((await c.pedir("GET /me/settings")).cuerpo.preferences.security).toEqual({
       idle_timeout_minutes: null,
       new_device_alert: true,
+      password_change_sessions: "all",
     });
     const a = await c.pedir("PUT /me/settings", {
       preferences: { security: { new_device_alert: false } },
@@ -53,6 +54,7 @@ describe("preferences.security.new_device_alert", () => {
     expect(b.cuerpo.preferences.security).toEqual({
       idle_timeout_minutes: 60,
       new_device_alert: false,
+      password_change_sessions: "all",
     });
     const malo = await c.pedir("PUT /me/settings", {
       preferences: { security: { new_device_alert: "no" } },

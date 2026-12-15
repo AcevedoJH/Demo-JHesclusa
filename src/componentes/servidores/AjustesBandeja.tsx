@@ -37,12 +37,23 @@ export function AjustesBandeja() {
   const avisar = useAviso();
   // null = todavía cargando (los campos quedan desactivados hasta saber lo guardado).
   const [prefs, setPrefs] = useState<PreferenciasBandeja | null>(null);
+  // Servidores conectados (de todas las secciones) entre los que se puede elegir el favorito.
+  const [servidores, setServidores] = useState<{ id: string; nombre: string }[]>([]);
 
   useEffect(() => {
     let activo = true;
     datos.ajustes
       .obtener()
       .then((a) => activo && setPrefs(a.bandeja))
+      .catch(() => undefined);
+    datos.servidores
+      .secciones()
+      .then((lista) => {
+        if (activo)
+          setServidores(
+            lista.flatMap((s) => s.servidores.map((x) => ({ id: x.id, nombre: x.nombre }))),
+          );
+      })
       .catch(() => undefined);
     return () => {
       activo = false;
@@ -101,6 +112,23 @@ export function AjustesBandeja() {
               ))}
             </select>
           </div>
+        </div>
+        <div className="field field-zona">
+          <label htmlFor="bandeja-favorito">{t("inboxSetFav")}</label>
+          <select
+            id="bandeja-favorito"
+            value={prefs?.servidorFavorito ?? ""}
+            disabled={prefs === null}
+            onChange={(e) => void guardar({ servidorFavorito: e.target.value || null })}
+          >
+            <option value="">{t("inboxSetFavNone")}</option>
+            {servidores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nombre}
+              </option>
+            ))}
+          </select>
+          <p className="muted small">{t("inboxSetFavHint")}</p>
         </div>
         <Casilla
           checked={prefs?.recordarServidor ?? true}

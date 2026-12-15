@@ -89,11 +89,14 @@ export const resumen = (
     ultima: Date | string | null;
     senales: number | string;
     avisoInactividadEn?: Date | null;
+    nombreCompleto?: string | null;
   },
   admin?: ResumenPermisos,
 ) => ({
   id: u.id,
   name: u.name,
+  // Nombre real: solo lo ve el titular (listado de administración) y solo sirve para moderar (doc 10).
+  full_name: u.nombreCompleto ?? null,
   email: u.email,
   // `admin` = delegado con algún permiso VIGENTE (BE-13); si caducó o se revocó, vuelve a verse como `user`.
   role: admin && admin.permisos.length > 0 ? "admin" : u.rol,
@@ -123,6 +126,7 @@ export const columnas = {
   appConfirmada: aplicacionConfirmada,
   ultima: ultimaConexion,
   avisoInactividadEn: user.avisoInactividadEn,
+  nombreCompleto: user.nombreCompleto,
   senales: sql<number>`(select count(*) from "senales_evasion" se where se."cuenta" = "user"."id" and se."revisada_en" is null)`,
 };
 

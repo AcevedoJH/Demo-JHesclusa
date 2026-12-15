@@ -13,3 +13,18 @@ export function descargarJson(nombreArchivo: string, contenido: unknown): void {
   enlace.remove();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Descarga un texto CSV. Lleva la marca BOM de UTF-8 al principio para que Excel respete tildes y la «ñ».
+ */
+export function descargarCsv(nombreArchivo: string, texto: string): void {
+  const blob = new Blob(["﻿", texto], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(url);
+}

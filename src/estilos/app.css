@@ -312,6 +312,13 @@ html:not([data-listo]) body {
   font-weight: var(--fw-bold);
 }
 
+/* Campo con un dato obligatorio sin rellenar: borde y halo de error para que se vea cuál falta. */
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: var(--err);
+  box-shadow: 0 0 0 3px var(--err-bg);
+}
+
 /* Cuadro de ayuda del modo demo (en la maqueta se llamaba «solo maqueta»). */
 .mock-only {
   border: 1px dashed var(--border-strong);
@@ -1197,6 +1204,20 @@ p a.btn {
 }
 .selector-servidor.field {
   max-width: 360px;
+}
+/* Desplegable + estrella de favorito en la misma fila. */
+.selector-servidor-fila {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.selector-servidor-fila select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.selector-servidor-fila .btn {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* Marca que vuelve a la portada: sin subrayado ni color de enlace, con el foco bien visible. */

@@ -49,7 +49,12 @@ async function rellenarRegistro(
     screen.getByLabelText("Fecha de nacimiento"),
     extra.nacimiento ?? "1990-01-01",
   );
+  await usuario.type(screen.getByLabelText("Nombre completo"), "Ana López García");
+  await usuario.type(screen.getByLabelText("Nombre de usuario"), "ana");
   await usuario.click(screen.getByLabelText(/Declaro que tengo 18 años/));
+  await usuario.click(
+    screen.getByLabelText(/Declaro que mi correo electrónico y mi nombre completo/),
+  );
   await usuario.click(screen.getByLabelText(/He leído y acepto/));
 }
 
@@ -255,6 +260,9 @@ describe("Registro", () => {
     renderizar(<Registro />);
     expect(screen.getByLabelText(/Declaro que tengo 18 años/)).not.toBeChecked();
     expect(screen.getByLabelText(/He leído y acepto/)).not.toBeChecked();
+    expect(
+      screen.getByLabelText(/Declaro que mi correo electrónico y mi nombre completo/),
+    ).not.toBeChecked();
     await waitFor(() =>
       expect(screen.getByLabelText("Correo electrónico")).toHaveValue(INVITACION_DEMO.correo),
     );
@@ -262,6 +270,8 @@ describe("Registro", () => {
     await usuario.type(screen.getByLabelText("Contraseña"), "una-clave-muy-larga");
     await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
     await usuario.type(screen.getByLabelText("Fecha de nacimiento"), "1990-01-01");
+    await usuario.type(screen.getByLabelText("Nombre completo"), "Ana López García");
+    await usuario.type(screen.getByLabelText("Nombre de usuario"), "ana");
     await usuario.click(screen.getByRole("button", { name: "Crear cuenta" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Debes marcar la declaración");
   });

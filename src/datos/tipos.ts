@@ -19,6 +19,12 @@ export interface SolicitudRegistro {
   declaraMayorEdad: boolean;
   /** Aceptación de términos y política de privacidad. */
   aceptaTerminos: boolean;
+  /** Nombre de usuario (el visible en el panel). */
+  nombreUsuario: string;
+  /** Nombre completo real (solo para moderación). */
+  nombreCompleto: string;
+  /** Declaración firmada de que el correo y el nombre completo son verdaderos y propios. */
+  declaraIdentidad: boolean;
 }
 
 /**
@@ -82,8 +88,10 @@ export interface DeclaracionUsuario {
 /** Persona con sesión iniciada (en el servidor real, la define la cuenta). */
 export interface Usuario {
   correo: string;
-  /** Nombre que se muestra en la barra lateral. */
+  /** Nombre de usuario: el que se muestra en la barra lateral (no es el nombre completo). */
   nombre: string;
+  /** Id del avatar prediseñado elegido (ver `lib/avatares.ts`) o `null` = iniciales. */
+  avatar?: string | null;
   /**
    * `owner` = el titular (único, doc 20 §3.10); `admin` = administrador delegado con los permisos
    * de `permisos`; `user` = usuario normal.
@@ -110,6 +118,8 @@ export type PermisoAdmin = "moderation" | "invitations";
 export interface UsuarioListado {
   id: string;
   nombre: string;
+  /** Nombre completo real declarado (solo lo ve el titular, para moderar); `null` si aún no lo ha dado. */
+  nombreCompleto?: string | null;
   correo: string;
   rol: RolUsuario;
   permisos: PermisoAdmin[];
@@ -371,6 +381,14 @@ export interface Passkey {
 
 /** Estado de la cuenta de la persona que tiene la sesión abierta. */
 export interface EstadoCuenta {
+  /** Nombre de usuario (visible en el panel). */
+  nombre: string;
+  /** Nombre completo real, solo para moderación (no se muestra a nadie más que al titular). `null` = aún sin dar. */
+  nombreCompleto: string | null;
+  /** Fecha (AAAA-MM-DD) en que declaró que el nombre completo es verdadero, o `""`. */
+  nombreDeclaradoEl: string;
+  /** Id del avatar prediseñado o `null` (iniciales). */
+  avatar: string | null;
   correo: string;
   /** Nuevo correo pendiente de confirmar (se confirma con un enlace enviado a él), o null. */
   correoPendiente: string | null;
@@ -390,6 +408,17 @@ export interface EstadoCuenta {
   bajaProgramadaPara: string | null;
   /** La baja la programó el sistema por 12 meses de inactividad (no la pidió la persona). */
   bajaPorInactividad: boolean;
+}
+
+/** Cambios del perfil (todos opcionales; al menos uno). */
+export interface CambiosPerfil {
+  /** Nombre de usuario (el visible). */
+  nombre?: string;
+  /** Nombre completo real (solo moderación). Exige `declaraIdentidad: true`. */
+  nombreCompleto?: string;
+  declaraIdentidad?: boolean;
+  /** Id del avatar prediseñado, o `null` para volver a las iniciales. */
+  avatar?: string | null;
 }
 
 /** Lo que muestra el servidor al empezar a activar la verificación en dos pasos. */
@@ -1111,7 +1140,13 @@ export interface PreferenciasPantalla {
 
 /** Minutos sin actividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
+/** Qué hacer con las sesiones al cambiar la contraseña: cerrar todas (también esta), cerrar las demás o mantenerlas. */
+export const MODOS_SESIONES_CLAVE = ["all", "others", "none"] as const;
+export type ModoSesionesClave = (typeof MODOS_SESIONES_CLAVE)[number];
+
 export interface PreferenciasSeguridad {
+  /** Lo que sale marcado al cambiar la contraseña (la persona lo confirma en el momento). */
+  sesionesAlCambiarClave: ModoSesionesClave;
   cierreInactividadMin: number | null;
   /** ¿Correo al entrar desde un dispositivo nuevo? (por defecto sí) */
   avisoDispositivoNuevo: boolean;
@@ -1172,6 +1207,8 @@ export interface PreferenciasBandeja {
   orden: OrdenBandeja;
   pestanaInicial: PestanaInicial;
   recordarServidor: boolean;
+  /** Id del servidor favorito (con el que se abren las secciones) o `null`. */
+  servidorFavorito: string | null;
 }
 
 /** Valores por defecto de los tokens NUEVOS (solo rellenan el formulario de alta; `null` = no caduca / sin aviso). */

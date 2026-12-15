@@ -98,6 +98,7 @@ describe("listado", () => {
     expect(Object.keys(ana).sort()).toEqual(
       [
         "email",
+        "full_name",
         "id",
         "joined_at",
         "last_seen_at",

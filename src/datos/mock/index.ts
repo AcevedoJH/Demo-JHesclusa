@@ -129,7 +129,9 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
         !correoValido(solicitud.correo) ||
         !claveValida(solicitud.clave) ||
         !solicitud.declaraMayorEdad ||
-        !solicitud.aceptaTerminos
+        !solicitud.aceptaTerminos ||
+        solicitud.nombreCompleto.trim().length < 3 ||
+        !solicitud.declaraIdentidad
       ) {
         return { ok: false, motivo: "datos" };
       }

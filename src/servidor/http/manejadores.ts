@@ -383,6 +383,11 @@ const CambioClave = z.object({
    * sesiones») no se cierra ninguna.
    */
   keep_sessions: z.boolean().default(false),
+  /**
+   * Alternativa más fina (punto 11, 2026-12-16): `all` (cierra todas, también esta), `others` (cierra las demás y esta
+   * sigue abierta) o `none` (mantiene todas). Si falta, manda `keep_sessions` (`true` = `none`, `false` = `all`).
+   */
+  close_sessions: z.enum(["all", "others", "none"]).optional(),
 });
 
 /**
@@ -395,11 +400,12 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
   if (cuerpo.new_password === cuerpo.current_password) {
     throw validacion([{ field: "new_password", code: "same_as_current" }]);
   }
+  const modo = cuerpo.close_sessions ?? (cuerpo.keep_sessions ? "none" : "all");
   const r = await srv.auth.api.changePassword({
     body: {
       currentPassword: cuerpo.current_password,
       newPassword: cuerpo.new_password,
-      revokeOtherSessions: !cuerpo.keep_sessions,
+      revokeOtherSessions: modo !== "none",
     },
     headers: req.headers,
     asResponse: true,
@@ -409,10 +415,16 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
   await anotar(srv.bd, {
     actor: s.idUsuario,
     propietario: s.idUsuario,
-    accion: cuerpo.keep_sessions ? "password.cambiar_conservando_sesiones" : "password.cambiar",
+    accion:
+      modo === "none"
+        ? "password.cambiar_conservando_sesiones"
+        : modo === "others"
+          ? "password.cambiar_cerrando_otras"
+          : "password.cambiar",
     ip: ipDe(req),
   });
-  if (cuerpo.keep_sessions) return sinContenido(cookiesDe(r));
+  // `none` y `others`: esta sesión sigue abierta (la librería ya renovó su cookie en `r`).
+  if (modo !== "all") return sinContenido(cookiesDe(r));
   // Se cierra también ESTA sesión: la librería acaba de abrir una nueva para este dispositivo (cookie en `r`); se usa
   // esa misma cookie para cerrarla con las vías normales y se borra cualquier resto, de modo que no queda ninguna.
   const cookieNueva = r.headers
@@ -555,6 +567,7 @@ const CambiosAjustes = z.object({
         .object({
           idle_timeout_minutes: z.number().nullable().optional(),
           new_device_alert: z.boolean().optional(),
+          password_change_sessions: z.string().optional(),
         })
         .optional(),
       appearance: z
@@ -578,6 +591,7 @@ const CambiosAjustes = z.object({
           sort: z.string().optional(),
           initial_tab: z.string().optional(),
           remember_server: z.boolean().optional(),
+          favorite_server: z.string().nullable().optional(),
         })
         .optional(),
       accessibility: z

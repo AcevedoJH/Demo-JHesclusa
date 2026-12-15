@@ -16,6 +16,7 @@ import {
   ORDENES_BANDEJA,
   PESTANAS_INICIALES,
   MINUTOS_INACTIVIDAD,
+  MODOS_SESIONES_CLAVE,
   TAMANOS_TEXTO,
   MODOS_CORREO_FALLO,
   ZONA_HORARIA_DEFECTO,
@@ -48,7 +49,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       correoFalloPublicacion: "instant",
     },
     pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
-    seguridad: { cierreInactividadMin: null, avisoDispositivoNuevo: true },
+    seguridad: {
+      cierreInactividadMin: null,
+      avisoDispositivoNuevo: true,
+      sesionesAlCambiarClave: "all",
+    },
     pausa: { activa: false, hasta: null },
     aspecto: { tema: null, idioma: null },
     accesibilidad: {
@@ -57,7 +62,12 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       tamanoTexto: "normal",
       densidad: "comfortable",
     },
-    bandeja: { orden: "auto", pestanaInicial: "pending_approval", recordarServidor: true },
+    bandeja: {
+      orden: "auto",
+      pestanaInicial: "pending_approval",
+      recordarServidor: true,
+      servidorFavorito: null,
+    },
     tokens: { gatewayDias: 90, gatewayAvisoDias: null, instagramDias: 60 },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
@@ -133,6 +143,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
           throw new ErrorFuente("validacion");
         if (se.avisoDispositivoNuevo !== undefined && typeof se.avisoDispositivoNuevo !== "boolean")
           throw new ErrorFuente("validacion");
+        if (
+          se.sesionesAlCambiarClave !== undefined &&
+          !(MODOS_SESIONES_CLAVE as readonly string[]).includes(se.sesionesAlCambiarClave)
+        )
+          throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, seguridad: { ...ajustes.seguridad, ...se } };
       }
       const asp = cambios.aspecto;
@@ -161,7 +176,9 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       if (ban) {
         if (
           (ban.orden !== undefined && !ORDENES_BANDEJA.includes(ban.orden)) ||
-          (ban.pestanaInicial !== undefined && !PESTANAS_INICIALES.includes(ban.pestanaInicial))
+          (ban.pestanaInicial !== undefined && !PESTANAS_INICIALES.includes(ban.pestanaInicial)) ||
+          (typeof ban.servidorFavorito === "string" &&
+            !/^[A-Za-z0-9_-]{1,64}$/.test(ban.servidorFavorito))
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, bandeja: { ...ajustes.bandeja, ...ban } };

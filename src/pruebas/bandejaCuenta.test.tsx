@@ -84,6 +84,30 @@ describe("Bandeja en la cuenta", () => {
     );
   });
 
+  it("el servidor favorito manda sobre el recordado y la estrella lo marca y lo quita", async () => {
+    localStorage.setItem("jah-servidor-social", "a");
+    const f = fuenteConDos();
+    await f.ajustes.guardar({ bandeja: { servidorFavorito: "b" } });
+    renderizar(f, <Bandeja />);
+    const selector = await screen.findByRole("combobox", { name: "Servidor" });
+    await waitFor(() => expect(selector).toHaveValue("b"));
+    const estrella = screen.getByRole("button", { name: /Favorito/ });
+    expect(estrella).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(estrella);
+    await waitFor(async () =>
+      expect((await f.ajustes.obtener()).bandeja.servidorFavorito).toBeNull(),
+    );
+  });
+
+  it("un favorito que ya no existe se ignora sin error", async () => {
+    const f = fuenteConDos();
+    await f.ajustes.guardar({ bandeja: { servidorFavorito: "borrado" } });
+    renderizar(f, <Bandeja />);
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Servidor" })).toHaveValue("a"),
+    );
+  });
+
   it("con «recordar servidor» encendido (defecto) sí vale el guardado", async () => {
     localStorage.setItem("jah-servidor-social", "b");
     renderizar(fuenteConDos(), <Bandeja />);
@@ -106,6 +130,7 @@ describe("Bandeja en la cuenta", () => {
         orden: "created_desc",
         pestanaInicial: "failed",
         recordarServidor: false,
+        servidorFavorito: null,
       }),
     );
   });

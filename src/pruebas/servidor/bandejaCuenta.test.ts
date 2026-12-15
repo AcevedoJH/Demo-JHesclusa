@@ -28,6 +28,7 @@ describe("inbox", () => {
       sort: "auto",
       initial_tab: "pending_approval",
       remember_server: true,
+      favorite_server: null,
     });
     const a = await c.pedir("PUT /me/settings", {
       preferences: { inbox: { initial_tab: "all", remember_server: false } },
@@ -36,6 +37,7 @@ describe("inbox", () => {
       sort: "auto",
       initial_tab: "all",
       remember_server: false,
+      favorite_server: null,
     });
     const b = await c.pedir("PUT /me/settings", {
       preferences: { inbox: { sort: "created_asc" } },
@@ -44,7 +46,30 @@ describe("inbox", () => {
       sort: "created_asc",
       initial_tab: "all",
       remember_server: false,
+      favorite_server: null,
     });
+  });
+
+  it("servidor favorito: se guarda, se quita con null y un valor raro es 422", async () => {
+    const c = await entrar();
+    const a = await c.pedir("PUT /me/settings", {
+      preferences: { inbox: { favorite_server: "srv-123" } },
+    });
+    expect(a.cuerpo.preferences.inbox.favorite_server).toBe("srv-123");
+    const b = await c.pedir("PUT /me/settings", {
+      preferences: { inbox: { sort: "created_asc" } },
+    });
+    expect(b.cuerpo.preferences.inbox.favorite_server).toBe("srv-123"); // no tocarlo lo conserva
+    const d = await c.pedir("PUT /me/settings", {
+      preferences: { inbox: { favorite_server: null } },
+    });
+    expect(d.cuerpo.preferences.inbox.favorite_server).toBeNull();
+    for (const raro of ["", "a b", "x".repeat(65), "<script>"]) {
+      const r = await c.pedir("PUT /me/settings", {
+        preferences: { inbox: { favorite_server: raro } },
+      });
+      expect(r.status).toBe(422);
+    }
   });
 
   it("un valor desconocido es 422 con el campo (la papelera no vale como pestaña inicial)", async () => {

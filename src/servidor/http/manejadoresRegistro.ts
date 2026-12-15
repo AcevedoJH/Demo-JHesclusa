@@ -29,6 +29,7 @@ import {
   invitaciones,
   user,
 } from "../bd/esquema";
+import { NombreCompleto, NombreUsuario } from "./manejadoresPerfil";
 import { VERSION_TERMINOS } from "@/contenido/declaracionConfianza";
 import { edadCumplida, EDAD_MINIMA, fechaNacimientoValida } from "../invitaciones/edad";
 import { hashToken, hmacCodigo, huellasIguales } from "../invitaciones/credenciales";
@@ -87,6 +88,12 @@ const Registro = z
     birth_date: z.string(),
     age_declaration: z.literal(true),
     terms_accepted: z.literal(true),
+    /** Nombre de usuario (visible). Si no llega, la parte local del correo. */
+    username: NombreUsuario.optional(),
+    /** Nombre completo real, solo para moderación (doc 10): obligatorio. */
+    full_name: NombreCompleto,
+    /** Declaración firmada: el correo y el nombre completo son verdaderos y propios. */
+    identity_declaration: z.literal(true),
   })
   .strict();
 
@@ -164,7 +171,9 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
     const clave = await hashContrasena(c.password);
     await tx.insert(user).values({
       id: idUsuario,
-      name: correo.split("@")[0]!.slice(0, 60),
+      name: c.username ?? correo.split("@")[0]!.slice(0, 60),
+      nombreCompleto: c.full_name,
+      nombreDeclaradoEn: new Date(),
       email: correo,
       emailVerified: false,
     });

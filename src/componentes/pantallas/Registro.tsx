@@ -60,6 +60,9 @@ export function Registro() {
   const [nacimiento, setNacimiento] = useState("");
   const [declaraEdad, setDeclaraEdad] = useState(false);
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
+  const [nombreUsuario, setNombreUsuario] = useState("");
+  const [nombreCompleto, setNombreCompleto] = useState("");
+  const [declaraIdentidad, setDeclaraIdentidad] = useState(false);
 
   // Estado de la pantalla.
   const [error, setError] = useState<ErrorFormulario | null>(null);
@@ -97,7 +100,12 @@ export function Registro() {
       return setError({ clave: "regErrFields" });
     }
     if (edad < EDAD_MINIMA) return setError({ clave: "regErrAge" });
-    if (!declaraEdad || !aceptaTerminos) return setError({ clave: "regErrChecks" });
+    if (nombreUsuario.trim() === "" || nombreCompleto.trim().length < 3) {
+      return setError({ clave: "regErrFields" });
+    }
+    if (!declaraEdad || !aceptaTerminos || !declaraIdentidad) {
+      return setError({ clave: "regErrChecks" });
+    }
 
     setEnviando(true);
     const resultado = await datos.acceso.registrar({
@@ -108,6 +116,9 @@ export function Registro() {
       fechaNacimiento: nacimiento,
       declaraMayorEdad: declaraEdad,
       aceptaTerminos,
+      nombreUsuario: nombreUsuario.trim(),
+      nombreCompleto: nombreCompleto.trim(),
+      declaraIdentidad,
     });
     if (!montado.current) return;
     setEnviando(false);
@@ -165,6 +176,22 @@ export function Registro() {
               ayuda={correoFijado ? t("regFromLink") : undefined}
             />
             <Campo
+              etiqueta={t("regFullName")}
+              value={nombreCompleto}
+              maxLength={100}
+              autoComplete="name"
+              onChange={(e) => setNombreCompleto(e.target.value)}
+              ayuda={t("regFullNameHint")}
+            />
+            <Campo
+              etiqueta={t("regUserName")}
+              value={nombreUsuario}
+              maxLength={60}
+              autoComplete="username"
+              onChange={(e) => setNombreUsuario(e.target.value)}
+              ayuda={t("regUserNameHint")}
+            />
+            <Campo
               etiqueta={t("password")}
               type="password"
               autoComplete="new-password"
@@ -190,6 +217,12 @@ export function Registro() {
             />
             <Casilla checked={declaraEdad} onChange={(e) => setDeclaraEdad(e.target.checked)}>
               {t("regAge")}
+            </Casilla>
+            <Casilla
+              checked={declaraIdentidad}
+              onChange={(e) => setDeclaraIdentidad(e.target.checked)}
+            >
+              {t("regIdentity")}
             </Casilla>
             <Casilla checked={aceptaTerminos} onChange={(e) => setAceptaTerminos(e.target.checked)}>
               {t("regTermsA")}

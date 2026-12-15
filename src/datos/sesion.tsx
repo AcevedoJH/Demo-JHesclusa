@@ -34,6 +34,8 @@ interface ValorSesion {
   cerrar(): Promise<void>;
   /** La sesión ha caducado en el servidor (401): se olvida la sesión local sin llamar a la red. */
   caducar(): void;
+  /** Actualiza nombre de usuario y avatar de la sesión abierta (tras guardarlos en el servidor), sin recargar. */
+  actualizarPerfil(cambios: { nombre: string; avatar: string | null }): void;
 }
 
 const ContextoSesion = createContext<ValorSesion | null>(null);
@@ -79,9 +81,19 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const caducar = useCallback(() => setSesion({ estado: "anonimo" }), []);
 
+  const actualizarPerfil = useCallback(
+    (cambios: { nombre: string; avatar: string | null }) =>
+      setSesion((s) =>
+        s.estado === "autenticado"
+          ? { estado: "autenticado", usuario: { ...s.usuario, ...cambios } }
+          : s,
+      ),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ sesion, iniciar, completarDosFactores, cerrar, caducar }),
-    [sesion, iniciar, completarDosFactores, cerrar, caducar],
+    () => ({ sesion, iniciar, completarDosFactores, cerrar, caducar, actualizarPerfil }),
+    [sesion, iniciar, completarDosFactores, cerrar, caducar, actualizarPerfil],
   );
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
 }
