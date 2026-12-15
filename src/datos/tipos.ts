@@ -1085,7 +1085,7 @@ export interface PreferenciasAvisos {
   silenciados: TipoAviso[];
   /** Alertas de caducidad de tokens (de Instagram y de gateway). */
   alertasToken: AlertasToken;
-  /** ¿Correo cuando un servidor suyo lleva ≥ 30 min caído? */
+  /** ¿Correo cuando un servidor suyo lleva ≥ 60 min caído? */
   correoServidorCaido: boolean;
   /** Correo cuando una publicación o un envío falla: al instante, resumen diario o nunca. */
   correoFalloPublicacion: ModoCorreoFallo;
@@ -1157,6 +1157,13 @@ export interface PreferenciasBandeja {
   recordarServidor: boolean;
 }
 
+/** Valores por defecto de los tokens NUEVOS (solo rellenan el formulario de alta; `null` = no caduca / sin aviso). */
+export interface PreferenciasTokens {
+  gatewayDias: number | null;
+  gatewayAvisoDias: number | null;
+  instagramDias: number;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1171,6 +1178,7 @@ export interface AjustesUsuario {
   aspecto: PreferenciasAspecto;
   accesibilidad: PreferenciasAccesibilidad;
   bandeja: PreferenciasBandeja;
+  tokens: PreferenciasTokens;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1185,6 +1193,7 @@ export interface CambiosAjustes {
   aspecto?: Partial<PreferenciasAspecto>;
   accesibilidad?: Partial<PreferenciasAccesibilidad>;
   bandeja?: Partial<PreferenciasBandeja>;
+  tokens?: Partial<PreferenciasTokens>;
 }
 
 /* ------------------------------------------------------------------ */

@@ -560,6 +560,13 @@ const CambiosAjustes = z.object({
       pause: z
         .object({ active: z.boolean().optional(), until: z.string().nullable().optional() })
         .optional(),
+      tokens: z
+        .object({
+          gateway_expiry_days: z.number().nullable().optional(),
+          gateway_warn_days: z.number().nullable().optional(),
+          instagram_valid_days: z.number().optional(),
+        })
+        .optional(),
       inbox: z
         .object({
           sort: z.string().optional(),

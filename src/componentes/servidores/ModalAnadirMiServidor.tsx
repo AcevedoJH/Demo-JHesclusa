@@ -5,7 +5,7 @@
  * contraseña de nuevo). El servidor comprueba que responde ANTES de guardarlo y cifra direcciones y tokens.
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -21,8 +21,10 @@ import {
   BloqueCaducidadIg,
   caducidadIgValida,
   estadoInicialIg,
+  vigenciaInstagramDe,
   type EstadoCaducidadIg,
 } from "./CaducidadToken";
+import { useTokensPorDefecto } from "./useTokensPorDefecto";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
@@ -47,6 +49,13 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const [slug, setSlug] = useState("");
   const [categoria, setCategoria] = useState<CategoriaServidor>("social");
   const [caducidad, setCaducidad] = useState<EstadoCaducidadIg>(estadoInicialIg());
+  // «Válido por» empieza con lo elegido en Preferencias, mientras la persona no lo toque.
+  const defectos = useTokensPorDefecto();
+  const vigenciaTocada = useRef(false);
+  useEffect(() => {
+    if (!defectos || vigenciaTocada.current) return;
+    setCaducidad((c) => ({ ...c, vigencia: vigenciaInstagramDe(defectos.instagramDias) }));
+  }, [defectos]);
   const [clave, setClave] = useState("");
   const [error, setError] = useState<{ clave: ClaveTexto; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -145,7 +154,14 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
             ))}
           </select>
         </div>
-        <BloqueCaducidadIg id="mine-cad" valor={caducidad} onChange={setCaducidad} />
+        <BloqueCaducidadIg
+          id="mine-cad"
+          valor={caducidad}
+          onChange={(c) => {
+            if (c.vigencia !== caducidad.vigencia) vigenciaTocada.current = true;
+            setCaducidad(c);
+          }}
+        />
         <Campo
           etiqueta={t("trustPw")}
           type="password"

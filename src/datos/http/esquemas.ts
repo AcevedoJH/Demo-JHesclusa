@@ -1083,6 +1083,13 @@ export const EsquemaAjustes = z.object({
           language: z.string().nullable().default(null),
         })
         .default({ theme: null, language: null }),
+      tokens: z
+        .object({
+          gateway_expiry_days: z.number().nullable().default(90),
+          gateway_warn_days: z.number().nullable().default(null),
+          instagram_valid_days: z.number().default(60),
+        })
+        .default({ gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 }),
       inbox: z
         .object({
           sort: z.string().default("auto"),
@@ -1125,6 +1132,7 @@ export const EsquemaAjustes = z.object({
         density: "comfortable",
       },
       inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+      tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1162,6 +1170,11 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     idioma: ["es", "en"].includes(d.preferences.appearance.language ?? "")
       ? (d.preferences.appearance.language as "es" | "en")
       : null,
+  },
+  tokens: {
+    gatewayDias: d.preferences.tokens.gateway_expiry_days,
+    gatewayAvisoDias: d.preferences.tokens.gateway_warn_days,
+    instagramDias: d.preferences.tokens.instagram_valid_days,
   },
   bandeja: {
     orden: (ORDENES_BANDEJA as readonly string[]).includes(d.preferences.inbox.sort)

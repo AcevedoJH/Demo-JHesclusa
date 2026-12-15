@@ -1339,8 +1339,22 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
               cambios.pausa ||
               cambios.aspecto ||
               cambios.accesibilidad ||
-              cambios.bandeja) && {
+              cambios.bandeja ||
+              cambios.tokens) && {
               preferences: {
+                ...(cambios.tokens && {
+                  tokens: {
+                    ...(cambios.tokens.gatewayDias !== undefined && {
+                      gateway_expiry_days: cambios.tokens.gatewayDias,
+                    }),
+                    ...(cambios.tokens.gatewayAvisoDias !== undefined && {
+                      gateway_warn_days: cambios.tokens.gatewayAvisoDias,
+                    }),
+                    ...(cambios.tokens.instagramDias !== undefined && {
+                      instagram_valid_days: cambios.tokens.instagramDias,
+                    }),
+                  },
+                }),
                 ...(cambios.bandeja && {
                   inbox: {
                     ...(cambios.bandeja.orden !== undefined && { sort: cambios.bandeja.orden }),
