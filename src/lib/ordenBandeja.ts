@@ -5,16 +5,20 @@
  * (las que ya pasaron de hora, todavía antes); en el resto de pestañas, la más reciente. La persona puede
  * fijar otro orden por fecha de publicación o de entrada. No se ordena por nombre: no aporta nada.
  */
-import type { Publicacion } from "@/datos/tipos";
+import type { ClaveTexto } from "@/i18n/es";
+import { ORDENES_BANDEJA, type OrdenBandeja, type Publicacion } from "@/datos/tipos";
 
-export const ORDENES = [
-  "auto",
-  "publish_asc",
-  "publish_desc",
-  "created_desc",
-  "created_asc",
-] as const;
-export type OrdenBandeja = (typeof ORDENES)[number];
+export const ORDENES = ORDENES_BANDEJA;
+export type { OrdenBandeja };
+
+/** Texto de cada orden (lo usan la lista de la bandeja y Preferencias → Bandeja). */
+export const CLAVE_ORDEN = {
+  auto: "sortAuto",
+  publish_asc: "sortPubAsc",
+  publish_desc: "sortPubDesc",
+  created_desc: "sortNewDesc",
+  created_asc: "sortNewAsc",
+} as const satisfies Record<OrdenBandeja, ClaveTexto>;
 export type OrdenConcreto = Exclude<OrdenBandeja, "auto">;
 
 const CLAVE_ALMACEN = "jah-orden-bandeja";

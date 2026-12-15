@@ -10,7 +10,11 @@ import {
   DIAS_PAPELERA,
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
+  DENSIDADES,
+  ORDENES_BANDEJA,
+  PESTANAS_INICIALES,
   MINUTOS_INACTIVIDAD,
+  TAMANOS_TEXTO,
   MODOS_CORREO_FALLO,
   ZONA_HORARIA_DEFECTO,
   TIPOS_AVISO,
@@ -44,6 +48,13 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     seguridad: { cierreInactividadMin: null },
     pausa: { activa: false, hasta: null },
     aspecto: { tema: null, idioma: null },
+    accesibilidad: {
+      reducirMovimiento: false,
+      contrasteAlto: false,
+      tamanoTexto: "normal",
+      densidad: "comfortable",
+    },
+    bandeja: { orden: "auto", pestanaInicial: "pending_approval", recordarServidor: true },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -59,6 +70,8 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     seguridad: { ...ajustes.seguridad },
     pausa: { ...ajustes.pausa },
     aspecto: { ...ajustes.aspecto },
+    accesibilidad: { ...ajustes.accesibilidad },
+    bandeja: { ...ajustes.bandeja },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -120,6 +133,24 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, aspecto: { ...ajustes.aspecto, ...asp } };
+      }
+      const ban = cambios.bandeja;
+      if (ban) {
+        if (
+          (ban.orden !== undefined && !ORDENES_BANDEJA.includes(ban.orden)) ||
+          (ban.pestanaInicial !== undefined && !PESTANAS_INICIALES.includes(ban.pestanaInicial))
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, bandeja: { ...ajustes.bandeja, ...ban } };
+      }
+      const acc = cambios.accesibilidad;
+      if (acc) {
+        if (
+          (acc.tamanoTexto !== undefined && !TAMANOS_TEXTO.includes(acc.tamanoTexto)) ||
+          (acc.densidad !== undefined && !DENSIDADES.includes(acc.densidad))
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, accesibilidad: { ...ajustes.accesibilidad, ...acc } };
       }
       const pz = cambios.pausa;
       if (pz) {

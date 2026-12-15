@@ -5,6 +5,8 @@
  * confirmaciones…). Es la página que irá creciendo con nuevas opciones, por eso está aparte de la
  * cuenta y de los tokens (pedido del titular, 2026-11-29).
  */
+import { AjustesAccesibilidad } from "./AjustesAccesibilidad";
+import { AjustesBandeja } from "./AjustesBandeja";
 import { AjustesAvisos } from "./AjustesAvisos";
 import { AjustesConfirmaciones } from "./AjustesConfirmaciones";
 import { AjustesHora } from "./AjustesHora";
@@ -17,6 +19,8 @@ export function PaginaPreferencias() {
     <section>
       <AjustesIdiomaNotificaciones />
       <AjustesHora />
+      <AjustesAccesibilidad />
+      <AjustesBandeja />
       <AjustesPausa />
       <AjustesAvisos />
       <AjustesPapelera />

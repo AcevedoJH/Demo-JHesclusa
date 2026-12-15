@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Tema e idioma EN LA CUENTA (Preferencias, punto 6): lo elegido se guarda en la cuenta y la acompaña a cualquier
+ * Tema, idioma y accesibilidad EN LA CUENTA (Preferencias, puntos 6 y 7): lo elegido se guarda en la cuenta y la acompaña a cualquier
  * dispositivo. No pinta nada; vive dentro del panel (con sesión) y hace dos cosas:
  *  1. Al entrar, si la cuenta tiene un tema o idioma guardado, lo aplica (manda sobre lo que hubiera en este
  *     dispositivo). Si no tiene nada guardado, se queda lo del dispositivo y NO se sube nada hasta que la persona cambie algo.
@@ -11,6 +11,7 @@
 import { useEffect, useRef } from "react";
 import { useDatos } from "@/datos/fuente";
 import { usePreferencias } from "@/i18n/proveedor";
+import { fijarAccesibilidad } from "@/lib/accesibilidad";
 
 export function SincronizarAspecto() {
   const datos = useDatos();
@@ -29,6 +30,8 @@ export function SincronizarAspecto() {
       .obtener()
       .then((a) => {
         if (!activo) return;
+        // Accesibilidad (punto 7): lo de la cuenta se aplica ya y queda copiado en este dispositivo.
+        fijarAccesibilidad(a.accesibilidad);
         const t = a.aspecto.tema ?? actual.current.tema;
         const i = a.aspecto.idioma ?? actual.current.idioma;
         enCuenta.current = { tema: t, idioma: i };

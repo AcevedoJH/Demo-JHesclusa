@@ -17,8 +17,13 @@
  *                               su zona horaria) o `null` = hasta que la quite a mano. Pasado ese día se acaba sola.
  *   appearance.theme / language  tema (`light`, `dark`, `system`) e idioma (`es`, `en`) elegidos; `null` = nada guardado
  *                               (se usa lo del dispositivo). Así el aspecto elegido sigue a la persona a cualquier dispositivo.
- *   display.time_zone           zona horaria IANA con la que ve las fechas y a la que se ajusta el resumen diario
- *                               (defecto Europe/Madrid)
+ *   accessibility.*             reduce_motion (sin animaciones), high_contrast (contraste alto), text_size (`normal`, `large`,
+ *                               `xlarge`) y density (`comfortable`, `compact`). Siguen a la persona a cualquier dispositivo.
+ *   inbox.sort / initial_tab / remember_server  bandeja de aprobación: orden de la lista (`auto`, `publish_asc`,
+ *                               `publish_desc`, `created_desc`, `created_asc`), pestaña con la que se abre (`pending_approval`
+ *                               por defecto) y si se recuerda el último servidor elegido en cada sección (por defecto sí).
+ *   display.time_zone           zona horaria IANA con la que ve las fechas y con la que se decide qué día es «hoy»
+ *                               para ella (fin de la pausa general; defecto Europe/Madrid)
  *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
  */
 import { eq } from "drizzle-orm";
@@ -74,7 +79,39 @@ export type PreferenciasAspecto = {
   language: (typeof IDIOMAS)[number] | null;
 };
 
+export const TAMANOS_TEXTO = ["normal", "large", "xlarge"] as const;
+export const DENSIDADES = ["comfortable", "compact"] as const;
+export type PreferenciasAccesibilidad = {
+  reduce_motion: boolean;
+  high_contrast: boolean;
+  text_size: (typeof TAMANOS_TEXTO)[number];
+  density: (typeof DENSIDADES)[number];
+};
+
+export const ORDENES_BANDEJA = [
+  "auto",
+  "publish_asc",
+  "publish_desc",
+  "created_desc",
+  "created_asc",
+] as const;
+export const PESTANAS_INICIALES = [
+  "pending_approval",
+  "pending",
+  "published",
+  "rejected",
+  "failed",
+  "all",
+] as const;
+export type PreferenciasBandeja = {
+  sort: (typeof ORDENES_BANDEJA)[number];
+  initial_tab: (typeof PESTANAS_INICIALES)[number];
+  remember_server: boolean;
+};
+
 export type PreferenciasApi = {
+  inbox: PreferenciasBandeja;
+  accessibility: PreferenciasAccesibilidad;
   appearance: PreferenciasAspecto;
   pause: PreferenciasPausa;
   notices: PreferenciasAvisos;
@@ -145,6 +182,13 @@ export interface CambiosPreferenciasApi {
   security?: { idle_timeout_minutes?: number | null };
   pause?: { active?: boolean; until?: string | null };
   appearance?: { theme?: string | null; language?: string | null };
+  inbox?: { sort?: string; initial_tab?: string; remember_server?: boolean };
+  accessibility?: {
+    reduce_motion?: boolean;
+    high_contrast?: boolean;
+    text_size?: string;
+    density?: string;
+  };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -166,6 +210,13 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
   security: { idle_timeout_minutes: null },
   pause: { active: false, until: null },
   appearance: { theme: null, language: null },
+  accessibility: {
+    reduce_motion: false,
+    high_contrast: false,
+    text_size: "normal",
+    density: "comfortable",
+  },
+  inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
 };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
@@ -183,12 +234,33 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const se = esObjeto(raiz["security"]) ? raiz["security"] : {};
   const ap = esObjeto(raiz["appearance"]) ? raiz["appearance"] : {};
   const pz = esObjeto(raiz["pause"]) ? raiz["pause"] : {};
+  const ac = esObjeto(raiz["accessibility"]) ? raiz["accessibility"] : {};
+  const ib = esObjeto(raiz["inbox"]) ? raiz["inbox"] : {};
   const pausaActiva = pz["active"] === true;
   const zona = zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO;
   const hasta = pausaActiva && fechaValida(pz["until"]) ? pz["until"] : null;
   // Pasado el último día elegido, la pausa se acaba sola: así lo que se lee ya es lo que está vigente.
   const caducada = hasta !== null && hasta < hoyEnZona(new Date(), zona);
   return {
+    inbox: {
+      sort: (ORDENES_BANDEJA as readonly unknown[]).includes(ib["sort"])
+        ? (ib["sort"] as PreferenciasBandeja["sort"])
+        : "auto",
+      initial_tab: (PESTANAS_INICIALES as readonly unknown[]).includes(ib["initial_tab"])
+        ? (ib["initial_tab"] as PreferenciasBandeja["initial_tab"])
+        : "pending_approval",
+      remember_server: ib["remember_server"] !== false,
+    },
+    accessibility: {
+      reduce_motion: ac["reduce_motion"] === true,
+      high_contrast: ac["high_contrast"] === true,
+      text_size: (TAMANOS_TEXTO as readonly unknown[]).includes(ac["text_size"])
+        ? (ac["text_size"] as PreferenciasAccesibilidad["text_size"])
+        : "normal",
+      density: (DENSIDADES as readonly unknown[]).includes(ac["density"])
+        ? (ac["density"] as PreferenciasAccesibilidad["density"])
+        : "comfortable",
+    },
     appearance: {
       theme: (TEMAS as readonly unknown[]).includes(ap["theme"])
         ? (ap["theme"] as PreferenciasAspecto["theme"])
@@ -253,6 +325,48 @@ export function aplicarCambios(
       aspecto.language = asp.language as PreferenciasAspecto["language"];
     }
   }
+  let accesibilidad = actuales.accessibility;
+  const acc = cambios.accessibility;
+  if (acc !== undefined) {
+    accesibilidad = { ...accesibilidad };
+    for (const campo of ["reduce_motion", "high_contrast"] as const) {
+      const v = acc[campo];
+      if (v === undefined) continue;
+      if (typeof v !== "boolean")
+        throw new ErrorPreferenciasNoValidas(`preferences.accessibility.${campo}`);
+      accesibilidad[campo] = v;
+    }
+    if (acc.text_size !== undefined) {
+      if (!(TAMANOS_TEXTO as readonly string[]).includes(acc.text_size))
+        throw new ErrorPreferenciasNoValidas("preferences.accessibility.text_size");
+      accesibilidad.text_size = acc.text_size as PreferenciasAccesibilidad["text_size"];
+    }
+    if (acc.density !== undefined) {
+      if (!(DENSIDADES as readonly string[]).includes(acc.density))
+        throw new ErrorPreferenciasNoValidas("preferences.accessibility.density");
+      accesibilidad.density = acc.density as PreferenciasAccesibilidad["density"];
+    }
+  }
+  let bandeja = actuales.inbox;
+  const bd = cambios.inbox;
+  if (bd !== undefined) {
+    bandeja = { ...bandeja };
+    if (bd.sort !== undefined) {
+      if (!(ORDENES_BANDEJA as readonly string[]).includes(bd.sort))
+        throw new ErrorPreferenciasNoValidas("preferences.inbox.sort");
+      bandeja.sort = bd.sort as PreferenciasBandeja["sort"];
+    }
+    if (bd.initial_tab !== undefined) {
+      if (!(PESTANAS_INICIALES as readonly string[]).includes(bd.initial_tab))
+        throw new ErrorPreferenciasNoValidas("preferences.inbox.initial_tab");
+      bandeja.initial_tab = bd.initial_tab as PreferenciasBandeja["initial_tab"];
+    }
+    if (bd.remember_server !== undefined) {
+      if (typeof bd.remember_server !== "boolean")
+        throw new ErrorPreferenciasNoValidas("preferences.inbox.remember_server");
+      bandeja.remember_server = bd.remember_server;
+    }
+  }
   let pausa = actuales.pause;
   const pz = cambios.pause;
   const zonaNueva = cambios.display?.time_zone;
@@ -293,6 +407,8 @@ export function aplicarCambios(
       security: seguridad,
       pause: pausa,
       appearance: aspecto,
+      accessibility: accesibilidad,
+      inbox: bandeja,
     };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
@@ -331,6 +447,8 @@ export function aplicarCambios(
     security: seguridad,
     pause: pausa,
     appearance: aspecto,
+    accessibility: accesibilidad,
+    inbox: bandeja,
   };
 }
 

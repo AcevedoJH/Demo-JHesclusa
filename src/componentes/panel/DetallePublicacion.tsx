@@ -135,7 +135,9 @@ export function DetallePublicacion({
   // Lleva la vista al área del texto y le da el foco (el lápiz de la vista previa, cuando el formulario queda debajo).
   const areaTexto = useRef<HTMLTextAreaElement>(null);
   const llevarAlTexto = () => {
-    const sinMovimiento = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const sinMovimiento =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.getAttribute("data-motion") === "reduce";
     areaTexto.current?.scrollIntoView?.({
       block: "center",
       behavior: sinMovimiento ? "auto" : "smooth",

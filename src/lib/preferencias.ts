@@ -5,6 +5,8 @@
  * almacenamiento puede estar bloqueado (modo privado, ajustes del navegador…).
  */
 
+import { SCRIPT_ARRANQUE_ACCESIBILIDAD } from "./accesibilidad";
+
 /** Temas posibles: claro, oscuro o el que use el sistema operativo. */
 export type Tema = "light" | "dark" | "system";
 
@@ -77,5 +79,6 @@ export const SCRIPT_ARRANQUE = `
     var l = localStorage.getItem("${CLAVE_IDIOMA}");
     document.documentElement.lang = l === "en" ? "en" : "es";
   } catch (e) { /* sin almacenamiento: se queda el valor por defecto */ }
+  ${SCRIPT_ARRANQUE_ACCESIBILIDAD}
 })();
 `;
