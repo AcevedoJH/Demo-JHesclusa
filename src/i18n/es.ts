@@ -817,9 +817,6 @@ export const es = {
   avSetEmailDown:
     "Enviarme un correo si uno de mis servidores lleva más de 30 minutos sin responder",
   avSetFailedLbl: "Cuando falla una publicación o un envío, avisarme por correo",
-  avSetFailedInstant: "Al instante",
-  avSetFailedDaily: "En un resumen diario",
-  avSetFailedOff: "No enviarme correo",
   avSetFailedHint:
     "El correo lleva el servidor, el tipo de envío y el motivo, nunca el contenido. Los fallos siempre aparecen en la bandeja y en la campana.",
   avSetSaved: "Preferencias de avisos guardadas",

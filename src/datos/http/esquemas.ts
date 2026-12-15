@@ -1069,6 +1069,12 @@ export const EsquemaAjustes = z.object({
       security: z
         .object({ idle_timeout_minutes: z.number().nullable().default(null) })
         .default({ idle_timeout_minutes: null }),
+      appearance: z
+        .object({
+          theme: z.string().nullable().default(null),
+          language: z.string().nullable().default(null),
+        })
+        .default({ theme: null, language: null }),
       pause: z
         .object({ active: z.boolean().default(false), until: z.string().nullable().default(null) })
         .default({ active: false, until: null }),
@@ -1083,6 +1089,7 @@ export const EsquemaAjustes = z.object({
       display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
       security: { idle_timeout_minutes: null },
       pause: { active: false, until: null },
+      appearance: { theme: null, language: null },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1111,6 +1118,14 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
       d.preferences.security.idle_timeout_minutes,
     )
       ? d.preferences.security.idle_timeout_minutes
+      : null,
+  },
+  aspecto: {
+    tema: ["light", "dark", "system"].includes(d.preferences.appearance.theme ?? "")
+      ? (d.preferences.appearance.theme as "light" | "dark" | "system")
+      : null,
+    idioma: ["es", "en"].includes(d.preferences.appearance.language ?? "")
+      ? (d.preferences.appearance.language as "es" | "en")
       : null,
   },
   pausa: { activa: d.preferences.pause.active, hasta: d.preferences.pause.until },

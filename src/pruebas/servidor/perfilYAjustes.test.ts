@@ -133,6 +133,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
         security: { idle_timeout_minutes: null },
         pause: { active: false, until: null },
+        appearance: { theme: null, language: null },
       },
       confirmations: {
         revoke_token: true,
@@ -160,6 +161,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
         security: { idle_timeout_minutes: null },
         pause: { active: false, until: null },
+        appearance: { theme: null, language: null },
       },
       confirmations: {
         revoke_token: false,
@@ -217,9 +219,9 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       publication_failed_email: "instant",
     });
     a = await guardarAjustes(bd, id, {
-      preferences: { notices: { publication_failed_email: "daily" } },
+      preferences: { notices: { publication_failed_email: "off" } },
     });
-    expect(a.preferences.notices.publication_failed_email).toBe("daily");
+    expect(a.preferences.notices.publication_failed_email).toBe("off");
     expect(a.trash_retention_days).toBe(60);
     expect(() => EsquemaAjustes.parse(a)).not.toThrow();
     // Guardar otra cosa no toca las preferencias.

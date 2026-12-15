@@ -43,6 +43,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
     seguridad: { cierreInactividadMin: null },
     pausa: { activa: false, hasta: null },
+    aspecto: { tema: null, idioma: null },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -57,6 +58,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     pantalla: { ...ajustes.pantalla },
     seguridad: { ...ajustes.seguridad },
     pausa: { ...ajustes.pausa },
+    aspecto: { ...ajustes.aspecto },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -109,6 +111,15 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, seguridad: { ...ajustes.seguridad, ...se } };
+      }
+      const asp = cambios.aspecto;
+      if (asp) {
+        if (
+          (asp.tema != null && !["light", "dark", "system"].includes(asp.tema)) ||
+          (asp.idioma != null && !["es", "en"].includes(asp.idioma))
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, aspecto: { ...ajustes.aspecto, ...asp } };
       }
       const pz = cambios.pausa;
       if (pz) {

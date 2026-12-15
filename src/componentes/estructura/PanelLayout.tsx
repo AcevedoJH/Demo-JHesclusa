@@ -26,6 +26,7 @@ import { cumple } from "@/lib/permisos";
 import { CLAVE_MENU, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
 import { AvisoPausaGeneral } from "./AvisoPausaGeneral";
+import { SincronizarAspecto } from "./SincronizarAspecto";
 import { CierrePorInactividad } from "./CierrePorInactividad";
 import { fijarPausaGeneral } from "@/lib/pausaGeneral";
 import { fijarInactividad } from "@/lib/inactividad";
@@ -181,6 +182,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                     <CampanaAvisos />
                   </div>
                 </div>
+                <SincronizarAspecto />
                 <CierrePorInactividad />
                 <AvisoPausaGeneral />
                 <Fragment key={versionHora}>{children}</Fragment>

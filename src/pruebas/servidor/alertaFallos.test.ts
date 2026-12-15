@@ -8,11 +8,7 @@ import type { Bd } from "@/servidor/bd/tipos";
 import type { EnviadorCorreo, MensajeCorreo } from "@/servidor/correo/enviador";
 import { mensajeFalloPublicacion } from "@/servidor/correo/mensajeFalloPublicacion";
 import type { Servidor } from "@/servidor/http/contexto";
-import {
-  avisarFallosDePublicacion,
-  HORA_RESUMEN,
-  HORAS_MAX_ANTIGUEDAD_FALLO,
-} from "@/servidor/mcp/alertaFallos";
+import { avisarFallosDePublicacion, HORAS_MAX_ANTIGUEDAD_FALLO } from "@/servidor/mcp/alertaFallos";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
 import { SECRETO_PRUEBA } from "./ayudasAuth";
 import { CLAVE_PRUEBA, crearServidorPrueba, ORIGEN } from "./ayudasHttp";
@@ -67,10 +63,6 @@ afterEach(async () => {
   await mcp.cerrar();
   await cerrarBd();
 });
-
-/** Madrid en diciembre es UTC+1: a las 08:00 UTC ya son las 09:00 locales (después de HORA_RESUMEN). */
-const MANANA = new Date(`2026-12-15T${String(HORA_RESUMEN).padStart(2, "0")}:00:00Z`);
-const MADRUGADA = new Date("2026-12-15T03:00:00Z");
 
 describe("aviso de publicación fallida (por defecto: al instante)", () => {
   it("un fallo reciente → un correo con servidor y motivo, sin contenido; no se repite", async () => {
@@ -147,36 +139,10 @@ describe("preferencia «correo cuando falla una publicación»", () => {
     expect(correo.enviados).toHaveLength(0);
   });
 
-  it("«daily»: nada de madrugada; un resumen por la mañana; y no otro antes de ~20 h", async () => {
-    await guardarAjustes(bd, ana, {
-      preferences: { notices: { publication_failed_email: "daily" } },
-    });
-    fallo();
-    await avisarFallosDePublicacion(srv, MADRUGADA);
-    expect(correo.enviados).toHaveLength(0);
-    await avisarFallosDePublicacion(srv, MANANA);
-    expect(correo.enviados).toHaveLength(1);
-    expect(correo.enviados[0]!.asunto).toMatch(/Resumen/);
-    // Nuevo fallo el mismo día: espera al resumen siguiente.
-    fallo();
-    await avisarFallosDePublicacion(srv, new Date(MANANA.getTime() + 3_600_000));
-    expect(correo.enviados).toHaveLength(1);
-  });
-
-  it("«daily»: la hora del resumen es la de la ZONA de la persona, no la UTC", async () => {
-    await guardarAjustes(bd, ana, {
-      preferences: {
-        notices: { publication_failed_email: "daily" },
-        display: { time_zone: "America/Mexico_City" }, // UTC−6 en diciembre
-      },
-    });
-    fallo();
-    // 08:00 UTC = 02:00 en Ciudad de México: todavía de madrugada.
-    await avisarFallosDePublicacion(srv, new Date("2026-12-15T08:00:00Z"));
-    expect(correo.enviados).toHaveLength(0);
-    // 14:00 UTC = 08:00 allí: ya toca.
-    await avisarFallosDePublicacion(srv, new Date("2026-12-15T14:00:00Z"));
-    expect(correo.enviados).toHaveLength(1);
+  it("un valor «daily» (ya no existe el resumen diario) no se acepta: 422", async () => {
+    await expect(
+      guardarAjustes(bd, ana, { preferences: { notices: { publication_failed_email: "daily" } } }),
+    ).rejects.toThrow();
   });
 
   it("no avisa a una cuenta suspendida o de baja", async () => {
@@ -197,7 +163,6 @@ describe("mensajeFalloPublicacion", () => {
     para: "a@b.c",
     idioma: "es" as const,
     origen: "https://panel.ejemplo.org",
-    modo: "instant" as const,
   };
   it("ES y EN, plural, y recorta la lista a 10 con «y N más»", () => {
     const fallos = Array.from({ length: 13 }, (_, i) => ({
@@ -212,10 +177,9 @@ describe("mensajeFalloPublicacion", () => {
     const en = mensajeFalloPublicacion({
       ...base,
       idioma: "en",
-      modo: "daily",
       fallos: fallos.slice(0, 1),
     });
-    expect(en.asunto).toBe("Summary: 1 failed post(s)");
+    expect(en.asunto).toBe("A post has failed");
     expect(en.html).toContain("https://panel.ejemplo.org/inbox");
   });
   it("el motivo se limpia: una línea y como mucho 200 caracteres", () => {

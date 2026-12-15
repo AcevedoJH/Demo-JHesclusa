@@ -8,13 +8,12 @@
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Casilla } from "@/componentes/ui/Casilla";
+import { Interruptor } from "@/componentes/ui/Interruptor";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useDatos } from "@/datos/fuente";
 import {
-  MODOS_CORREO_FALLO,
   TIPOS_AVISO,
   TIPOS_AVISO_TITULAR,
-  type ModoCorreoFallo,
   type PreferenciasAvisos,
   type TipoAviso,
 } from "@/datos/tipos";
@@ -32,13 +31,6 @@ const NOMBRE: Partial<Record<TipoAviso, ClaveTexto>> = {
   mcp_admin_token_no_date: "avKindMcpTokenNoDate",
   mcp_rotation_unfinished: "avKindMcpRotation",
   inactivity_unnotified: "avKindInactivity",
-};
-
-/** Texto de cada modo del correo de fallos. */
-const MODO_FALLO: Record<ModoCorreoFallo, ClaveTexto> = {
-  instant: "avSetFailedInstant",
-  daily: "avSetFailedDaily",
-  off: "avSetFailedOff",
 };
 
 export function AjustesAvisos() {
@@ -152,22 +144,21 @@ export function AjustesAvisos() {
       <h3 className="small" style={{ marginTop: 16 }}>
         {t("avSetEmailTitle")}
       </h3>
-      <div className="field field-corto">
-        <label htmlFor="correo-fallo-publicacion">{t("avSetFailedLbl")}</label>
-        <select
-          id="correo-fallo-publicacion"
-          value={prefs?.correoFalloPublicacion ?? ""}
-          disabled={prefs === null}
-          onChange={(e) =>
-            void guardar({ correoFalloPublicacion: e.target.value as ModoCorreoFallo })
-          }
-        >
-          {MODOS_CORREO_FALLO.map((m) => (
-            <option key={m} value={m}>
-              {t(MODO_FALLO[m])}
-            </option>
-          ))}
-        </select>
+      <div className="field">
+        <div className="cuenta-fila">
+          <Interruptor
+            activado={prefs?.correoFalloPublicacion === "instant"}
+            aria-label={t("avSetFailedLbl")}
+            disabled={prefs === null}
+            onCambio={() =>
+              void guardar({
+                correoFalloPublicacion:
+                  prefs?.correoFalloPublicacion === "instant" ? "off" : "instant",
+              })
+            }
+          />
+          <span>{t("avSetFailedLbl")}</span>
+        </div>
         <p className="muted small">{t("avSetFailedHint")}</p>
       </div>
       <div className="form">
