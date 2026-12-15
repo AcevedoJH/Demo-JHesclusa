@@ -5,6 +5,7 @@
  * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
  * «Actividad», «Bandeja» (si el servidor tiene cola) y «Ajustes», y los botones de conectar, desconectar y eliminar.
  */
+import { AlertaServidorCaido, estaCaido } from "./AlertaServidorCaido";
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -214,6 +215,12 @@ export function PaginaServidor({ id }: { id: string }) {
             {t("reconfReview")}
           </Boton>
         </Alerta>
+      )}
+
+      {estaCaido(s) && (
+        <div style={{ marginBottom: 16 }}>
+          <AlertaServidorCaido id={s.id} nombre={s.nombre} />
+        </div>
       )}
 
       <Pestanas<Seccion>

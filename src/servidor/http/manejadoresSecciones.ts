@@ -63,6 +63,7 @@ export async function seccionesListar(req: Request, srv: Servidor): Promise<Resp
           origin: f.origen,
           type: f.tipo,
           status: f.ultimoEstado === "online" ? "online" : "offline",
+          down_since: f.ultimoEstado === "online" ? null : (f.caidoDesde?.toISOString() ?? null),
           pending_approval: pendientes,
         })),
       },

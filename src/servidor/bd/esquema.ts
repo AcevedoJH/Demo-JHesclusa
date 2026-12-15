@@ -318,6 +318,8 @@ export const servidoresMcp = pgTable(
     caidoDesde: timestamp("caido_desde", { withTimezone: true }),
     /** Cuándo se ENTREGÓ el correo de «tu servidor está caído» de esta caída (`null` = aún no se avisó). Evita repetirlo. */
     avisoCaidaEn: timestamp("aviso_caida_en", { withTimezone: true }),
+    /** Cuándo se ENTREGÓ al titular el aviso de esta caída (solo servidores de la plataforma, a los 30 min). Aparte del de la persona. */
+    avisoCaidaTitularEn: timestamp("aviso_caida_titular_en", { withTimezone: true }),
     /** Herramientas que anunciaba en la última comprobación (`null` si no se conoce). */
     herramientasN: integer("herramientas_n"),
     /** Versión que dijo tener el servidor en su manifiesto (informativa). */

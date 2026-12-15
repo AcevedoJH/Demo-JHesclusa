@@ -664,7 +664,21 @@ export const es = {
   avDismiss: "Descartar",
   avJobsFailed: "Al servidor <b>{nombre}</b> le han fallado {n} envío(s).",
   avJobsFailedOpen: "Ver la bandeja",
-  avServerOffline: "El servidor <b>{nombre}</b> no responde ahora mismo.",
+  avServerOffline:
+    "El servidor <b>{nombre}</b> no responde ahora mismo. No hay de qué preocuparse: si vuelve antes de 1 hora, lo pendiente se atiende igualmente. Mientras tanto, comprueba que el servidor está encendido y con conexión.",
+  avServerOfflineDesde:
+    "El servidor <b>{nombre}</b> está caído desde el {desde} (lleva {tiempo}). No hay de qué preocuparse: si vuelve antes de 1 hora, lo pendiente se atiende igualmente. Mientras tanto, comprueba que el servidor está encendido y con conexión.",
+  avServerMailOn:
+    "Si pasa de 1 hora, se te enviará un correo con las acciones a tener en cuenta.",
+  avServerMailOff:
+    "Si pasa de 1 hora, se te enviaría un correo con las acciones a tener en cuenta, pero no tienes activado el aviso por correo: para recibirlo, activa primero los avisos por correo en Mis preferencias.",
+  avServerPrefsOn: "Cambiarlo en Mis preferencias",
+  avServerPrefsOff: "Activar el aviso por correo en Mis preferencias",
+  avDownMin: "{n} min",
+  avDownHourMin: "{h} h {m} min",
+  srvAlertCol: "Alerta",
+  srvAlertBtn: "¿Qué hacer?",
+  srvAlertTip: "El servidor «{nombre}» no responde: abre el aviso con lo que puedes hacer",
   avServerOpen: "Ver servidor",
   avMcpTokenOld:
     "El token de administración del MCP multiuso tiene <b>{n} días</b>: toca rotarlo (cada 30 días). Usa el comando «rotar-token-mcp» (guía de despliegue).",
@@ -843,8 +857,7 @@ export const es = {
   gwTokenExpired: "El token de gateway «{nombre}» ha caducado. Crea uno nuevo.",
   gwTokenOpen: "Ver tokens",
   avSetEmailTitle: "Avisos por correo",
-  avSetEmailDown:
-    "Enviarme un correo si uno de mis servidores lleva más de 1 hora sin responder",
+  avSetEmailDown: "Enviarme un correo si uno de mis servidores lleva más de 1 hora sin responder",
   avSetFailedLbl: "Cuando falla una publicación o un envío, avisarme por correo",
   avSetFailedHint:
     "El correo lleva el servidor, el tipo de envío y el motivo, nunca el contenido. Los fallos siempre aparecen en la bandeja y en la campana.",

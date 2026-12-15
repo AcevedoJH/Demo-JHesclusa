@@ -200,6 +200,14 @@
   background: var(--info-bg);
   color: var(--info);
 }
+.boton-alerta {
+  cursor: pointer;
+  border: 1px solid currentColor;
+  font: inherit;
+}
+.boton-alerta:hover {
+  text-decoration: underline;
+}
 .pill.published {
   background: var(--ok-bg);
   color: var(--ok);

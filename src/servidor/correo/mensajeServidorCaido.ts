@@ -13,6 +13,19 @@ function textoPlano(parrafos: string[]): string {
   return parrafos.map((p, i) => (i > 0 && !/^\d\. /.test(p) ? `\n${p}` : p)).join("\n");
 }
 
+/** Pie de ambos correos: por qué lo recibe y dónde se cambia (enlace directo a la casilla de Preferencias → Avisos). */
+function pieAviso(es: boolean, origen: string) {
+  const nota = es
+    ? "Recibes este aviso porque lo tienes activado en Ajustes → Preferencias → Avisos."
+    : "You get this notice because you have it turned on in Settings → Preferences → Notices.";
+  const enlace = `${origen}/settings/preferences#avisos`;
+  return {
+    nota,
+    enlace,
+    texto: es ? "Cambiar este aviso en Preferencias" : "Change this notice in Preferences",
+  };
+}
+
 export interface DatosServidorCaido {
   para: string;
   nombreServidor: string;
@@ -24,6 +37,7 @@ export interface DatosServidorCaido {
 
 export function mensajeServidorCaido(d: DatosServidorCaido): MensajeCorreo {
   const es = d.idioma !== "en";
+  const pie = pieAviso(es, d.origen);
   const min = Math.max(1, Math.floor(d.minutos));
   const parrafos = es
     ? [
@@ -51,19 +65,22 @@ export function mensajeServidorCaido(d: DatosServidorCaido): MensajeCorreo {
     asunto: es
       ? `Tu servidor «${d.nombreServidor}» no responde`
       : `Your server “${d.nombreServidor}” is not responding`,
-    texto: [textoPlano(parrafos), "", d.origen].join("\n"),
+    texto: [textoPlano(parrafos), "", pie.nota, pie.enlace, "", d.origen].join("\n"),
     html: correoHtml({
       idioma: d.idioma,
       origen: d.origen,
       titulo: es ? "Tu servidor no responde" : "Your server is not responding",
       parrafos,
       boton: { texto: es ? "Abrir el panel" : "Open the panel", enlace: `${d.origen}/servers` },
+      notas: [pie.nota],
+      enlaceNota: { texto: pie.texto, enlace: pie.enlace },
     }),
   };
 }
 
 export function mensajeServidorRecuperado(d: Omit<DatosServidorCaido, "minutos">): MensajeCorreo {
   const es = d.idioma !== "en";
+  const pie = pieAviso(es, d.origen);
   const parrafos = es
     ? [
         `Tu servidor «${d.nombreServidor}» vuelve a responder y todo está de nuevo en marcha.`,
@@ -86,13 +103,15 @@ export function mensajeServidorRecuperado(d: Omit<DatosServidorCaido, "minutos">
     asunto: es
       ? `Tu servidor «${d.nombreServidor}» ha vuelto`
       : `Your server “${d.nombreServidor}” is back`,
-    texto: [textoPlano(parrafos), "", d.origen].join("\n"),
+    texto: [textoPlano(parrafos), "", pie.nota, pie.enlace, "", d.origen].join("\n"),
     html: correoHtml({
       idioma: d.idioma,
       origen: d.origen,
       titulo: es ? "Tu servidor ha vuelto" : "Your server is back",
       parrafos,
       boton: { texto: es ? "Abrir el panel" : "Open the panel", enlace: `${d.origen}/servers` },
+      notas: [pie.nota],
+      enlaceNota: { texto: pie.texto, enlace: pie.enlace },
     }),
   };
 }

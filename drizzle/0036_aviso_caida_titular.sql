@@ -1,0 +1,1 @@
+ALTER TABLE "servidores_mcp" ADD COLUMN "aviso_caida_titular_en" timestamp with time zone;

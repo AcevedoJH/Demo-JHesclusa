@@ -117,7 +117,10 @@ export async function comprobarServidor(
   }
   // Caída continua: se anota cuándo empezó (la primera comprobación fallida) y se borra al volver a responder.
   if (cambios.ultimoEstado === "offline") cambios.caidoDesde = fila.caidoDesde ?? new Date(ahora);
-  else if (cambios.ultimoEstado === "online") cambios.caidoDesde = null;
+  else if (cambios.ultimoEstado === "online") {
+    cambios.caidoDesde = null;
+    cambios.avisoCaidaTitularEn = null; // la próxima caída volverá a avisar al titular
+  }
   await deps.bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, fila.id));
   const antes = fila.ultimoEstado;
   if (antes !== null && antes !== cambios.ultimoEstado) {

@@ -75,6 +75,20 @@ describe("correoHtml", () => {
     expect(h).toContain(">JHesclusa</span>");
   });
 
+  it("el enlace pequeño bajo las notas sale solo si es https y su texto va escapado", () => {
+    const ok = correoHtml({
+      ...base,
+      enlaceNota: { texto: "Cambiar <aviso>", enlace: `${ORIGEN}/settings/preferences#avisos` },
+    });
+    expect(urls(ok)).toContain(`${ORIGEN}/settings/preferences#avisos`);
+    expect(ok).toContain("Cambiar &lt;aviso&gt;");
+    expect(ok.match(/<a /g)!.length).toBe(4); // botón + enlace pequeño + Términos + Privacidad
+    for (const enlace of ["http://x.es", "javascript:alert(1)", "/ruta"]) {
+      const h = correoHtml({ ...base, enlaceNota: { texto: "Cambiar", enlace } });
+      expect(h).not.toContain(">Cambiar<");
+    }
+  });
+
   it("un enlace del botón que no sea https no genera botón", () => {
     for (const enlace of ["http://x.es", "javascript:alert(1)", "no es una url", "/ruta"]) {
       const h = correoHtml({ ...base, boton: { texto: "Entrar", enlace } });

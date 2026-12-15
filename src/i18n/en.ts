@@ -666,7 +666,20 @@ export const en: Record<ClaveTexto, string> = {
   avDismiss: "Dismiss",
   avJobsFailed: "{n} send(s) failed on the server <b>{nombre}</b>.",
   avJobsFailedOpen: "Open the inbox",
-  avServerOffline: "The server <b>{nombre}</b> is not responding right now.",
+  avServerOffline:
+    "The server <b>{nombre}</b> is not responding right now. Nothing to worry about: if it comes back within 1 hour, anything pending is handled anyway. Meanwhile, check that the server is switched on and online.",
+  avServerOfflineDesde:
+    "The server <b>{nombre}</b> has been down since {desde} ({tiempo} so far). Nothing to worry about: if it comes back within 1 hour, anything pending is handled anyway. Meanwhile, check that the server is switched on and online.",
+  avServerMailOn: "If it goes past 1 hour, we will email you the actions to take into account.",
+  avServerMailOff:
+    "If it goes past 1 hour, we would email you the actions to take into account, but you have the email notice turned off: to receive it, first turn on email notices in My preferences.",
+  avServerPrefsOn: "Change it in My preferences",
+  avServerPrefsOff: "Turn on the email notice in My preferences",
+  avDownMin: "{n} min",
+  avDownHourMin: "{h} h {m} min",
+  srvAlertCol: "Alert",
+  srvAlertBtn: "What to do?",
+  srvAlertTip: "The server “{nombre}” is not responding: open the notice with what you can do",
   avServerOpen: "View server",
   avMcpTokenOld:
     "The multipurpose MCP admin token is <b>{n} days old</b>: it is time to rotate it (every 30 days). Use the “rotar-token-mcp” command (deployment guide).",

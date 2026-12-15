@@ -161,7 +161,8 @@ export function AjustesAvisos() {
         </div>
         <p className="muted small">{t("avSetFailedHint")}</p>
       </div>
-      <div className="form">
+      {/* Ancla de «Activar el aviso por correo» (la campana de avisos enlaza aquí). */}
+      <div className="form" id="aviso-correo-caida" style={{ scrollMarginTop: 80 }}>
         <Casilla
           checked={prefs?.correoServidorCaido ?? true}
           disabled={prefs === null}

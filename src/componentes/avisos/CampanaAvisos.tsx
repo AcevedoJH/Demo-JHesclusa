@@ -16,23 +16,71 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAvisosPanel } from "@/componentes/avisos/ProveedorAvisos";
+import { useDatos } from "@/datos/fuente";
 import { IconoAviso, IconoCampana, IconoCerrar } from "@/componentes/ui/Iconos";
 import { TextoNegrita } from "@/componentes/ui/TextoNegrita";
 import { usePreferencias } from "@/i18n/proveedor";
-import { presentar } from "@/lib/avisos";
+import { minutosCaido, presentar } from "@/lib/avisos";
+import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { ABRIR_AVISOS } from "@/componentes/servidores/AlertaServidorCaido";
 
 export function CampanaAvisos() {
-  const { t } = usePreferencias();
+  const { t, idioma } = usePreferencias();
   const { avisos, sinVer, destello, esNuevo, marcarVistos, descartar } = useAvisosPanel();
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const idPanel = useId();
+  const datos = useDatos();
+  // ¿Tiene activado el correo por servidor caído? (`null` = aún no se sabe). Se consulta al abrir el buzón.
+  const [correoCaida, setCorreoCaida] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    let activo = true;
+    datos.ajustes
+      .obtener()
+      .then((a) => activo && setCorreoCaida(a.avisos.correoServidorCaido))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [abierto, datos]);
+  const panel = useRef<HTMLDivElement>(null);
+  // Servidor cuya alerta se pulsó («¿Qué hacer?»): su aviso sale el primero del buzón.
+  const [enfocado, setEnfocado] = useState<string | null>(null);
+  // Reloj para «lleva X» de los servidores caídos mientras el buzón está abierto.
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!abierto) return;
+    const id = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [abierto]);
+  // Al abrir, la lista empieza arriba (donde están las emergencias).
+  useEffect(() => {
+    if (abierto && panel.current) panel.current.scrollTop = 0;
+  }, [abierto, enfocado]);
 
   function alternar() {
-    if (!abierto) marcarVistos();
+    if (!abierto) {
+      marcarVistos();
+      setAhora(Date.now());
+    }
     setAbierto(!abierto);
   }
+
+  // El botón «¿Qué hacer?» de un servidor caído abre este buzón.
+  useEffect(() => {
+    const alAbrir = (e: Event) => {
+      const id = (e as CustomEvent<{ servidorId?: string }>).detail?.servidorId;
+      setEnfocado(id ?? null);
+      setAhora(Date.now());
+      if (!abierto) marcarVistos();
+      setAbierto(true);
+      boton.current?.focus();
+    };
+    window.addEventListener(ABRIR_AVISOS, alAbrir);
+    return () => window.removeEventListener(ABRIR_AVISOS, alAbrir);
+  }, [abierto, marcarVistos]);
 
   // Escape cierra (y devuelve el foco al botón); pulsar fuera también cierra.
   useEffect(() => {
@@ -40,11 +88,15 @@ export function CampanaAvisos() {
     const alTecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setAbierto(false);
+        setEnfocado(null);
         boton.current?.focus();
       }
     };
     const alPulsar = (e: PointerEvent) => {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAbierto(false);
+      if (raiz.current && !raiz.current.contains(e.target as Node)) {
+        setAbierto(false);
+        setEnfocado(null);
+      }
     };
     document.addEventListener("keydown", alTecla);
     document.addEventListener("pointerdown", alPulsar);
@@ -54,6 +106,15 @@ export function CampanaAvisos() {
     };
   }, [abierto]);
 
+  // La alerta pulsada va la primera; el resto, en el orden de siempre (emergencias arriba, la última en llegar primero).
+  const lista = enfocado
+    ? [
+        ...avisos.filter((a) => a.tipo === "server_offline" && a.datos["server_id"] === enfocado),
+        ...avisos.filter(
+          (a) => !(a.tipo === "server_offline" && a.datos["server_id"] === enfocado),
+        ),
+      ]
+    : avisos;
   const nombre = sinVer > 0 ? t("avBellUnread", { n: sinVer }) : t("avBell");
 
   return (
@@ -80,7 +141,13 @@ export function CampanaAvisos() {
       </p>
 
       {abierto && (
-        <div className="campana-panel" id={idPanel} role="region" aria-label={t("avTitle")}>
+        <div
+          className="campana-panel"
+          id={idPanel}
+          ref={panel}
+          role="region"
+          aria-label={t("avTitle")}
+        >
           <div className="campana-cab">
             <h2>{t("avTitle")}</h2>
             <button
@@ -96,8 +163,20 @@ export function CampanaAvisos() {
             <p className="muted campana-vacio">{t("avEmpty")}</p>
           ) : (
             <ul className="campana-lista">
-              {avisos.map((a) => {
-                const p = presentar(a);
+              {lista.map((a) => {
+                const min = a.tipo === "server_offline" ? minutosCaido(a, ahora) : null;
+                const p = presentar(
+                  a,
+                  min === null
+                    ? undefined
+                    : {
+                        desde: formatearFechaHora(String(a.datos["since"]), idioma),
+                        tiempo:
+                          min < 60
+                            ? t("avDownMin", { n: Math.max(1, min) })
+                            : t("avDownHourMin", { h: Math.floor(min / 60), m: min % 60 }),
+                      },
+                );
                 return (
                   <li
                     key={a.id}
@@ -110,6 +189,17 @@ export function CampanaAvisos() {
                       <p>
                         <TextoNegrita texto={t(p.texto, p.variables)} />
                       </p>
+                      {a.tipo === "server_offline" && correoCaida !== null && (
+                        <p className="small" data-testid="aviso-caida-correo">
+                          {t(correoCaida ? "avServerMailOn" : "avServerMailOff")}{" "}
+                          <Link
+                            href="/settings/preferences#aviso-correo-caida"
+                            onClick={() => setAbierto(false)}
+                          >
+                            {t(correoCaida ? "avServerPrefsOn" : "avServerPrefsOff")}
+                          </Link>
+                        </p>
+                      )}
                       <div className="aviso-acciones">
                         {p.accion && (
                           <Link

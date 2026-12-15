@@ -23,7 +23,10 @@ export function PaginaPreferencias() {
       <AjustesAccesibilidad />
       <AjustesBandeja />
       <AjustesPausa />
-      <AjustesAvisos />
+      {/* Ancla: el aviso amarillo de «servidor caído» enlaza aquí (/settings/preferences#avisos). */}
+      <div id="avisos" style={{ scrollMarginTop: 16 }}>
+        <AjustesAvisos />
+      </div>
       <AjustesTokens />
       <AjustesPapelera />
       <AjustesConfirmaciones />

@@ -66,6 +66,8 @@ export interface ServidorParaAvisos {
   conectado: boolean;
   desactivadoPorTitular: boolean;
   ultimoEstado: string | null;
+  /** Desde cuándo no responde (ISO), si se sabe: va en el aviso («caído desde…, lleva…»). */
+  caidoDesde?: string | null;
   tokenExternoEmitidoEn: string | null;
   /** Días que vale el token de Instagram desde que se emitió (por defecto 60). */
   tokenVigenciaDias?: number;
@@ -194,7 +196,11 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
         clave: `servidor_offline:${s.id}`,
         tipo: "server_offline",
         severidad: "warn",
-        datos: { server_id: s.id, server_name: s.nombre },
+        datos: {
+          server_id: s.id,
+          server_name: s.nombre,
+          ...(s.caidoDesde ? { since: s.caidoDesde } : {}),
+        },
       });
     }
   }
@@ -362,6 +368,7 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
       conectado: f.conectado,
       desactivadoPorTitular: f.desactivadoPorTitular,
       ultimoEstado: f.ultimoEstado,
+      caidoDesde: f.caidoDesde?.toISOString() ?? null,
       tokenExternoEmitidoEn: f.tokenExternoEmitidoEn,
       tokenVigenciaDias: f.tokenExternoVigenciaDias,
       tokenAvisoDias: f.tokenExternoAvisoDias,

@@ -88,6 +88,8 @@ export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
     category: f.categoria,
     connected: f.conectado,
     status: f.ultimoEstado === "online" ? "online" : "offline",
+    // Desde cuándo está sin conexión de forma continua (`null` si está en línea): el panel avisa de que, si vuelve antes de 1 hora, no hay de qué preocuparse.
+    down_since: f.ultimoEstado === "online" ? null : (f.caidoDesde?.toISOString() ?? null),
     tools_count: f.herramientasN,
     last_checked_at: (f.ultimaComprobacion ?? f.creadoEn).toISOString(),
     server_version: f.versionServidor,

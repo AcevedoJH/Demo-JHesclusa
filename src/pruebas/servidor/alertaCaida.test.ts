@@ -12,6 +12,7 @@ import {
   avisarServidoresCaidos,
   MAX_CORREOS_POR_PASADA,
   MINUTOS_ANTES_DE_AVISAR,
+  MINUTOS_ANTES_DE_AVISAR_TITULAR,
 } from "@/servidor/mcp/alertaCaida";
 import { comprobarServidor } from "@/servidor/mcp/salud";
 import { registrarServidorCola } from "@/servidor/mcp/registro";
@@ -106,6 +107,20 @@ describe("correo de «servidor caído»", () => {
     expect(personas()).toHaveLength(1);
   });
 
+  it("el correo es tranquilo, lista qué revisar y enlaza a la casilla de Preferencias (texto y HTML)", async () => {
+    await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5) });
+    await avisarServidoresCaidos(srv, AHORA);
+    const m = personas()[0]!;
+    expect(m.texto).toContain("no hace falta que hagas nada con urgencia");
+    expect(m.texto).toContain("1. Si es un servidor tuyo");
+    expect(m.texto).toContain("3. En el panel");
+    expect(m.texto).toContain("lo tienes activado en Ajustes → Preferencias → Avisos");
+    expect(m.texto).toContain("/settings/preferences#avisos");
+    // El HTML lleva la misma nota (el enlace https lo comprueba la prueba de la plantilla; aquí el origen es de pruebas).
+    expect(m.html).toContain("Recibes este aviso porque lo tienes activado");
+    expect(m.texto).not.toMatch(/!|URGENTE|[A-ZÁÉÍÓÚ]{5,}/); // sin gritos ni exclamaciones
+  });
+
   it("si el correo no se entrega, no se anota y se reintenta en la siguiente pasada", async () => {
     await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10) });
     correo.entrega = false;
@@ -130,10 +145,10 @@ describe("correo de «servidor caído»", () => {
     expect(personas()).toHaveLength(0);
   });
 
-  it("un servidor de la plataforma avisa además al titular, una vez y sin datos de la persona", async () => {
+  it("un servidor de la plataforma avisa al titular a los 30 min (una vez, sin datos de la persona) y a la persona aún no", async () => {
     await poner({
       ultimoEstado: "offline",
-      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10),
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR_TITULAR + 5),
       origen: "platform",
     });
     await avisarServidoresCaidos(srv, AHORA);
@@ -141,6 +156,47 @@ describe("correo de «servidor caído»", () => {
     expect(aviso).toBeDefined();
     expect(aviso!.texto).not.toContain("ana@ejemplo.com");
     expect(aviso!.texto).not.toContain("Mi Instagram");
+    expect(personas()).toHaveLength(0); // a la persona le toca a la hora
+    expect((await fila()).avisoCaidaEn).toBeNull();
+    expect((await fila()).avisoCaidaTitularEn).not.toBeNull();
+    // No se repite en la pasada siguiente.
+    await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 5 * MIN));
+    expect(correo.enviados.filter((m) => m.tipo === "server_down")).toHaveLength(1);
+  });
+
+  it("si el aviso al titular no se entrega, no se anota y se reintenta", async () => {
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR_TITULAR + 5),
+      origen: "platform",
+    });
+    correo.entrega = false;
+    await avisarServidoresCaidos(srv, AHORA);
+    expect((await fila()).avisoCaidaTitularEn).toBeNull();
+    correo.entrega = true;
+    await avisarServidoresCaidos(srv, AHORA);
+    expect((await fila()).avisoCaidaTitularEn).not.toBeNull();
+  });
+
+  it("antes de 30 min no avisa al titular", async () => {
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR_TITULAR - 1),
+      origen: "platform",
+    });
+    await avisarServidoresCaidos(srv, AHORA);
+    expect(correo.enviados.find((m) => m.tipo === "server_down")).toBeUndefined();
+  });
+
+  it("un servidor de terceros NUNCA avisa al titular, ni a los 30 ni a la hora", async () => {
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR_TITULAR + 5),
+      origen: "external",
+    });
+    await avisarServidoresCaidos(srv, AHORA);
+    expect(correo.enviados.find((m) => m.tipo === "server_down")).toBeUndefined();
+    expect(personas()).toHaveLength(0);
   });
 
   it("un servidor de terceros (externo) avisa a su dueño, pero NO al titular", async () => {
@@ -194,7 +250,12 @@ describe("correo de «ha vuelto»", () => {
 describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)", () => {
   it("apagada: no se envía ni el aviso de caída ni el «ha vuelto», y no se reintenta cada pasada", async () => {
     await guardarAjustes(bd, ana, { preferences: { notices: { email_server_down: false } } });
-    await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5) });
+    // De terceros: así el único correo posible sería el de la persona (al titular le avisaría aparte uno de la plataforma).
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5),
+      origen: "external",
+    });
     const r = await avisarServidoresCaidos(srv, AHORA);
     expect(r.caidas).toBe(0);
     expect(correo.enviados).toHaveLength(0);
