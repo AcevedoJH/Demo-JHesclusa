@@ -11,6 +11,7 @@
  *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 30 min caído? (por defecto sí)
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: al instante (defecto), en un
  *                               resumen diario o nunca
+ *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
  *   display.time_zone           zona horaria IANA con la que ve las fechas y a la que se ajusta el resumen diario
  *                               (defecto Europe/Madrid)
  *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
@@ -54,9 +55,14 @@ export type PreferenciasPantalla = {
   time_format: FormatoHora;
 };
 
+/** Minutos de inactividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
+export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
+export type PreferenciasSeguridad = { idle_timeout_minutes: number | null };
+
 export type PreferenciasApi = {
   notices: PreferenciasAvisos;
   display: PreferenciasPantalla;
+  security: PreferenciasSeguridad;
 };
 
 /** ¿Es una zona horaria IANA que este sistema conoce («Europe/Madrid», «UTC»…)? */
@@ -97,6 +103,7 @@ export interface CambiosPreferenciasApi {
   };
   /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
   display?: { time_zone?: string; time_format?: string };
+  security?: { idle_timeout_minutes?: number | null };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -115,6 +122,7 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     publication_failed_email: "instant",
   },
   display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
+  security: { idle_timeout_minutes: null },
 };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
@@ -129,7 +137,15 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
     : [];
   const al = esObjeto(av["token_alerts"]) ? av["token_alerts"] : {};
   const pa = esObjeto(raiz["display"]) ? raiz["display"] : {};
+  const se = esObjeto(raiz["security"]) ? raiz["security"] : {};
   return {
+    security: {
+      idle_timeout_minutes: (MINUTOS_INACTIVIDAD as readonly unknown[]).includes(
+        se["idle_timeout_minutes"],
+      )
+        ? (se["idle_timeout_minutes"] as number)
+        : null,
+    },
     display: {
       time_zone: zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO,
       time_format: (FORMATOS_HORA as readonly unknown[]).includes(pa["time_format"])
@@ -155,6 +171,14 @@ export function aplicarCambios(
   actuales: PreferenciasApi,
   cambios: CambiosPreferenciasApi,
 ): PreferenciasApi {
+  let seguridad = actuales.security;
+  const sg = cambios.security;
+  if (sg?.idle_timeout_minutes !== undefined) {
+    const m = sg.idle_timeout_minutes;
+    if (m !== null && !(MINUTOS_INACTIVIDAD as readonly unknown[]).includes(m))
+      throw new ErrorPreferenciasNoValidas("preferences.security.idle_timeout_minutes");
+    seguridad = { idle_timeout_minutes: m };
+  }
   const d = cambios.display;
   let pantalla = actuales.display;
   if (d !== undefined) {
@@ -171,7 +195,7 @@ export function aplicarCambios(
     }
   }
   const n = cambios.notices;
-  if (n === undefined) return { ...actuales, display: pantalla };
+  if (n === undefined) return { ...actuales, display: pantalla, security: seguridad };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
     if (
@@ -202,7 +226,7 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.notices.publication_failed_email");
     nuevos.publication_failed_email = n.publication_failed_email as ModoCorreoFallo;
   }
-  return { ...actuales, notices: nuevos, display: pantalla };
+  return { ...actuales, notices: nuevos, display: pantalla, security: seguridad };
 }
 
 /** Las preferencias de una persona (con los valores por defecto donde no haya nada guardado). */

@@ -297,6 +297,14 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(await screen.findByRole("button", { name: "Añadir passkey" }));
     expect(await screen.findByText("Passkey añadida")).toBeInTheDocument();
     expect(screen.getByText(/Passkey 1/)).toBeInTheDocument();
+    expect(screen.getByText("Passkeys: 1")).toBeInTheDocument();
+    // Quitarla (con confirmación) devuelve el contador a «Ninguna».
+    await usuario.click(screen.getByRole("button", { name: "Quitar la passkey Passkey 1" }));
+    await usuario.click(await screen.findByRole("button", { name: "Quitar" }));
+    expect(await screen.findByText("Passkey quitada")).toBeInTheDocument();
+    expect(screen.getByText("Passkeys: Ninguna")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Añadir passkey" }));
+    await screen.findByText("Passkeys: 1");
     // Segunda confirmación: cancelar no cierra nada; confirmar sí.
     await usuario.click(screen.getByRole("button", { name: "Cerrar otras sesiones" }));
     const aviso = await screen.findByRole("dialog", { name: "Cerrar las demás sesiones" });

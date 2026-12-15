@@ -15,6 +15,7 @@ import {
   DIAS_PAPELERA,
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
+  MINUTOS_INACTIVIDAD,
   MODOS_CORREO_FALLO,
   TIPOS_AVISO,
   ZONA_HORARIA_DEFECTO,
@@ -1065,6 +1066,9 @@ export const EsquemaAjustes = z.object({
           time_format: z.string().default("auto"),
         })
         .default({ time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" }),
+      security: z
+        .object({ idle_timeout_minutes: z.number().nullable().default(null) })
+        .default({ idle_timeout_minutes: null }),
     })
     .default({
       notices: {
@@ -1074,6 +1078,7 @@ export const EsquemaAjustes = z.object({
         publication_failed_email: "instant",
       },
       display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
+      security: { idle_timeout_minutes: null },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1096,6 +1101,13 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     )
       ? (d.preferences.notices.publication_failed_email as ModoCorreoFallo)
       : "instant",
+  },
+  seguridad: {
+    cierreInactividadMin: (MINUTOS_INACTIVIDAD as readonly unknown[]).includes(
+      d.preferences.security.idle_timeout_minutes,
+    )
+      ? d.preferences.security.idle_timeout_minutes
+      : null,
   },
   pantalla: {
     zonaHoraria: d.preferences.display.time_zone,

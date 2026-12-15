@@ -246,6 +246,13 @@
       "when": 1797282533653,
       "tag": "0034_caducidad_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797289587860,
+      "tag": "0035_inactividad_sesion",
+      "breakpoints": true
     }
   ]
 }

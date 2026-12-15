@@ -548,9 +548,24 @@ const CambiosAjustes = z.object({
       display: z
         .object({ time_zone: z.string().optional(), time_format: z.string().optional() })
         .optional(),
+      security: z.object({ idle_timeout_minutes: z.number().nullable().optional() }).optional(),
     })
     .optional(),
 });
+
+/**
+ * `POST /me/activity` (204): el navegador avisa de que la PERSONA está usando el panel (teclado, ratón, toque). Es lo
+ * único que renueva el reloj de «cerrar la sesión por inactividad»: las peticiones automáticas (avisos, estado de
+ * servidores…) no cuentan, o la sesión no se cerraría nunca.
+ */
+export async function actividadRegistrar(req: Request, srv: Servidor): Promise<Response> {
+  const s = await exigirSesion(req, srv);
+  await srv.bd
+    .update(session)
+    .set({ ultimaActividad: new Date() })
+    .where(eq(session.token, s.token));
+  return sinContenido();
+}
 
 /** `PUT /me/settings`: solo se envía lo que cambia. */
 export async function ajustesGuardar(req: Request, srv: Servidor): Promise<Response> {

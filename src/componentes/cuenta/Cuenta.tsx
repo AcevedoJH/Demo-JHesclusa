@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { AjustesSeguridad } from "@/componentes/cuenta/AjustesSeguridad";
 import { Interruptor } from "@/componentes/ui/Interruptor";
 import { Modal } from "@/componentes/ui/Modal";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
@@ -63,6 +64,10 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const [vistaDatos, setVistaDatos] = useState<unknown>(null);
   const [ventana, setVentana] = useState<Ventana>(null);
   // Segunda confirmación antes de cerrar sesiones (un dedo mal puesto no debe echar a nadie de un dispositivo).
+  // Passkey que se va a quitar (se pide confirmación: no se puede deshacer).
+  const [quitandoPasskey, setQuitandoPasskey] = useState<{ id: string; nombre: string } | null>(
+    null,
+  );
   const [cerrando, setCerrando] = useState<
     { tipo: "una"; id: string; dispositivo: string } | { tipo: "otras" } | null
   >(null);
@@ -182,7 +187,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             <h2>{t("accProfile")}</h2>
             <p className="small" style={{ margin: "6px 0" }}>
               <b>{t("email")}</b>: {cuenta.correo}{" "}
-              <Boton pequeno onClick={() => setVentana("correo")}>
+              <Boton pequeno variante="primary" onClick={() => setVentana("correo")}>
                 {t("accChangeEmail")}
               </Boton>
             </p>
@@ -203,7 +208,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             {cuenta.correoRecuperacion === null ? (
               <Alerta tipo="warn" data-testid="rec-sin-configurar">
                 {t("recNone")}{" "}
-                <Boton pequeno onClick={() => setVentana("recuperacion")}>
+                <Boton pequeno variante="primary" onClick={() => setVentana("recuperacion")}>
                   {t("recSetUp")}
                 </Boton>
               </Alerta>
@@ -212,10 +217,10 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 {cuenta.correoRecuperacionVerificado
                   ? t("recCurrent", { correo: cuenta.correoRecuperacion })
                   : t("recPending", { correo: cuenta.correoRecuperacion })}{" "}
-                <Boton pequeno onClick={() => setVentana("recuperacion")}>
+                <Boton pequeno variante="primary" onClick={() => setVentana("recuperacion")}>
                   {t("recChange")}
                 </Boton>{" "}
-                <Boton pequeno onClick={() => setVentana("quitarRecuperacion")}>
+                <Boton pequeno variante="danger" onClick={() => setVentana("quitarRecuperacion")}>
                   {t("recRemove")}
                 </Boton>
               </p>
@@ -230,44 +235,65 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
 
           <Tarjeta relleno style={{ marginBottom: 16 }}>
             <h2>{t("accSecurity")}</h2>
-            <p className="small" style={{ margin: "6px 0" }}>
-              <b>{t("password")}</b>{" "}
-              <Boton pequeno onClick={() => setVentana("clave")}>
+            <div className="cuenta-bloque small">
+              <span className="cuenta-etiqueta">{t("password")}</span>
+              <Boton pequeno variante="primary" onClick={() => setVentana("clave")}>
                 {t("chgPw")}
               </Boton>
-            </p>
-            <p className="small" style={{ margin: "6px 0" }}>
-              <b>{t("acc2fa")}</b>{" "}
+            </div>
+            <div className="cuenta-bloque small">
+              <span className="cuenta-etiqueta">{t("acc2fa")}</span>
               {/* Apagado: pulsarlo abre la ventana para elegir el método. Encendido: pulsarlo pide la contraseña para apagarlo. */}
-              <Interruptor
-                activado={cuenta.dosFactores}
-                aria-label={t("acc2fa")}
-                disabled={cuenta.dosFactores && dosFactoresObligatorio}
-                onCambio={() => setVentana(cuenta.dosFactores ? "desactivar" : "dosFactores")}
-              />{" "}
-              <Etiqueta estado={cuenta.dosFactores ? "online" : "rejected"}>
-                {t(
-                  cuenta.dosFactores
-                    ? cuenta.metodoDosFactores === "email"
-                      ? "acc2faOnMail"
-                      : "acc2faOn"
-                    : "accOff",
+              <div className="cuenta-fila">
+                <Interruptor
+                  activado={cuenta.dosFactores}
+                  aria-label={t("acc2fa")}
+                  disabled={cuenta.dosFactores && dosFactoresObligatorio}
+                  onCambio={() => setVentana(cuenta.dosFactores ? "desactivar" : "dosFactores")}
+                />
+                <Etiqueta estado={cuenta.dosFactores ? "online" : "rejected"}>
+                  {t(
+                    cuenta.dosFactores
+                      ? cuenta.metodoDosFactores === "email"
+                        ? "acc2faOnMail"
+                        : "acc2faOn"
+                      : "accOff",
+                  )}
+                </Etiqueta>
+                {cuenta.dosFactores && cuenta.metodoDosFactores === "email" && (
+                  <Boton pequeno variante="primary" onClick={() => setVentana("dosFactoresApp")}>
+                    {t("acc2faUseApp")}
+                  </Boton>
                 )}
-              </Etiqueta>{" "}
-              {cuenta.dosFactores && cuenta.metodoDosFactores === "email" && (
-                <Boton pequeno variante="primary" onClick={() => setVentana("dosFactoresApp")}>
-                  {t("acc2faUseApp")}
-                </Boton>
+              </div>
+              <p className="small muted" style={{ margin: "6px 0 0" }}>
+                {cuenta.dosFactores && dosFactoresObligatorio
+                  ? t("acc2faRequired")
+                  : t("acc2faHint")}
+              </p>
+            </div>
+            <div className="cuenta-bloque small">
+              <span className="cuenta-etiqueta">
+                {t("accPasskeys")}:{" "}
+                {cuenta.passkeys.length > 0 ? cuenta.passkeys.length : t("accPasskeyNone")}
+              </span>
+              {cuenta.passkeys.length > 0 && (
+                <ul className="cuenta-sesiones">
+                  {cuenta.passkeys.map((p) => (
+                    <li key={p.id}>
+                      {p.nombre}{" "}
+                      <Boton
+                        pequeno
+                        variante="danger"
+                        aria-label={t("accPasskeyRemoveOf", { nombre: p.nombre })}
+                        onClick={() => setQuitandoPasskey({ id: p.id, nombre: p.nombre })}
+                      >
+                        {t("recRemove")}
+                      </Boton>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </p>
-            <p className="small muted" style={{ margin: "6px 0" }}>
-              {cuenta.dosFactores && dosFactoresObligatorio ? t("acc2faRequired") : t("acc2faHint")}
-            </p>
-            <p className="small" style={{ margin: "6px 0" }}>
-              <b>{t("accPasskeys")}</b>:{" "}
-              {cuenta.passkeys.length > 0
-                ? cuenta.passkeys.map((p) => p.nombre).join(", ")
-                : t("accPasskeyNone")}{" "}
               <Boton
                 pequeno
                 onClick={() =>
@@ -279,18 +305,14 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
               >
                 {t("addPasskey")}
               </Boton>
-            </p>
-            <div className="small" style={{ margin: "6px 0" }}>
-              <b>{t("accSessions")}</b>: {cuenta.sesiones.length}{" "}
-              <Boton
-                pequeno
-                variante="danger"
-                disabled={cuenta.sesiones.length <= 1}
-                onClick={() => setCerrando({ tipo: "otras" })}
-              >
-                {t("closeSessions")}
-              </Boton>
-              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            </div>
+            <div className="cuenta-bloque small">
+              <span className="cuenta-etiqueta">
+                {t("accSessions")}: {cuenta.sesiones.length}
+              </span>
+              {/* Caducidad por inactividad: se elige aquí, justo antes de la lista de sesiones a las que afecta. */}
+              <AjustesSeguridad />
+              <ul className="cuenta-sesiones">
                 {cuenta.sesiones.map((s) => (
                   <li key={s.id}>
                     {s.dispositivo}
@@ -314,6 +336,14 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                   </li>
                 ))}
               </ul>
+              <Boton
+                pequeno
+                variante="danger"
+                disabled={cuenta.sesiones.length <= 1}
+                onClick={() => setCerrando({ tipo: "otras" })}
+              >
+                {t("closeSessions")}
+              </Boton>
             </div>
           </Tarjeta>
         </>
@@ -342,6 +372,23 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
           </Boton>
         </div>
       </Modal>
+
+      <ModalConfirmar
+        abierto={quitandoPasskey !== null}
+        titulo={t("confPasskeyRemoveTitle")}
+        textoAccion={t("recRemove")}
+        conCasilla={false}
+        onCerrar={() => setQuitandoPasskey(null)}
+        onConfirmar={() => {
+          const p = quitandoPasskey;
+          setQuitandoPasskey(null);
+          if (p) void accion(() => datos.cuenta.quitarPasskey(p.id), "accPasskeyRemoved");
+        }}
+      >
+        <p className="small">
+          {t("confPasskeyRemoveText", { nombre: quitandoPasskey?.nombre ?? "" })}
+        </p>
+      </ModalConfirmar>
 
       {/* Segunda confirmación al cerrar sesiones: acción de seguridad, sin «No volver a mostrar». */}
       <ModalConfirmar

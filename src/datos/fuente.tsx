@@ -438,6 +438,8 @@ export interface FuenteCuenta {
   /** Desactiva el 2FA. Errores: `clave` y `prohibido` (es obligatoria para quien administra). */
   desactivarDosFactores(clave: string): Promise<EstadoCuenta>;
   anadirPasskey(nombre: string): Promise<EstadoCuenta>;
+  /** Quita una passkey (por si se creó una por error). */
+  quitarPasskey(id: string): Promise<EstadoCuenta>;
   /** Cierra todas las sesiones menos la actual. */
   cerrarOtrasSesiones(): Promise<EstadoCuenta>;
   /**
@@ -489,6 +491,11 @@ export interface FuenteAjustes {
   obtener(): Promise<AjustesUsuario>;
   /** Guarda los cambios y devuelve los ajustes vigentes. Error: `validacion` (plazo no permitido). */
   guardar(cambios: CambiosAjustes): Promise<AjustesUsuario>;
+  /**
+   * Avisa de que la persona está usando el panel (teclado, ratón, toque): renueva el reloj del cierre por inactividad.
+   * Solo hace falta si lo tiene activado; los fallos se ignoran.
+   */
+  registrarActividad(): Promise<void>;
 }
 
 /** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */

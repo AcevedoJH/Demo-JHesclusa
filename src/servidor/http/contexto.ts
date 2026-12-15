@@ -7,7 +7,8 @@ import type { ObtenerClaves } from "../seguridad/accessJwt";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Auth } from "../auth/auth";
-import { user } from "../bd/esquema";
+import { session, user } from "../bd/esquema";
+import { leerPreferencias } from "../ajustes/preferencias";
 import type { Bd } from "../bd/tipos";
 import type { Configuracion } from "../configuracion";
 import type { ConcentradorEventos } from "../mcp/concentradorEventos";
@@ -176,7 +177,41 @@ export interface SesionActual {
 export async function exigirSesionLimitada(req: Request, srv: Servidor): Promise<SesionActual> {
   const s = await srv.auth.api.getSession({ headers: req.headers });
   if (!s) throw noAutenticado();
+  await comprobarInactividad(srv, s.user.id, s.session.token);
   return { idUsuario: s.user.id, token: s.session.token };
+}
+
+/**
+ * Cierre por inactividad (Preferencias → Seguridad): si la persona lo eligió y lleva más tiempo sin actividad (el
+ * navegador lo avisa con `POST /me/activity`), la sesión se BORRA y se responde como si no existiera (`401`). Si aún no
+ * había anotada ninguna actividad (sesión anterior a activar la opción), se empieza a contar desde ahora.
+ */
+/** Margen sobre el plazo elegido: el navegador avisa de su actividad como mucho cada ~20 s. */
+const MARGEN_INACTIVIDAD_MS = 30_000;
+
+async function comprobarInactividad(
+  srv: Servidor,
+  idUsuario: string,
+  token: string,
+): Promise<void> {
+  const minutos = (await leerPreferencias(srv.bd, idUsuario)).security.idle_timeout_minutes;
+  if (minutos === null) return;
+  const [f] = await srv.bd
+    .select({ ultima: session.ultimaActividad })
+    .from(session)
+    .where(eq(session.token, token));
+  if (!f) throw noAutenticado();
+  if (f.ultima === null) {
+    await srv.bd
+      .update(session)
+      .set({ ultimaActividad: new Date() })
+      .where(eq(session.token, token));
+    return;
+  }
+  if (Date.now() - f.ultima.getTime() > minutos * 60_000 + MARGEN_INACTIVIDAD_MS) {
+    await srv.bd.delete(session).where(eq(session.token, token));
+    throw noAutenticado();
+  }
 }
 
 /**

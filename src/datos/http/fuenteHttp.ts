@@ -1290,6 +1290,8 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     desactivarDosFactores: (clave) =>
       cambiar("POST", `${API}/auth/2fa/disable`, { password: clave }),
     anadirPasskey: (nombre) => cambiar("POST", `${API}/auth/passkeys`, { name: nombre }),
+    quitarPasskey: (id) =>
+      cambiar("DELETE", `${API}/auth/passkeys/${encodeURIComponent(id)}`, undefined),
     cerrarOtrasSesiones: () => cambiar("POST", `${API}/auth/logout-others`, {}),
     reenviarVerificacion: async () => {
       const r = await c.pedir({
@@ -1310,6 +1312,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   /* ------------------------------ ajustes ------------------------------ */
   // (propuesta, doc 30) GET/PUT /me/settings {trash_retention_days}
   const ajustes: FuenteAjustes = {
+    async registrarActividad() {
+      await c.pedir({ metodo: "POST", ruta: `${API}/me/activity`, esquema: null });
+    },
     async obtener() {
       return aAjustes(
         await c.pedir({ metodo: "GET", ruta: `${API}/me/settings`, esquema: EsquemaAjustes }),
@@ -1328,8 +1333,11 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.idiomaNotificaciones !== undefined && {
               notification_language: cambios.idiomaNotificaciones,
             }),
-            ...((cambios.avisos || cambios.pantalla) && {
+            ...((cambios.avisos || cambios.pantalla || cambios.seguridad) && {
               preferences: {
+                ...(cambios.seguridad?.cierreInactividadMin !== undefined && {
+                  security: { idle_timeout_minutes: cambios.seguridad.cierreInactividadMin },
+                }),
                 ...(cambios.pantalla && {
                   display: {
                     ...(cambios.pantalla.zonaHoraria !== undefined && {
