@@ -64,7 +64,13 @@ export const EsquemaJobMcp = z.object({
       z.object({
         at: z.string(),
         by: z.string(),
-        field: z.enum(["caption", "alt_text", "publish_at"]),
+        // El contrato (doc 05) dice snake_case, pero el MCP v1.7.0 y anteriores envían `altText` y `publishAt` tal como
+        // los guarda por dentro. Se aceptan las dos formas y se normalizan: si no, UNA sola edición de la fecha
+        // hacía fallar la validación de TODA la lista y la bandeja entera se quedaba en «el servidor no ha podido responder».
+        field: z.preprocess(
+          (v) => (v === "altText" ? "alt_text" : v === "publishAt" ? "publish_at" : v),
+          z.enum(["caption", "alt_text", "publish_at"]),
+        ),
         from: z.string().nullable(),
         to: z.string().nullable(),
       }),
