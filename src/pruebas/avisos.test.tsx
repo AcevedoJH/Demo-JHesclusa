@@ -9,7 +9,8 @@ import { ProveedorDatos, type FuenteAvisos, type FuenteDatos } from "@/datos/fue
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { crearFuenteAvisosMock } from "@/datos/mock/avisos";
 import type { AvisoBuzon, EventoAvisos } from "@/datos/tipos";
-import { derivarAvisos, presentar } from "@/lib/avisos";
+import { derivarAvisos, ordenarAvisos, presentar } from "@/lib/avisos";
+import { ABRIR_AVISOS } from "@/componentes/servidores/AlertaServidorCaido";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -293,5 +294,108 @@ describe("campana de avisos en tiempo real", () => {
     expect(marcarVistos).toHaveBeenCalledTimes(1);
     await userEvent.click(await screen.findByRole("button", { name: "Descartar" }));
     expect(descartar).toHaveBeenCalledWith("n1");
+  });
+});
+
+describe("servidor caído en el buzón: prioridad, orden de llegada y hora de la caída", () => {
+  const aviso = (
+    id: string,
+    tipo: AvisoBuzon["tipo"],
+    sev: AvisoBuzon["severidad"],
+    since?: string,
+  ) =>
+    ({
+      id,
+      clave: id,
+      tipo,
+      severidad: sev,
+      visto: false,
+      datos: { server_id: id, server_name: `S-${id}`, ...(since ? { since } : {}) },
+    }) as AvisoBuzon;
+  const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+
+  it("los servidores caídos van arriba, aunque haya algo crítico, y el último en caer va primero", () => {
+    const l = ordenarAvisos([
+      aviso("token", "instagram_token_expiring", "critical"),
+      aviso("a", "server_offline", "warn", hace(50)),
+      aviso("2fa", "two_factor_missing", "warn"),
+      aviso("b", "server_offline", "warn", hace(5)),
+    ]);
+    expect(l.map((a) => a.id)).toEqual(["b", "a", "token", "2fa"]);
+  });
+
+  it("presenta «desde cuándo» y «cuánto lleva» cuando se conocen", () => {
+    const a = aviso("a", "server_offline", "warn", hace(12));
+    expect(presentar(a, { desde: "hoy 10:00", tiempo: "12 min" })).toMatchObject({
+      texto: "avServerOfflineDesde",
+      variables: { desde: "hoy 10:00", tiempo: "12 min" },
+    });
+    expect(presentar(a).texto).toBe("avServerOffline");
+  });
+
+  it("el botón «¿Qué hacer?» abre la campana con el aviso de ESE servidor el primero, con la hora y el tiempo", async () => {
+    const f = crearFuenteDatosMock(0);
+    f.avisos = {
+      ...crearFuenteAvisosMock(() => f, 0),
+      listar: async () => [
+        aviso("a", "server_offline", "warn", hace(50)),
+        aviso("b", "server_offline", "warn", hace(5)),
+      ],
+    };
+    renderizar(f);
+    await screen.findByRole("button", { name: /Avisos/ });
+    act(() => {
+      window.dispatchEvent(new CustomEvent(ABRIR_AVISOS, { detail: { servidorId: "a" } }));
+    });
+    const panel = await screen.findByRole("region", { name: "Avisos" });
+    const items = within(panel).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("S-a");
+    expect(items[0]).toHaveTextContent(/caído desde el .* \(lleva 50 min\)/);
+    expect(items[1]).toHaveTextContent(/lleva 5 min/);
+  });
+});
+
+describe("servidor caído en el buzón: qué dice del correo según la preferencia", () => {
+  async function abrirConPreferencia(correo: boolean) {
+    const f = crearFuenteDatosMock(0);
+    f.avisos = {
+      ...crearFuenteAvisosMock(() => f, 0),
+      listar: async () => [
+        {
+          id: "a",
+          clave: "a",
+          tipo: "server_offline",
+          severidad: "warn",
+          visto: false,
+          datos: {
+            server_id: "a",
+            server_name: "S-a",
+            since: new Date(Date.now() - 600_000).toISOString(),
+          },
+        } as AvisoBuzon,
+      ],
+    };
+    await f.ajustes.guardar({ avisos: { correoServidorCaido: correo } });
+    renderizar(f);
+    await userEvent.click(await screen.findByRole("button", { name: /Avisos/ }));
+    return await screen.findByTestId("aviso-caida-correo");
+  }
+
+  it("con el aviso por correo activado: se te enviará un correo con las acciones y enlace a cambiarlo", async () => {
+    const p = await abrirConPreferencia(true);
+    expect(p).toHaveTextContent("se te enviará un correo con las acciones a tener en cuenta");
+    expect(within(p).getByRole("link")).toHaveAttribute(
+      "href",
+      "/settings/preferences#aviso-correo-caida",
+    );
+  });
+
+  it("con el aviso desactivado: dice que primero hay que activarlo, con enlace directo a esa casilla", async () => {
+    const p = await abrirConPreferencia(false);
+    expect(p).toHaveTextContent("activa primero los avisos por correo");
+    expect(within(p).getByRole("link", { name: /Activar el aviso por correo/ })).toHaveAttribute(
+      "href",
+      "/settings/preferences#aviso-correo-caida",
+    );
   });
 });

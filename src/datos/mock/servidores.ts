@@ -248,6 +248,8 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       tipo: "generic",
       transporte: "streamable-http",
       estado: "offline",
+      // Caído desde hace 12 min: en la demo se ve el aviso amarillo de «no hay de qué preocuparse».
+      caidoDesde: iso(t0 - 12 * 60_000),
       categoria: "otros",
       conectado: true,
       version: 1,
@@ -487,6 +489,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
           origen: s.origen,
           tipo: s.tipo,
           estado: s.estado,
+          caidoDesde: s.estado === "offline" ? (s.caidoDesde ?? null) : null,
           // Igual que `resumenCola`: el ejemplo tiene 2 pendientes por servidor con cola.
           pendientes: s.tipo === "approval-queue" && s.estado === "online" ? 2 : null,
         }));
@@ -742,6 +745,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         // Simulación: el primer reintento sigue sin respuesta; el segundo reconecta.
         if (veces >= 2) {
           s.estado = "online";
+          s.caidoDesde = null;
           s.herramientas = HERRAMIENTAS_EJEMPLO.length;
         }
       }

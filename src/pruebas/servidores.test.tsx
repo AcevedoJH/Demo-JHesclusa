@@ -61,7 +61,7 @@ describe("Servidores", () => {
   it("lista los servidores con su insignia de origen", async () => {
     renderizar(<Servidores />);
     const filas = await screen.findAllByRole("row");
-    expect(filas).toHaveLength(3); // cabecera + 2
+    expect(filas).toHaveLength(3); // cabecera + 2 servidores
     expect(within(filas[1]!).getByText("Plataforma")).toBeInTheDocument();
     expect(within(filas[2]!).getByText("Externo · declaración firmada")).toBeInTheDocument();
     expect(within(filas[1]!).getByText("/mcp/instagram")).toBeInTheDocument();
@@ -345,7 +345,7 @@ describe("Servidores", () => {
       expect(await within(f.modal).findByRole("alert")).toHaveTextContent(
         "No se pudo registrar la declaración",
       );
-      expect(screen.getAllByRole("row")).toHaveLength(3); // sigue habiendo solo 2 servidores
+      expect(screen.getAllByRole("row")).toHaveLength(3); // sigue habiendo solo 2 servidores (+ cabecera)
     });
 
     it("exige nombre y token antes de guardar", async () => {

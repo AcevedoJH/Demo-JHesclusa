@@ -53,6 +53,24 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
     },
   },
   {
+    id: "servidor-caido",
+    pregunta: {
+      es: "Mi servidor aparece sin respuesta o una publicación no ha salido, ¿qué hago?",
+      en: "My server shows as not responding or a post did not go out, what do I do?",
+    },
+    respuesta: {
+      es: "Si lleva menos de 1 hora sin responder, no hay de qué preocuparse: suele ser un reinicio o un corte pasajero y, cuando vuelve, el panel retoma lo que estaba pendiente, así que no hace falta que nos escribas. Si pasa de 1 hora, te enviamos un correo con las acciones que conviene revisar (si tienes activado ese aviso en Preferencias → Avisos). Las publicaciones cuya hora pasó hace más de 60 minutos antes de que vuelva no salen y tendrás que proponerlas de nuevo. Lo primero: comprueba que el servidor está encendido y con conexión.",
+      en: "If it has not responded for less than 1 hour, there is nothing to worry about: it is usually a restart or a brief outage and, when it comes back, the panel picks up whatever was pending, so there is no need to write to us. If it goes past 1 hour, we email you the actions worth checking (if you have that notice turned on in Preferences → Notices). Posts whose time passed more than 60 minutes before it comes back do not go out and you will have to propose them again. First thing: check that the server is switched on and online.",
+    },
+    enlace: {
+      ruta: "/docs/servidor-caido",
+      texto: {
+        es: "Qué pasa si un servidor deja de responder",
+        en: "What happens if a server stops responding",
+      },
+    },
+  },
+  {
     id: "claves",
     pregunta: { es: "¿Guardáis mis claves?", en: "Do you store my keys?" },
     respuesta: {

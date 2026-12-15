@@ -18,6 +18,7 @@ import { useDatos } from "@/datos/fuente";
 import type { ServidorMcp } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
+import { AlertaServidorCaido, estaCaido } from "./AlertaServidorCaido";
 import { ExploradorHerramientas } from "./ExploradorHerramientas";
 import { ModalAnadirMiServidor } from "./ModalAnadirMiServidor";
 import { ModalAnadirServidor } from "./ModalAnadirServidor";
@@ -94,6 +95,8 @@ export function Servidores() {
   function abrirExplorador(id: string) {
     setExplorandoIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
   }
+  // La columna «Alerta» solo existe mientras haya algún servidor caído.
+  const hayCaidos = servidores.some(estaCaido);
   const explorando = explorandoIds
     .map((id) => servidores.find((s) => s.id === id))
     .filter((s): s is ServidorMcp => s !== undefined);
@@ -133,6 +136,7 @@ export function Servidores() {
               <th>{t("colName")}</th>
               <th>{t("colType")}</th>
               <th>{t("colStatus")}</th>
+              {hayCaidos && <th>{t("srvAlertCol")}</th>}
               <th>{t("colTools")}</th>
               <th>{t("colLast")}</th>
               <th>
@@ -143,83 +147,86 @@ export function Servidores() {
           <tbody>
             {servidores.map((s) => (
               <tr key={s.id}>
-                <td>
-                  <b>{s.nombre}</b>{" "}
-                  {s.origen === "platform" ? (
-                    <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
-                  ) : (
-                    <Etiqueta
-                      estado="rejected"
-                      title={
-                        s.declaracion
-                          ? t("declSigned", {
-                              fecha: formatearFechaHora(s.declaracion.aceptadaEn, idioma),
-                            })
-                          : undefined
-                      }
-                    >
-                      {t("originExternal")}
-                    </Etiqueta>
-                  )}
-                  <div className="muted small mono">/mcp/{s.slug}</div>
-                </td>
-                <td>{s.tipo}</td>
-                <td>
-                  {!s.conectado ? (
-                    // Desconectado por la persona (ADR-031): manda sobre el resultado de la última comprobación.
-                    <Etiqueta estado="pending" punto>
-                      {t("srvDisconnected")}
-                    </Etiqueta>
-                  ) : s.estado === "online" ? (
-                    <Etiqueta estado="online" punto>
-                      {t("online")}
-                    </Etiqueta>
-                  ) : (
-                    <Etiqueta estado="offline" punto>
-                      {t("noResp")}
-                    </Etiqueta>
-                  )}
-                  {/* Un externo que cambió lo que se firmó no se puede usar hasta reconfirmarlo (BE-6, 6.6). */}
-                  {s.desactivadoPorTitular && (
-                    <div style={{ marginTop: 4 }}>
-                      <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
-                    </div>
-                  )}
-                  {s.hostBloqueado && (
-                    <div style={{ marginTop: 4 }}>
-                      <Etiqueta estado="rejected">{t("ctlBadgeBlocked")}</Etiqueta>
-                    </div>
-                  )}
-                  {s.requiereReconfirmacion && !s.desactivadoPorTitular && !s.hostBloqueado && (
-                    <div style={{ marginTop: 4 }}>
-                      <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
-                    </div>
-                  )}
-                </td>
-                <td>{s.herramientas ?? "—"}</td>
-                <td className="muted">{hace(s.ultimaComprobacion)}</td>
-                <td>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {/* Un servidor desconectado no se consulta (409): solo se ofrece «Gestionar» para volver a conectarlo. */}
-                    {!s.conectado ? null : s.estado === "online" ? (
-                      <Boton pequeno onClick={() => abrirExplorador(s.id)}>
-                        {t("explore")}
-                      </Boton>
+                  <td>
+                    <b>{s.nombre}</b>{" "}
+                    {s.origen === "platform" ? (
+                      <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
                     ) : (
-                      <Boton
-                        pequeno
-                        disabled={comprobando === s.id}
-                        onClick={() => reintentar(s.id)}
+                      <Etiqueta
+                        estado="rejected"
+                        title={
+                          s.declaracion
+                            ? t("declSigned", {
+                                fecha: formatearFechaHora(s.declaracion.aceptadaEn, idioma),
+                              })
+                            : undefined
+                        }
                       >
-                        {t("retry")}
-                      </Boton>
+                        {t("originExternal")}
+                      </Etiqueta>
                     )}
-                    <Link href={`/servers/${s.id}`} className="btn sm">
-                      {t("srvManage")}
-                    </Link>
-                  </div>
-                </td>
-              </tr>
+                    <div className="muted small mono">/mcp/{s.slug}</div>
+                  </td>
+                  <td>{s.tipo}</td>
+                  <td>
+                    {!s.conectado ? (
+                      // Desconectado por la persona (ADR-031): manda sobre el resultado de la última comprobación.
+                      <Etiqueta estado="pending" punto>
+                        {t("srvDisconnected")}
+                      </Etiqueta>
+                    ) : s.estado === "online" ? (
+                      <Etiqueta estado="online" punto>
+                        {t("online")}
+                      </Etiqueta>
+                    ) : (
+                      <Etiqueta estado="offline" punto>
+                        {t("noResp")}
+                      </Etiqueta>
+                    )}
+                    {/* Un externo que cambió lo que se firmó no se puede usar hasta reconfirmarlo (BE-6, 6.6). */}
+                    {s.desactivadoPorTitular && (
+                      <div style={{ marginTop: 4 }}>
+                        <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
+                      </div>
+                    )}
+                    {s.hostBloqueado && (
+                      <div style={{ marginTop: 4 }}>
+                        <Etiqueta estado="rejected">{t("ctlBadgeBlocked")}</Etiqueta>
+                      </div>
+                    )}
+                    {s.requiereReconfirmacion && !s.desactivadoPorTitular && !s.hostBloqueado && (
+                      <div style={{ marginTop: 4 }}>
+                        <Etiqueta estado="pending">{t("reconfBadge")}</Etiqueta>
+                      </div>
+                    )}
+                  </td>
+                  {hayCaidos && (
+                    <td>{estaCaido(s) ? <AlertaServidorCaido id={s.id} nombre={s.nombre} /> : null}</td>
+                  )}
+                  <td>{s.herramientas ?? "—"}</td>
+                  <td className="muted">{hace(s.ultimaComprobacion)}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {/* Un servidor desconectado no se consulta (409): solo se ofrece «Gestionar» para volver a conectarlo. */}
+                      {!s.conectado ? null : s.estado === "online" ? (
+                        <Boton pequeno onClick={() => abrirExplorador(s.id)}>
+                          {t("explore")}
+                        </Boton>
+                      ) : (
+                        <Boton
+                          pequeno
+                          disabled={comprobando === s.id}
+                          onClick={() => reintentar(s.id)}
+                        >
+                          {t("retry")}
+                        </Boton>
+                      )}
+                      <Link href={`/servers/${s.id}`} className="btn sm">
+                        {t("srvManage")}
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
             ))}
           </tbody>
         </table>

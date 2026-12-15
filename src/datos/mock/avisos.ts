@@ -7,12 +7,11 @@
  * Recibe una función que devuelve la fuente completa (no las piezas) para ver SIEMPRE el estado actual de los demás
  * datos de ejemplo, aunque una prueba sustituya alguno.
  */
-import { derivarAvisos } from "@/lib/avisos";
+import { derivarAvisos, ordenarAvisos } from "@/lib/avisos";
 import type { FuenteAvisos, FuenteDatos } from "../fuente";
 import type { AvisoBuzon } from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
 
-const ORDEN = { critical: 0, warn: 1, info: 2 } as const;
 
 export function crearFuenteAvisosMock(
   fuente: () => Pick<FuenteDatos, "cuenta" | "bandeja" | "servidores">,
@@ -43,10 +42,11 @@ export function crearFuenteAvisosMock(
         if (origenConocido && !claves.has(k)) conjunto.delete(k);
       }
     }
-    return condiciones
-      .filter((c) => !descartados.has(c.clave))
-      .map((c) => ({ ...c, id: c.clave, visto: vistos.has(c.clave) }))
-      .sort((a, b) => ORDEN[a.severidad] - ORDEN[b.severidad]);
+    return ordenarAvisos(
+      condiciones
+        .filter((c) => !descartados.has(c.clave))
+        .map((c) => ({ ...c, id: c.clave, visto: vistos.has(c.clave) })),
+    );
   }
 
   const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

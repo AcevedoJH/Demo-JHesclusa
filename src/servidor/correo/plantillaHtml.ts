@@ -42,6 +42,11 @@ export interface DatosCorreoHtml {
   boton?: { texto: string; enlace: string };
   /** Líneas pequeñas y apagadas bajo el botón (se escapan). */
   notas?: string[];
+  /**
+   * Un enlace pequeño de texto (no es un botón) bajo las notas, para cosas como «cambiar este aviso en Preferencias».
+   * Solo se pone si la dirección es `https://`; si no, no sale nada.
+   */
+  enlaceNota?: { texto: string; enlace: string };
 }
 
 const TEXTO = {
@@ -98,6 +103,11 @@ export function correoHtml(d: DatosCorreoHtml): string {
     )
     .join("");
 
+  const enlaceNota =
+    d.enlaceNota && esHttps(d.enlaceNota.enlace)
+      ? `<p style="margin:6px 0 0;font-family:${FUENTE};font-size:13px;line-height:20px"><a href="${esc(d.enlaceNota.enlace)}" style="color:#2f6df6">${esc(d.enlaceNota.texto)}</a></p>`
+      : "";
+
   const enlaces = conHttps
     ? `<a href="${esc(d.origen)}/terms" style="color:#5d6675">${t.legal}</a> · <a href="${esc(d.origen)}/privacy" style="color:#5d6675">${t.privacidad}</a>`
     : `${t.legal} · ${t.privacidad}`;
@@ -116,6 +126,7 @@ export function correoHtml(d: DatosCorreoHtml): string {
     parrafos,
     boton,
     notas,
+    enlaceNota,
     `</td></tr>`,
     `<tr><td align="center" style="padding:16px 8px 0;font-family:${FUENTE};font-size:12px;line-height:18px;color:#5d6675">${esc(t.pie)}<br>${enlaces}</td></tr>`,
     `</table></td></tr></table></body></html>`,

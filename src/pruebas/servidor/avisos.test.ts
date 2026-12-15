@@ -217,7 +217,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
       ahora: AHORA,
     });
     expect(claves(c)).toEqual(["servidor_offline:caido"]);
-    expect(c[0]?.datos).toEqual({ server_id: "caido", server_name: "Instagram" });
+    expect(c[0]?.datos).toEqual({ server_id: "caido", server_name: "Instagram" }); // sin hora conocida: sin `since`
   });
 });
 
@@ -314,10 +314,16 @@ describe("GET /notices", () => {
 
   it("no manda datos internos (ni propietario) y los datos solo llevan lo necesario", async () => {
     const c = await entrarLimpio();
-    await bd.update(servidoresMcp).set({ ultimoEstado: "offline", ultimaComprobacion: new Date() });
+    const desde = new Date(Date.now() - 12 * 60_000);
+    await bd
+      .update(servidoresMcp)
+      .set({ ultimoEstado: "offline", ultimaComprobacion: new Date(), caidoDesde: desde });
     const r = await c.pedir("GET /notices");
     const aviso = r.cuerpo.items[0];
-    expect(aviso).toMatchObject({ type: "server_offline", data: { server_name: "Instagram A" } });
+    expect(aviso).toMatchObject({
+      type: "server_offline",
+      data: { server_name: "Instagram A", since: desde.toISOString() },
+    });
     expect(Object.keys(aviso).sort()).toEqual(
       ["created_at", "data", "id", "key", "seen", "severity", "type"].sort(),
     );

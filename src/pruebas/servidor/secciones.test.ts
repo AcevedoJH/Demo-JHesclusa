@@ -56,6 +56,29 @@ async function entrar(): Promise<ClientePrueba> {
 const poner = (id: string, cambios: Partial<typeof servidoresMcp.$inferInsert>) =>
   bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, id));
 
+describe("down_since (desde cuándo está caído)", () => {
+  it("un servidor que no responde lo lleva (en las secciones y en su ficha) y uno que responde, a null", async () => {
+    const c = await entrar();
+    const antes = Date.now();
+    await mcp1.cerrar(); // deja de responder: la comprobación de salud lo marca «sin conexión» y anota desde cuándo
+    const secc = await c.pedir("GET /sections");
+    const servidores = secc.cuerpo.items[0].servers as {
+      id: string;
+      status: string;
+      down_since: string | null;
+    }[];
+    const caido = servidores.find((x) => x.id === id1)!;
+    expect(caido.status).toBe("offline");
+    expect(Date.parse(caido.down_since!)).toBeGreaterThanOrEqual(antes - 1000);
+    expect(servidores.find((x) => x.id === id2)!.down_since).toBeNull();
+    const ficha = await c.pedir("GET /servers/:sid", undefined, { params: { sid: id1 } });
+    expect(ficha.cuerpo.down_since).toBe(caido.down_since);
+    expect(
+      (await c.pedir("GET /servers/:sid", undefined, { params: { sid: id2 } })).cuerpo.down_since,
+    ).toBeNull();
+  });
+});
+
 describe("GET /sections", () => {
   it("exige sesión", async () => {
     const r = await new ClientePrueba(srv).pedir("GET /sections");

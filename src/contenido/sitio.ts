@@ -832,6 +832,56 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
     ],
   },
   {
+    slug: "servidor-caido",
+    seccion: "servidores",
+    recetas: ["servidor-caido"],
+    titulo: { es: "Si un servidor deja de responder", en: "If a server stops responding" },
+    resumen: {
+      es: "Qué muestra el panel, cuándo te avisamos por correo y qué puedes revisar.",
+      en: "What the panel shows, when we email you and what you can check.",
+    },
+    secciones: [
+      {
+        titulo: { es: "Qué ves en el panel", en: "What you see in the panel" },
+        texto: {
+          es: "Cuando un servidor no responde, el panel lo marca como «sin respuesta» y, junto a su estado, aparece una columna «Alerta» con un botón amarillo «¿Qué hacer?» solo en la fila de ese servidor. Al pulsarlo se abre el aviso en el buzón de la campana, con todo explicado.",
+          en: "When a server does not respond, the panel marks it as “not responding” and, next to its status, an “Alert” column appears with a yellow “What to do?” button only on that server’s row. Pressing it opens the notice in the bell’s inbox, with everything explained.",
+        },
+      },
+      {
+        titulo: {
+          es: "Menos de 1 hora: no hay de qué preocuparse",
+          en: "Under 1 hour: nothing to worry about",
+        },
+        texto: {
+          es: "Un reinicio o un corte breve se arregla solo. Si el servidor vuelve antes de 1 hora, el panel retoma lo que estaba pendiente y se atiende igualmente. En ese caso no te enviamos ningún correo y no hace falta que escribas al soporte.",
+          en: "A restart or a brief outage fixes itself. If the server comes back within 1 hour, the panel picks up whatever was pending and it is handled anyway. In that case we do not email you and there is no need to contact support.",
+        },
+      },
+      {
+        titulo: { es: "Más de 1 hora: te avisamos", en: "Over 1 hour: we let you know" },
+        texto: {
+          es: "Pasada 1 hora seguida sin respuesta te enviamos un correo con las acciones que conviene revisar. Es una casilla de «Ajustes → Preferencias → Avisos» que puedes activar o desactivar; el aviso del buzón te recuerda dónde cambiarla.\n\nLas publicaciones cuya hora pasó hace más de 60 minutos antes de que el servidor vuelva no se publican: cuando vuelva, puedes proponerlas de nuevo.",
+          en: "After 1 hour in a row without a response we email you the actions worth checking. It is a checkbox in “Settings → Preferences → Notices” that you can turn on or off; the notice in the inbox reminds you where to change it.\n\nPosts whose time passed more than 60 minutes before the server comes back are not published: once it is back, you can propose them again.",
+        },
+      },
+      {
+        titulo: { es: "Qué conviene revisar", en: "What is worth checking" },
+        texto: {
+          es: "• Si el servidor es tuyo: que esté encendido y con conexión a internet (por ejemplo, un ordenador que se haya reiniciado o suspendido).\n• Si es de un tercero: si su proveedor ha comunicado alguna incidencia.\n• En el panel: el estado actual del servidor y lo que tienes programado para las próximas horas.\n\nSi es un servidor de la plataforma, lo revisamos nosotros.",
+          en: "• If the server is your own: that it is switched on and online (for example, a computer that restarted or went to sleep).\n• If it belongs to a third party: whether its provider has reported an incident.\n• In the panel: the server’s current status and what you have scheduled for the next few hours.\n\nIf it is a platform server, we look into it ourselves.",
+        },
+      },
+      {
+        titulo: { es: "Por qué esperamos 1 hora", en: "Why we wait 1 hour" },
+        texto: {
+          es: "Es el margen con el que el panel todavía publica lo que quedó pendiente. Avisar antes sería avisarte de caídas que se arreglan solas y que no requieren ninguna acción por tu parte.",
+          en: "It is the margin within which the panel still publishes whatever was left pending. Warning you sooner would mean warning you about outages that fix themselves and need no action from you.",
+        },
+      },
+    ],
+  },
+  {
     slug: "agentes-y-tokens",
     seccion: "servidores",
     recetas: ["conectar-claude-code", "tokens-gateway"],
@@ -939,6 +989,7 @@ export const TUTORIALES_PUBLICOS: readonly string[] = [
   "tokens-gateway",
   "aprobar-publicaciones",
   "servidores-mcp",
+  "servidor-caido",
   "historial-papelera",
   "preferencias",
   "servidor-multiuso",

@@ -25,7 +25,11 @@ export interface PresentacionAviso {
 }
 
 /** Convierte un aviso en lo que se pinta (texto, variables y acción). */
-export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAviso {
+export function presentar(
+  a: Pick<AvisoBuzon, "tipo" | "datos">,
+  /** Para «servidor caído»: la hora de la caída y el tiempo que lleva, ya escritos en el idioma de la persona. */
+  caida?: { desde: string; tiempo: string },
+): PresentacionAviso {
   switch (a.tipo) {
     case "two_factor_missing":
       return { texto: "rec2fa", accion: { ruta: "/settings/account", texto: "rec2faLink" } };
@@ -47,8 +51,12 @@ export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAv
       };
     case "server_offline":
       return {
-        texto: "avServerOffline",
-        variables: { nombre: String(a.datos["server_name"] ?? "") },
+        texto: caida ? "avServerOfflineDesde" : "avServerOffline",
+        variables: {
+          nombre: String(a.datos["server_name"] ?? ""),
+          desde: caida?.desde ?? "",
+          tiempo: caida?.tiempo ?? "",
+        },
         accion: { ruta: `/servers/${String(a.datos["server_id"] ?? "")}`, texto: "avServerOpen" },
       };
     case "jobs_failed":
@@ -73,6 +81,37 @@ export function presentar(a: Pick<AvisoBuzon, "tipo" | "datos">): PresentacionAv
         accion: { ruta: "/admin/users", texto: "avInactivityOpen" },
       };
   }
+}
+
+/**
+ * Orden del buzón. Un servidor caído es una emergencia: SIEMPRE arriba, y entre varios caídos el que cayó
+ * más tarde (el último en llegar) va el primero. Después, lo más grave primero; a igualdad, se conserva el orden.
+ */
+const GRAVEDAD = { critical: 0, warn: 1, info: 2 } as const;
+export function ordenarAvisos(lista: readonly AvisoBuzon[]): AvisoBuzon[] {
+  const desde = (a: AvisoBuzon) => {
+    const t = Date.parse(String(a.datos["since"] ?? ""));
+    return Number.isNaN(t) ? 0 : t;
+  };
+  const rango = (a: AvisoBuzon) => (a.tipo === "server_offline" ? -1 : GRAVEDAD[a.severidad]);
+  return lista
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => {
+      const r = rango(x.a) - rango(y.a);
+      if (r !== 0) return r;
+      if (x.a.tipo === "server_offline" && y.a.tipo === "server_offline") {
+        const d = desde(y.a) - desde(x.a);
+        if (d !== 0) return d;
+      }
+      return x.i - y.i;
+    })
+    .map((x) => x.a);
+}
+
+/** Minutos que lleva caído un servidor, a partir de la hora de la caída (`null` si no se sabe). */
+export function minutosCaido(a: Pick<AvisoBuzon, "datos">, ahora: number): number | null {
+  const t = Date.parse(String(a.datos["since"] ?? ""));
+  return Number.isNaN(t) ? null : Math.max(0, Math.floor((ahora - t) / 60_000));
 }
 
 /** Días antes de la caducidad del token de Instagram a partir de los cuales se avisa (y cuándo es crítico). */
@@ -116,6 +155,7 @@ export function derivarAvisos(e: EntradaAvisos): CondicionAviso[] {
         nueva(`servidor_offline:${s.id}`, "server_offline", "warn", {
           server_id: s.id,
           server_name: s.nombre,
+          ...(s.caidoDesde ? { since: s.caidoDesde } : {}),
         });
       }
     }

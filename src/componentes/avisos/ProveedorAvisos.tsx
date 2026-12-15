@@ -26,13 +26,12 @@ import {
 import { usePathname } from "next/navigation";
 import { useDatos } from "@/datos/fuente";
 import type { AvisoBuzon, EventoAvisos } from "@/datos/tipos";
+import { ordenarAvisos } from "@/lib/avisos";
 
 /** Cuánto dura el destello y cada cuánto se repite como recordatorio mientras haya avisos sin ver. */
 const DURACION_DESTELLO_MS = 4000;
 const RECORDATORIO_MS = 5 * 60_000;
-const ORDEN = { critical: 0, warn: 1, info: 2 } as const;
-
-const ordenar = (l: AvisoBuzon[]) => [...l].sort((a, b) => ORDEN[a.severidad] - ORDEN[b.severidad]);
+const ordenar = (l: AvisoBuzon[]) => ordenarAvisos(l);
 
 /** Aplica un cambio de tiempo real a la lista (creado/actualizado: sustituye o añade; resuelto: quita). */
 function aplicar(lista: AvisoBuzon[], e: EventoAvisos): AvisoBuzon[] {

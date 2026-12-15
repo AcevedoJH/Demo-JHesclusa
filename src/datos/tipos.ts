@@ -783,6 +783,8 @@ export interface ServidorMcp {
   transporte: TransporteServidor;
   /** Resultado de la última comprobación. No es lo mismo que estar DESCONECTADO (`conectado: false`, ADR-031). */
   estado: "online" | "offline";
+  /** Desde cuándo está sin conexión de forma continua (ISO); `null`/ausente si está en línea. */
+  caidoDesde?: string | null;
   /** Categoría (ADR-029): decide en qué sección aparece. */
   categoria: CategoriaServidor;
   /** `false` = desconectado por la persona (temporal): el gateway lo rechaza y no se comprueba. */
@@ -860,6 +862,8 @@ export interface ServidorDeSeccion {
   origen: OrigenServidor;
   tipo: TipoServidor;
   estado: "online" | "offline";
+  /** Desde cuándo está sin conexión de forma continua (ISO); `null`/ausente si está en línea. */
+  caidoDesde?: string | null;
   /** Publicaciones pendientes de aprobar (solo servidores con cola); `null` = no se sabe o no aplica. */
   pendientes: number | null;
 }

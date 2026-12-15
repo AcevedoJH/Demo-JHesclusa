@@ -167,6 +167,34 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     },
   },
   {
+    id: "servidor-caido",
+    titulo: { es: "Si un servidor no responde", en: "If a server does not respond" },
+    resumen: {
+      es: "Qué muestra el panel, cuándo te avisamos por correo y qué puedes revisar.",
+      en: "What the panel shows, when we email you and what you can check.",
+    },
+    cuerpo: {
+      es: [
+        "Cuando un servidor no responde, el panel lo marca como «sin respuesta» y aparece una columna «Alerta» con un botón amarillo «¿Qué hacer?» en su fila; al pulsarlo se abre el buzón de avisos (la campana), donde está todo explicado.",
+        "Si vuelve antes de 1 hora, no hay de qué preocuparse: el panel retoma lo que estaba pendiente y se atiende igualmente. No recibes correo ni hace falta que escribas al soporte.",
+        "Si pasa de 1 hora, te enviamos un correo con las acciones que conviene revisar, siempre que tengas activado ese aviso en «Ajustes → Preferencias → Avisos». Las publicaciones cuya hora pasó hace más de 60 minutos antes de que vuelva no salen: podrás proponerlas de nuevo.",
+        "Qué revisar: que el servidor esté encendido y con conexión a internet (si es tuyo), si su proveedor tiene alguna incidencia (si es de un tercero) y, en el panel, su estado y lo que tienes programado. Los servidores de la plataforma los revisamos nosotros.",
+      ],
+      en: [
+        "When a server does not respond, the panel marks it as “not responding” and an “Alert” column appears with a yellow “What to do?” button on its row; pressing it opens the notices inbox (the bell), where everything is explained.",
+        "If it comes back within 1 hour, there is nothing to worry about: the panel picks up whatever was pending and it is handled anyway. You get no email and there is no need to contact support.",
+        "If it goes past 1 hour, we email you the actions worth checking, as long as you have that notice turned on in “Settings → Preferences → Notices”. Posts whose time passed more than 60 minutes before it comes back do not go out: you will be able to propose them again.",
+        "What to check: that the server is switched on and online (if it is yours), whether its provider reports an incident (if it belongs to a third party) and, in the panel, its status and what you have scheduled. Platform servers are looked into by us.",
+      ],
+    },
+    palabras:
+      "servidor caido no responde sin respuesta caída aviso correo una hora 60 minutos publicaciones pendientes server down not responding outage notice email one hour pending posts",
+    enlace: {
+      ruta: "/settings/preferences#avisos",
+      texto: { es: "Ir a «Preferencias → Avisos»", en: "Go to “Preferences → Notices”" },
+    },
+  },
+  {
     id: "varios-servidores",
     titulo: {
       es: "Varios servidores de la misma categoría",
