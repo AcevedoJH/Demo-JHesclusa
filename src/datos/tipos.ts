@@ -1057,7 +1057,7 @@ export interface AlertasToken {
 }
 
 /** Cuándo llega el correo de «una publicación o un envío falló». */
-export const MODOS_CORREO_FALLO = ["instant", "daily", "off"] as const;
+export const MODOS_CORREO_FALLO = ["instant", "off"] as const;
 export type ModoCorreoFallo = (typeof MODOS_CORREO_FALLO)[number];
 
 /** Todos los tipos de aviso del buzón (los silenciables). */
@@ -1115,6 +1115,12 @@ export interface PreferenciasPausa {
   hasta: string | null;
 }
 
+/** Aspecto elegido y guardado en la cuenta (`null` = nada guardado: vale lo del dispositivo). */
+export interface PreferenciasAspecto {
+  tema: "light" | "dark" | "system" | null;
+  idioma: "es" | "en" | null;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1126,6 +1132,7 @@ export interface AjustesUsuario {
   pantalla: PreferenciasPantalla;
   seguridad: PreferenciasSeguridad;
   pausa: PreferenciasPausa;
+  aspecto: PreferenciasAspecto;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1137,6 +1144,7 @@ export interface CambiosAjustes {
   pantalla?: Partial<PreferenciasPantalla>;
   seguridad?: Partial<PreferenciasSeguridad>;
   pausa?: Partial<PreferenciasPausa>;
+  aspecto?: Partial<PreferenciasAspecto>;
 }
 
 /* ------------------------------------------------------------------ */

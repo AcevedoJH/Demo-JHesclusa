@@ -551,6 +551,12 @@ const CambiosAjustes = z.object({
         .object({ time_zone: z.string().optional(), time_format: z.string().optional() })
         .optional(),
       security: z.object({ idle_timeout_minutes: z.number().nullable().optional() }).optional(),
+      appearance: z
+        .object({
+          theme: z.string().nullable().optional(),
+          language: z.string().nullable().optional(),
+        })
+        .optional(),
       pause: z
         .object({ active: z.boolean().optional(), until: z.string().nullable().optional() })
         .optional(),

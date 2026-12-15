@@ -817,9 +817,6 @@ export const en: Record<ClaveTexto, string> = {
   avSetEmailTitle: "Email notices",
   avSetEmailDown: "Email me if one of my servers has not responded for more than 30 minutes",
   avSetFailedLbl: "When a post or send fails, email me",
-  avSetFailedInstant: "Right away",
-  avSetFailedDaily: "In a daily summary",
-  avSetFailedOff: "Do not email me",
   avSetFailedHint:
     "The email has the server, the kind of send and the reason, never the content. Failures always show in the inbox and on the bell.",
   avSetSaved: "Notice preferences saved",

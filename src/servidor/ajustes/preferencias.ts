@@ -9,12 +9,14 @@
  *                               conexión). Por defecto APAGADOS; se encienden solos al guardar un servidor o un token con
  *                               «avísame». Con cuánta antelación avisa lo decide cada servidor/token (3, 7, 14 o 30 días).
  *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 30 min caído? (por defecto sí)
- *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: al instante (defecto), en un
- *                               resumen diario o nunca
+ *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: `instant` (defecto) u `off`. Sin resumen diario
+ *                               (decisión del titular 2026-12-15: ahorra cuota de correo; todo se ve en el panel)
  *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
  *   pause.active / pause.until  pausa general («modo vacaciones»): mientras esté activa no se aprueba nada nuevo y los
  *                               servidores multiuso quedan pausados en el MCP. `until` = último día de pausa (AAAA-MM-DD, en
  *                               su zona horaria) o `null` = hasta que la quite a mano. Pasado ese día se acaba sola.
+ *   appearance.theme / language  tema (`light`, `dark`, `system`) e idioma (`es`, `en`) elegidos; `null` = nada guardado
+ *                               (se usa lo del dispositivo). Así el aspecto elegido sigue a la persona a cualquier dispositivo.
  *   display.time_zone           zona horaria IANA con la que ve las fechas y a la que se ajusta el resumen diario
  *                               (defecto Europe/Madrid)
  *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
@@ -39,7 +41,7 @@ export type TipoAvisoSilenciable = (typeof TIPOS_AVISO)[number];
 export const DIAS_ANTELACION_AVISO = [3, 7, 14, 30] as const;
 export type AlertasToken = { instagram: boolean; gateway: boolean };
 
-export const MODOS_CORREO_FALLO = ["instant", "daily", "off"] as const;
+export const MODOS_CORREO_FALLO = ["instant", "off"] as const;
 export type ModoCorreoFallo = (typeof MODOS_CORREO_FALLO)[number];
 
 export type PreferenciasAvisos = {
@@ -65,7 +67,15 @@ export type PreferenciasSeguridad = { idle_timeout_minutes: number | null };
 /** Pausa general: `until` es el ÚLTIMO día de pausa (inclusive) en la zona de la persona; `null` = sin fecha. */
 export type PreferenciasPausa = { active: boolean; until: string | null };
 
+export const TEMAS = ["light", "dark", "system"] as const;
+export const IDIOMAS = ["es", "en"] as const;
+export type PreferenciasAspecto = {
+  theme: (typeof TEMAS)[number] | null;
+  language: (typeof IDIOMAS)[number] | null;
+};
+
 export type PreferenciasApi = {
+  appearance: PreferenciasAspecto;
   pause: PreferenciasPausa;
   notices: PreferenciasAvisos;
   display: PreferenciasPantalla;
@@ -134,6 +144,7 @@ export interface CambiosPreferenciasApi {
   display?: { time_zone?: string; time_format?: string };
   security?: { idle_timeout_minutes?: number | null };
   pause?: { active?: boolean; until?: string | null };
+  appearance?: { theme?: string | null; language?: string | null };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -154,6 +165,7 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
   display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
   security: { idle_timeout_minutes: null },
   pause: { active: false, until: null },
+  appearance: { theme: null, language: null },
 };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
@@ -169,6 +181,7 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const al = esObjeto(av["token_alerts"]) ? av["token_alerts"] : {};
   const pa = esObjeto(raiz["display"]) ? raiz["display"] : {};
   const se = esObjeto(raiz["security"]) ? raiz["security"] : {};
+  const ap = esObjeto(raiz["appearance"]) ? raiz["appearance"] : {};
   const pz = esObjeto(raiz["pause"]) ? raiz["pause"] : {};
   const pausaActiva = pz["active"] === true;
   const zona = zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO;
@@ -176,6 +189,14 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   // Pasado el último día elegido, la pausa se acaba sola: así lo que se lee ya es lo que está vigente.
   const caducada = hasta !== null && hasta < hoyEnZona(new Date(), zona);
   return {
+    appearance: {
+      theme: (TEMAS as readonly unknown[]).includes(ap["theme"])
+        ? (ap["theme"] as PreferenciasAspecto["theme"])
+        : null,
+      language: (IDIOMAS as readonly unknown[]).includes(ap["language"])
+        ? (ap["language"] as PreferenciasAspecto["language"])
+        : null,
+    },
     pause: { active: pausaActiva && !caducada, until: caducada ? null : hasta },
     security: {
       idle_timeout_minutes: (MINUTOS_INACTIVIDAD as readonly unknown[]).includes(
@@ -217,6 +238,21 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.security.idle_timeout_minutes");
     seguridad = { idle_timeout_minutes: m };
   }
+  let aspecto = actuales.appearance;
+  const asp = cambios.appearance;
+  if (asp !== undefined) {
+    aspecto = { ...aspecto };
+    if (asp.theme !== undefined) {
+      if (asp.theme !== null && !(TEMAS as readonly string[]).includes(asp.theme))
+        throw new ErrorPreferenciasNoValidas("preferences.appearance.theme");
+      aspecto.theme = asp.theme as PreferenciasAspecto["theme"];
+    }
+    if (asp.language !== undefined) {
+      if (asp.language !== null && !(IDIOMAS as readonly string[]).includes(asp.language))
+        throw new ErrorPreferenciasNoValidas("preferences.appearance.language");
+      aspecto.language = asp.language as PreferenciasAspecto["language"];
+    }
+  }
   let pausa = actuales.pause;
   const pz = cambios.pause;
   const zonaNueva = cambios.display?.time_zone;
@@ -250,7 +286,14 @@ export function aplicarCambios(
     }
   }
   const n = cambios.notices;
-  if (n === undefined) return { ...actuales, display: pantalla, security: seguridad, pause: pausa };
+  if (n === undefined)
+    return {
+      ...actuales,
+      display: pantalla,
+      security: seguridad,
+      pause: pausa,
+      appearance: aspecto,
+    };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
     if (
@@ -281,7 +324,14 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.notices.publication_failed_email");
     nuevos.publication_failed_email = n.publication_failed_email as ModoCorreoFallo;
   }
-  return { ...actuales, notices: nuevos, display: pantalla, security: seguridad, pause: pausa };
+  return {
+    ...actuales,
+    notices: nuevos,
+    display: pantalla,
+    security: seguridad,
+    pause: pausa,
+    appearance: aspecto,
+  };
 }
 
 /** Las preferencias de una persona (con los valores por defecto donde no haya nada guardado). */

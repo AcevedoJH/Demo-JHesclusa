@@ -712,22 +712,18 @@ describe("Preferencias: avisos", () => {
     const correo = screen.getByLabelText(/Enviarme un correo si uno de mis servidores/);
     await usuario.click(correo);
     await waitFor(() => expect(correo).not.toBeChecked());
-    const fallo = screen.getByLabelText(
-      "Cuando falla una publicación o un envío, avisarme por correo",
-    );
-    expect(fallo).toHaveValue("instant");
-    expect(
-      within(fallo)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual(["Al instante", "En un resumen diario", "No enviarme correo"]);
-    await usuario.selectOptions(fallo, "daily");
-    await waitFor(() => expect(fallo).toHaveValue("daily"));
+    // Correo si falla una publicación: un interruptor (sin resumen diario), encendido por defecto.
+    const fallo = screen.getByRole("switch", {
+      name: "Cuando falla una publicación o un envío, avisarme por correo",
+    });
+    expect(fallo).toHaveAttribute("aria-checked", "true");
+    await usuario.click(fallo);
+    await waitFor(() => expect(fallo).toHaveAttribute("aria-checked", "false"));
     expect((await fuente.ajustes.obtener()).avisos).toEqual({
       silenciados: ["server_offline"],
       alertasToken: { instagram: true, gateway: false },
       correoServidorCaido: false,
-      correoFalloPublicacion: "daily",
+      correoFalloPublicacion: "off",
     });
   });
 
