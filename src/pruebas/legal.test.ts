@@ -91,6 +91,16 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
         /no se puede crear una cuenta con un proveedor|cannot be created with a provider/,
       );
       expect(texto("cookies")).toMatch(/jah-social/);
+      // Todo el almacenamiento del navegador que usa la app debe estar nombrado en la política de cookies.
+      for (const clave of [
+        "jah-a11y",
+        "jah-ultima-actividad",
+        "jah-motivo-salida",
+        "jh-cc-sistema",
+        "jh-cc-modo",
+      ]) {
+        expect(texto("cookies"), `${clave} ${idioma}`).toContain(clave);
+      }
     }
   });
 });
