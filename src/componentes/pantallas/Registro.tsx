@@ -33,6 +33,7 @@ import { calcularEdad, EDAD_MINIMA, hoyIso } from "@/lib/edad";
 import { claveValida, correoValido } from "@/lib/validaciones";
 import { esProveedorSocial, mensajeSocial, useRetornoSocial } from "@/lib/retornoSocial";
 import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
+import { REGISTRO_CON_PROVEEDOR } from "@/configuracion/sitio";
 import type { IdentidadSocial } from "@/datos/tipos";
 
 /** Un error mostrado al usuario: la clave del texto y, a veces, los intentos que quedan. */
@@ -308,7 +309,11 @@ export function Registro() {
             </Boton>
           </div>
 
-          <AccesoSocial intencion="register" alSalir={() => guardarToken(token)} />
+          {REGISTRO_CON_PROVEEDOR ? (
+            <AccesoSocial intencion="register" alSalir={() => guardarToken(token)} />
+          ) : (
+            <p className="muted small login-nota">{t("socialRegSoon")}</p>
+          )}
           <p className="small login-enlace">
             <Link href="/login">{t("regBack")}</Link>
           </p>

@@ -1050,6 +1050,8 @@ export const es = {
   socialMsgLinked: "Cuenta vinculada. Te hemos enviado un aviso por correo.",
   socialRegHint:
     "Opcional: confirma tu correo con un proveedor para poder entrar luego sin contraseña. El formulario hay que completarlo igualmente.",
+  socialRegSoon:
+    "Podrás registrarte con Google, Microsoft o GitHub cuando el servicio se abra al público. Mientras tanto, regístrate con tu invitación y vincula un proveedor después en Ajustes → Mi cuenta.",
   socialRegVerified:
     "Has confirmado tu identidad con {proveedor} ({correo}). Completa el registro.",
   socialRegMismatch:
