@@ -801,6 +801,14 @@ export const es = {
   inboxSetRemember: "Recordar el último servidor que elegí en cada sección",
   inboxSetHint:
     "Sin recordar, cada vez que entres empezarás por el primer servidor de la sección. El orden también se puede cambiar desde la propia lista.",
+  tokDefTitle: "Caducidad por defecto de los tokens nuevos",
+  tokDefDesc:
+    "Con qué caducidad se rellena el formulario al crear un token. Es solo el valor inicial: al crear cada token puedes elegir otro. No cambia los tokens que ya existen.",
+  tokDefGateway: "Tokens de gateway",
+  tokDefInstagram: "Token de Instagram",
+  tokDefSave: "Guardar",
+  tokDefHint:
+    "El aviso por defecto solo se pone en los tokens de gateway: en Instagram hace falta anotar también la fecha de emisión.",
   avSetTokensTitle: "Caducidad de tokens",
   avSetTokenIg: "Avisarme cuando el token de Instagram esté a punto de caducar",
   avSetTokenGw: "Avisarme cuando un token de gateway esté a punto de caducar",
@@ -836,7 +844,7 @@ export const es = {
   gwTokenOpen: "Ver tokens",
   avSetEmailTitle: "Avisos por correo",
   avSetEmailDown:
-    "Enviarme un correo si uno de mis servidores lleva más de 30 minutos sin responder",
+    "Enviarme un correo si uno de mis servidores lleva más de 1 hora sin responder",
   avSetFailedLbl: "Cuando falla una publicación o un envío, avisarme por correo",
   avSetFailedHint:
     "El correo lleva el servidor, el tipo de envío y el motivo, nunca el contenido. Los fallos siempre aparecen en la bandeja y en la campana.",

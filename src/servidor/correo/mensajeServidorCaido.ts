@@ -1,10 +1,17 @@
 /**
- * Correos de «tu servidor está caído» y «tu servidor ha vuelto» (doc 32, BE-9/BE-17; ADR-046). Solo llevan el NOMBRE del
- * servidor y la duración: ni direcciones internas ni tokens. Avisan de lo que importa de verdad: las publicaciones
- * programadas no salen si el servidor vuelve más de 60 minutos después de su hora (tolerancia del planificador).
+ * Correos de «tu servidor no responde» y «tu servidor ha vuelto» (doc 32, BE-9/BE-17; ADR-046). Solo llevan el NOMBRE del
+ * servidor y la duración: ni direcciones internas ni tokens. El tono es tranquilo (suele ser algo pasajero) y cada correo
+ * termina con unas comprobaciones sencillas. Avisan de lo que importa de verdad: las publicaciones programadas no salen
+ * si el servidor vuelve más de 60 minutos después de su hora (tolerancia del planificador). Salen con la plantilla HTML
+ * del panel (`correoHtml`, un solo botón) y siempre con su alternativa en texto plano.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
+
+/** Texto plano: línea en blanco entre párrafos, y las líneas de la lista numerada («1. …») juntas. */
+function textoPlano(parrafos: string[]): string {
+  return parrafos.map((p, i) => (i > 0 && !/^\d\. /.test(p) ? `\n${p}` : p)).join("\n");
+}
 
 export interface DatosServidorCaido {
   para: string;
@@ -20,16 +27,22 @@ export function mensajeServidorCaido(d: DatosServidorCaido): MensajeCorreo {
   const min = Math.max(1, Math.floor(d.minutos));
   const parrafos = es
     ? [
-        `Tu servidor «${d.nombreServidor}» lleva unos ${min} minutos sin responder.`,
-        "Mientras esté caído no podrá enviar nada. Si vuelve más de 60 minutos después de la hora de una publicación programada, esa publicación NO saldrá.",
-        "Si es un servidor de la plataforma, ya lo estamos revisando. Si es uno tuyo, comprueba que está encendido y accesible.",
-        "Te avisaremos de nuevo cuando vuelva a responder.",
+        `Tu servidor «${d.nombreServidor}» lleva unos ${min} minutos sin responder al panel. Suele ser algo pasajero, como un reinicio o un corte de conexión, y no hace falta que hagas nada con urgencia.`,
+        "Cuando vuelva a responder, el panel retomará lo que estaba pendiente. Solo las publicaciones cuya hora pasó hace más de 60 minutos antes de que vuelva no saldrán, y en ese caso podrás proponerlas de nuevo.",
+        "Si quieres comprobarlo, esto es lo que puedes revisar:",
+        "1. Si es un servidor tuyo, que esté encendido y con conexión a internet (por ejemplo, un ordenador que se haya reiniciado o suspendido).",
+        "2. Si es de un tercero, si su proveedor ha publicado alguna incidencia.",
+        "3. En el panel, el estado actual del servidor y lo que tienes programado para las próximas horas.",
+        "Si es un servidor de la plataforma, ya lo estamos revisando. Te escribiremos de nuevo en cuanto vuelva a responder.",
       ]
     : [
-        `Your server “${d.nombreServidor}” has not responded for about ${min} minutes.`,
-        "While it is down it cannot send anything. If it comes back more than 60 minutes after the time of a scheduled post, that post will NOT go out.",
-        "If it is a platform server, we are already looking into it. If it is your own, check that it is running and reachable.",
-        "We will let you know again when it responds.",
+        `Your server “${d.nombreServidor}” has not responded to the panel for about ${min} minutes. It is usually something temporary, such as a restart or a connection hiccup, and there is nothing urgent you need to do.`,
+        "When it responds again, the panel will pick up whatever was pending. Only posts whose time passed more than 60 minutes before it comes back will not go out, and in that case you can propose them again.",
+        "If you would like to check, this is what you can look at:",
+        "1. If it is your own server, that it is switched on and online (for example, a computer that restarted or went to sleep).",
+        "2. If it belongs to a third party, whether its provider has reported any incident.",
+        "3. In the panel, the server's current status and what you have scheduled for the next few hours.",
+        "If it is a platform server, we are already looking into it. We will write to you again as soon as it responds.",
       ];
   return {
     para: d.para,
@@ -38,7 +51,7 @@ export function mensajeServidorCaido(d: DatosServidorCaido): MensajeCorreo {
     asunto: es
       ? `Tu servidor «${d.nombreServidor}» no responde`
       : `Your server “${d.nombreServidor}” is not responding`,
-    texto: [...parrafos, "", d.origen].join("\n"),
+    texto: [textoPlano(parrafos), "", d.origen].join("\n"),
     html: correoHtml({
       idioma: d.idioma,
       origen: d.origen,
@@ -53,12 +66,18 @@ export function mensajeServidorRecuperado(d: Omit<DatosServidorCaido, "minutos">
   const es = d.idioma !== "en";
   const parrafos = es
     ? [
-        `Tu servidor «${d.nombreServidor}» vuelve a responder.`,
-        "Revisa en el panel que lo que tenías programado sigue en marcha: las publicaciones cuya hora pasó más de 60 minutos antes no salen.",
+        `Tu servidor «${d.nombreServidor}» vuelve a responder y todo está de nuevo en marcha.`,
+        "Por si quieres asegurarte, esto es lo que puedes revisar:",
+        "1. En la bandeja, que lo que tenías programado sigue en cola.",
+        "2. Las publicaciones cuya hora pasó hace más de 60 minutos antes de que volviera no salen: si echas alguna en falta, puedes proponerla de nuevo.",
+        "3. Si el servidor se cae con frecuencia, conviene revisar su conexión o su alojamiento.",
       ]
     : [
-        `Your server “${d.nombreServidor}” is responding again.`,
-        "Check in the panel that what you had scheduled is still on track: posts whose time passed more than 60 minutes ago do not go out.",
+        `Your server “${d.nombreServidor}” is responding again and everything is back on track.`,
+        "Just to be sure, this is what you can look at:",
+        "1. In the inbox, that what you had scheduled is still in the queue.",
+        "2. Posts whose time passed more than 60 minutes before it came back do not go out: if you miss one, you can propose it again.",
+        "3. If the server goes down often, it is worth checking its connection or hosting.",
       ];
   return {
     para: d.para,
@@ -67,7 +86,7 @@ export function mensajeServidorRecuperado(d: Omit<DatosServidorCaido, "minutos">
     asunto: es
       ? `Tu servidor «${d.nombreServidor}» ha vuelto`
       : `Your server “${d.nombreServidor}” is back`,
-    texto: [...parrafos, "", d.origen].join("\n"),
+    texto: [textoPlano(parrafos), "", d.origen].join("\n"),
     html: correoHtml({
       idioma: d.idioma,
       origen: d.origen,

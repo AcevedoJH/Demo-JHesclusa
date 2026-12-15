@@ -13,6 +13,7 @@ import {
   ANTELACION_AVISO_DEFECTO,
   MAX_VIGENCIA_DIAS,
   VIGENCIA_INSTAGRAM_DEFECTO,
+  VIGENCIAS_GATEWAY,
   VIGENCIAS_INSTAGRAM,
   type CaducidadInstagram,
 } from "@/datos/tipos";
@@ -166,6 +167,11 @@ export function AvisoAntelacion({
 
 const OPCIONES_INSTAGRAM: OpcionVigencia[] = VIGENCIAS_INSTAGRAM.map((dias) => ({ dias }));
 
+/** «Válido por» inicial del token de Instagram para unos días dados (los de Preferencias o el defecto de siempre). */
+export function vigenciaInstagramDe(dias: number): ValorVigencia {
+  return valorVigenciaDe(dias, OPCIONES_INSTAGRAM);
+}
+
 /** Lo que la persona escribe sobre la caducidad del token de Instagram. */
 export interface EstadoCaducidadIg {
   /** Fecha de emisión AAAA-MM-DD ("" = sin anotar). */
@@ -176,6 +182,11 @@ export interface EstadoCaducidadIg {
 }
 
 /** Valores iniciales: lo que ya tiene el servidor o, si es nuevo, «válido por» 60 días y sin aviso. */
+/** Opciones fijas de «Caduca en» de un token de gateway: 30 días, 3, 6 y 12 meses. */
+export const OPCIONES_CADUCIDAD_GATEWAY: OpcionVigencia[] = VIGENCIAS_GATEWAY.map((dias) =>
+  dias === 30 ? { dias } : { dias, meses: dias === 365 ? 12 : dias / 30 },
+);
+
 export function estadoInicialIg(
   s: {
     tokenEmitidoEn?: string | null;

@@ -8,7 +8,7 @@
  *   notices.token_alerts        ¿avisos de caducidad de tokens? `instagram` (token del servidor) y `gateway` (tokens de
  *                               conexión). Por defecto APAGADOS; se encienden solos al guardar un servidor o un token con
  *                               «avísame». Con cuánta antelación avisa lo decide cada servidor/token (3, 7, 14 o 30 días).
- *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 30 min caído? (por defecto sí)
+ *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 60 min caído? (por defecto sí)
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: `instant` (defecto) u `off`. Sin resumen diario
  *                               (decisión del titular 2026-12-15: ahorra cuota de correo; todo se ve en el panel)
  *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
@@ -22,6 +22,9 @@
  *   inbox.sort / initial_tab / remember_server  bandeja de aprobación: orden de la lista (`auto`, `publish_asc`,
  *                               `publish_desc`, `created_desc`, `created_asc`), pestaña con la que se abre (`pending_approval`
  *                               por defecto) y si se recuerda el último servidor elegido en cada sección (por defecto sí).
+ *   tokens.gateway_expiry_days / gateway_warn_days / instagram_valid_days  valores por DEFECTO al crear un token de gateway
+ *                               (caduca en N días o `null` = no caduca; defecto 90; avisar con 3, 7, 14 o 30 días o `null` = sin aviso)
+ *                               y al dar de alta un token de Instagram («válido por» N días; defecto 60). Solo rellenan el formulario.
  *   display.time_zone           zona horaria IANA con la que ve las fechas y con la que se decide qué día es «hoy»
  *                               para ella (fin de la pausa general; defecto Europe/Madrid)
  *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
@@ -109,7 +112,16 @@ export type PreferenciasBandeja = {
   remember_server: boolean;
 };
 
+export const MAX_VIGENCIA_DIAS = 3650;
+export const ANTELACIONES_AVISO_TOKEN = [3, 7, 14, 30] as const;
+export type PreferenciasTokens = {
+  gateway_expiry_days: number | null;
+  gateway_warn_days: number | null;
+  instagram_valid_days: number;
+};
+
 export type PreferenciasApi = {
+  tokens: PreferenciasTokens;
   inbox: PreferenciasBandeja;
   accessibility: PreferenciasAccesibilidad;
   appearance: PreferenciasAspecto;
@@ -182,6 +194,11 @@ export interface CambiosPreferenciasApi {
   security?: { idle_timeout_minutes?: number | null };
   pause?: { active?: boolean; until?: string | null };
   appearance?: { theme?: string | null; language?: string | null };
+  tokens?: {
+    gateway_expiry_days?: number | null;
+    gateway_warn_days?: number | null;
+    instagram_valid_days?: number;
+  };
   inbox?: { sort?: string; initial_tab?: string; remember_server?: boolean };
   accessibility?: {
     reduce_motion?: boolean;
@@ -217,7 +234,11 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     density: "comfortable",
   },
   inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+  tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
 };
+
+const diasValidos = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= MAX_VIGENCIA_DIAS;
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -236,12 +257,30 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const pz = esObjeto(raiz["pause"]) ? raiz["pause"] : {};
   const ac = esObjeto(raiz["accessibility"]) ? raiz["accessibility"] : {};
   const ib = esObjeto(raiz["inbox"]) ? raiz["inbox"] : {};
+  const tk = esObjeto(raiz["tokens"]) ? raiz["tokens"] : {};
   const pausaActiva = pz["active"] === true;
   const zona = zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO;
   const hasta = pausaActiva && fechaValida(pz["until"]) ? pz["until"] : null;
   // Pasado el último día elegido, la pausa se acaba sola: así lo que se lee ya es lo que está vigente.
   const caducada = hasta !== null && hasta < hoyEnZona(new Date(), zona);
   return {
+    tokens: {
+      // `null` guardado = «no caduca»; si falta o es raro vale el defecto (90 días).
+      gateway_expiry_days:
+        tk["gateway_expiry_days"] === null
+          ? null
+          : diasValidos(tk["gateway_expiry_days"])
+            ? tk["gateway_expiry_days"]
+            : 90,
+      gateway_warn_days: (ANTELACIONES_AVISO_TOKEN as readonly unknown[]).includes(
+        tk["gateway_warn_days"],
+      )
+        ? (tk["gateway_warn_days"] as number)
+        : null,
+      instagram_valid_days: diasValidos(tk["instagram_valid_days"])
+        ? tk["instagram_valid_days"]
+        : 60,
+    },
     inbox: {
       sort: (ORDENES_BANDEJA as readonly unknown[]).includes(ib["sort"])
         ? (ib["sort"] as PreferenciasBandeja["sort"])
@@ -347,6 +386,29 @@ export function aplicarCambios(
       accesibilidad.density = acc.density as PreferenciasAccesibilidad["density"];
     }
   }
+  let tokens = actuales.tokens;
+  const tk = cambios.tokens;
+  if (tk !== undefined) {
+    tokens = { ...tokens };
+    if (tk.gateway_expiry_days !== undefined) {
+      if (tk.gateway_expiry_days !== null && !diasValidos(tk.gateway_expiry_days))
+        throw new ErrorPreferenciasNoValidas("preferences.tokens.gateway_expiry_days");
+      tokens.gateway_expiry_days = tk.gateway_expiry_days;
+    }
+    if (tk.gateway_warn_days !== undefined) {
+      if (
+        tk.gateway_warn_days !== null &&
+        !(ANTELACIONES_AVISO_TOKEN as readonly unknown[]).includes(tk.gateway_warn_days)
+      )
+        throw new ErrorPreferenciasNoValidas("preferences.tokens.gateway_warn_days");
+      tokens.gateway_warn_days = tk.gateway_warn_days;
+    }
+    if (tk.instagram_valid_days !== undefined) {
+      if (!diasValidos(tk.instagram_valid_days))
+        throw new ErrorPreferenciasNoValidas("preferences.tokens.instagram_valid_days");
+      tokens.instagram_valid_days = tk.instagram_valid_days;
+    }
+  }
   let bandeja = actuales.inbox;
   const bd = cambios.inbox;
   if (bd !== undefined) {
@@ -409,6 +471,7 @@ export function aplicarCambios(
       appearance: aspecto,
       accessibility: accesibilidad,
       inbox: bandeja,
+      tokens,
     };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
@@ -449,6 +512,7 @@ export function aplicarCambios(
     appearance: aspecto,
     accessibility: accesibilidad,
     inbox: bandeja,
+    tokens,
   };
 }
 

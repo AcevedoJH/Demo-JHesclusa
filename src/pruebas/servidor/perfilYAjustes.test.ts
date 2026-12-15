@@ -141,6 +141,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           density: "comfortable",
         },
         inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+        tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
       },
       confirmations: {
         revoke_token: true,
@@ -176,6 +177,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           density: "comfortable",
         },
         inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+        tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
       },
       confirmations: {
         revoke_token: false,

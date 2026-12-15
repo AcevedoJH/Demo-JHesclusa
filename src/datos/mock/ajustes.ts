@@ -10,7 +10,9 @@ import {
   DIAS_PAPELERA,
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
+  ANTELACIONES_AVISO,
   DENSIDADES,
+  MAX_VIGENCIA_DIAS,
   ORDENES_BANDEJA,
   PESTANAS_INICIALES,
   MINUTOS_INACTIVIDAD,
@@ -55,6 +57,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       densidad: "comfortable",
     },
     bandeja: { orden: "auto", pestanaInicial: "pending_approval", recordarServidor: true },
+    tokens: { gatewayDias: 90, gatewayAvisoDias: null, instagramDias: 60 },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -72,6 +75,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     aspecto: { ...ajustes.aspecto },
     accesibilidad: { ...ajustes.accesibilidad },
     bandeja: { ...ajustes.bandeja },
+    tokens: { ...ajustes.tokens },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -133,6 +137,19 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, aspecto: { ...ajustes.aspecto, ...asp } };
+      }
+      const tks = cambios.tokens;
+      if (tks) {
+        const dia = (d: unknown) =>
+          typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= MAX_VIGENCIA_DIAS;
+        if (
+          (tks.gatewayDias != null && !dia(tks.gatewayDias)) ||
+          (tks.instagramDias !== undefined && !dia(tks.instagramDias)) ||
+          (tks.gatewayAvisoDias != null &&
+            !(ANTELACIONES_AVISO as readonly number[]).includes(tks.gatewayAvisoDias))
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, tokens: { ...ajustes.tokens, ...tks } };
       }
       const ban = cambios.bandeja;
       if (ban) {

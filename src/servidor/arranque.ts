@@ -115,7 +115,7 @@ async function crear(): Promise<Servidor> {
   // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
   // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
-  // Correo de «tu servidor lleva 30 min caído» (y de «ha vuelto»): justo después de cada ronda de comprobaciones.
+  // Correo de «tu servidor lleva 60 min caído» (y de «ha vuelto»): justo después de cada ronda de comprobaciones.
   programarPeriodica(() => avisarServidoresCaidos(servidor), VALIDEZ_ESTADO_MS, 45_000);
   // Correo cuando una publicación o un envío FALLA (según la preferencia de cada persona).
   programarPeriodica(() => avisarFallosDePublicacion(servidor), 5 * 60_000, 55_000);

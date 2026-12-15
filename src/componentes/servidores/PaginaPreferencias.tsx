@@ -13,6 +13,7 @@ import { AjustesHora } from "./AjustesHora";
 import { AjustesIdiomaNotificaciones } from "./AjustesIdiomaNotificaciones";
 import { AjustesPapelera } from "./AjustesPapelera";
 import { AjustesPausa } from "./AjustesPausa";
+import { AjustesTokens } from "./AjustesTokens";
 
 export function PaginaPreferencias() {
   return (
@@ -23,6 +24,7 @@ export function PaginaPreferencias() {
       <AjustesBandeja />
       <AjustesPausa />
       <AjustesAvisos />
+      <AjustesTokens />
       <AjustesPapelera />
       <AjustesConfirmaciones />
     </section>

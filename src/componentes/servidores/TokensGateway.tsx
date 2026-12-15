@@ -7,7 +7,7 @@
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
@@ -21,7 +21,6 @@ import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import {
-  VIGENCIAS_GATEWAY,
   type CaducidadNuevoToken,
   type ServidorMcp,
   type TokenGateway,
@@ -29,14 +28,15 @@ import {
 import {
   AvisoAntelacion,
   diasDeVigencia,
+  OPCIONES_CADUCIDAD_GATEWAY,
   SelectorVigencia,
   valorVigenciaDe,
-  type OpcionVigencia,
   type ValorVigencia,
 } from "./CaducidadToken";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 import { useHace } from "./useHace";
+import { useTokensPorDefecto } from "./useTokensPorDefecto";
 
 /** Con más tokens que estos (activos + revocados) la lista deja de crecer y se desplaza dentro de su caja. */
 export const MAX_FILAS_SIN_SCROLL = 10;
@@ -44,10 +44,7 @@ export const MAX_FILAS_SIN_SCROLL = 10;
 /** Valor que representa «todos los servidores» en el selector de alcance. */
 const TODOS = "__todos__";
 
-/** Opciones de «Caduca en» de un token de gateway: 30 días, 3, 6 y 12 meses. */
-const OPCIONES_CADUCIDAD: OpcionVigencia[] = VIGENCIAS_GATEWAY.map((dias) =>
-  dias === 30 ? { dias } : { dias, meses: dias === 365 ? 12 : dias / 30 },
-);
+const OPCIONES_CADUCIDAD = OPCIONES_CADUCIDAD_GATEWAY;
 
 /** Formulario del token nuevo (vive dentro del Modal: al cerrarse se limpia solo). */
 function FormularioToken({
@@ -69,9 +66,16 @@ function FormularioToken({
   const [nombre, setNombre] = useState(t("tokenNameDefault", { n: numero }));
   const [alcance, setAlcance] = useState(TODOS);
   const [enviando, setEnviando] = useState(false);
-  // Por defecto, 3 meses y sin aviso (la casilla «avísame» es opcional).
+  // Empieza con lo elegido en Preferencias (defecto: 3 meses y sin aviso); si la persona ya tocó algo, no se le cambia.
   const [vigencia, setVigencia] = useState<ValorVigencia>(valorVigenciaDe(90, OPCIONES_CADUCIDAD));
   const [aviso, setAviso] = useState<number | null>(null);
+  const defectos = useTokensPorDefecto();
+  const tocado = useRef(false);
+  useEffect(() => {
+    if (!defectos || tocado.current) return;
+    setVigencia(valorVigenciaDe(defectos.gatewayDias, OPCIONES_CADUCIDAD));
+    setAviso(defectos.gatewayDias === null ? null : defectos.gatewayAvisoDias);
+  }, [defectos]);
   const dias = diasDeVigencia(vigencia);
 
   async function alEnviar(evento: FormEvent) {
@@ -112,9 +116,21 @@ function FormularioToken({
           opciones={OPCIONES_CADUCIDAD}
           permitirNunca
           valor={vigencia}
-          onChange={setVigencia}
+          onChange={(v) => {
+            tocado.current = true;
+            setVigencia(v);
+          }}
         />
-        {dias !== null && <AvisoAntelacion id="aviso-token" dias={aviso} onChange={setAviso} />}
+        {dias !== null && (
+          <AvisoAntelacion
+            id="aviso-token"
+            dias={aviso}
+            onChange={(a) => {
+              tocado.current = true;
+              setAviso(a);
+            }}
+          />
+        )}
       </div>
       <div className="actions" style={{ border: 0, marginTop: 12 }}>
         <Boton onClick={onCerrar}>{t("cancel")}</Boton>

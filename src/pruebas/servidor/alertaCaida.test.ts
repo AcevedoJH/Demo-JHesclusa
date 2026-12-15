@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Alerta de «servidor caído» por correo (ADR-046): a los 30 min seguidos, una sola vez, y «ha vuelto» al recuperarse.
+// Alerta de «servidor caído» por correo (ADR-046): a los 60 min seguidos, una sola vez, y «ha vuelto» al recuperarse.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -80,14 +80,14 @@ describe("seguimiento de la caída (comprobación de salud)", () => {
 });
 
 describe("correo de «servidor caído»", () => {
-  it("no avisa antes de 30 minutos seguidos", async () => {
+  it("no avisa antes de 60 minutos seguidos", async () => {
     await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR - 1) });
     const r = await avisarServidoresCaidos(srv, AHORA);
     expect(r.caidas).toBe(0);
     expect(personas()).toHaveLength(0);
   });
 
-  it("a los 30 minutos avisa a su dueño UNA vez y lo anota; no repite", async () => {
+  it("a los 60 minutos avisa a su dueño UNA vez y lo anota; no repite", async () => {
     await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR) });
     const r = await avisarServidoresCaidos(srv, AHORA);
     expect(r.caidas).toBe(1);
@@ -107,7 +107,7 @@ describe("correo de «servidor caído»", () => {
   });
 
   it("si el correo no se entrega, no se anota y se reintenta en la siguiente pasada", async () => {
-    await poner({ ultimoEstado: "offline", caidoDesde: hace(40) });
+    await poner({ ultimoEstado: "offline", caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10) });
     correo.entrega = false;
     const r1 = await avisarServidoresCaidos(srv, AHORA);
     expect(r1).toMatchObject({ caidas: 0, sinEntregar: 1 });
@@ -117,7 +117,11 @@ describe("correo de «servidor caído»", () => {
   });
 
   it("no avisa de servidores desconectados ni de cuentas no activas", async () => {
-    await poner({ ultimoEstado: "offline", caidoDesde: hace(40), conectado: false });
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10),
+      conectado: false,
+    });
     await avisarServidoresCaidos(srv, AHORA);
     expect(personas()).toHaveLength(0);
     await poner({ conectado: true });
@@ -127,12 +131,27 @@ describe("correo de «servidor caído»", () => {
   });
 
   it("un servidor de la plataforma avisa además al titular, una vez y sin datos de la persona", async () => {
-    await poner({ ultimoEstado: "offline", caidoDesde: hace(40), origen: "platform" });
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10),
+      origen: "platform",
+    });
     await avisarServidoresCaidos(srv, AHORA);
     const aviso = correo.enviados.find((m) => m.tipo === "server_down");
     expect(aviso).toBeDefined();
     expect(aviso!.texto).not.toContain("ana@ejemplo.com");
     expect(aviso!.texto).not.toContain("Mi Instagram");
+  });
+
+  it("un servidor de terceros (externo) avisa a su dueño, pero NO al titular", async () => {
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10),
+      origen: "external",
+    });
+    await avisarServidoresCaidos(srv, AHORA);
+    expect(personas()).toHaveLength(1);
+    expect(correo.enviados.find((m) => m.tipo === "server_down")).toBeUndefined();
   });
 
   it(`manda como mucho ${MAX_CORREOS_POR_PASADA} correos de personas por pasada`, async () => {
@@ -144,7 +163,7 @@ describe("correo de «servidor caído»", () => {
         slug: `ig${i}`,
         nombre: `S${i}`,
         ultimoEstado: "offline",
-        caidoDesde: hace(40),
+        caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 10),
         avisoCaidaEn: null,
       });
     }

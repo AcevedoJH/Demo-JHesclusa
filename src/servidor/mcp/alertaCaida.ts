@@ -1,7 +1,7 @@
 /**
  * ALERTA DE «SERVIDOR CAÍDO» POR CORREO (doc 32; ADR-046). Una pasada tras cada comprobación de salud (cada 5 min):
  *
- *   - Un servidor conectado lleva ≥ 30 min SEGUIDOS «sin conexión» (`caido_desde`, 6 comprobaciones fallidas) y aún no
+ *   - Un servidor conectado lleva ≥ 60 min SEGUIDOS «sin conexión» (`caido_desde`, 12 comprobaciones fallidas) y aún no
  *     se avisó de esta caída → correo a su dueño. Solo se anota `aviso_caida_en` si el correo se ENTREGA (si no, se
  *     reintenta en la siguiente pasada). Así no hay falsas alarmas por reinicios puntuales ni correos repetidos.
  *   - Si el servidor vuelve (`caido_desde` vacío) y se había avisado → un correo de «ha vuelto» (una sola vez, con o sin
@@ -21,8 +21,13 @@ import { mensajeServidorCaido, mensajeServidorRecuperado } from "../correo/mensa
 import type { Servidor } from "../http/contexto";
 import { registrarError } from "../registro";
 
-/** Tiempo seguido sin conexión antes de avisar (6 comprobaciones de 5 min). */
-export const MINUTOS_ANTES_DE_AVISAR = 30;
+/**
+ * Tiempo seguido sin conexión antes de avisar al dueño (12 comprobaciones de 5 min). Es la misma tolerancia con la que el
+ * planificador todavía publica lo que quedó pendiente: si el servidor vuelve antes, no se pierde nada y avisar sería una
+ * falsa alarma (cambio del 2026-12-16; antes 30). Es para CUALQUIER servidor de la persona, también los de terceros. El
+ * titular recibe aparte el aviso del vigilante externo (latido, 30 min) y aquí solo un recuento de los de la plataforma.
+ */
+export const MINUTOS_ANTES_DE_AVISAR = 60;
 export const MAX_CORREOS_POR_PASADA = 10;
 
 export interface ResultadoAlertaCaida {

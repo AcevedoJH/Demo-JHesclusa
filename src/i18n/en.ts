@@ -803,6 +803,14 @@ export const en: Record<ClaveTexto, string> = {
   inboxSetRemember: "Remember the last server I chose in each section",
   inboxSetHint:
     "Without remembering, every time you come in you start on the first server of the section. The order can also be changed from the list itself.",
+  tokDefTitle: "Default expiry for new tokens",
+  tokDefDesc:
+    "The expiry the form is filled in with when you create a token. It is only the starting value: you can pick another one for each token. It does not change existing tokens.",
+  tokDefGateway: "Gateway tokens",
+  tokDefInstagram: "Instagram token",
+  tokDefSave: "Save",
+  tokDefHint:
+    "The default warning is only set on gateway tokens: for Instagram you also have to note the issue date.",
   avSetTokensTitle: "Token expiry",
   avSetTokenIg: "Warn me when the Instagram token is about to expire",
   avSetTokenGw: "Warn me when a gateway token is about to expire",
@@ -837,7 +845,7 @@ export const en: Record<ClaveTexto, string> = {
   gwTokenExpired: "The gateway token “{nombre}” has expired. Create a new one.",
   gwTokenOpen: "View tokens",
   avSetEmailTitle: "Email notices",
-  avSetEmailDown: "Email me if one of my servers has not responded for more than 30 minutes",
+  avSetEmailDown: "Email me if one of my servers has not responded for more than 1 hour",
   avSetFailedLbl: "When a post or send fails, email me",
   avSetFailedHint:
     "The email has the server, the kind of send and the reason, never the content. Failures always show in the inbox and on the bell.",
