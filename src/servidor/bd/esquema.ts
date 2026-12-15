@@ -709,6 +709,52 @@ export const invitaciones = pgTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Acceso con proveedores: Google, Microsoft y GitHub (BE-15, ADR-026)   */
+/* ------------------------------------------------------------------ */
+
+/** Proveedores de acceso admitidos (los mismos que los botones del login). */
+export const PROVEEDORES_ACCESO = ["google", "microsoft", "github"] as const;
+export type ProveedorAcceso = (typeof PROVEEDORES_ACCESO)[number];
+
+/**
+ * Cuenta de un proveedor VINCULADA a una cuenta de JHesclusa (doc 20 §3.2 bis). Guarda solo lo mínimo: el identificador
+ * estable de la persona en el proveedor (`idExterno`: `sub` en Google y Microsoft, id numérico en GitHub), el correo que
+ * el proveedor dio (para mostrárselo a la persona en «Mi cuenta» y detectar cambios) y si venía verificado. NUNCA
+ * tokens (de acceso ni de refresco), ni imagen de perfil, ni nada más. Se borra con la cuenta (cascada) y al desvincular.
+ *
+ * Restricciones: un mismo cuenta-de-proveedor no puede estar en dos cuentas de JHesclusa (`proveedor` + `idExterno`
+ * único) y una cuenta no vincula dos veces el mismo proveedor (`userId` + `proveedor` único).
+ */
+export const cuentasVinculadas = pgTable(
+  "cuentas_vinculadas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    proveedor: text("proveedor").notNull(),
+    idExterno: text("id_externo").notNull(),
+    correoProveedor: text("correo_proveedor"),
+    correoVerificado: boolean("correo_verificado").notNull().default(false),
+    vinculadaEn: timestamp("vinculada_en", { withTimezone: true }).notNull().defaultNow(),
+    ultimoUsoEn: timestamp("ultimo_uso_en", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "cuentas_vinculadas_proveedor_valido",
+      sql`${t.proveedor} in ('google', 'microsoft', 'github')`,
+    ),
+    check("cuentas_vinculadas_id_largo", sql`char_length(${t.idExterno}) between 1 and 255`),
+    check(
+      "cuentas_vinculadas_correo_largo",
+      sql`${t.correoProveedor} is null or char_length(${t.correoProveedor}) <= 320`,
+    ),
+    uniqueIndex("cuentas_vinculadas_proveedor_id").on(t.proveedor, t.idExterno),
+    uniqueIndex("cuentas_vinculadas_usuario_proveedor").on(t.userId, t.proveedor),
+  ],
+);
+
 /**
  * Constancia de la autodeclaración de mayoría de edad (doc 11 §3). NUNCA documentos de identidad. A quien
  * declara ser menor NO se le guarda nada (ni esta fila ni la cuenta).

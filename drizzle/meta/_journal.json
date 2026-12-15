@@ -267,6 +267,13 @@
       "when": 1797332026704,
       "tag": "0037_perfil_nombre_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797337755330,
+      "tag": "0038_cuentas_vinculadas",
+      "breakpoints": true
     }
   ]
 }
