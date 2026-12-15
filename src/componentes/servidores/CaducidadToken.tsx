@@ -202,6 +202,15 @@ export function estadoInicialIg(
   };
 }
 
+/** ¿Dos estados dicen lo mismo? (Para apagar «Guardar» mientras no haya nada nuevo que guardar.) */
+export function caducidadIgIgual(a: EstadoCaducidadIg, b: EstadoCaducidadIg): boolean {
+  return (
+    a.emitido === b.emitido &&
+    a.aviso === b.aviso &&
+    diasDeVigencia(a.vigencia) === diasDeVigencia(b.vigencia)
+  );
+}
+
 /** ¿Se puede enviar? La vigencia debe ser válida y, para avisar, hace falta la fecha de emisión. */
 export function caducidadIgValida(e: EstadoCaducidadIg): boolean {
   const dias = diasDeVigencia(e.vigencia);

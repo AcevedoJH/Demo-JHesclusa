@@ -115,6 +115,7 @@ export const en: Record<ClaveTexto, string> = {
   tags: "{n} / 30 hashtags",
   altText: "Alt text",
   pubDate: "Publish date and time",
+  dateAccept: "OK",
   dateHint: "Time zone: Europe/Madrid (sent with offset). Between 2 min and 75 days from now.",
   mediaLbl: "Media (not editable)",
   editHistory: "Edit history",

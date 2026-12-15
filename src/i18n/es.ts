@@ -113,6 +113,7 @@ export const es = {
   tags: "{n} / 30 hashtags",
   altText: "Texto alternativo",
   pubDate: "Fecha y hora de publicación",
+  dateAccept: "Aceptar",
   dateHint: "Zona horaria: Europe/Madrid (se envía con offset). Entre 2 min y 75 días.",
   mediaLbl: "Medio (no editable)",
   editHistory: "Historial de ediciones",
