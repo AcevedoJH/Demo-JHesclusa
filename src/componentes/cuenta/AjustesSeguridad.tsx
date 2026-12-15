@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Interruptor } from "@/componentes/ui/Interruptor";
 import { useDatos } from "@/datos/fuente";
-import { MINUTOS_INACTIVIDAD } from "@/datos/tipos";
+import { MINUTOS_INACTIVIDAD, type ModoSesionesClave } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
@@ -32,6 +32,7 @@ export function AjustesSeguridad() {
   const [minutos, setMinutos] = useState<number | null | undefined>(undefined);
   // `undefined` = todavía cargando.
   const [avisoNuevo, setAvisoNuevo] = useState<boolean | undefined>(undefined);
+  const [sesiones, setSesiones] = useState<ModoSesionesClave | undefined>(undefined);
 
   useEffect(() => {
     let activo = true;
@@ -41,6 +42,7 @@ export function AjustesSeguridad() {
         if (!activo) return;
         setMinutos(a.seguridad.cierreInactividadMin);
         setAvisoNuevo(a.seguridad.avisoDispositivoNuevo);
+        setSesiones(a.seguridad.sesionesAlCambiarClave);
       })
       .catch(() => undefined);
     return () => {
@@ -59,6 +61,19 @@ export function AjustesSeguridad() {
       avisar(t("avSetSaved"));
     } catch (err) {
       setMinutos(anterior);
+      avisar(t(claveDeError(err)));
+    }
+  }
+
+  async function cambiarSesiones(valor: ModoSesionesClave) {
+    const anterior = sesiones;
+    setSesiones(valor);
+    try {
+      const g = await datos.ajustes.guardar({ seguridad: { sesionesAlCambiarClave: valor } });
+      setSesiones(g.seguridad.sesionesAlCambiarClave);
+      avisar(t("avSetSaved"));
+    } catch (err) {
+      setSesiones(anterior);
       avisar(t(claveDeError(err)));
     }
   }
@@ -90,6 +105,21 @@ export function AjustesSeguridad() {
           <span>{t("secNewDeviceLbl")}</span>
         </div>
         <p className="muted small">{t("secNewDeviceHint")}</p>
+      </div>
+      <div className="field field-zona">
+        <label htmlFor="sesiones-al-cambiar-clave">{t("pwSessSetLbl")}</label>
+        <select
+          id="sesiones-al-cambiar-clave"
+          value={sesiones ?? ""}
+          disabled={sesiones === undefined}
+          onChange={(e) => void cambiarSesiones(e.target.value as ModoSesionesClave)}
+        >
+          {sesiones === undefined && <option value="" />}
+          <option value="all">{t("pwSessAll")}</option>
+          <option value="others">{t("pwSessOthers")}</option>
+          <option value="none">{t("pwSessNone")}</option>
+        </select>
+        <p className="muted small">{t("pwSessSetHint")}</p>
       </div>
       <div className="field field-corto">
         <label htmlFor="cierre-inactividad">{t("secIdleLbl")}</label>

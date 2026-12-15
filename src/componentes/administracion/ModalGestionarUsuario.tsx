@@ -102,6 +102,11 @@ function Formulario({
     <>
       <form onSubmit={guardar} noValidate>
         <p className="small" style={{ margin: "0 0 4px" }}>
+          <b>{t("profFullLbl")}</b>:{" "}
+          {usuario.nombreCompleto ?? <span className="muted">{t("profFullMissing")}</span>}{" "}
+          <span className="muted">({t("usrFullOnlyMod")})</span>
+        </p>
+        <p className="small" style={{ margin: "0 0 4px" }}>
           <b>{t("email")}</b>: <span className="mono">{usuario.correo}</span>
         </p>
         <p className="small" style={{ margin: "0 0 4px" }}>

@@ -67,6 +67,8 @@ const registrarCon = (
     birth_date: MAYOR,
     age_declaration: true,
     terms_accepted: true,
+    full_name: "Persona de Prueba",
+    identity_declaration: true,
     ...extra,
   });
 
@@ -140,6 +142,9 @@ describe("POST /auth/register: el camino feliz", () => {
     expect(r.status).toBe(201);
     const [u] = await bd.select().from(user).where(eq(user.email, CORREO));
     expect(u).toMatchObject({ rol: "user", emailVerified: false, estado: "active" });
+    // Nombre real declarado (solo moderación) y nombre de usuario por defecto = parte local del correo.
+    expect(u).toMatchObject({ nombreCompleto: "Persona de Prueba", name: CORREO.split("@")[0] });
+    expect(u!.nombreDeclaradoEn).toBeInstanceOf(Date);
     const [cuenta] = await bd.select().from(account).where(eq(account.userId, u!.id));
     expect(cuenta!.password).toMatch(/argon2id/);
     expect(cuenta!.password).not.toContain(CLAVE_NUEVA);
@@ -155,6 +160,13 @@ describe("POST /auth/register: el camino feliz", () => {
     expect(
       (await nueva.pedir("POST /auth/login", { email: CORREO, password: CLAVE_NUEVA })).status,
     ).toBe(200);
+  });
+
+  it("el nombre de usuario elegido se guarda como nombre visible", async () => {
+    const inv = await invitar();
+    expect((await registrarCon(inv, { username: "  Ana_77 " })).status).toBe(201);
+    const [u] = await bd.select().from(user).where(eq(user.email, CORREO));
+    expect(u).toMatchObject({ name: "Ana_77" });
   });
 
   it("el código vale en minúsculas, con espacios y el correo con otras mayúsculas", async () => {
@@ -187,6 +199,8 @@ describe("POST /auth/register: el camino feliz", () => {
         birth_date: MAYOR,
         age_declaration: true,
         terms_accepted: true,
+        full_name: "Persona de Prueba",
+        identity_declaration: true,
       }),
     ]);
     expect(dos.map((x) => x.status).sort()).toEqual([201, 422]);
@@ -270,6 +284,10 @@ describe("POST /auth/register: edad y datos", () => {
       { terms_accepted: false },
       { age_declaration: undefined },
       { rol: "owner" },
+      { full_name: undefined },
+      { full_name: "Al" },
+      { identity_declaration: false },
+      { identity_declaration: undefined },
     ]) {
       const r = await registrarCon(inv, mal);
       expect(r.status, JSON.stringify(mal)).toBe(422);

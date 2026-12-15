@@ -19,6 +19,8 @@ import {
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
   MINUTOS_INACTIVIDAD,
+  MODOS_SESIONES_CLAVE,
+  type ModoSesionesClave,
   MODOS_CORREO_FALLO,
   TAMANOS_TEXTO,
   TIPOS_AVISO,
@@ -96,6 +98,9 @@ export const EsquemaYo = z.object({
   name: Texto,
   role: Rol,
   permissions: z.array(Permiso).default([]),
+  full_name: Texto.nullable().default(null),
+  full_name_declared_on: Fecha.default(""),
+  avatar: Texto.nullable().default(null),
   pending_email: Texto.nullable().default(null),
   recovery_email: Texto.nullable().default(null),
   recovery_email_verified: z.boolean().default(false),
@@ -118,12 +123,17 @@ export type Yo = z.infer<typeof EsquemaYo>;
 export const aUsuario = (d: Yo): Usuario => ({
   correo: d.email,
   nombre: d.name,
+  avatar: d.avatar,
   rol: d.role,
   // Un usuario normal NUNCA lleva permisos de administración, vengan como vengan (defensa en profundidad).
   permisos: d.role === "user" ? [] : d.permissions,
 });
 
 export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
+  nombre: d.name,
+  nombreCompleto: d.full_name,
+  nombreDeclaradoEl: d.full_name_declared_on,
+  avatar: d.avatar,
   correo: d.email,
   correoPendiente: d.pending_email,
   correoRecuperacion: d.recovery_email,
@@ -727,6 +737,7 @@ export const aCatalogo = (d: z.infer<typeof EsquemaCatalogo>): SeccionCatalogo[]
 export const EsquemaUsuarioListado = z.object({
   id: Texto,
   name: Texto,
+  full_name: Texto.nullable().default(null),
   email: Texto,
   role: Rol,
   permissions: z.array(Permiso).default([]),
@@ -742,6 +753,7 @@ export const EsquemaUsuarioListado = z.object({
 export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): UsuarioListado => ({
   id: d.id,
   nombre: d.name,
+  nombreCompleto: d.full_name,
   correo: d.email,
   rol: d.role,
   permisos: d.role === "user" ? [] : d.permissions,
@@ -1089,8 +1101,13 @@ export const EsquemaAjustes = z.object({
         .object({
           idle_timeout_minutes: z.number().nullable().default(null),
           new_device_alert: z.boolean().default(true),
+          password_change_sessions: z.string().default("all"),
         })
-        .default({ idle_timeout_minutes: null, new_device_alert: true }),
+        .default({
+          idle_timeout_minutes: null,
+          new_device_alert: true,
+          password_change_sessions: "all",
+        }),
       appearance: z
         .object({
           theme: z.string().nullable().default(null),
@@ -1109,8 +1126,14 @@ export const EsquemaAjustes = z.object({
           sort: z.string().default("auto"),
           initial_tab: z.string().default("pending_approval"),
           remember_server: z.boolean().default(true),
+          favorite_server: z.string().nullable().default(null),
         })
-        .default({ sort: "auto", initial_tab: "pending_approval", remember_server: true }),
+        .default({
+          sort: "auto",
+          initial_tab: "pending_approval",
+          remember_server: true,
+          favorite_server: null,
+        }),
       accessibility: z
         .object({
           reduce_motion: z.boolean().default(false),
@@ -1137,7 +1160,11 @@ export const EsquemaAjustes = z.object({
         publication_failed_email: "instant",
       },
       display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
-      security: { idle_timeout_minutes: null, new_device_alert: true },
+      security: {
+        idle_timeout_minutes: null,
+        new_device_alert: true,
+        password_change_sessions: "all",
+      },
       pause: { active: false, until: null },
       appearance: { theme: null, language: null },
       accessibility: {
@@ -1146,7 +1173,12 @@ export const EsquemaAjustes = z.object({
         text_size: "normal",
         density: "comfortable",
       },
-      inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+      inbox: {
+        sort: "auto",
+        initial_tab: "pending_approval",
+        remember_server: true,
+        favorite_server: null,
+      },
       tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
     }),
 });
@@ -1179,6 +1211,11 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
       ? d.preferences.security.idle_timeout_minutes
       : null,
     avisoDispositivoNuevo: d.preferences.security.new_device_alert,
+    sesionesAlCambiarClave: (MODOS_SESIONES_CLAVE as readonly string[]).includes(
+      d.preferences.security.password_change_sessions,
+    )
+      ? (d.preferences.security.password_change_sessions as ModoSesionesClave)
+      : "all",
   },
   aspecto: {
     tema: ["light", "dark", "system"].includes(d.preferences.appearance.theme ?? "")
@@ -1203,6 +1240,7 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
       ? (d.preferences.inbox.initial_tab as PestanaInicial)
       : "pending_approval",
     recordarServidor: d.preferences.inbox.remember_server,
+    servidorFavorito: d.preferences.inbox.favorite_server,
   },
   accesibilidad: {
     reducirMovimiento: d.preferences.accessibility.reduce_motion,

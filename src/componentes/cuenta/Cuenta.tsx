@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
+import { PerfilEditable } from "@/componentes/cuenta/PerfilEditable";
 import { ActividadMiCuenta } from "@/componentes/cuenta/ActividadMiCuenta";
 import { AjustesSeguridad } from "@/componentes/cuenta/AjustesSeguridad";
 import { Interruptor } from "@/componentes/ui/Interruptor";
@@ -27,7 +28,9 @@ import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
 import type { DeclaracionFirmada, EstadoCuenta } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
-import { descargarJson } from "@/lib/descargar";
+import { aCsv } from "@/lib/csv";
+import { descargarCsv, descargarJson } from "@/lib/descargar";
+import { diasHasta } from "@/lib/fechas";
 import { exportarMisDatos } from "@/lib/exportacion";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 import {
@@ -153,6 +156,13 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     avisar(t("accExported"));
   }
 
+  /** Descarga lo mismo en CSV (`campo,valor`), para abrirlo en una hoja de cálculo. */
+  function descargarMisDatosCsv() {
+    descargarCsv("mis-datos-jhesclusa.csv", aCsv(vistaDatos));
+    setVistaDatos(null);
+    avisar(t("accExported"));
+  }
+
   /** Descarga el registro sellado completo (texto aceptado, IP, sellos y estado de la cadena). */
   async function exportarRegistro() {
     try {
@@ -172,6 +182,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
         <Alerta tipo="warn" style={{ marginBottom: 16 }}>
           {t(cuenta.bajaPorInactividad ? "accDeletionInactivityBanner" : "accDeletionBanner", {
             fecha: cuenta.bajaProgramadaPara,
+            dias: diasHasta(cuenta.bajaProgramadaPara, new Date()),
           })}{" "}
           <Boton
             pequeno
@@ -185,7 +196,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
       {seccion === "cuenta" && (
         <>
           <Tarjeta relleno style={{ marginBottom: 16 }}>
-            <h2>{t("accProfile")}</h2>
+            <PerfilEditable cuenta={cuenta} alGuardar={setCuenta} />
             <p className="small" style={{ margin: "6px 0" }}>
               <b>{t("email")}</b>: {cuenta.correo}{" "}
               <Boton pequeno variante="primary" onClick={() => setVentana("correo")}>
@@ -369,8 +380,11 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
         </pre>
         <div className="actions" style={{ border: 0, marginTop: 12 }}>
           <Boton onClick={() => setVistaDatos(null)}>{t("close")}</Boton>
-          <Boton variante="primary" alFinal onClick={descargarMisDatos}>
-            {t("accDownload")}
+          <Boton alFinal onClick={descargarMisDatosCsv}>
+            {t("accDownloadCsv")}
+          </Boton>
+          <Boton variante="primary" onClick={descargarMisDatos}>
+            {t("accDownloadJson")}
           </Boton>
         </div>
       </Modal>

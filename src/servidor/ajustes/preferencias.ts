@@ -15,6 +15,9 @@
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: `instant` (defecto) u `off`. Sin resumen diario
  *                               (decisión del titular 2026-12-15: ahorra cuota de correo; todo se ve en el panel)
  *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
+ *   security.password_change_sessions  qué hacer con las sesiones al cambiar la contraseña, para PRE-ELEGIR en el aviso: `all`
+ *                               (defecto: cierra todas, también esta), `others` (cierra las demás y sigue aquí) o `none`
+ *                               (mantiene todas). Solo es la opción que sale marcada: la persona la confirma al cambiarla.
  *   security.new_device_alert   ¿correo «nuevo acceso» al entrar desde un navegador que no conocemos? (por defecto sí; la
  *                               entrada se anota igualmente en la auditoría y se ve en «Actividad de mi cuenta»)
  *   pause.active / pause.until  pausa general («modo vacaciones»): mientras esté activa no se aprueba nada nuevo y los
@@ -27,6 +30,8 @@
  *   inbox.sort / initial_tab / remember_server  bandeja de aprobación: orden de la lista (`auto`, `publish_asc`,
  *                               `publish_desc`, `created_desc`, `created_asc`), pestaña con la que se abre (`pending_approval`
  *                               por defecto) y si se recuerda el último servidor elegido en cada sección (por defecto sí).
+ *   inbox.favorite_server       servidor favorito (id) con el que se abren siempre las secciones donde está conectado; `null` = ninguno.
+ *                               Solo es una preferencia: si el servidor ya no existe o no está en esa sección, se ignora sin error.
  *   tokens.gateway_expiry_days / gateway_warn_days / instagram_valid_days  valores por DEFECTO al crear un token de gateway
  *                               (caduca en N días o `null` = no caduca; defecto 90; avisar con 3, 7, 14 o 30 días o `null` = sin aviso)
  *                               y al dar de alta un token de Instagram («válido por» N días; defecto 60). Solo rellenan el formulario.
@@ -37,6 +42,11 @@
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
+
+/** Un id de servidor tiene esta forma (UUID u otro identificador corto): solo letras, números y guiones. */
+function idServidorValido(v: unknown): v is string {
+  return typeof v === "string" && v.length >= 1 && v.length <= 64 && /^[A-Za-z0-9_-]+$/.test(v);
+}
 
 /** Tipos de aviso del buzón que se pueden silenciar (los mismos que genera `avisos/servicio.ts`). */
 export const TIPOS_AVISO = [
@@ -87,7 +97,12 @@ export type PreferenciasPantalla = {
 
 /** Minutos de inactividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
+export const MODOS_SESIONES_CLAVE = ["all", "others", "none"] as const;
+export type ModoSesionesClave = (typeof MODOS_SESIONES_CLAVE)[number];
+
 export type PreferenciasSeguridad = {
+  /** Qué sale marcado al cambiar la contraseña: cerrar todas (defecto), cerrar las demás o mantenerlas. */
+  password_change_sessions: ModoSesionesClave;
   idle_timeout_minutes: number | null;
   /** ¿Correo cuando se entra desde un dispositivo nuevo? (por defecto sí) */
   new_device_alert: boolean;
@@ -131,6 +146,8 @@ export type PreferenciasBandeja = {
   sort: (typeof ORDENES_BANDEJA)[number];
   initial_tab: (typeof PESTANAS_INICIALES)[number];
   remember_server: boolean;
+  /** Servidor favorito (id) con el que se abren las secciones; `null` = ninguno. Un id que ya no existe se ignora. */
+  favorite_server: string | null;
 };
 
 export const MAX_VIGENCIA_DIAS = 3650;
@@ -225,7 +242,11 @@ export interface CambiosPreferenciasApi {
   };
   /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
   display?: { time_zone?: string; time_format?: string };
-  security?: { idle_timeout_minutes?: number | null; new_device_alert?: boolean };
+  security?: {
+    idle_timeout_minutes?: number | null;
+    new_device_alert?: boolean;
+    password_change_sessions?: string;
+  };
   pause?: { active?: boolean; until?: string | null };
   appearance?: { theme?: string | null; language?: string | null };
   tokens?: {
@@ -233,7 +254,12 @@ export interface CambiosPreferenciasApi {
     gateway_warn_days?: number | null;
     instagram_valid_days?: number;
   };
-  inbox?: { sort?: string; initial_tab?: string; remember_server?: boolean };
+  inbox?: {
+    sort?: string;
+    initial_tab?: string;
+    remember_server?: boolean;
+    favorite_server?: string | null;
+  };
   accessibility?: {
     reduce_motion?: boolean;
     high_contrast?: boolean;
@@ -259,7 +285,11 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     publication_failed_email: "instant",
   },
   display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
-  security: { idle_timeout_minutes: null, new_device_alert: true },
+  security: {
+    idle_timeout_minutes: null,
+    new_device_alert: true,
+    password_change_sessions: "all",
+  },
   pause: { active: false, until: null },
   appearance: { theme: null, language: null },
   accessibility: {
@@ -268,7 +298,12 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
     text_size: "normal",
     density: "comfortable",
   },
-  inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+  inbox: {
+    sort: "auto",
+    initial_tab: "pending_approval",
+    remember_server: true,
+    favorite_server: null,
+  },
   tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
 };
 
@@ -324,6 +359,7 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
         ? (ib["initial_tab"] as PreferenciasBandeja["initial_tab"])
         : "pending_approval",
       remember_server: ib["remember_server"] !== false,
+      favorite_server: idServidorValido(ib["favorite_server"]) ? ib["favorite_server"] : null,
     },
     accessibility: {
       reduce_motion: ac["reduce_motion"] === true,
@@ -351,6 +387,11 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
         ? (se["idle_timeout_minutes"] as number)
         : null,
       new_device_alert: se["new_device_alert"] !== false,
+      password_change_sessions: (MODOS_SESIONES_CLAVE as readonly unknown[]).includes(
+        se["password_change_sessions"],
+      )
+        ? (se["password_change_sessions"] as ModoSesionesClave)
+        : "all",
     },
     display: {
       time_zone: zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO,
@@ -390,6 +431,14 @@ export function aplicarCambios(
     if (typeof sg.new_device_alert !== "boolean")
       throw new ErrorPreferenciasNoValidas("preferences.security.new_device_alert");
     seguridad = { ...seguridad, new_device_alert: sg.new_device_alert };
+  }
+  if (sg?.password_change_sessions !== undefined) {
+    if (!(MODOS_SESIONES_CLAVE as readonly unknown[]).includes(sg.password_change_sessions))
+      throw new ErrorPreferenciasNoValidas("preferences.security.password_change_sessions");
+    seguridad = {
+      ...seguridad,
+      password_change_sessions: sg.password_change_sessions as ModoSesionesClave,
+    };
   }
   let aspecto = actuales.appearance;
   const asp = cambios.appearance;
@@ -469,6 +518,11 @@ export function aplicarCambios(
       if (typeof bd.remember_server !== "boolean")
         throw new ErrorPreferenciasNoValidas("preferences.inbox.remember_server");
       bandeja.remember_server = bd.remember_server;
+    }
+    if (bd.favorite_server !== undefined) {
+      if (bd.favorite_server !== null && !idServidorValido(bd.favorite_server))
+        throw new ErrorPreferenciasNoValidas("preferences.inbox.favorite_server");
+      bandeja.favorite_server = bd.favorite_server;
     }
   }
   let pausa = actuales.pause;

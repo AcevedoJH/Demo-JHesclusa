@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  CambiosPerfil,
   CambiosServidor,
   ExternoDePlataforma,
   HostBloqueado,
@@ -64,6 +65,7 @@ import type {
   Usuario,
   UsuarioListado,
   ActividadCuentaEntrada,
+  ModoSesionesClave,
   EntradaRegistro,
   FichaUsuario,
   SolicitudMedida,
@@ -406,6 +408,11 @@ export interface FuenteCuenta {
   exportarMisDatos?(): Promise<unknown>;
   /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
+  /**
+   * Cambia el perfil: nombre de usuario (1–60), nombre completo real (3–100; exige `declaraIdentidad`) y/o avatar
+   * prediseñado (`null` = iniciales). No pide contraseña. Error: `validacion`. Devuelve la cuenta ya guardada.
+   */
+  cambiarPerfil(cambios: CambiosPerfil): Promise<EstadoCuenta>;
   /** Guarda el correo de recuperación (opcional; se confirma con un enlace enviado a él). Errores: `clave`, `validacion`. */
   ponerCorreoRecuperacion(correo: string): Promise<EstadoCuenta>;
   /** Quita el correo de recuperación. Error: `clave`. */
@@ -413,12 +420,13 @@ export interface FuenteCuenta {
   /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
   /**
    * Cambia la contraseña. Por defecto se cierran TODAS las sesiones (también esta): devuelve `null` y la persona debe
-   * volver a entrar. Con `mantenerSesiones` no se cierra ninguna y devuelve el estado de la cuenta.
+   * volver a entrar. `sesiones`: `"all"` (defecto) cierra todas; `"others"` cierra las demás y esta sigue abierta;
+   * `"none"` (o `true`, como antes) no cierra ninguna. En los dos últimos devuelve el estado de la cuenta.
    */
   cambiarClave(
     actual: string,
     nueva: string,
-    mantenerSesiones?: boolean,
+    sesiones?: ModoSesionesClave | boolean,
   ): Promise<EstadoCuenta | null>;
   /**
    * Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación.

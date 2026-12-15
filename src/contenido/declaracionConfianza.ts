@@ -133,7 +133,7 @@ export const VERSION_ACTUAL_DECLARACION =
   VERSIONES_DECLARACION[VERSIONES_DECLARACION.length - 1].version;
 
 /** Versión de los Términos vigente al firmar (se guarda con la declaración). BORRADOR hasta la revisión legal. */
-export const VERSION_TERMINOS = "2026-12-02-borrador";
+export const VERSION_TERMINOS = "2026-12-16-borrador";
 
 export function versionDeclaracion(
   version: string = VERSION_ACTUAL_DECLARACION,

@@ -11,6 +11,7 @@ import { ErrorFuente } from "../errores";
 import type { FuenteCuenta } from "../fuente";
 import type { EstadoCuenta, RolUsuario } from "../tipos";
 import { fechaEnZona, sumarDias } from "@/lib/fechas";
+import { esAvatarValido } from "@/lib/avatares";
 import { claveValida, correoValido } from "@/lib/validaciones";
 import { LATENCIA_MS } from "./datosDemo";
 
@@ -28,17 +29,33 @@ export interface OpcionesCuentaMock {
 }
 
 /** Lee la sesión de ejemplo guardada por la fuente de acceso (si no hay, valores por defecto). */
-function sesionDemo(): { correo: string; rol: RolUsuario } {
+function sesionDemo(): {
+  correo: string;
+  rol: RolUsuario;
+  nombre: string;
+  avatar: string | null;
+} {
   try {
     const guardada = sessionStorage.getItem("jah-sesion-demo");
     if (guardada) {
-      const s = JSON.parse(guardada) as { correo?: string; rol?: RolUsuario };
-      return { correo: s.correo ?? "titular@ejemplo.com", rol: s.rol ?? "user" };
+      const s = JSON.parse(guardada) as {
+        correo?: string;
+        rol?: RolUsuario;
+        nombre?: string;
+        avatar?: string | null;
+      };
+      const correo = s.correo ?? "titular@ejemplo.com";
+      return {
+        correo,
+        rol: s.rol ?? "user",
+        nombre: s.nombre ?? correo.split("@")[0]!,
+        avatar: s.avatar ?? null,
+      };
     }
   } catch {
     /* sin almacenamiento: valores por defecto */
   }
-  return { correo: "titular@ejemplo.com", rol: "user" };
+  return { correo: "titular@ejemplo.com", rol: "user", nombre: "titular", avatar: null };
 }
 
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -59,6 +76,10 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
 
   const ahora = reloj();
   const estado: EstadoCuenta = {
+    nombre: sesionDemo().nombre,
+    nombreCompleto: null,
+    nombreDeclaradoEl: "",
+    avatar: sesionDemo().avatar,
     correo: (opciones.correo ?? (() => sesionDemo().correo))(),
     correoPendiente: null,
     correoRecuperacion: null,
@@ -98,6 +119,56 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
+    async cambiarPerfil(cambios) {
+      await esperar();
+      // Mismas reglas que el servidor.
+      const control = /[\u0000-\u001f\u007f-\u009f]/;
+      const limpiar = (v: string) => v.normalize("NFC").trim();
+      const nuevo: Partial<typeof estado> = {};
+      if (cambios.nombre !== undefined) {
+        const n = limpiar(cambios.nombre);
+        if (n.length < 1 || n.length > 60 || control.test(n)) throw new ErrorFuente("validacion");
+        nuevo.nombre = n;
+      }
+      if (cambios.nombreCompleto !== undefined) {
+        const n = limpiar(cambios.nombreCompleto);
+        if (
+          n.length < 3 ||
+          n.length > 100 ||
+          control.test(n) ||
+          !/\p{L}/u.test(n) ||
+          cambios.declaraIdentidad !== true
+        )
+          throw new ErrorFuente("validacion");
+        nuevo.nombreCompleto = n;
+        nuevo.nombreDeclaradoEl = fechaEnZona(reloj());
+      }
+      if (cambios.avatar !== undefined) {
+        if (cambios.avatar !== null && !esAvatarValido(cambios.avatar))
+          throw new ErrorFuente("validacion");
+        nuevo.avatar = cambios.avatar;
+      }
+      if (Object.keys(nuevo).length === 0) throw new ErrorFuente("validacion");
+      Object.assign(estado, nuevo);
+      // La sesión de ejemplo también recuerda nombre y avatar (sobreviven a recargar la página).
+      try {
+        const guardada = sessionStorage.getItem("jah-sesion-demo");
+        if (guardada) {
+          sessionStorage.setItem(
+            "jah-sesion-demo",
+            JSON.stringify({
+              ...JSON.parse(guardada),
+              nombre: estado.nombre,
+              avatar: estado.avatar,
+            }),
+          );
+        }
+      } catch {
+        /* sin almacenamiento: dura mientras la página siga abierta */
+      }
+      return copia();
+    },
+
     async ponerCorreoRecuperacion(correo) {
       await esperar();
       if (!correoValido(correo)) throw new ErrorFuente("validacion");
@@ -115,15 +186,18 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
-    async cambiarClave(actual, nueva, mantenerSesiones = false) {
+    async cambiarClave(actual, nueva, sesiones = "all") {
+      const modo = sesiones === true ? "none" : sesiones === false ? "all" : sesiones;
       await esperar();
       comprobarClave(actual);
       if (!claveValida(nueva) || nueva === actual) throw new ErrorFuente("validacion");
       // Por defecto se cierran TODAS las sesiones, también esta (doc 20 §3.6): hay que volver a entrar.
-      if (!mantenerSesiones) {
+      if (modo === "all") {
         estado.sesiones = [];
         return null;
       }
+      // `others`: solo queda esta; `none`: no se toca nada.
+      if (modo === "others") estado.sesiones = estado.sesiones.filter((s) => s.actual);
       return copia();
     },
 

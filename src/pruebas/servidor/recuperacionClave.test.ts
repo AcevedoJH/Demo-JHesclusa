@@ -54,6 +54,8 @@ async function registrarNueva(correo: string) {
     birth_date: "1990-01-01",
     age_declaration: true,
     terms_accepted: true,
+    full_name: "Persona de Prueba",
+    identity_declaration: true,
   });
 }
 

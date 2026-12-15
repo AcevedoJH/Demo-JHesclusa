@@ -69,6 +69,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       return {
         id: `u-${n + 1}`,
         nombre: `${nombre} ${apellido}`,
+        nombreCompleto: `${nombre} ${apellido}`,
         correo: correoDe(nombre, apellido),
         rol: "user" as const,
         permisos: [] as PermisoAdmin[],

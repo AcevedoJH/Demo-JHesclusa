@@ -37,6 +37,7 @@ describe("cierre por inactividad", () => {
     expect((await c.pedir("GET /me/settings")).cuerpo.preferences.security).toEqual({
       idle_timeout_minutes: null,
       new_device_alert: true,
+      password_change_sessions: "all",
     });
   });
 

@@ -80,6 +80,85 @@
   place-items: center;
   font-weight: var(--fw-bold);
 }
+.avatar {
+  flex: none;
+  overflow: hidden;
+}
+.avatar-grande {
+  width: 64px;
+  height: 64px;
+  font-size: var(--fs-lg, 1.25rem);
+}
+.avatar-dibujo img,
+.avatar-dibujo svg {
+  display: block;
+}
+/* Perfil (punto 12): cabecera compacta con «Editar» pegado al título y rejilla de avatares. */
+/* Campos del perfil: ancho de un campo de nombre, no de toda la pantalla. */
+.perfil-campos .field {
+  max-width: 360px;
+}
+.perfil-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.perfil-cabecera h2 {
+  margin: 0;
+}
+.perfil-datos {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.perfil-datos dl {
+  margin: 0;
+}
+.perfil-datos dt {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--muted);
+}
+.perfil-datos dd {
+  margin: 0 0 6px;
+}
+.avatar-en-uso {
+  align-items: center;
+}
+.perfil-error {
+  color: var(--err);
+  margin: 0;
+}
+.avatar-rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.avatar-opcion {
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.avatar-opcion[aria-checked="true"] {
+  border-color: var(--accent, currentColor);
+}
+.avatar-opcion:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+.avatar-opcion .avatar {
+  width: 44px;
+  height: 44px;
+}
+.userbox .lapiz {
+  margin-left: auto;
+  flex: none;
+}
 .badge {
   min-width: 22px;
   text-align: center;
@@ -245,6 +324,9 @@
 
 /* Avisos */
 .alert {
+  /* El fondo acaba donde acaba el contenido (texto, botón…), con sus márgenes: nunca hasta el borde de la pantalla. */
+  width: fit-content;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   margin-bottom: 14px;
@@ -1470,6 +1552,8 @@ tr:last-child td {
   align-items: center;
 }
 .guia-nota {
+  width: fit-content;
+  max-width: 100%;
   display: flex;
   gap: 10px;
   align-items: flex-start;

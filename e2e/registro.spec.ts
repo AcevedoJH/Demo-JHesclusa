@@ -12,7 +12,10 @@ async function rellenar(page: Page, extra: { codigo?: string; nacimiento?: strin
   await page
     .getByLabel("Fecha de nacimiento", { exact: true })
     .fill(extra.nacimiento ?? "1990-01-01");
+  await page.getByLabel("Nombre completo", { exact: true }).fill("Ana López García");
+  await page.getByLabel("Nombre de usuario", { exact: true }).fill("ana");
   await page.getByLabel(/Declaro que tengo 18 años/).check();
+  await page.getByLabel(/Declaro que mi correo electrónico y mi nombre completo/).check();
   await page.getByLabel(/He leído y acepto/).check();
 }
 

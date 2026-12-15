@@ -295,7 +295,8 @@ export const es = {
   regErrFields:
     "Revisa los campos: correo, contraseñas (mínimo 12 caracteres, iguales) y fecha de nacimiento.",
   regErrAge: "No es posible crear la cuenta: este servicio es solo para mayores de 18 años.",
-  regErrChecks: "Debes marcar la declaración de mayoría de edad y la aceptación de los términos.",
+  regErrChecks:
+    "Debes marcar la declaración de mayoría de edad, la de identidad y la aceptación de los términos.",
   verTitle: "Confirmar correo",
   verChecking: "Comprobando el enlace…",
   verOk: "Correo confirmado. Ya puedes iniciar sesión.",
@@ -484,6 +485,35 @@ export const es = {
   catExternalNote:
     "¿Tienes tu propio servidor MCP? Añádelo en «Mis servidores MCP»: se marcará como Externo y tendrás que firmar una declaración de confianza.",
   accProfile: "Perfil",
+  profEdit: "Editar",
+  profEditLink: "Editar mi perfil",
+  profSaved: "Perfil guardado.",
+  profUserLbl: "Nombre de usuario",
+  profUserHint:
+    "Es el que se ve en el panel (barra lateral). Puede ser un apodo. Hasta 60 caracteres.",
+  profFullLbl: "Nombre completo",
+  profFullHint: "Tu nombre real. No se muestra a otras personas.",
+  profFullMissing: "Sin indicar todavía",
+  profFullPending:
+    "Tu cuenta es anterior a este dato: indica tu nombre completo real para completar el perfil.",
+  profDeclare: "Declaro que este nombre completo es verdadero y es el mío.",
+  profAvatar: "Avatar",
+  profInUse: "En uso",
+  profUseInitials: "Usar mis iniciales",
+  profErrUser: "El nombre de usuario es obligatorio.",
+  profErrFull: "El nombre completo es obligatorio (mínimo 3 caracteres).",
+  profErrDeclare: "Marca la declaración para poder guardar.",
+  profMissing: "Faltan datos obligatorios: revisa los campos marcados.",
+  profAvInitials: "Mis iniciales",
+  profAvCalido: "Tonos cálidos",
+  profAvFrio: "Tonos fríos",
+  profAvSuave: "Tonos suaves",
+  profAvJh: "JHesclusa",
+  regFullName: "Nombre completo",
+  regFullNameHint: "Tu nombre real. No se muestra a otras personas.",
+  regUserName: "Nombre de usuario",
+  regUserNameHint: "El que se verá en el panel. Puede ser un apodo.",
+  regIdentity: "Declaro que mi correo electrónico y mi nombre completo son verdaderos y son míos.",
   accChangeEmail: "Cambiar correo",
   accEmailToast: "Pediría tu contraseña y confirmaría el nuevo correo",
   accAgeDecl: "Declaración de mayoría de edad registrada el {fecha}.",
@@ -512,11 +542,13 @@ export const es = {
   accData: "Mis datos",
   accDataDesc:
     "Puedes descargar todos los datos de tu cuenta o darte de baja. La baja tiene 14 días de gracia durante los que puedes reactivar la cuenta iniciando sesión.",
-  accExportData: "Ver y descargar mis datos (JSON)",
+  accExportData: "Ver y descargar mis datos (JSON o CSV)",
   accPreviewTitle: "Vista previa de tus datos",
   accPreviewText:
     "Esto es todo lo que JHesclusa guarda de tu cuenta. Revísalo y descárgalo solo si quieres.",
   accDownload: "Descargar archivo",
+  accDownloadJson: "Descargar JSON",
+  accDownloadCsv: "Descargar CSV",
   accExportDataToast: "Descargaría el archivo con tus datos",
   accDelete: "Borrar mi cuenta",
   delTitle: "Borrar mi cuenta",
@@ -700,6 +732,11 @@ export const es = {
     "<b>{n}</b> cuenta(s) llevan 11 meses sin actividad y <b>no se les pudo entregar el aviso</b> de borrado por inactividad. No se programa su baja: decide qué hacer (por ejemplo, contactarlas por otra vía).",
   avInactivityOpen: "Ver personas",
   selServidor: "Servidor",
+  selFavMarcar: "Hacer favorito",
+  selFavQuitar: "Quitar de favorito",
+  selFavorito: "Favorito",
+  selFavMarcado: "Servidor favorito guardado. Esta sección se abrirá con él.",
+  selFavQuitado: "Ya no hay servidor favorito.",
   selSinConexion: "sin conexión",
   selPendientes: "{n} pendientes",
   selSinServidores: "No tienes ningún servidor conectado en esta sección.",
@@ -858,6 +895,10 @@ export const es = {
     "Cómo se abre tu bandeja de redes sociales. Se guarda en tu cuenta al cambiar y te acompaña a cualquier dispositivo.",
   inboxSetTab: "Pestaña con la que se abre",
   inboxSetSort: "Orden de la lista",
+  inboxSetFav: "Servidor favorito",
+  inboxSetFavNone: "Ninguno",
+  inboxSetFavHint:
+    "Con él se abre cada sección donde esté conectado, por encima del último que elegiste. También puedes marcarlo con la estrella del selector de servidor.",
   inboxSetRemember: "Recordar el último servidor que elegí en cada sección",
   inboxSetHint:
     "Sin recordar, cada vez que entres empezarás por el primer servidor de la sección. El orden también se puede cambiar desde la propia lista.",
@@ -1034,6 +1075,7 @@ export const es = {
   logActorSystem: "el sistema",
   logActorUnknown: "alguien (sin sesión)",
   logActorOther: "otra persona",
+  usrFullOnlyMod: "solo para moderación",
   usrAuto:
     "Si no vuelve a conectarse, la cuenta se dará de baja automáticamente el {d} (12 meses sin conexión; aviso a los 11).",
   usrSave: "Guardar permisos",
@@ -1151,9 +1193,9 @@ export const es = {
   accDeclNone: "Aún no has firmado ninguna declaración de confianza.",
   accExported: "Archivo descargado",
   accDeletionBanner:
-    "Baja programada: tu cuenta y tus datos se eliminarán el {fecha}. Hasta entonces puedes cancelarla.",
+    "Baja programada: tu cuenta y tus datos se eliminarán el {fecha} (quedan {dias} día(s)). Hasta entonces puedes cancelarla.",
   accDeletionInactivityBanner:
-    "Baja por inactividad: tu cuenta y tus datos se eliminarán el {fecha}. Como has entrado, puedes cancelarla.",
+    "Baja por inactividad: tu cuenta y tus datos se eliminarán el {fecha} (quedan {dias} día(s)). Como has entrado, puedes cancelarla.",
   accCancelDeletion: "Cancelar la baja",
   reaTitle: "Tu cuenta está pendiente de baja",
   reaText:
@@ -1204,6 +1246,15 @@ export const es = {
   pwChanged: "Contraseña cambiada. Tus sesiones siguen abiertas.",
   pwChangedRelogin:
     "Contraseña cambiada. Se han cerrado todas las sesiones: inicia sesión con la nueva.",
+  pwSessLbl: "Qué hacer con tus sesiones",
+  pwSessAll: "Cerrar todas, también esta (recomendado)",
+  pwSessOthers: "Cerrar las demás y seguir aquí",
+  pwSessNone: "Mantener todas abiertas",
+  pwSessHint:
+    "Si cambias la contraseña porque sospechas que alguien entró, cierra todas. «Cerrar las demás» te deja seguir en este dispositivo sin volver a entrar. Mantener todas solo para un cambio rutinario.",
+  pwSessSetLbl: "Al cambiar la contraseña, lo que sale marcado por defecto",
+  pwSessSetHint:
+    "Solo es la opción que aparece preseleccionada: siempre puedes cambiarla en el momento.",
   pwKeep: "Mantener abiertas mis sesiones en todos mis dispositivos",
   pwKeepHint:
     "Marca la casilla solo si quieres mantenerlas. Si no, se cerrarán todas (también esta) y tendrás que iniciar sesión con la nueva contraseña.",

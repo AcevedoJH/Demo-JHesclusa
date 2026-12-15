@@ -15,6 +15,10 @@
  * «Recordar» usa el almacenamiento del navegador (localStorage): es una comodidad de ESTE navegador, no un dato
  * de la cuenta, así que el servidor recordado no pasa por el servidor. Lo que sí es de la cuenta es SI se recuerda
  * (`preferences.inbox.remember_server`, por defecto sí): apagado, cada visita empieza por el primer servidor.
+ *
+ * Servidor favorito (punto 13, 2026-12-16): también es de la cuenta (`preferences.inbox.favorite_server`). Si está en
+ * la sección, es con el que se abre en cada visita (por encima de lo recordado; lo elegido en esta visita manda sobre
+ * todo). Si ya no existe o no está en esa sección, se ignora sin más.
  */
 import {
   createContext,
@@ -37,6 +41,10 @@ interface ValorSecciones {
   cargando: boolean;
   /** El servidor elegido en una categoría (o `null` si esa sección no existe). */
   elegido(categoria: CategoriaServidor): ServidorDeSeccion | null;
+  /** Id del servidor favorito de la cuenta, o `null`. */
+  favorito: string | null;
+  /** Marca (o quita con `null`) el servidor favorito en la cuenta. Falla si no se puede guardar. */
+  marcarFavorito(idServidor: string | null): Promise<void>;
   /** Cambia el servidor de una sección y lo recuerda en este navegador. */
   elegir(categoria: CategoriaServidor, idServidor: string): void;
   /** Vuelve a pedir las secciones (tras conectar, desconectar, añadir o eliminar un servidor). */
@@ -56,12 +64,17 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
   const [recarga, setRecarga] = useState(0);
   // ¿Recordar el último servidor elegido? Es una preferencia de la cuenta (Preferencias → Bandeja, punto 8).
   const [recordar, setRecordar] = useState(true);
+  const [favorito, setFavorito] = useState<string | null>(null);
 
   useEffect(() => {
     let activo = true;
     datos.ajustes
       .obtener()
-      .then((a) => activo && setRecordar(a.bandeja.recordarServidor))
+      .then((a) => {
+        if (!activo) return;
+        setRecordar(a.bandeja.recordarServidor);
+        setFavorito(a.bandeja.servidorFavorito);
+      })
       .catch(() => undefined);
     return () => {
       activo = false;
@@ -105,21 +118,33 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
     [recordar],
   );
 
+  const marcarFavorito = useCallback(
+    async (idServidor: string | null) => {
+      const g = await datos.ajustes.guardar({ bandeja: { servidorFavorito: idServidor } });
+      setFavorito(g.bandeja.servidorFavorito);
+    },
+    [datos],
+  );
+
   const elegido = useCallback(
     (categoria: CategoriaServidor): ServidorDeSeccion | null => {
       const seccion = secciones.find((s) => s.categoria === categoria);
       if (!seccion) return null;
-      // Orden de preferencia: lo elegido en esta visita → lo recordado → el primero de la lista (ADR-030, punto 4).
+      // Orden de preferencia: lo elegido en esta visita → el favorito (si está en la sección) → lo recordado → el
+      // primero de la lista (ADR-030, punto 4; favorito: punto 13).
+      const delFavorito = seccion.servidores.find((s) => s.id === favorito)?.id ?? null;
       const candidato =
-        elecciones[categoria] ?? (recordar ? leerAlmacen(claveServidorElegido(categoria)) : null);
+        elecciones[categoria] ??
+        delFavorito ??
+        (recordar ? leerAlmacen(claveServidorElegido(categoria)) : null);
       return seccion.servidores.find((s) => s.id === candidato) ?? seccion.servidores[0] ?? null;
     },
-    [secciones, elecciones, recordar],
+    [secciones, elecciones, recordar, favorito],
   );
 
   const valor = useMemo(
-    () => ({ secciones, cargando, elegido, elegir, recargar }),
-    [secciones, cargando, elegido, elegir, recargar],
+    () => ({ secciones, cargando, elegido, elegir, recargar, favorito, marcarFavorito }),
+    [secciones, cargando, elegido, elegir, recargar, favorito, marcarFavorito],
   );
   return <ContextoSecciones.Provider value={valor}>{children}</ContextoSecciones.Provider>;
 }

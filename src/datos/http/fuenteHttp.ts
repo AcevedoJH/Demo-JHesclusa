@@ -295,6 +295,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             birth_date: s.fechaNacimiento,
             age_declaration: s.declaraMayorEdad,
             terms_accepted: s.aceptaTerminos,
+            username: s.nombreUsuario,
+            full_name: s.nombreCompleto,
+            identity_declaration: s.declaraIdentidad,
           },
           esquema: null,
         });
@@ -1239,16 +1242,28 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     obtener: yo,
     cambiarCorreo: (nuevo, clave) =>
       cambiar("PATCH", `${API}/me`, { email: nuevo, password: clave }),
+    cambiarPerfil: (cambios) =>
+      cambiar("PUT", `${API}/me/profile`, {
+        ...(cambios.nombre !== undefined && { name: cambios.nombre }),
+        ...(cambios.nombreCompleto !== undefined && {
+          full_name: cambios.nombreCompleto,
+          identity_declaration: cambios.declaraIdentidad === true ? true : undefined,
+        }),
+        ...(cambios.avatar !== undefined && { avatar: cambios.avatar }),
+      }),
     ponerCorreoRecuperacion: (correo) =>
       cambiar("PUT", `${API}/me/recovery-email`, { email: correo }),
     quitarCorreoRecuperacion: () => cambiar("DELETE", `${API}/me/recovery-email`, {}),
-    async cambiarClave(actual, nueva, mantenerSesiones = false) {
+    async cambiarClave(actual, nueva, sesiones = "all") {
+      const modo = sesiones === true ? "none" : sesiones === false ? "all" : sesiones;
       const cuerpo = {
         current_password: actual,
         new_password: nueva,
-        keep_sessions: mantenerSesiones,
+        keep_sessions: modo === "none",
+        close_sessions: modo,
       };
-      if (mantenerSesiones) return cambiar("POST", `${API}/auth/password/change`, cuerpo);
+      // Con `none` y `others` esta sesión sigue abierta: se relee la cuenta.
+      if (modo !== "all") return cambiar("POST", `${API}/auth/password/change`, cuerpo);
       // Se cierran todas las sesiones: ya no hay sesión desde la que releer `/me`.
       await c.pedir({ metodo: "POST", ruta: `${API}/auth/password/change`, cuerpo, esquema: null });
       return null;
@@ -1373,6 +1388,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                     ...(cambios.bandeja.recordarServidor !== undefined && {
                       remember_server: cambios.bandeja.recordarServidor,
                     }),
+                    ...(cambios.bandeja.servidorFavorito !== undefined && {
+                      favorite_server: cambios.bandeja.servidorFavorito,
+                    }),
                   },
                 }),
                 ...(cambios.accesibilidad && {
@@ -1412,6 +1430,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                     }),
                     ...(cambios.seguridad.avisoDispositivoNuevo !== undefined && {
                       new_device_alert: cambios.seguridad.avisoDispositivoNuevo,
+                    }),
+                    ...(cambios.seguridad.sesionesAlCambiarClave !== undefined && {
+                      password_change_sessions: cambios.seguridad.sesionesAlCambiarClave,
                     }),
                   },
                 }),

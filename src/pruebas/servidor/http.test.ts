@@ -319,6 +319,47 @@ describe("contraseña y sesiones", () => {
     expect(acciones).toContain("password.cambiar_conservando_sesiones");
   });
 
+  it("close_sessions «others»: cierra las demás, esta sigue abierta y queda anotado; los valores raros dan 422", async () => {
+    const a = await entrar();
+    const b = await entrar();
+    const mala = await a.pedir("POST /auth/password/change", {
+      current_password: CLAVE_PRUEBA,
+      new_password: "una-clave-nueva-1",
+      close_sessions: "algunas",
+    });
+    expect(mala.status).toBe(422);
+    const r = await a.pedir("POST /auth/password/change", {
+      current_password: CLAVE_PRUEBA,
+      new_password: "una-clave-nueva-1",
+      close_sessions: "others",
+    });
+    expect(r.status).toBe(204);
+    expect((await a.pedir("GET /me")).status).toBe(200);
+    expect((await b.pedir("GET /me")).status).toBe(401);
+    expect((await a.pedir("GET /me")).cuerpo.sessions).toHaveLength(1);
+    const acciones = (await bd.select().from(auditoria)).map((f) => f.accion);
+    expect(acciones).toContain("password.cambiar_cerrando_otras");
+  });
+
+  it("close_sessions «none» equivale a keep_sessions y «all» cierra todas", async () => {
+    const a = await entrar();
+    const b = await entrar();
+    await a.pedir("POST /auth/password/change", {
+      current_password: CLAVE_PRUEBA,
+      new_password: "una-clave-nueva-1",
+      close_sessions: "none",
+    });
+    expect((await b.pedir("GET /me")).status).toBe(200);
+    const r = await a.pedir("POST /auth/password/change", {
+      current_password: "una-clave-nueva-1",
+      new_password: "una-clave-nueva-2",
+      close_sessions: "all",
+    });
+    expect(r.status).toBe(204);
+    expect((await a.pedir("GET /me")).status).toBe(401);
+    expect((await b.pedir("GET /me")).status).toBe(401);
+  });
+
   it("keep_sessions solo admite verdadero o falso", async () => {
     const c = await entrar();
     const r = await c.pedir("POST /auth/password/change", {
@@ -378,7 +419,11 @@ describe("ajustes", () => {
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null, new_device_alert: true },
+        security: {
+          idle_timeout_minutes: null,
+          new_device_alert: true,
+          password_change_sessions: "all",
+        },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
@@ -387,7 +432,12 @@ describe("ajustes", () => {
           text_size: "normal",
           density: "comfortable",
         },
-        inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+        inbox: {
+          sort: "auto",
+          initial_tab: "pending_approval",
+          remember_server: true,
+          favorite_server: null,
+        },
         tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
       },
       confirmations: {

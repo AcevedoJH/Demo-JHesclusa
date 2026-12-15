@@ -12,7 +12,12 @@ export type Permiso = "moderation" | "invitations";
 
 export interface Perfil {
   email: string;
+  /** Nombre de usuario (el visible). */
   name: string;
+  /** Nombre completo real (solo moderación) y fecha en que declaró que es verdadero; avatar prediseñado. */
+  full_name: string | null;
+  full_name_declared_on: string;
+  avatar: string | null;
   role: Rol;
   permissions: Permiso[];
   pending_email: string | null;
@@ -96,6 +101,11 @@ export async function obtenerPerfil(
   return {
     email: persona.email,
     name: persona.name,
+    full_name: persona.nombreCompleto ?? null,
+    full_name_declared_on: persona.nombreDeclaradoEn
+      ? persona.nombreDeclaradoEn.toISOString().slice(0, 10)
+      : "",
+    avatar: persona.avatar ?? null,
     role: rol,
     permissions: permisosDe(rol),
     pending_email: pendiente?.correoNuevo ?? null,

@@ -132,7 +132,11 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null, new_device_alert: true },
+        security: {
+          idle_timeout_minutes: null,
+          new_device_alert: true,
+          password_change_sessions: "all",
+        },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
@@ -141,7 +145,12 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           text_size: "normal",
           density: "comfortable",
         },
-        inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+        inbox: {
+          sort: "auto",
+          initial_tab: "pending_approval",
+          remember_server: true,
+          favorite_server: null,
+        },
         tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
       },
       confirmations: {
@@ -169,7 +178,11 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null, new_device_alert: true },
+        security: {
+          idle_timeout_minutes: null,
+          new_device_alert: true,
+          password_change_sessions: "all",
+        },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
@@ -178,7 +191,12 @@ describe("ajustes (GET/PUT /me/settings)", () => {
           text_size: "normal",
           density: "comfortable",
         },
-        inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
+        inbox: {
+          sort: "auto",
+          initial_tab: "pending_approval",
+          remember_server: true,
+          favorite_server: null,
+        },
         tokens: { gateway_expiry_days: 90, gateway_warn_days: null, instagram_valid_days: 60 },
       },
       confirmations: {

@@ -31,6 +31,7 @@ describe("usuarios de ejemplo", () => {
         "id",
         "metodo2FA",
         "nombre",
+        "nombreCompleto",
         "permisos",
         "rol",
         "senalesPendientes",
