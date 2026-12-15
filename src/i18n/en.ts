@@ -754,6 +754,22 @@ export const en: Record<ClaveTexto, string> = {
   idleBody: "We are about to sign you out for inactivity in {n} seconds.",
   idleStay: "Stay signed in",
   idleClosed: "We signed you out because of inactivity.",
+  pgTitle: "General pause",
+  pgDesc:
+    "For when you go on holiday or want nothing to go out: while it is on, nothing new is approved or published from your account.",
+  pgSwitch: "General pause",
+  pgOn: "On",
+  pgOff: "Off",
+  pgUntilLbl: "Until (optional)",
+  pgUntilHint:
+    "Last day of the pause, inclusive. If you leave it empty it lasts until you turn it off. After that day it resumes by itself.",
+  pgScope:
+    "What it does: on your queue servers nothing can be approved (posts stay pending) and your multipurpose servers are paused (nothing moves; nothing is deleted). Whatever was already approved on a queue server is handled by that server. When it resumes, approved multipurpose items whose time has passed (over 60 min) are marked as failed and you will have to propose them again.",
+  pgBanner: "General pause is on: nothing new is approved or published.",
+  pgBannerUntil:
+    "General pause is on until {fecha} (inclusive): nothing new is approved or published.",
+  pgResume: "Resume",
+  pgResumed: "General pause turned off",
   dtTitle: "Date and time",
   dtDesc:
     "Choose the time zone the panel dates are shown in and how the time is written. Saved when you change it.",
@@ -1001,6 +1017,8 @@ export const en: Record<ClaveTexto, string> = {
     "The owner has disabled this server for everyone: it cannot be used (not even from Claude Code). You can remove it if you want.",
   srvHostBlockedNote:
     "This server's domain is blocked by the owner: it cannot be used (not even from Claude Code). You can remove it if you want.",
+  errGenPaused:
+    "General pause is on: nothing is approved until you turn it off (Preferences → General pause).",
   errGenServerBlocked:
     "The owner has disabled this server or blocked its domain: it cannot be used.",
   errForbidden: "This user cannot be modified.",

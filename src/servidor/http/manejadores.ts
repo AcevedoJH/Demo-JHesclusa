@@ -16,6 +16,8 @@ import { account, session, twoFactor, user } from "../bd/esquema";
 import { and, eq } from "drizzle-orm";
 import { avisarIntentosFallidos } from "../seguridad/avisoIntentos";
 import { comprobarEvasion, DIAS_DE_VIGILANCIA } from "../moderacion/evasion";
+import { conciliarPausaPersona } from "../moderacion/pausa";
+import { registrarError } from "../registro";
 import {
   cookiesDe,
   exigirSesion,
@@ -549,6 +551,9 @@ const CambiosAjustes = z.object({
         .object({ time_zone: z.string().optional(), time_format: z.string().optional() })
         .optional(),
       security: z.object({ idle_timeout_minutes: z.number().nullable().optional() }).optional(),
+      pause: z
+        .object({ active: z.boolean().optional(), until: z.string().nullable().optional() })
+        .optional(),
     })
     .optional(),
 });
@@ -572,7 +577,16 @@ export async function ajustesGuardar(req: Request, srv: Servidor): Promise<Respo
   const s = await exigirSesion(req, srv);
   const cambios = await leerJson(req, CambiosAjustes);
   try {
-    return json(await guardarAjustes(srv.bd, s.idUsuario, cambios));
+    const r = await guardarAjustes(srv.bd, s.idUsuario, cambios);
+    // Pausa general: se iguala YA con el MCP multiuso (si no contesta, el reconciliador periódico lo reintenta).
+    if (cambios.preferences?.pause !== undefined) {
+      try {
+        await conciliarPausaPersona(srv, s.idUsuario);
+      } catch {
+        registrarError({ mensaje: "pausa_general_no_conciliada" });
+      }
+    }
+    return json(r);
   } catch (e) {
     if (e instanceof ErrorAjustesNoValidos)
       throw validacion([{ field: e.campo, code: "invalid_value" }]);

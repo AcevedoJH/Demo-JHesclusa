@@ -10,12 +10,14 @@ import { AjustesConfirmaciones } from "./AjustesConfirmaciones";
 import { AjustesHora } from "./AjustesHora";
 import { AjustesIdiomaNotificaciones } from "./AjustesIdiomaNotificaciones";
 import { AjustesPapelera } from "./AjustesPapelera";
+import { AjustesPausa } from "./AjustesPausa";
 
 export function PaginaPreferencias() {
   return (
     <section>
       <AjustesIdiomaNotificaciones />
       <AjustesHora />
+      <AjustesPausa />
       <AjustesAvisos />
       <AjustesPapelera />
       <AjustesConfirmaciones />

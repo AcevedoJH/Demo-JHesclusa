@@ -12,6 +12,9 @@
  *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: al instante (defecto), en un
  *                               resumen diario o nunca
  *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
+ *   pause.active / pause.until  pausa general («modo vacaciones»): mientras esté activa no se aprueba nada nuevo y los
+ *                               servidores multiuso quedan pausados en el MCP. `until` = último día de pausa (AAAA-MM-DD, en
+ *                               su zona horaria) o `null` = hasta que la quite a mano. Pasado ese día se acaba sola.
  *   display.time_zone           zona horaria IANA con la que ve las fechas y a la que se ajusta el resumen diario
  *                               (defecto Europe/Madrid)
  *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
@@ -59,13 +62,39 @@ export type PreferenciasPantalla = {
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
 export type PreferenciasSeguridad = { idle_timeout_minutes: number | null };
 
+/** Pausa general: `until` es el ÚLTIMO día de pausa (inclusive) en la zona de la persona; `null` = sin fecha. */
+export type PreferenciasPausa = { active: boolean; until: string | null };
+
 export type PreferenciasApi = {
+  pause: PreferenciasPausa;
   notices: PreferenciasAvisos;
   display: PreferenciasPantalla;
   security: PreferenciasSeguridad;
 };
 
 /** ¿Es una zona horaria IANA que este sistema conoce («Europe/Madrid», «UTC»…)? */
+export function fechaValida(f: unknown): f is string {
+  if (typeof f !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
+  const d = new Date(`${f}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f;
+}
+
+/** El día de hoy (AAAA-MM-DD) en una zona horaria. */
+export function hoyEnZona(instante: Date, zona: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: zona,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instante);
+}
+
+/** ¿Está la pausa general en marcha ahora mismo? (activa y sin haber pasado el último día elegido). */
+export function pausaVigente(p: PreferenciasApi, ahora: Date = new Date()): boolean {
+  if (!p.pause.active) return false;
+  return p.pause.until === null || hoyEnZona(ahora, p.display.time_zone) <= p.pause.until;
+}
+
 export function zonaHorariaValida(z: unknown): z is string {
   if (
     typeof z !== "string" ||
@@ -104,6 +133,7 @@ export interface CambiosPreferenciasApi {
   /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
   display?: { time_zone?: string; time_format?: string };
   security?: { idle_timeout_minutes?: number | null };
+  pause?: { active?: boolean; until?: string | null };
 }
 
 /** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
@@ -123,6 +153,7 @@ export const PREFERENCIAS_POR_DEFECTO: PreferenciasApi = {
   },
   display: { time_zone: ZONA_POR_DEFECTO, time_format: "auto" },
   security: { idle_timeout_minutes: null },
+  pause: { active: false, until: null },
 };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
@@ -138,7 +169,14 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const al = esObjeto(av["token_alerts"]) ? av["token_alerts"] : {};
   const pa = esObjeto(raiz["display"]) ? raiz["display"] : {};
   const se = esObjeto(raiz["security"]) ? raiz["security"] : {};
+  const pz = esObjeto(raiz["pause"]) ? raiz["pause"] : {};
+  const pausaActiva = pz["active"] === true;
+  const zona = zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO;
+  const hasta = pausaActiva && fechaValida(pz["until"]) ? pz["until"] : null;
+  // Pasado el último día elegido, la pausa se acaba sola: así lo que se lee ya es lo que está vigente.
+  const caducada = hasta !== null && hasta < hoyEnZona(new Date(), zona);
   return {
+    pause: { active: pausaActiva && !caducada, until: caducada ? null : hasta },
     security: {
       idle_timeout_minutes: (MINUTOS_INACTIVIDAD as readonly unknown[]).includes(
         se["idle_timeout_minutes"],
@@ -179,6 +217,23 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.security.idle_timeout_minutes");
     seguridad = { idle_timeout_minutes: m };
   }
+  let pausa = actuales.pause;
+  const pz = cambios.pause;
+  const zonaNueva = cambios.display?.time_zone;
+  if (pz !== undefined) {
+    if (pz.active !== undefined && typeof pz.active !== "boolean")
+      throw new ErrorPreferenciasNoValidas("preferences.pause.active");
+    const activa = pz.active ?? pausa.active;
+    let hasta = pz.until !== undefined ? pz.until : pausa.until;
+    if (hasta !== null && !fechaValida(hasta))
+      throw new ErrorPreferenciasNoValidas("preferences.pause.until");
+    // Una fecha ya pasada no tiene sentido al ACTIVAR o cambiar la fecha (hoy sí vale: pausa de un solo día).
+    const zona = zonaNueva && zonaHorariaValida(zonaNueva) ? zonaNueva : actuales.display.time_zone;
+    if (activa && hasta !== null && pz.until !== undefined && hasta < hoyEnZona(new Date(), zona))
+      throw new ErrorPreferenciasNoValidas("preferences.pause.until");
+    if (!activa) hasta = null;
+    pausa = { active: activa, until: hasta };
+  }
   const d = cambios.display;
   let pantalla = actuales.display;
   if (d !== undefined) {
@@ -195,7 +250,7 @@ export function aplicarCambios(
     }
   }
   const n = cambios.notices;
-  if (n === undefined) return { ...actuales, display: pantalla, security: seguridad };
+  if (n === undefined) return { ...actuales, display: pantalla, security: seguridad, pause: pausa };
   const nuevos = { ...actuales.notices };
   if (n.muted_types !== undefined) {
     if (
@@ -226,7 +281,7 @@ export function aplicarCambios(
       throw new ErrorPreferenciasNoValidas("preferences.notices.publication_failed_email");
     nuevos.publication_failed_email = n.publication_failed_email as ModoCorreoFallo;
   }
-  return { ...actuales, notices: nuevos, display: pantalla, security: seguridad };
+  return { ...actuales, notices: nuevos, display: pantalla, security: seguridad, pause: pausa };
 }
 
 /** Las preferencias de una persona (con los valores por defecto donde no haya nada guardado). */

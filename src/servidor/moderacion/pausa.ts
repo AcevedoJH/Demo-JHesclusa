@@ -13,7 +13,8 @@
  */
 import { registrarError } from "../registro";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { servidoresMcp, user } from "../bd/esquema";
+import { ajustesUsuario, servidoresMcp, user } from "../bd/esquema";
+import { leerPreferencias, normalizarPreferencias, pausaVigente } from "../ajustes/preferencias";
 import { ErrorHttp } from "../http/errores";
 import type { Servidor } from "../http/contexto";
 import { clienteDelServicio, obtenerServicioMcpPorId } from "../mcp/servicioMcp";
@@ -83,9 +84,11 @@ export async function conciliarPausaPersona(
     .select()
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.propietario, idPersona), eq(servidoresMcp.tipo, TIPO_MULTIUSO)));
+  // Pausado si la CUENTA no está activa (moderación) o si la persona activó su pausa general («modo vacaciones»).
+  const vacaciones = pausaVigente(await leerPreferencias(deps.bd, idPersona), ahora);
   return recorrer(
     deps,
-    filas.map((fila) => ({ fila, pausar: p.estado !== "active" })),
+    filas.map((fila) => ({ fila, pausar: p.estado !== "active" || vacaciones })),
     ahora,
   );
 }
@@ -99,12 +102,16 @@ export async function conciliarPausaTodas(
   ahora: Date = new Date(),
 ): Promise<ResultadoPausa> {
   const filas = await deps.bd
-    .select({ fila: servidoresMcp, estado: user.estado })
+    .select({ fila: servidoresMcp, estado: user.estado, prefs: ajustesUsuario.preferencias })
     .from(servidoresMcp)
     .innerJoin(user, eq(user.id, servidoresMcp.propietario))
+    .leftJoin(ajustesUsuario, eq(ajustesUsuario.userId, servidoresMcp.propietario))
     .where(and(eq(servidoresMcp.tipo, TIPO_MULTIUSO), isNotNull(servidoresMcp.perfilMcp)));
   const dif = filas
-    .map((x) => ({ fila: x.fila, pausar: x.estado !== "active" }))
+    .map((x) => ({
+      fila: x.fila,
+      pausar: x.estado !== "active" || pausaVigente(normalizarPreferencias(x.prefs), ahora),
+    }))
     .filter((x) => x.pausar !== (x.fila.pausadoEn !== null));
   return recorrer(deps, dif, ahora);
 }

@@ -16,6 +16,7 @@ import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { anotar } from "../auditoria";
+import { leerPreferencias, pausaVigente } from "../ajustes/preferencias";
 import { servidoresMcp, user } from "../bd/esquema";
 import { ClienteCola } from "../mcp/clienteCola";
 import { ColaMultiuso, type ColaServidor, type TrabajoCola } from "../mcp/colaMultiuso";
@@ -243,6 +244,8 @@ const Aprobacion = z.object({ publish_now: z.boolean().optional() }).strict();
 /** `POST /servers/:sid/posts/:id/approve` + `If-Match` (+ `Idempotency-Key`; el MCP ya es idempotente por versión). */
 export async function postAprobar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
   const { a, fila, cliente } = await contexto(req, srv, p);
+  // Pausa general («modo vacaciones»): no se aprueba nada nuevo; las publicaciones se quedan pendientes.
+  if (pausaVigente(await leerPreferencias(srv.bd, a.idUsuario))) throw new ErrorHttp(409, "paused");
   const version = versionDe(req);
   const cuerpo = await leerJsonOpcional(req, Aprobacion);
   const job = await cliente.aprobar(p.id ?? "", version, a.actor, cuerpo.publish_now === true);

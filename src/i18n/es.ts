@@ -752,6 +752,22 @@ export const es = {
   idleBody: "Vamos a cerrar tu sesión por inactividad en {n} segundos.",
   idleStay: "Seguir conectado",
   idleClosed: "Hemos cerrado tu sesión por inactividad.",
+  pgTitle: "Pausa general",
+  pgDesc:
+    "Para cuando te vas de vacaciones o no quieres que salga nada: mientras esté activada no se aprueba ni se publica nada nuevo desde tu cuenta.",
+  pgSwitch: "Pausa general",
+  pgOn: "Activada",
+  pgOff: "Desactivada",
+  pgUntilLbl: "Hasta el (opcional)",
+  pgUntilHint:
+    "Último día de pausa, inclusive. Si lo dejas vacío, sigue hasta que la quites tú. Pasado ese día se reanuda sola.",
+  pgScope:
+    "Qué hace: en tus servidores con cola no se puede aprobar nada (las publicaciones se quedan pendientes) y tus servidores multiuso se pausan (no se mueve nada; no se borra nada). Lo que ya estaba aprobado en un servidor con cola, lo gestiona ese servidor. Al reanudar, lo multiuso aprobado cuya hora ya pasó (más de 60 min) se marca como fallido y tendrás que proponerlo de nuevo.",
+  pgBanner: "Pausa general activada: no se aprueba ni se publica nada nuevo.",
+  pgBannerUntil:
+    "Pausa general activada hasta el {fecha} (inclusive): no se aprueba ni se publica nada nuevo.",
+  pgResume: "Reanudar",
+  pgResumed: "Pausa general desactivada",
   dtTitle: "Fecha y hora",
   dtDesc:
     "Elige en qué zona horaria ves las fechas del panel y cómo se escribe la hora. Se guarda al cambiar.",
@@ -1004,6 +1020,8 @@ export const es = {
     "El titular ha desactivado este servidor para todos: no se puede usar (tampoco desde Claude Code). Puedes quitarlo si quieres.",
   srvHostBlockedNote:
     "El dominio de este servidor está bloqueado por el titular: no se puede usar (tampoco desde Claude Code). Puedes quitarlo si quieres.",
+  errGenPaused:
+    "Tienes la pausa general activada: no se aprueba nada hasta que la quites (Preferencias → Pausa general).",
   errGenServerBlocked:
     "El titular ha desactivado este servidor o ha bloqueado su dominio: no se puede usar.",
   errForbidden: "No se puede modificar a este usuario.",

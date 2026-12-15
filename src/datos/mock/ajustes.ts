@@ -42,6 +42,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     },
     pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
     seguridad: { cierreInactividadMin: null },
+    pausa: { activa: false, hasta: null },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -55,6 +56,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     confirmaciones: { ...ajustes.confirmaciones },
     pantalla: { ...ajustes.pantalla },
     seguridad: { ...ajustes.seguridad },
+    pausa: { ...ajustes.pausa },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -107,6 +109,17 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, seguridad: { ...ajustes.seguridad, ...se } };
+      }
+      const pz = cambios.pausa;
+      if (pz) {
+        if (
+          (pz.activa !== undefined && typeof pz.activa !== "boolean") ||
+          (pz.hasta !== undefined && pz.hasta !== null && !/^\d{4}-\d{2}-\d{2}$/.test(pz.hasta))
+        )
+          throw new ErrorFuente("validacion");
+        const nueva = { ...ajustes.pausa, ...pz };
+        // Al quitar la pausa se olvida la fecha, como hace el servidor.
+        ajustes = { ...ajustes, pausa: nueva.activa ? nueva : { activa: false, hasta: null } };
       }
       const pa = cambios.pantalla;
       if (pa) {

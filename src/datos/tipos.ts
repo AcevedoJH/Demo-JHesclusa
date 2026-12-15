@@ -1109,6 +1109,12 @@ export interface PreferenciasSeguridad {
   cierreInactividadMin: number | null;
 }
 
+/** Pausa general («modo vacaciones»): `hasta` = último día de pausa (AAAA-MM-DD) o `null` = hasta que la quite. */
+export interface PreferenciasPausa {
+  activa: boolean;
+  hasta: string | null;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1119,6 +1125,7 @@ export interface AjustesUsuario {
   avisos: PreferenciasAvisos;
   pantalla: PreferenciasPantalla;
   seguridad: PreferenciasSeguridad;
+  pausa: PreferenciasPausa;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1129,6 +1136,7 @@ export interface CambiosAjustes {
   avisos?: Partial<PreferenciasAvisos>;
   pantalla?: Partial<PreferenciasPantalla>;
   seguridad?: Partial<PreferenciasSeguridad>;
+  pausa?: Partial<PreferenciasPausa>;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1069,6 +1069,9 @@ export const EsquemaAjustes = z.object({
       security: z
         .object({ idle_timeout_minutes: z.number().nullable().default(null) })
         .default({ idle_timeout_minutes: null }),
+      pause: z
+        .object({ active: z.boolean().default(false), until: z.string().nullable().default(null) })
+        .default({ active: false, until: null }),
     })
     .default({
       notices: {
@@ -1079,6 +1082,7 @@ export const EsquemaAjustes = z.object({
       },
       display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
       security: { idle_timeout_minutes: null },
+      pause: { active: false, until: null },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1109,6 +1113,7 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
       ? d.preferences.security.idle_timeout_minutes
       : null,
   },
+  pausa: { activa: d.preferences.pause.active, hasta: d.preferences.pause.until },
   pantalla: {
     zonaHoraria: d.preferences.display.time_zone,
     formatoHora: (FORMATOS_HORA as readonly string[]).includes(d.preferences.display.time_format)

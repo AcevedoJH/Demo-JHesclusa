@@ -1,0 +1,41 @@
+"use client";
+
+/**
+ * Franja fija mientras la pausa general está activada: recuerda que no se aprueba ni se publica nada y deja
+ * reanudarla con un clic. Se actualiza sola cuando la tarjeta de Preferencias (u otra pestaña de la app) cambia la pausa.
+ */
+import { useSyncExternalStore } from "react";
+import { useAviso } from "@/componentes/ui/Avisos";
+import { Alerta } from "@/componentes/ui/Alerta";
+import { Boton } from "@/componentes/ui/Boton";
+import { useDatos } from "@/datos/fuente";
+import { claveDeError } from "@/i18n/errores";
+import { useTexto } from "@/i18n/proveedor";
+import { fijarPausaGeneral, pausaGeneralActual, suscribirPausaGeneral } from "@/lib/pausaGeneral";
+
+export function AvisoPausaGeneral() {
+  const t = useTexto();
+  const datos = useDatos();
+  const avisar = useAviso();
+  const pausa = useSyncExternalStore(suscribirPausaGeneral, pausaGeneralActual, pausaGeneralActual);
+  if (!pausa.activa) return null;
+
+  async function reanudar() {
+    try {
+      const g = await datos.ajustes.guardar({ pausa: { activa: false } });
+      fijarPausaGeneral(g.pausa);
+      avisar(t("pgResumed"));
+    } catch (err) {
+      avisar(t(claveDeError(err)));
+    }
+  }
+
+  return (
+    <Alerta tipo="warn" data-testid="aviso-pausa-general" style={{ marginBottom: 16 }}>
+      {pausa.hasta ? t("pgBannerUntil", { fecha: pausa.hasta }) : t("pgBanner")}{" "}
+      <Boton pequeno variante="primary" onClick={() => void reanudar()}>
+        {t("pgResume")}
+      </Boton>
+    </Alerta>
+  );
+}
