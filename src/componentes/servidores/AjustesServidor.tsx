@@ -23,6 +23,7 @@ import {
   aCambiosIg,
   BloqueCaducidadIg,
   caducidadIgValida,
+  caducidadIgIgual,
   estadoInicialIg,
   type EstadoCaducidadIg,
 } from "./CaducidadToken";
@@ -61,6 +62,8 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
   // — Fecha del token
   const [cad, setCad] = useState<EstadoCaducidadIg>(estadoInicialIg(servidor));
   const [falloFecha, setFalloFecha] = useState<Fallo>(null);
+  // «Guardar» se apaga mientras lo escrito sea lo que ya tiene el servidor (también justo tras guardar).
+  const sinCambiosIg = caducidadIgIgual(cad, estadoInicialIg(servidor));
 
   // Servidor multiuso: solo tiene token de Instagram si ese módulo está activado.
   const [igActivo, setIgActivo] = useState(false);
@@ -241,7 +244,7 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
               <Boton
                 variante="primary"
                 type="submit"
-                disabled={guardando || !caducidadIgValida(cad)}
+                disabled={guardando || !caducidadIgValida(cad) || sinCambiosIg}
               >
                 {t("setSave")}
               </Boton>

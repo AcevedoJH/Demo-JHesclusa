@@ -15,6 +15,7 @@
  */
 import { claveDeError } from "@/i18n/errores";
 import { useEffect, useRef, useState } from "react";
+import { CampoFechaHora } from "@/componentes/ui/CampoFechaHora";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { AreaTexto } from "@/componentes/ui/AreaTexto";
@@ -173,6 +174,12 @@ export function DetallePublicacion({
     }
     return cambios;
   }
+
+  // «Guardar» solo se enciende si hay algo distinto de lo guardado (texto, texto alternativo o fecha).
+  const sinCambios =
+    texto === (p.texto ?? "") &&
+    textoAlt === (p.textoAlt ?? "") &&
+    fecha === isoAInputLocal(p.publicarEn);
 
   /** Vuelve a pedir ESTA publicación al servidor (tras un conflicto) y la sustituye. */
   function recargarEsta() {
@@ -467,10 +474,9 @@ export function DetallePublicacion({
             onChange={(e) => setTextoAlt(e.target.value)}
           />
         )}
-        <Campo
+        <CampoFechaHora
           editable={editable}
           etiqueta={t("pubDate")}
-          type="datetime-local"
           value={fecha}
           disabled={!editable}
           onChange={(e) => setFecha(e.target.value)}
@@ -510,7 +516,7 @@ export function DetallePublicacion({
 
         {editable && (
           <div className="actions">
-            <Boton onClick={guardar} disabled={ocupado}>
+            <Boton onClick={guardar} disabled={ocupado || sinCambios}>
               {t("save")}
             </Boton>
             <Boton variante="danger" onClick={() => setModalRechazo(true)} disabled={ocupado}>
@@ -553,9 +559,8 @@ export function DetallePublicacion({
       {/* Rechazada (y fuera de la papelera): por si se rechazó sin querer, vuelve a «pendiente de aprobación». */}
       {p.estado === "rejected" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
-          <Campo
+          <CampoFechaHora
             etiqueta={t("reprogDate")}
-            type="datetime-local"
             value={fechaReprog}
             onChange={(e) => setFechaReprog(e.target.value)}
             ayuda={t("reprogHint")}
