@@ -16,6 +16,7 @@ import { exigirSesion, json, type Servidor } from "./contexto";
 export const ACCIONES_VISIBLES_PARA_LA_PERSONA = [
   "acceso.login",
   "acceso.login_2fa",
+  "acceso.login_social",
   "acceso.dispositivo_nuevo",
   "dos_factores.activar",
   "dos_factores.activar_correo",
@@ -27,6 +28,8 @@ export const ACCIONES_VISIBLES_PARA_LA_PERSONA = [
   "cuenta.correo_recuperacion_confirmar",
   "cuenta.correo_recuperacion_quitar",
   "cuenta.verificar_correo",
+  "cuenta.vincular_proveedor",
+  "cuenta.desvincular_proveedor",
   "cuenta.exportar",
   "cuenta.baja_solicitar",
   "cuenta.baja_cancelar",

@@ -31,11 +31,42 @@ import { useTexto } from "@/i18n/proveedor";
 import type { ClaveTexto } from "@/i18n/es";
 import { calcularEdad, EDAD_MINIMA, hoyIso } from "@/lib/edad";
 import { claveValida, correoValido } from "@/lib/validaciones";
+import { esProveedorSocial, mensajeSocial, useRetornoSocial } from "@/lib/retornoSocial";
+import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
+import type { IdentidadSocial } from "@/datos/tipos";
 
 /** Un error mostrado al usuario: la clave del texto y, a veces, los intentos que quedan. */
 interface ErrorFormulario {
   clave: ClaveTexto;
   intentosRestantes?: number | null;
+}
+
+/** Nombre visible de cada proveedor. */
+const NOMBRE_PROVEEDOR = { google: "Google", microsoft: "Microsoft", github: "GitHub" } as const;
+
+/** ¿El correo que probó el proveedor es el de la invitación? (Sin correo fijado todavía, se da por bueno.) */
+function coincide(probado: string | null, escrito: string, fijado: boolean): boolean {
+  if (!probado) return false;
+  return !fijado || probado.toLowerCase() === escrito.trim().toLowerCase();
+}
+
+// El token de la invitación se quita de la barra de direcciones; al ir al proveedor y volver se perdería. Se guarda
+// SOLO en esta pestaña (sessionStorage) justo antes de salir y se borra en cuanto se usa.
+const CLAVE_TOKEN_REGISTRO = "jah-registro-i";
+function guardarToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(CLAVE_TOKEN_REGISTRO, token);
+  } catch {
+    /* sin almacenamiento: habrá que abrir otra vez el enlace de la invitación */
+  }
+}
+function leerTokenGuardado(): string | null {
+  try {
+    // No se borra aquí (React puede llamar dos veces al inicializar el estado): se borra al usarlo, en el efecto.
+    return sessionStorage.getItem(CLAVE_TOKEN_REGISTRO);
+  } catch {
+    return null;
+  }
 }
 
 export function Registro() {
@@ -47,7 +78,12 @@ export function Registro() {
 
   // Token del enlace de invitación. Se lee UNA vez al abrir la pantalla (valor inicial del estado)
   // y se conserva aunque luego se quite de la dirección.
-  const [token] = useState<string | null>(() => parametros.get("i"));
+  // Si se vuelve de un proveedor (`?social=`), el token se guardó en esta pestaña antes de salir (ver `guardarToken`).
+  const [token] = useState<string | null>(() => parametros.get("i") ?? leerTokenGuardado());
+  // Vuelta del proveedor: o el id del proveedor (identidad confirmada) o el motivo de un fallo.
+  const retorno = useRetornoSocial();
+  const mensajeRetorno = mensajeSocial(retorno);
+  const [identidad, setIdentidad] = useState<IdentidadSocial | null>(null);
   // Indica si el componente sigue en pantalla (para no actualizar estado ya desmontado).
   const montado = useRef(true);
 
@@ -81,6 +117,11 @@ export function Registro() {
   useEffect(() => {
     if (!token) return;
     window.history.replaceState(null, "", "/register"); // el token ya no queda visible en la URL
+    try {
+      sessionStorage.removeItem(CLAVE_TOKEN_REGISTRO);
+    } catch {
+      /* nada que borrar */
+    }
     datos.acceso.consultarInvitacion(token).then((invitacion) => {
       if (montado.current && invitacion) {
         setCorreo(invitacion.correo);
@@ -88,6 +129,19 @@ export function Registro() {
       }
     });
   }, [token, datos]);
+
+  // Tras confirmar la identidad con un proveedor: se pide al servidor lo que demostró (correo) para enseñarlo.
+  useEffect(() => {
+    if (!esProveedorSocial(retorno)) return;
+    let vivo = true;
+    datos.acceso
+      .identidadSocial()
+      .then((i) => vivo && setIdentidad(i))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [retorno, datos]);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
@@ -149,6 +203,20 @@ export function Registro() {
 
           {/* Sin el enlace de invitación no se puede completar el registro: se explica. */}
           {!token && !correoFijado && <Alerta tipo="info">{t("regNoLink")}</Alerta>}
+          {mensajeRetorno && <Alerta tipo={mensajeRetorno.tipo}>{t(mensajeRetorno.clave)}</Alerta>}
+          {identidad && (
+            <Alerta tipo={coincide(identidad.correo, correo, correoFijado) ? "ok" : "info"}>
+              {t(
+                coincide(identidad.correo, correo, correoFijado)
+                  ? "socialRegVerified"
+                  : "socialRegMismatch",
+                {
+                  proveedor: NOMBRE_PROVEEDOR[identidad.proveedor],
+                  correo: identidad.correo ?? "—",
+                },
+              )}
+            </Alerta>
+          )}
           {error && (
             <Alerta tipo="err">
               {t(error.clave)}
@@ -240,6 +308,7 @@ export function Registro() {
             </Boton>
           </div>
 
+          <AccesoSocial intencion="register" alSalir={() => guardarToken(token)} />
           <p className="small login-enlace">
             <Link href="/login">{t("regBack")}</Link>
           </p>

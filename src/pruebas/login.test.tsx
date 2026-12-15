@@ -35,6 +35,31 @@ async function enviarClave(usuario: ReturnType<typeof userEvent.setup>, correo: 
 beforeEach(() => {
   sessionStorage.clear();
   empujar.mockClear();
+  window.history.replaceState(null, "", "/login");
+});
+
+describe("vuelta del proveedor (?social=)", () => {
+  it("sin cuenta vinculada: explica cómo vincularla y limpia la dirección", async () => {
+    window.history.replaceState(null, "", "/login?social=sin_cuenta");
+    renderizar();
+    expect(
+      await screen.findByText(/no está vinculada a ninguna cuenta de JHesclusa/),
+    ).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+
+  it("administración o 2FA propio: dice que se entra con contraseña", async () => {
+    window.history.replaceState(null, "", "/login?social=usa_contrasena");
+    renderizar();
+    expect(await screen.findByText(/entra con tu correo y contraseña/)).toBeInTheDocument();
+  });
+
+  it("un código desconocido se ignora (no se enseña nada)", async () => {
+    window.history.replaceState(null, "", "/login?social=inventado");
+    renderizar();
+    await screen.findByLabelText("Correo electrónico");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("acceso", () => {

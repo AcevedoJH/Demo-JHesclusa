@@ -55,6 +55,79 @@ function fuente(rutas: Parameters<typeof crearFetchFalso>[0], extra: object = {}
   return { ...f, datos: crearFuenteDatosHttp({ fetch: f.fetch, ...extra }) };
 }
 
+describe("acceso con proveedores (BE-15)", () => {
+  it("proveedores activos y dirección de inicio: rutas y cuerpo del contrato", async () => {
+    const f = fuente({
+      "GET /api/v1/auth/social/providers": { json: { providers: ["google", "github"] } },
+      "POST /api/v1/auth/social/start": { json: { url: "https://accounts.example/auth?x=1" } },
+    });
+    expect(await f.datos.acceso.proveedoresSociales()).toEqual(["google", "github"]);
+    expect(await f.datos.acceso.iniciarSocial("google", "register")).toBe(
+      "https://accounts.example/auth?x=1",
+    );
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ provider: "google", intent: "register" });
+  });
+
+  it("la identidad probada llega con el correo; sin prueba vigente (404) es null", async () => {
+    const ok = fuente({
+      "GET /api/v1/auth/social/identity": {
+        json: { provider: "github", email: "a@b.es", email_verified: true },
+      },
+    });
+    expect(await ok.datos.acceso.identidadSocial()).toEqual({
+      proveedor: "github",
+      correo: "a@b.es",
+      correoVerificado: true,
+    });
+    const nada = fuente({
+      "GET /api/v1/auth/social/identity": { estado: 404, json: { code: "not_found" } },
+    });
+    expect(await nada.datos.acceso.identidadSocial()).toBeNull();
+  });
+
+  it("cuentas vinculadas: se leen; vincular reconfirma la contraseña y desvincular también", async () => {
+    const lista = {
+      accounts: [
+        {
+          provider: "google",
+          email: "a@b.es",
+          email_verified: true,
+          linked_at: AHORA,
+          last_used_at: null,
+        },
+      ],
+      has_password: true,
+      available: ["google", "github"],
+    };
+    const f = fuente({
+      "GET /api/v1/me/linked-accounts": { json: lista },
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "POST /api/v1/auth/social/start": { json: { url: "https://accounts.example/auth" } },
+      "DELETE /api/v1/me/linked-accounts/google": { estado: 204 },
+    });
+    expect(await f.datos.cuenta.cuentasVinculadas()).toEqual({
+      cuentas: [
+        {
+          proveedor: "google",
+          correo: "a@b.es",
+          correoVerificado: true,
+          vinculadaEn: AHORA,
+          ultimoUsoEn: null,
+        },
+      ],
+      tieneContrasena: true,
+      disponibles: ["google", "github"],
+    });
+    expect(await f.datos.cuenta.iniciarVinculo("github", "una-clave-larga-1")).toBe(
+      "https://accounts.example/auth",
+    );
+    expect(f.llamadas.some((l) => l.url.endsWith("/auth/reauth"))).toBe(true);
+    expect(f.llamadas.at(-1)!.cuerpo).toEqual({ provider: "github", intent: "link" });
+    await f.datos.cuenta.desvincular("google", "una-clave-larga-1");
+    expect(f.llamadas.some((l) => l.metodo === "DELETE")).toBe(true);
+  });
+});
+
 describe("acceso", () => {
   it("la invitación válida da el correo; inválida o caducada da null (respuesta neutra)", async () => {
     const ok = fuente({ "POST /api/v1/auth/invitation/validate": { json: { email: "n@b.es" } } });

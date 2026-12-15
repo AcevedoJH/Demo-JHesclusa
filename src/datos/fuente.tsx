@@ -7,6 +7,9 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  CuentasVinculadas,
+  IdentidadSocial,
+  ProveedorSocial,
   CambiosPerfil,
   CambiosServidor,
   ExternoDePlataforma,
@@ -114,6 +117,15 @@ export interface FuenteAcceso {
   enviarCodigoCorreo(): Promise<void>;
   /** Cierra la sesión. */
   cerrarSesion(): Promise<void>;
+  /** Proveedores con los que se puede entrar ahora (los que el servidor tiene configurados). Sin ninguno: lista vacía. */
+  proveedoresSociales(): Promise<ProveedorSocial[]>;
+  /**
+   * Empieza el acceso o el registro con un proveedor: devuelve la dirección del proveedor a la que hay que
+   * llevar al navegador. Errores: `no_existe` (proveedor no activo) y `demasiadas_peticiones`.
+   */
+  iniciarSocial(proveedor: ProveedorSocial, intencion: "login" | "register"): Promise<string>;
+  /** Tras volver del proveedor para registrarse: lo que demostró (correo fijado), o `null` si no hay prueba vigente. */
+  identidadSocial(): Promise<IdentidadSocial | null>;
 }
 
 /**
@@ -458,6 +470,16 @@ export interface FuenteCuenta {
    * Errores: `estado` (ya está verificado) y `demasiadas_peticiones` (hay que esperar 10 minutos entre envíos).
    */
   reenviarVerificacion(): Promise<{ entregado: boolean }>;
+  /** «Cuentas vinculadas»: los proveedores unidos a esta cuenta y los disponibles. */
+  cuentasVinculadas(): Promise<CuentasVinculadas>;
+  /**
+   * Empieza a vincular un proveedor: reconfirma la contraseña y devuelve la dirección del proveedor a la que llevar
+   * al navegador. La fuente de demostración no sale de la página: vincula en el acto y devuelve `null`.
+   * Errores: `clave`, `no_existe` (proveedor no activo).
+   */
+  iniciarVinculo(proveedor: ProveedorSocial, clave: string): Promise<string | null>;
+  /** Desvincula un proveedor (pide la contraseña). Errores: `clave`, `estado` (es la única forma de entrar), `no_existe`. */
+  desvincular(proveedor: ProveedorSocial, clave: string): Promise<CuentasVinculadas>;
   /** Cierra UNA sesión de la lista. Errores: `no_existe` (ya no existe) y `estado` (es la actual). */
   cerrarSesion(id: string): Promise<EstadoCuenta>;
   /** Programa la baja con 14 días de gracia. Error: `clave`. */

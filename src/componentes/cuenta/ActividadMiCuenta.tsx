@@ -20,6 +20,7 @@ import { formatearFechaHora } from "@/lib/zonaHoraria";
 const TEXTO_ACCION: Record<string, ClaveTexto> = {
   "acceso.login": "actLogin",
   "acceso.login_2fa": "actLogin2fa",
+  "acceso.login_social": "actLoginSocial",
   "acceso.dispositivo_nuevo": "actNewDevice",
   "dos_factores.activar": "act2faOn",
   "dos_factores.activar_correo": "act2faMailOn",
@@ -31,6 +32,8 @@ const TEXTO_ACCION: Record<string, ClaveTexto> = {
   "cuenta.correo_recuperacion_confirmar": "actRecConfirm",
   "cuenta.correo_recuperacion_quitar": "actRecRemove",
   "cuenta.verificar_correo": "actMailVerified",
+  "cuenta.vincular_proveedor": "actLinkProvider",
+  "cuenta.desvincular_proveedor": "actUnlinkProvider",
   "cuenta.exportar": "actExport",
   "cuenta.baja_solicitar": "actDeleteAsk",
   "cuenta.baja_cancelar": "actDeleteCancel",

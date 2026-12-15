@@ -195,6 +195,31 @@ describe("Servidores", () => {
       expect(screen.queryByRole("button", { name: "Añadir mi servidor" })).toBeNull();
     });
 
+    it("el botón corto «+ Añadir servidor» (móvil) abre una ventana para elegir entre el mío y el externo", async () => {
+      const usuario = userEvent.setup();
+      sessionStorage.setItem("jah-sesion-demo", JSON.stringify(TITULAR));
+      renderizar(<Servidores />, await fuenteCon2FA());
+      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
+      const eleccion = await screen.findByRole("dialog", { name: "¿Qué servidor quieres añadir?" });
+      await usuario.click(
+        within(eleccion).getByRole("button", { name: "+ Añadir servidor externo" }),
+      );
+      expect(
+        await screen.findByRole("dialog", { name: "Añadir servidor MCP" }),
+      ).toBeInTheDocument();
+    });
+
+    it("quien no es titular solo ve el botón del servidor externo (sin el corto)", async () => {
+      sessionStorage.setItem(
+        "jah-sesion-demo",
+        JSON.stringify({ ...TITULAR, rol: "user", correo: "yo@ejemplo.com" }),
+      );
+      renderizar(<Servidores />);
+      await screen.findAllByRole("row");
+      expect(screen.getByRole("button", { name: "+ Añadir servidor externo" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "+ Añadir servidor" })).toBeNull();
+    });
+
     it("el titular lo añade con la contraseña y el servidor aparece en la lista", async () => {
       const usuario = userEvent.setup();
       sessionStorage.setItem("jah-sesion-demo", JSON.stringify(TITULAR));
@@ -245,7 +270,7 @@ describe("Servidores", () => {
     /** Abre la ventana y devuelve sus elementos principales. */
     async function abrir(usuario: ReturnType<typeof userEvent.setup>) {
       renderizar(<Servidores />, await fuenteCon2FA());
-      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
+      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor externo" }));
       const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
       // El formulario aparece cuando se confirma que la cuenta tiene 2FA.
       await within(modal).findByLabelText("Nombre");
@@ -265,7 +290,7 @@ describe("Servidores", () => {
     it("sin verificación en dos pasos NO deja añadir un servidor externo y enlaza a Mi cuenta", async () => {
       const usuario = userEvent.setup();
       renderizar(<Servidores />);
-      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor" }));
+      await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor externo" }));
       const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
       expect(
         await within(modal).findByText(/debes activar antes la verificación en dos pasos/),

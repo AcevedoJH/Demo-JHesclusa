@@ -27,6 +27,7 @@ import {
   ZONA_HORARIA_DEFECTO,
 } from "../tipos";
 import type {
+  CuentasVinculadas,
   Densidad,
   OrdenBandeja,
   PestanaInicial,
@@ -1301,3 +1302,44 @@ export const EsquemaAvisoResuelto = z.object({ id: Texto, key: Texto });
 /** Respuestas de `POST /notices/seen` y `POST /notices/:id/dismiss` (no hace falta leerlas, solo validarlas). */
 export const EsquemaAvisosVistos = z.object({ marked: z.number().int() });
 export const EsquemaAvisoDescartado = z.object({ dismissed: z.boolean() });
+
+/* ------------------------------ acceso con proveedores (BE-15) ------------------------------ */
+const ProveedorApi = z.enum(["google", "microsoft", "github"]);
+
+/** `GET /auth/social/providers`: los proveedores que el servidor tiene activos. */
+export const EsquemaProveedoresSociales = z.object({ providers: z.array(ProveedorApi) });
+/** `POST /auth/social/start`: la dirección del proveedor a la que se lleva al navegador. */
+export const EsquemaInicioSocial = z.object({ url: z.string().url() });
+/** `GET /auth/social/identity`: lo que el proveedor demostró (para el registro). */
+export const EsquemaIdentidadSocial = z.object({
+  provider: ProveedorApi,
+  email: z.string().nullable(),
+  email_verified: z.boolean(),
+});
+/** `GET /me/linked-accounts`. */
+export const EsquemaCuentasVinculadas = z.object({
+  accounts: z.array(
+    z.object({
+      provider: ProveedorApi,
+      email: z.string().nullable(),
+      email_verified: z.boolean(),
+      linked_at: z.string(),
+      last_used_at: z.string().nullable(),
+    }),
+  ),
+  has_password: z.boolean(),
+  available: z.array(ProveedorApi),
+});
+export const aCuentasVinculadas = (
+  d: z.infer<typeof EsquemaCuentasVinculadas>,
+): CuentasVinculadas => ({
+  cuentas: d.accounts.map((a) => ({
+    proveedor: a.provider,
+    correo: a.email,
+    correoVerificado: a.email_verified,
+    vinculadaEn: a.linked_at,
+    ultimoUsoEn: a.last_used_at,
+  })),
+  tieneContrasena: d.has_password,
+  disponibles: d.available,
+});

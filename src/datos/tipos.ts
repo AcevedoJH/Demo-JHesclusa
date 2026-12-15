@@ -1152,6 +1152,40 @@ export interface PreferenciasSeguridad {
   avisoDispositivoNuevo: boolean;
 }
 
+/** Proveedores con los que se puede entrar (BE-15). Apple queda fuera (ADR-026). */
+export type ProveedorSocial = "google" | "microsoft" | "github";
+export const PROVEEDORES_SOCIALES: readonly ProveedorSocial[] = ["google", "microsoft", "github"];
+
+/** Qué quiere hacer la persona al pulsar el botón de un proveedor. */
+export type IntencionSocial = "login" | "register" | "link";
+
+/** Una cuenta de un proveedor vinculada a la cuenta de la persona (nunca lleva tokens del proveedor). */
+export interface CuentaVinculada {
+  proveedor: ProveedorSocial;
+  /** Correo que dio el proveedor al vincular (puede no haber). */
+  correo: string | null;
+  correoVerificado: boolean;
+  /** Fecha de vinculación (ISO) y última vez que se entró con ella (ISO o `null`). */
+  vinculadaEn: string;
+  ultimoUsoEn: string | null;
+}
+
+/** Lo que muestra «Cuentas vinculadas» en Mi cuenta. */
+export interface CuentasVinculadas {
+  cuentas: CuentaVinculada[];
+  /** ¿Tiene contraseña? Si no, la última cuenta vinculada no se puede quitar (quedaría sin forma de entrar). */
+  tieneContrasena: boolean;
+  /** Proveedores que el servidor tiene activos (con claves puestas); el resto se ofrece como «próximamente». */
+  disponibles: ProveedorSocial[];
+}
+
+/** Lo que el proveedor ya demostró de la persona, para precargar el registro (el correo queda fijado). */
+export interface IdentidadSocial {
+  proveedor: ProveedorSocial;
+  correo: string | null;
+  correoVerificado: boolean;
+}
+
 /** Una línea de «Actividad de mi cuenta»: lo que la propia persona ve de SU cuenta (sin IP ni intentos fallidos). */
 export interface ActividadCuentaEntrada {
   id: string;

@@ -238,6 +238,20 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       await esperar(0);
     },
 
+    // Demostración: no hay proveedores configurados (la pantalla los ofrece como «próximamente»).
+    async proveedoresSociales() {
+      await esperar(0);
+      return [];
+    },
+    async iniciarSocial() {
+      await esperar(0);
+      throw new ErrorFuente("no_existe");
+    },
+    async identidadSocial() {
+      await esperar(0);
+      return null;
+    },
+
     async cerrarSesion() {
       await esperar(0);
       sesion = null;

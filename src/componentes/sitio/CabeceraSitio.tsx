@@ -8,7 +8,7 @@
  * de la demo (proyecto aparte, doc 29), sin pasar por el acceso real.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import { MenuUsuarioSitio } from "@/componentes/sitio/MenuUsuarioSitio";
@@ -22,9 +22,27 @@ export function CabeceraSitio() {
   const [abierto, setAbierto] = useState(false);
   const autenticado = sesion.estado === "autenticado";
   const cerrar = () => setAbierto(false);
+  const cabecera = useRef<HTMLElement>(null);
+
+  // Con el menú desplegado (móvil): tocar fuera de la cabecera o pulsar Escape lo cierra.
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => {
+      if (cabecera.current && !cabecera.current.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAbierto(false);
+    };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [abierto]);
 
   return (
-    <header className="sitio-cabecera">
+    <header className="sitio-cabecera" ref={cabecera}>
       <a className="sitio-saltar" href="#contenido">
         {E.irAContenido[idioma]}
       </a>

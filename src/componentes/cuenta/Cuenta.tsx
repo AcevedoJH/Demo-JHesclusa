@@ -17,6 +17,7 @@ import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Boton } from "@/componentes/ui/Boton";
 import { PerfilEditable } from "@/componentes/cuenta/PerfilEditable";
+import { CuentasVinculadasTarjeta } from "@/componentes/cuenta/CuentasVinculadas";
 import { ActividadMiCuenta } from "@/componentes/cuenta/ActividadMiCuenta";
 import { AjustesSeguridad } from "@/componentes/cuenta/AjustesSeguridad";
 import { Interruptor } from "@/componentes/ui/Interruptor";
@@ -359,6 +360,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             </div>
             <ActividadMiCuenta />
           </Tarjeta>
+          <CuentasVinculadasTarjeta />
         </>
       )}
 

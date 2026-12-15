@@ -1,13 +1,22 @@
-// Botones de entrada con Google, Microsoft y GitHub (solo interfaz) y su aviso legal.
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+// Botones de entrada con Google, Microsoft y GitHub (BE-15, paso 4) y su aviso legal.
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
+import { AccesoSocial, irA } from "@/componentes/estructura/AccesoSocial";
+import { crearFuenteDatosMock } from "@/datos/mock";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 
-function renderizar() {
+/** Fuente de demostración con proveedores «activos» (la real los pide al servidor). */
+function fuenteConProveedores(activos: ("google" | "microsoft" | "github")[]) {
+  const fuente = crearFuenteDatosMock(0);
+  fuente.acceso.proveedoresSociales = async () => activos;
+  fuente.acceso.iniciarSocial = vi.fn(async (p) => `https://proveedor.example/${p}`);
+  return fuente;
+}
+
+function renderizar(fuente = crearFuenteDatosMock(0)) {
   return render(
-    <Proveedores>
+    <Proveedores fuente={fuente}>
       <AccesoSocial />
     </Proveedores>,
   );
@@ -37,10 +46,23 @@ describe("entrar con un proveedor", () => {
     );
   });
 
-  it("de momento avisa de que el acceso se conectará con el servidor", async () => {
+  it("un proveedor sin activar en el servidor avisa de que todavía no está disponible", async () => {
     const usuario = userEvent.setup();
     renderizar();
-    await usuario.click(screen.getByRole("button", { name: "Continuar con Google" }));
-    expect(await screen.findByText(/Disponible cuando se conecte el servidor/)).toBeInTheDocument();
+    await usuario.click(await screen.findByRole("button", { name: "Continuar con Google" }));
+    expect(await screen.findByText(/todavía no está activado/)).toBeInTheDocument();
+  });
+
+  it("un proveedor activo pide la dirección al servidor y lleva allí al navegador", async () => {
+    const usuario = userEvent.setup();
+    const ir = vi.spyOn(irA, "ir").mockImplementation(() => undefined);
+    const fuente = fuenteConProveedores(["google"]);
+    renderizar(fuente);
+    const boton = screen.getByRole("button", { name: "Continuar con Google" });
+    await waitFor(() => expect(boton).toBeEnabled());
+    await usuario.click(boton);
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("https://proveedor.example/google"));
+    expect(fuente.acceso.iniciarSocial).toHaveBeenCalledWith("google", "login");
+    ir.mockRestore();
   });
 });

@@ -170,7 +170,13 @@ export const es = {
   colLastUse: "Último uso",
   serversIntro:
     "Los servidores MCP que ya son tuyos: los que has configurado desde el catálogo y los que has añadido por tu cuenta.",
-  addServer: "+ Añadir servidor",
+  addServer: "+ Añadir servidor externo",
+  addServerShort: "+ Añadir servidor",
+  addChooseTitle: "¿Qué servidor quieres añadir?",
+  addChooseMine:
+    "Un servidor tuyo de JHesclusa (multiuso): lo operas tú y la plataforma lo comprueba antes de guardarlo.",
+  addChooseExternal:
+    "Un servidor de un tercero: no está revisado ni avalado, así que antes tendrás que hacer una declaración de confianza.",
   online: "En línea",
   noResp: "Sin respuesta",
   agoS: "hace {n} s",
@@ -813,6 +819,9 @@ export const es = {
   actLogin: "Entrada a tu cuenta",
   actLogin2fa: "Entrada con verificación en dos pasos",
   actNewDevice: "Entrada desde un dispositivo nuevo",
+  actLoginSocial: "Entrada con una cuenta de otro proveedor",
+  actLinkProvider: "Cuenta de otro proveedor vinculada",
+  actUnlinkProvider: "Cuenta de otro proveedor desvinculada",
   act2faOn: "Verificación en dos pasos activada",
   act2faMailOn: "Verificación en dos pasos por correo activada",
   act2faOff: "Verificación en dos pasos desactivada",
@@ -1018,7 +1027,56 @@ export const es = {
   socialGoogle: "Continuar con Google",
   socialMicrosoft: "Continuar con Microsoft",
   socialGithub: "Continuar con GitHub",
-  socialSoon: "Disponible cuando se conecte el servidor: aquí se abrirá el acceso del proveedor.",
+  socialSoon:
+    "Este proveedor todavía no está activado. Por ahora entra con tu correo y contraseña.",
+  socialMsgNoAccount:
+    "Esa cuenta del proveedor no está vinculada a ninguna cuenta de JHesclusa. Entra con tu correo y contraseña y vincúlala en Ajustes → Mi cuenta. El registro sigue siendo solo por invitación.",
+  socialMsgUsePassword:
+    "Esta cuenta tiene verificación en dos pasos propia (o es de administración): entra con tu correo y contraseña.",
+  socialMsgAlreadyLinked:
+    "Esa cuenta del proveedor ya está vinculada a una cuenta de JHesclusa: entra desde la pantalla de acceso.",
+  socialMsgBadState:
+    "No hemos podido comprobar ese acceso (el enlace caducó o no era de esta sesión). Inténtalo de nuevo.",
+  socialMsgCancelled: "Cancelaste el acceso en el proveedor. No se ha cambiado nada.",
+  socialMsgError:
+    "El proveedor no ha podido confirmar tu identidad. Inténtalo de nuevo en unos minutos.",
+  socialMsgTooMany: "Demasiados intentos desde esta conexión. Espera unos minutos.",
+  socialMsgNoEmail: "El proveedor no nos ha dado un correo, así que no se puede continuar con él.",
+  socialMsgSession:
+    "Tu sesión cambió durante la vinculación y no se ha vinculado nada. Inténtalo de nuevo.",
+  socialMsgOtherAccount: "Esa cuenta del proveedor ya está vinculada a otra cuenta de JHesclusa.",
+  socialMsgHasProvider:
+    "Esta cuenta ya tiene vinculada otra cuenta de ese proveedor. Desvincula primero la anterior.",
+  socialMsgLinked: "Cuenta vinculada. Te hemos enviado un aviso por correo.",
+  socialRegHint:
+    "Opcional: confirma tu correo con un proveedor para poder entrar luego sin contraseña. El formulario hay que completarlo igualmente.",
+  socialRegVerified:
+    "Has confirmado tu identidad con {proveedor} ({correo}). Completa el registro.",
+  socialRegMismatch:
+    "El correo de {proveedor} ({correo}) no coincide con el de la invitación: el registro seguirá con contraseña y no se vinculará esa cuenta.",
+  linkedTitle: "Cuentas vinculadas",
+  linkedIntro:
+    "Vincula una cuenta de Google, Microsoft o GitHub para entrar sin escribir la contraseña. Solo puedes vincular una de cada proveedor; el registro sigue siendo solo por invitación.",
+  linkedNone: "No tienes ninguna cuenta vinculada.",
+  linkedOn: "Vinculada el {fecha}",
+  linkedLastUsed: "Último acceso: {fecha}",
+  linkedNeverUsed: "Aún no has entrado con ella",
+  linkedUnverified: "El proveedor no garantiza este correo",
+  linkedLink: "Vincular",
+  linkedUnlink: "Desvincular",
+  linkedUnavailable: "Aún no disponible",
+  linkedLinkTitle: "Vincular {proveedor}",
+  linkedLinkText:
+    "Confirma tu contraseña. Te llevaremos a {proveedor} para identificarte y volverás aquí.",
+  linkedLinkGo: "Ir a {proveedor}",
+  linkedUnlinkTitle: "Desvincular {proveedor}",
+  linkedUnlinkText:
+    "Dejarás de poder entrar con {proveedor}. Podrás vincularla de nuevo cuando quieras y te avisaremos por correo.",
+  linkedUnlinkGo: "Desvincular",
+  linkedLastWay:
+    "Es tu única forma de entrar: sin contraseña, desvincularla te dejaría sin acceso.",
+  linkedUnlinked: "Cuenta desvinculada",
+  linkedLinkedNow: "Cuenta vinculada",
   socialLegalA: "Al continuar con un proveedor aceptas los ",
   socialLegalB: " y la ",
   socialLegalC:
