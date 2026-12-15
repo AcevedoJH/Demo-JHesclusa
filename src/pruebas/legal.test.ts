@@ -79,6 +79,18 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
       }
       // La base jurídica de la política de privacidad debe estar a la vista.
       expect(texto("privacidad")).toMatch(/6\.1\.b|6\(1\)\(b\)/);
+      // Decisión 2026-12-16: los proveedores aún no están activos y solo sirven para ENTRAR y VINCULAR; el
+      // registro no los usa. Las tres páginas lo dicen, y la de cookies nombra la cookie técnica del proceso.
+      for (const clave of ["privacidad", "cookies", "terminos"] as const) {
+        expect(texto(clave), `${clave} ${idioma}`).toMatch(/próximamente|coming soon/);
+      }
+      expect(texto("privacidad")).toMatch(
+        /registro sigue siendo solo por invitación|registration is still by invitation only/,
+      );
+      expect(texto("terminos")).toMatch(
+        /no se puede crear una cuenta con un proveedor|cannot be created with a provider/,
+      );
+      expect(texto("cookies")).toMatch(/jah-social/);
     }
   });
 });

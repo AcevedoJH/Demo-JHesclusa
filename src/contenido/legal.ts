@@ -117,9 +117,9 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
-        titulo: "Entrar con Google, Microsoft o GitHub",
+        titulo: "Entrar con Google, Microsoft o GitHub (próximamente)",
         texto:
-          "Puedes iniciar sesión con tu cuenta de Google, Microsoft o GitHub, siempre que tengas una invitación (el registro sigue siendo solo por invitación y el correo de esa cuenta debe ser el de la invitación). Al elegir un proveedor, este te identifica y nos comunica únicamente tu identificador de usuario en ese proveedor, tu nombre y tu correo verificado: no recibimos tu contraseña, no accedemos a tus contactos, archivos ni repositorios y no conservamos los permisos que el proveedor nos entrega tras el acceso. Usamos esos datos solo para crear y gestionar tu cuenta y para la seguridad del servicio. Base jurídica: ejecución del servicio que solicitas (RGPD, art. 6.1.b) e interés legítimo en la seguridad (art. 6.1.f). El proveedor es un responsable independiente del tratamiento de tu cuenta con él y puede tratar datos fuera de la UE conforme a sus propias condiciones y política de privacidad, que no controlamos. Si prefieres no usar un proveedor, puedes entrar con correo, contraseña y verificación en dos pasos.",
+          "Todavía no está activo: hoy solo se entra con correo, contraseña y, si la tienes, verificación en dos pasos. Cuando se active, podrás VINCULAR a tu cuenta (desde «Mi cuenta») una cuenta de Google, Microsoft o GitHub para entrar con ella; el registro sigue siendo solo por invitación, con contraseña, y no se puede crear una cuenta con un proveedor (esa posibilidad se ofrecerá más adelante, cuando el servicio se abra al público, y entonces actualizaremos esta política). Para vincularla te pedimos tu contraseña y te enviamos un aviso por correo; también al desvincularla. Al elegir un proveedor, este te identifica y nos comunica únicamente tu identificador de usuario en él, tu nombre y tu correo con su estado de verificación: no recibimos tu contraseña, no accedemos a tus contactos, archivos ni repositorios y no guardamos los permisos que el proveedor nos entrega tras el acceso. De todo ello conservamos solo tu identificador en el proveedor, el correo que nos indica (y si lo da por verificado) y las fechas de vinculación y de último uso; el nombre no se guarda. Lo usamos solo para reconocer tu cuenta cuando entras con ese proveedor y para la seguridad del servicio. Esos datos se incluyen en la descarga de tus datos y se eliminan cuando desvinculas la cuenta o borras la tuya. Base jurídica: ejecución del servicio que solicitas (RGPD, art. 6.1.b) e interés legítimo en la seguridad (art. 6.1.f). El proveedor es un responsable independiente del tratamiento de tu cuenta con él y puede tratar datos fuera de la UE conforme a sus propias condiciones y política de privacidad, que no controlamos. Por ahora, los administradores y quienes tengan activada su propia verificación en dos pasos no pueden entrar con proveedor. Es opcional: puedes seguir entrando siempre con correo, contraseña y verificación en dos pasos.",
         normas: ["rgpd"],
       },
       {
@@ -143,13 +143,13 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Quién más accede a tus datos",
         texto:
-          "• Cloudflare: nos da el túnel de acceso, el DNS y el control de acceso de administración, ejecuta el servicio que recibe los formularios de contacto y de denuncias (un Worker), y aloja el guardián de secretos y las copias de seguridad cifradas. Como termina el cifrado en su red, puede ver el tráfico que pasa por ella. Actúa como encargado nuestro.\n• Nuestro servidor: el panel y su base de datos funcionan en un servidor del propio titular, en España.\n• Brevo (empresa francesa, con servidores en la Unión Europea): enviará las invitaciones, los avisos, los correos de recuperación de contraseña y los códigos de verificación en dos pasos por correo (de un solo uso; caducan a los 10 minutos y los guardamos solo como huella irreversible). Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Resend (proveedor de correo con sede en Estados Unidos): enviará el acuse de recibo de los formularios de contacto y de denuncias y el aviso al titular. Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Proveedores de acceso (Google, Microsoft, GitHub) y reCAPTCHA: se explican en sus secciones.\n\nNo vendemos ni cedemos tus datos a nadie con fines comerciales. Solo los comunicamos a una autoridad cuando una norma nos obliga a ello.",
+          "• Cloudflare: nos da el túnel de acceso, el DNS y el control de acceso de administración, ejecuta el servicio que recibe los formularios de contacto y de denuncias (un Worker), y aloja el guardián de secretos y las copias de seguridad cifradas. Como termina el cifrado en su red, puede ver el tráfico que pasa por ella. Actúa como encargado nuestro.\n• Nuestro servidor: el panel y su base de datos funcionan en un servidor del propio titular, en España.\n• Brevo (empresa francesa, con servidores en la Unión Europea): enviará las invitaciones, los avisos, los correos de recuperación de contraseña y los códigos de verificación en dos pasos por correo (de un solo uso; caducan a los 10 minutos y los guardamos solo como huella irreversible). Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Resend (proveedor de correo con sede en Estados Unidos): enviará el acuse de recibo de los formularios de contacto y de denuncias y el aviso al titular. Actúa como encargado nuestro, con el contrato que exige el artículo 28 del RGPD.\n• Proveedores de acceso (Google, Microsoft, GitHub; cuando se activen) y reCAPTCHA: se explican en sus secciones.\n\nNo vendemos ni cedemos tus datos a nadie con fines comerciales. Solo los comunicamos a una autoridad cuando una norma nos obliga a ello.",
         normas: ["rgpd"],
       },
       {
         titulo: "Transferencias fuera de la Unión Europea",
         texto:
-          "Algunos de los proveedores citados (Cloudflare, Resend, Google, Microsoft, GitHub) pueden tratar datos en Estados Unidos u otros países. Cuando ocurre, la transferencia se ampara en las garantías del capítulo V del RGPD: una decisión de adecuación (el Marco de Privacidad de Datos UE–EE. UU., para las empresas que están adheridas) o las cláusulas contractuales tipo de la Comisión Europea. Puedes pedirnos más información en el correo de contacto.",
+          "Algunos de los proveedores citados (Cloudflare, Resend y, cuando se activen, Google, Microsoft y GitHub) pueden tratar datos en Estados Unidos u otros países. Cuando ocurre, la transferencia se ampara en las garantías del capítulo V del RGPD: una decisión de adecuación (el Marco de Privacidad de Datos UE–EE. UU., para las empresas que están adheridas) o las cláusulas contractuales tipo de la Comisión Europea. Puedes pedirnos más información en el correo de contacto.",
         normas: ["rgpd"],
       },
       {
@@ -227,9 +227,9 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["lssi", "eprivacy"],
       },
       {
-        titulo: "Entrar con un proveedor (Google, Microsoft o GitHub)",
+        titulo: "Entrar con un proveedor (Google, Microsoft o GitHub; próximamente)",
         texto:
-          "Al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. En JHesclusa solo guardamos nuestras cookies técnicas de sesión y seguridad.",
+          "Todavía no está activo. Cuando lo esté, al pulsar el botón de un proveedor sales un momento a su página para identificarte. Las cookies que use esa página las establece el proveedor, no nosotros, y se rigen por su política de cookies. De nuestra parte, al iniciar ese proceso guardamos una cookie técnica y firmada (jah-social, HttpOnly, SameSite=Lax) que dura 10 minutos como máximo y sirve solo para comprobar que quien vuelve del proveedor es quien salió; no contiene datos personales y se borra al terminar. Es de «estricta necesidad» para esa función, que solicitas tú al pulsar el botón. Aparte de ella, solo guardamos nuestras cookies técnicas de sesión y seguridad.",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -278,9 +278,9 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
-        titulo: "Acceso con la cuenta de un proveedor",
+        titulo: "Acceso con la cuenta de un proveedor (próximamente)",
         texto:
-          "Si entras con Google, Microsoft o GitHub, sigues sujeto a estos términos y también a las condiciones de ese proveedor, de las que no somos responsables. Eres responsable de proteger tu cuenta del proveedor (por ejemplo, con su verificación en dos pasos): quien acceda a ella podría entrar en tu cuenta aquí. Con este método se siguen exigiendo la invitación y la edad mínima de 18 años.",
+          "Todavía no está activo. Cuando lo esté, podrás vincular a tu cuenta una de Google, Microsoft o GitHub para entrar con ella (opcional). Si lo haces, sigues sujeto a estos términos y también a las condiciones de ese proveedor, de las que no somos responsables. Eres responsable de proteger tu cuenta del proveedor (por ejemplo, con su verificación en dos pasos): quien acceda a ella podría entrar en tu cuenta aquí. El registro sigue siendo solo por invitación, con contraseña y con la edad mínima de 18 años; no se puede crear una cuenta con un proveedor. Cuando se abra el servicio al público, esta posibilidad podrá ampliarse y actualizaremos estos términos.",
         normas: [],
       },
       {
@@ -399,7 +399,7 @@ const ES: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Limitaciones conocidas",
         texto:
-          "• Contenido de terceros: las páginas de acceso de Google, Microsoft y GitHub, el reCAPTCHA de Google y el contenido que las personas usuarias suben o programan (por ejemplo, imágenes sin texto alternativo) no están bajo nuestro control.\n• Las publicaciones en Instagram quedan sujetas a la accesibilidad de esa plataforma; JHesclusa permite añadir texto alternativo en las fotos, pero no puede obligar a que sea adecuado.\n• Los documentos de las normas enlazadas son los de sus sitios oficiales.\n\nEstamos trabajando para corregir lo que encontremos.",
+          "• Contenido de terceros: las páginas de acceso de Google, Microsoft y GitHub (cuando se activen), el reCAPTCHA de Google y el contenido que las personas usuarias suben o programan (por ejemplo, imágenes sin texto alternativo) no están bajo nuestro control.\n• Las publicaciones en Instagram quedan sujetas a la accesibilidad de esa plataforma; JHesclusa permite añadir texto alternativo en las fotos, pero no puede obligar a que sea adecuado.\n• Los documentos de las normas enlazadas son los de sus sitios oficiales.\n\nEstamos trabajando para corregir lo que encontremos.",
         normas: ["accesibilidad"],
       },
       {
@@ -518,9 +518,9 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
-        titulo: "Signing in with Google, Microsoft or GitHub",
+        titulo: "Signing in with Google, Microsoft or GitHub (coming soon)",
         texto:
-          "You can sign in with your Google, Microsoft or GitHub account, as long as you have an invitation (registration is still by invitation only and the email of that account must be the one in the invitation). When you choose a provider, it identifies you and tells us only your user ID with that provider, your name and your verified email: we do not receive your password, we do not access your contacts, files or repositories, and we do not keep the permissions the provider gives us after sign-in. We use that data only to create and manage your account and for the security of the service. Legal basis: performance of the service you request (GDPR, art. 6(1)(b)) and legitimate interest in security (art. 6(1)(f)). The provider is an independent controller of the processing of your account with it and may process data outside the EU under its own conditions and privacy policy, which we do not control. If you prefer not to use a provider, you can sign in with email, password and two-step verification.",
+          "It is not active yet: today you can only sign in with email, password and, if you have it, two-step verification. Once active, you will be able to LINK a Google, Microsoft or GitHub account to your account (from “My account”) and sign in with it; registration is still by invitation only, with a password, and an account cannot be created with a provider (that option will be offered later, when the service opens to the public, and we will then update this policy). To link it we ask for your password and send you a notice by email; the same when you unlink it. When you choose a provider, it identifies you and tells us only your user ID with it, your name and your email with its verification status: we do not receive your password, we do not access your contacts, files or repositories, and we do not keep the permissions the provider gives us after sign-in. Of all that we keep only your ID with the provider, the email it gives us (and whether it considers it verified) and the dates of linking and last use; the name is not stored. We use it only to recognise your account when you sign in with that provider and for the security of the service. That data is included in the download of your data and is deleted when you unlink the account or delete yours. Legal basis: performance of the service you request (GDPR, art. 6(1)(b)) and legitimate interest in security (art. 6(1)(f)). The provider is an independent controller of the processing of your account with it and may process data outside the EU under its own conditions and privacy policy, which we do not control. For now, administrators and people who have turned on their own two-step verification cannot sign in with a provider. It is optional: you can always keep signing in with email, password and two-step verification.",
         normas: ["rgpd"],
       },
       {
@@ -544,13 +544,13 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Who else has access to your data",
         texto:
-          "• Cloudflare: provides the access tunnel, DNS and administration access control, runs the service that receives the contact and reporting forms (a Worker), and hosts the secrets guardian and the encrypted backups. Because encryption terminates on its network, it can see the traffic that passes through it. It acts as our processor.\n• Our server: the panel and its database run on a server belonging to the owner, in Spain.\n• Brevo (a French company, with servers in the European Union): it will send invitations, notices, password recovery emails and two-step verification codes by email (single use; they expire after 10 minutes and we keep them only as an irreversible fingerprint). It acts as our processor, under the contract required by article 28 GDPR.\n• Resend (an email provider based in the United States): it will send the acknowledgement of the contact and reporting forms and the notice to the owner. It acts as our processor, under the contract required by article 28 GDPR.\n• Sign-in providers (Google, Microsoft, GitHub) and reCAPTCHA: explained in their own sections.\n\nWe do not sell or transfer your data to anyone for commercial purposes. We disclose it to an authority only when a rule obliges us to.",
+          "• Cloudflare: provides the access tunnel, DNS and administration access control, runs the service that receives the contact and reporting forms (a Worker), and hosts the secrets guardian and the encrypted backups. Because encryption terminates on its network, it can see the traffic that passes through it. It acts as our processor.\n• Our server: the panel and its database run on a server belonging to the owner, in Spain.\n• Brevo (a French company, with servers in the European Union): it will send invitations, notices, password recovery emails and two-step verification codes by email (single use; they expire after 10 minutes and we keep them only as an irreversible fingerprint). It acts as our processor, under the contract required by article 28 GDPR.\n• Resend (an email provider based in the United States): it will send the acknowledgement of the contact and reporting forms and the notice to the owner. It acts as our processor, under the contract required by article 28 GDPR.\n• Sign-in providers (Google, Microsoft, GitHub; once active) and reCAPTCHA: explained in their own sections.\n\nWe do not sell or transfer your data to anyone for commercial purposes. We disclose it to an authority only when a rule obliges us to.",
         normas: ["rgpd"],
       },
       {
         titulo: "Transfers outside the European Union",
         texto:
-          "Some of the providers mentioned (Cloudflare, Resend, Google, Microsoft, GitHub) may process data in the United States or other countries. When that happens, the transfer relies on the safeguards of Chapter V GDPR: an adequacy decision (the EU–US Data Privacy Framework, for companies that have joined it) or the European Commission’s standard contractual clauses. You can ask us for more information at the contact email.",
+          "Some of the providers mentioned (Cloudflare, Resend and, once active, Google, Microsoft and GitHub) may process data in the United States or other countries. When that happens, the transfer relies on the safeguards of Chapter V GDPR: an adequacy decision (the EU–US Data Privacy Framework, for companies that have joined it) or the European Commission’s standard contractual clauses. You can ask us for more information at the contact email.",
         normas: ["rgpd"],
       },
       {
@@ -629,9 +629,9 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["lssi", "eprivacy"],
       },
       {
-        titulo: "Signing in with a provider (Google, Microsoft or GitHub)",
+        titulo: "Signing in with a provider (Google, Microsoft or GitHub; coming soon)",
         texto:
-          "When you press a provider’s button you leave for a moment to its page to identify yourself. The cookies that page uses are set by the provider, not by us, and are governed by its cookie policy. In JHesclusa we only store our own technical session and security cookies.",
+          "It is not active yet. Once it is, when you press a provider’s button you leave for a moment to its page to identify yourself. The cookies that page uses are set by the provider, not by us, and are governed by its cookie policy. For our part, when that process starts we store a signed technical cookie (jah-social, HttpOnly, SameSite=Lax) that lasts 10 minutes at most and is used only to check that whoever comes back from the provider is the one who left; it holds no personal data and is deleted when the process ends. It is “strictly necessary” for that function, which you request by pressing the button. Apart from it, we only store our own technical session and security cookies.",
         normas: ["lssi", "eprivacy"],
       },
       {
@@ -680,9 +680,9 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
         normas: ["rgpd"],
       },
       {
-        titulo: "Signing in with a provider’s account",
+        titulo: "Signing in with a provider’s account (coming soon)",
         texto:
-          "If you sign in with Google, Microsoft or GitHub, you remain subject to these terms and also to that provider’s conditions, for which we are not responsible. You are responsible for protecting your provider account (for example, with its two-step verification): whoever gets into it could get into your account here. With this method the invitation and the minimum age of 18 are still required.",
+          "It is not active yet. Once it is, you will be able to link a Google, Microsoft or GitHub account to your account to sign in with it (optional). If you do, you remain subject to these terms and also to that provider’s conditions, for which we are not responsible. You are responsible for protecting your provider account (for example, with its two-step verification): whoever gets into it could get into your account here. Registration is still by invitation only, with a password and the minimum age of 18; an account cannot be created with a provider. When the service opens to the public this option may be extended and we will update these terms.",
         normas: [],
       },
       {
@@ -801,7 +801,7 @@ const EN: Record<ClaveLegal, ContenidoLegal> = {
       {
         titulo: "Known limitations",
         texto:
-          "• Third-party content: the sign-in pages of Google, Microsoft and GitHub, Google reCAPTCHA and content that users upload or schedule (for example, images without alternative text) are outside our control.\n• Instagram posts are subject to that platform’s accessibility; JHesclusa lets you add alternative text to photos but cannot make sure it is adequate.\n• The legal texts we link to are those of their official websites.\n\nWe are working to fix what we find.",
+          "• Third-party content: the sign-in pages of Google, Microsoft and GitHub (once active), Google reCAPTCHA and content that users upload or schedule (for example, images without alternative text) are outside our control.\n• Instagram posts are subject to that platform’s accessibility; JHesclusa lets you add alternative text to photos but cannot make sure it is adequate.\n• The legal texts we link to are those of their official websites.\n\nWe are working to fix what we find.",
         normas: ["accesibilidad"],
       },
       {

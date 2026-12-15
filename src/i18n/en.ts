@@ -1047,6 +1047,8 @@ export const en: Record<ClaveTexto, string> = {
   socialMsgLinked: "Account linked. We have sent you a notice by email.",
   socialRegHint:
     "Optional: confirm your email with a provider so you can sign in later without a password. You still have to complete the form.",
+  socialRegSoon:
+    "You will be able to sign up with Google, Microsoft or GitHub when the service opens to the public. Meanwhile, sign up with your invitation and link a provider later in Settings → My account.",
   socialRegVerified:
     "You have confirmed your identity with {proveedor} ({correo}). Complete the registration.",
   socialRegMismatch:

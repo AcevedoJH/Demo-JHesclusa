@@ -12,3 +12,12 @@ export const URL_PUBLICA = "https://jhesclusa.acevedojavier.dev";
  * únicamente con el token de gateway de cada persona (doc 32, BE-7).
  */
 export const GATEWAY_DETRAS_DE_ACCESS = false;
+
+/**
+ * ¿Se ofrece «registrarse con Google, Microsoft o GitHub»? Decisión de Javier (2026-12-16): durante la beta cerrada
+ * el registro es solo por invitación con contraseña, así que los proveedores se usan únicamente para ENTRAR y para
+ * VINCULAR desde Mi cuenta. Con `false` el registro muestra una línea informativa en vez de los botones. La
+ * infraestructura (intención `register`, cookie `jah-social-id`, banner de identidad) queda dormida. Pasar a `true`
+ * al abrir el servicio al público, junto al modo «crear cuenta sin contraseña» (doc 23).
+ */
+export const REGISTRO_CON_PROVEEDOR = false;

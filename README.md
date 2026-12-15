@@ -102,7 +102,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 
 **Milestone 3 — Invitation-only beta**
 
-- [ ] BE-11 transactional mail · BE-12 invitations and registration · BE-13 users, roles and delegates · BE-14 account lifecycle · BE-15 sign-in providers · BE-16 moderation · BE-17 contact and reports · BE-18 quotas and isolation · BE-19 automatic trash · BE-20 technical compliance
+- [ ] BE-11 transactional mail · BE-12 invitations and registration · BE-13 users, roles and delegates · BE-14 account lifecycle · BE-15 sign-in providers · BE-16 moderation · BE-17 contact and report
+  - BE-15 (sign-in with Google, Microsoft and GitHub): built and tested with a simulated provider (server rules, buttons, linked accounts in “My account”); **not active** until the owner creates the OAuth apps and sets the `OAUTH_*` variables. Without them every button says the provider is not enabled yet and password sign-in is unaffected.s · BE-18 quotas and isolation · BE-19 automatic trash · BE-20 technical compliance
 
 **Milestone 4 — Operations and hardening**
 

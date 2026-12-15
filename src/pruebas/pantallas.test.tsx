@@ -205,6 +205,15 @@ describe("Confirmar el correo", () => {
 });
 
 describe("Registro con proveedor (BE-15)", () => {
+  it("en la beta cerrada no ofrece botones de proveedor: solo la línea informativa", async () => {
+    parametros = new URLSearchParams({ i: INVITACION_DEMO.token });
+    renderizar(<Registro />, crearFuenteDatosMock(0));
+    expect(
+      await screen.findByText(/Podrás registrarte con Google, Microsoft o GitHub/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Continuar con Google/i })).toBeNull();
+  });
+
   it("al volver del proveedor enseña el correo confirmado y, si coincide con la invitación, lo da por bueno", async () => {
     parametros = new URLSearchParams({ i: INVITACION_DEMO.token });
     window.history.replaceState(null, "", "/register?social=google");

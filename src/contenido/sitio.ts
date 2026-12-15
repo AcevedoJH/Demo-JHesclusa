@@ -300,8 +300,8 @@ export const ETIQUETAS_PORTADA = {
       titulo: { es: "Seguridad de cuenta, a fondo", en: "Account security, in depth" },
       items: [
         {
-          es: "Inicio de sesión con Google, Microsoft o GitHub",
-          en: "Sign-in with Google, Microsoft or GitHub",
+          es: "Vincular Google, Microsoft o GitHub para entrar (opcional)",
+          en: "Link Google, Microsoft or GitHub to sign in (optional)",
         },
         {
           es: "Gestión completa de tu cuenta y tus datos",
