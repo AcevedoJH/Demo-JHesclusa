@@ -4,6 +4,7 @@
  * regla «publish_at_too_soon» al aprobar, historial de ediciones y avisos en tiempo real.
  * Los datos iniciales son los de la maqueta, con fechas relativas a «ahora» para que siempre sean válidas.
  */
+import { pausaGeneralActual } from "@/lib/pausaGeneral";
 import { ErrorFuente } from "../errores";
 import type { FuenteBandeja } from "../fuente";
 import type { CambiosPublicacion, ComprobacionMedio, EventoBandeja, Publicacion } from "../tipos";
@@ -286,6 +287,8 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async aprobar(id, version, { ahora }) {
       await esperar();
+      // Pausa general: como el servidor real, no se aprueba nada mientras esté activa.
+      if (pausaGeneralActual().activa) throw new ErrorFuente("pausa_general");
       const p = requerirActiva(id);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       versionOk(p, version);

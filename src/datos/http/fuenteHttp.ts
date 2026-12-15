@@ -1333,8 +1333,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(cambios.idiomaNotificaciones !== undefined && {
               notification_language: cambios.idiomaNotificaciones,
             }),
-            ...((cambios.avisos || cambios.pantalla || cambios.seguridad) && {
+            ...((cambios.avisos || cambios.pantalla || cambios.seguridad || cambios.pausa) && {
               preferences: {
+                ...(cambios.pausa && {
+                  pause: {
+                    ...(cambios.pausa.activa !== undefined && { active: cambios.pausa.activa }),
+                    ...(cambios.pausa.hasta !== undefined && { until: cambios.pausa.hasta }),
+                  },
+                }),
                 ...(cambios.seguridad?.cierreInactividadMin !== undefined && {
                   security: { idle_timeout_minutes: cambios.seguridad.cierreInactividadMin },
                 }),

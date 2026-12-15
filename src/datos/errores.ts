@@ -32,6 +32,7 @@ export type CodigoErrorFuente =
   | "confianza"
   | "url_no_permitida"
   | "servidor_desactivado"
+  | "pausa_general"
   | "medio_no_aceptado"
   | "servidor_no_valido"
   | "sin_2fa"

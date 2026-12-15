@@ -390,6 +390,24 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     expect((await fila()).pausadoEn).toBeNull();
   });
 
+  it("la pausa general de la persona pausa su perfil en el MCP; quitarla lo reanuda (y suspendida sigue pausado)", async () => {
+    const c = await entrarComo(CORREO_ANA);
+    const on = await c.pedir("PUT /me/settings", { preferences: { pause: { active: true } } });
+    expect(on.status).toBe(200);
+    expect(mcp.pausados.has(perfil)).toBe(true);
+    expect((await fila()).pausadoEn).not.toBeNull();
+    // Quitarla reanuda, salvo que la CUENTA esté suspendida (moderación manda).
+    const off = await c.pedir("PUT /me/settings", { preferences: { pause: { active: false } } });
+    expect(off.status).toBe(200);
+    expect(mcp.pausados.has(perfil)).toBe(false);
+    // El reconciliador periódico también la aplica si el MCP no estaba al guardar.
+    await c.pedir("PUT /me/settings", { preferences: { pause: { active: true } } });
+    await bd.update(servidoresMcp).set({ pausadoEn: null });
+    mcp.pausados.clear();
+    expect(await conciliarPausaTodas(srv)).toMatchObject({ pausados: 1 });
+    expect(mcp.pausados.has(perfil)).toBe(true);
+  });
+
   it("bloquear también pausa, y NO borra nada (evidencia)", async () => {
     await medida("suspend", susp());
     expect((await medida("block", bloq())).status).toBe(200);

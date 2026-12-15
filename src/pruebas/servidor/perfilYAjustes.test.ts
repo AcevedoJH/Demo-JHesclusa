@@ -132,6 +132,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
         security: { idle_timeout_minutes: null },
+        pause: { active: false, until: null },
       },
       confirmations: {
         revoke_token: true,
@@ -158,6 +159,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
         security: { idle_timeout_minutes: null },
+        pause: { active: false, until: null },
       },
       confirmations: {
         revoke_token: false,
