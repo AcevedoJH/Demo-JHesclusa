@@ -10,6 +10,7 @@ import {
   DIAS_PAPELERA,
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
+  MINUTOS_INACTIVIDAD,
   MODOS_CORREO_FALLO,
   ZONA_HORARIA_DEFECTO,
   TIPOS_AVISO,
@@ -40,6 +41,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       correoFalloPublicacion: "instant",
     },
     pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
+    seguridad: { cierreInactividadMin: null },
     // Por defecto se pide confirmación en todas las acciones.
     confirmaciones: {
       revocarToken: true,
@@ -52,6 +54,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
     ...ajustes,
     confirmaciones: { ...ajustes.confirmaciones },
     pantalla: { ...ajustes.pantalla },
+    seguridad: { ...ajustes.seguridad },
     avisos: {
       ...ajustes.avisos,
       silenciados: [...ajustes.avisos.silenciados],
@@ -60,6 +63,9 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
   });
 
   return {
+    async registrarActividad() {
+      /* La demo no tiene servidor que cierre la sesión. */
+    },
     async obtener() {
       await esperar();
       return copia();
@@ -90,6 +96,17 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, avisos: { ...ajustes.avisos, ...av } };
+      }
+      const se = cambios.seguridad;
+      if (se) {
+        const m = se.cierreInactividadMin;
+        if (
+          m !== undefined &&
+          m !== null &&
+          !(MINUTOS_INACTIVIDAD as readonly number[]).includes(m)
+        )
+          throw new ErrorFuente("validacion");
+        ajustes = { ...ajustes, seguridad: { ...ajustes.seguridad, ...se } };
       }
       const pa = cambios.pantalla;
       if (pa) {

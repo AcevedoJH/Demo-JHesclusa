@@ -63,6 +63,7 @@ export const RUTAS = {
   "DELETE /me/sessions/:id": m.cerrarSesion,
   "GET /me/settings": m.ajustesObtener,
   "PUT /me/settings": m.ajustesGuardar,
+  "POST /me/activity": m.actividadRegistrar,
   "POST /auth/reauth": m.reautenticar,
   "GET /account/status": cuenta.cuentaEstado,
   "POST /account/statement": cuenta.cuentaDeclaracion,

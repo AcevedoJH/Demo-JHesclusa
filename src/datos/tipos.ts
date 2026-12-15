@@ -1103,6 +1103,12 @@ export interface PreferenciasPantalla {
   formatoHora: FormatoHora;
 }
 
+/** Minutos sin actividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
+export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
+export interface PreferenciasSeguridad {
+  cierreInactividadMin: number | null;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1112,6 +1118,7 @@ export interface AjustesUsuario {
   idiomaNotificaciones: "es" | "en" | null;
   avisos: PreferenciasAvisos;
   pantalla: PreferenciasPantalla;
+  seguridad: PreferenciasSeguridad;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1121,6 +1128,7 @@ export interface CambiosAjustes {
   idiomaNotificaciones?: "es" | "en" | null;
   avisos?: Partial<PreferenciasAvisos>;
   pantalla?: Partial<PreferenciasPantalla>;
+  seguridad?: Partial<PreferenciasSeguridad>;
 }
 
 /* ------------------------------------------------------------------ */

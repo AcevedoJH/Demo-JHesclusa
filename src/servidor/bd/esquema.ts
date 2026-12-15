@@ -140,6 +140,11 @@ export const session = pgTable("session", {
     .$onUpdate(() => new Date()),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  /**
+   * Última vez que la PERSONA estuvo activa (no las peticiones automáticas): lo avisa el navegador con
+   * `POST /me/activity`. Solo cuenta si ha elegido cerrar la sesión por inactividad. `null` = aún sin anotar.
+   */
+  ultimaActividad: timestamp("ultima_actividad", { withTimezone: true }),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),

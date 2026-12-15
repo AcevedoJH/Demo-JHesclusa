@@ -187,6 +187,13 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       return copia();
     },
 
+    async quitarPasskey(id) {
+      await esperar();
+      if (!estado.passkeys.some((p) => p.id === id)) throw new ErrorFuente("no_existe");
+      estado.passkeys = estado.passkeys.filter((p) => p.id !== id);
+      return copia();
+    },
+
     async cerrarOtrasSesiones() {
       await esperar();
       estado.sesiones = estado.sesiones.filter((s) => s.actual);

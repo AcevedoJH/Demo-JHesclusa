@@ -25,6 +25,8 @@ import { useSesion } from "@/datos/sesion";
 import { cumple } from "@/lib/permisos";
 import { CLAVE_MENU, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
+import { CierrePorInactividad } from "./CierrePorInactividad";
+import { fijarInactividad } from "@/lib/inactividad";
 import { fijarPreferenciasHora, zonaActual, ZONA } from "@/lib/zonaHoraria";
 import { useVersionHora } from "@/componentes/panel/useZonaHoraria";
 import { useDatos } from "@/datos/fuente";
@@ -43,11 +45,16 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     let activo = true;
     datosFuente.ajustes
       .obtener()
-      .then((a) => activo && fijarPreferenciasHora(a.pantalla.zonaHoraria, a.pantalla.formatoHora))
+      .then((a) => {
+        if (!activo) return;
+        fijarPreferenciasHora(a.pantalla.zonaHoraria, a.pantalla.formatoHora);
+        fijarInactividad(a.seguridad.cierreInactividadMin);
+      })
       .catch(() => undefined);
     return () => {
       activo = false;
       fijarPreferenciasHora(ZONA, "auto");
+      fijarInactividad(null);
     };
   }, [autenticada, datosFuente]);
   // Se guarda EN QUÉ pantalla se abrió el menú: así se cierra solo al navegar, sin efectos.
@@ -170,6 +177,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                     <CampanaAvisos />
                   </div>
                 </div>
+                <CierrePorInactividad />
                 <Fragment key={versionHora}>{children}</Fragment>
                 <PieLegal />
               </main>

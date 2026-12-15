@@ -32,6 +32,7 @@ import {
   olvidarBloqueo,
   type BloqueoGuardado,
 } from "@/lib/cuentaAtras";
+import { CLAVE_MOTIVO_SALIDA } from "@/lib/inactividad";
 
 export default function PaginaLogin() {
   const t = useTexto();
@@ -56,6 +57,17 @@ export default function PaginaLogin() {
       setCorreo(guardado.correo);
     }
   }, []);
+  // Si se llegó aquí porque el panel cerró la sesión por inactividad, se dice (una sola vez: se borra al leerlo).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(CLAVE_MOTIVO_SALIDA) === "idle") {
+        sessionStorage.removeItem(CLAVE_MOTIVO_SALIDA);
+        avisar(t("idleClosed"));
+      }
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [avisar, t]);
   const bloqueado = bloqueo !== null && normalizarCorreo(correo) === bloqueo.correo;
   const terminarBloqueo = useCallback(() => {
     olvidarBloqueo();

@@ -1,0 +1,1 @@
+ALTER TABLE "session" ADD COLUMN "ultima_actividad" timestamp with time zone;
