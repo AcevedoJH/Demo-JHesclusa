@@ -121,6 +121,12 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/email-change/revert",
       "POST /auth/recovery-email/confirm",
       "POST /internal/forms",
+      // Acceso con proveedor externo (BE-15): son previas a la sesión, como el login con contraseña;
+      // la cuenta suspendida SÍ puede entrar (y ver su motivo). Lo demás (vincular/desvincular) da 403.
+      "GET /auth/social/providers",
+      "POST /auth/social/start",
+      "GET /auth/social/callback/:proveedor",
+      "GET /auth/social/identity",
       "POST /auth/login/2fa",
       "POST /auth/login/2fa/email/send",
       "POST /auth/logout",
