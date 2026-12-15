@@ -70,7 +70,11 @@ const Credenciales = z.object({ email: z.email().max(254), password: z.string().
  * responde `{ two_factor_required: true }` y la interfaz pide el código (`/auth/login/2fa`).
  */
 /** En los primeros días de una cuenta se compara su IP con las de cuentas penalizadas (solo señal, doc 11 §12.4). */
-async function vigilarPrimerosAccesos(srv: Servidor, idUsuario: string, ip: string): Promise<void> {
+export async function vigilarPrimerosAccesos(
+  srv: Servidor,
+  idUsuario: string,
+  ip: string,
+): Promise<void> {
   const [u] = await srv.bd
     .select({ creada: user.createdAt })
     .from(user)
@@ -80,7 +84,7 @@ async function vigilarPrimerosAccesos(srv: Servidor, idUsuario: string, ip: stri
 }
 
 /** Aviso de dispositivo nuevo: pone la cookie del navegador (si hace falta) y, si procede, manda el correo. */
-async function marcarDispositivo(
+export async function marcarDispositivo(
   srv: Servidor,
   req: Request,
   idUsuario: string,

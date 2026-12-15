@@ -20,11 +20,14 @@ import { z } from "zod";
 import { concederPermisos, esPermisoAdmin } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import { hashContrasena } from "../auth/contrasenas";
+import { buscarVinculo } from "../auth/social/cuentas";
+import { abrir, type PruebaIdentidad } from "../auth/social/estado";
 import { LONGITUD_MINIMA_CONTRASENA } from "../auth/auth";
 import {
   account,
   ajustesUsuario,
   correosBloqueados,
+  cuentasVinculadas,
   declaracionesEdad,
   invitaciones,
   user,
@@ -39,6 +42,8 @@ import { demasiadasPeticiones, ErrorHttp, validacion } from "./errores";
 import { idiomaDe, ipDe, json, leerJson, type Servidor } from "./contexto";
 import { MAX_USUARIOS_ACTIVOS } from "./manejadoresInvitaciones";
 import { emitirVerificacion } from "./manejadoresVerificacionCorreo";
+import { leerCookie } from "./csrf";
+import { COOKIE_PRUEBA } from "./manejadoresSocial";
 
 /** Fallos de código antes de bloquear la invitación (doc 23, I3). */
 export const MAX_INTENTOS_CODIGO = 5;
@@ -118,6 +123,17 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   const correo = normalizarCorreo(c.email);
   const huella = huellaCorreo(srv.claveSello, correo);
 
+  // Registro «con Google/Microsoft/GitHub» (BE-15): la cookie firmada que dejó el retorno del proveedor demuestra que
+  // esa persona controla ese correo. Solo cuenta si el correo del formulario es EL MISMO que probó el proveedor; si no,
+  // se registra como siempre (sin vincular). La invitación, el código, la edad y los términos se exigen igual.
+  const prueba = abrir<PruebaIdentidad>(
+    srv.claveSello,
+    "identidad",
+    leerCookie(req.headers.get("cookie"), COOKIE_PRUEBA),
+  );
+  const social =
+    prueba && prueba.correo !== null && normalizarCorreo(prueba.correo) === correo ? prueba : null;
+
   // 2. Todo o nada: la invitación se bloquea (FOR UPDATE), se comprueba y se consume junto a la creación de la cuenta.
   const resultado = await srv.bd.transaction(async (tx): Promise<Resultado> => {
     const [f] = await tx
@@ -165,7 +181,11 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
     const [activos] = await tx.select({ n: count() }).from(user).where(eq(user.estado, "active"));
     if ((activos?.n ?? 0) >= MAX_USUARIOS_ACTIVOS) return { tipo: "invalida" };
 
-    // Cuenta nueva: rol `user`, correo SIN verificar (a4), contraseña con argon2id. La creamos nosotros (no la
+    // Esa cuenta del proveedor ya está en otra cuenta de JHesclusa: respuesta neutra, como los demás rechazos.
+    if (social && (await buscarVinculo(tx as unknown as typeof srv.bd, social.p, social.id)))
+      return { tipo: "invalida" };
+
+    // Cuenta nueva: rol `user`, correo SIN verificar (a4; verificado si lo garantiza el proveedor), contraseña con argon2id. La creamos nosotros (no la
     // librería) para que toda la operación sea UNA transacción.
     const idUsuario = randomUUID();
     const clave = await hashContrasena(c.password);
@@ -175,8 +195,17 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
       nombreCompleto: c.full_name,
       nombreDeclaradoEn: new Date(),
       email: correo,
-      emailVerified: false,
+      emailVerified: social?.verificado === true,
     });
+    if (social) {
+      await tx.insert(cuentasVinculadas).values({
+        userId: idUsuario,
+        proveedor: social.p,
+        idExterno: social.id,
+        correoProveedor: social.correo,
+        correoVerificado: social.verificado,
+      });
+    }
     await tx.insert(account).values({
       id: randomUUID(),
       accountId: idUsuario,
@@ -238,8 +267,17 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
     // Mejor esfuerzo: sin proveedor de correo no se entrega, y la persona puede pedirlo de nuevo con sesión.
     // Señal (nunca bloqueo) si viene de la IP o la red de una cuenta penalizada.
     await comprobarEvasion(srv.bd, srv.claveSello, resultado.idUsuario, ip, "register");
-    await emitirVerificacion(srv, resultado.idUsuario, correo, idiomaDe(req));
-    return json({ registered: true }, 201);
+    // Si el proveedor ya garantizó el correo, no hace falta mandar el enlace de verificación.
+    if (social?.verificado !== true)
+      await emitirVerificacion(srv, resultado.idUsuario, correo, idiomaDe(req));
+    const h = new Headers();
+    // La prueba del proveedor se gasta: no sirve para un segundo registro.
+    if (social)
+      h.append(
+        "set-cookie",
+        `${COOKIE_PRUEBA}=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax`,
+      );
+    return json({ registered: true }, 201, h);
   }
   srv.limitador.registrarFallo(ip, sinCuenta());
   if (resultado.tipo === "bloqueada") throw new ErrorHttp(422, "invitation_locked");

@@ -26,6 +26,7 @@ import type { Limitador } from "./limitador";
 import type { EnviadorCorreo } from "../correo/enviador";
 import { RUTA_FORMULARIOS_INTERNA, type ClavesFirma } from "./firmaFormularios";
 import type { LimiteEnvios } from "../formularios/antiSpam";
+import type { RegistroProveedores } from "../auth/social/tipos";
 
 export interface Servidor {
   config: Configuracion;
@@ -61,6 +62,8 @@ export interface Servidor {
    * seguro anti-SSRF (`seguridad/fetchSeguro.ts`). Solo las pruebas lo sustituyen.
    */
   fetchExterno?: typeof fetch;
+  /** Proveedores de acceso (Google, Microsoft, GitHub) activos. Ausente = ninguno (el acceso social queda apagado). */
+  social?: RegistroProveedores;
   /** Claves públicas de Cloudflare Access (solo las pruebas las sustituyen; en producción se descargan). */
   clavesAccess?: ObtenerClaves;
 }

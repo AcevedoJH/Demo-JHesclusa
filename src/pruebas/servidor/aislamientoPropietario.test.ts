@@ -126,6 +126,11 @@ const PUBLICAS: ClaveRuta[] = [
   "POST /auth/email-change/revert",
   "POST /auth/recovery-email/confirm",
   "POST /internal/forms",
+  // Acceso con proveedores (BE-15): quien entra aún no tiene sesión; cada ruta comprueba su propia cookie firmada.
+  "GET /auth/social/providers",
+  "POST /auth/social/start", // «vincular» exige sesión dentro del manejador; entrar y registrarse no
+  "GET /auth/social/callback/:proveedor",
+  "GET /auth/social/identity",
 ];
 const esAdmin = (k: string) => k.split(" ")[1]!.startsWith("/admin/");
 const conServidor = (k: string) => k.includes(":sid");
