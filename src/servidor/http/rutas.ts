@@ -29,6 +29,7 @@ import * as recuperacion from "./manejadoresRecuperacion";
 import * as cambioCorreo from "./manejadoresCambioCorreo";
 import * as correoRecuperacion from "./manejadoresCorreoRecuperacion";
 import * as perfil from "./manejadoresPerfil";
+import * as social from "./manejadoresSocial";
 import * as secciones from "./manejadoresSecciones";
 import * as servidores from "./manejadoresServidores";
 import * as tokens from "./manejadoresTokens";
@@ -39,6 +40,12 @@ export const RUTAS = {
   "POST /auth/login": m.login,
   "POST /auth/invitation/validate": registro.invitacionValidar,
   "POST /auth/register": registro.registrar,
+  "GET /auth/social/providers": social.socialProveedores,
+  "POST /auth/social/start": social.socialIniciar,
+  "GET /auth/social/callback/:proveedor": social.socialRetorno,
+  "GET /auth/social/identity": social.socialIdentidad,
+  "GET /me/linked-accounts": social.vinculadasListar,
+  "DELETE /me/linked-accounts/:proveedor": social.vinculadasQuitar,
   "POST /auth/verify-email": verificacion.verificarCorreo,
   "POST /auth/verify-email/resend": verificacion.reenviarVerificacion,
   "POST /auth/login/2fa": m.loginDosFactores,

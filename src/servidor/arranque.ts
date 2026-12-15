@@ -26,7 +26,9 @@ import { limpiarCambiosCorreo } from "./http/manejadoresCambioCorreo";
 import { avisarDenunciasSinResolver } from "./formularios/avisoDenunciasSinResolver";
 import { purgarFormulariosAntiguos } from "./formularios/retencion";
 import { purgarHistorialAntiguo } from "./moderacion/retencion";
-import { ErrorSecretoNoEncontrado } from "./secretos/proveedor";
+import { ErrorSecretoNoEncontrado, type NombreSecreto } from "./secretos/proveedor";
+import { crearRegistro, type Credenciales } from "./auth/social/proveedores";
+import type { ProveedorAcceso, RegistroProveedores } from "./auth/social/tipos";
 import type { ClavesFirma } from "./http/firmaFormularios";
 import { avisarServidoresCaidos } from "./mcp/alertaCaida";
 import { avisarFallosDePublicacion } from "./mcp/alertaFallos";
@@ -76,6 +78,34 @@ async function crearFirmaFormularios(
   return { actual, siguiente: await leer("FORMS_SIGNING_SECRET_NEXT") };
 }
 
+/**
+ * Proveedores de acceso (Google, Microsoft, GitHub). Cada uno se activa solo si están sus DOS valores; sin ninguno, el
+ * acceso social queda apagado y los botones del login avisan. Nunca se escriben en el registro de actividad.
+ */
+async function crearSocial(
+  proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
+): Promise<RegistroProveedores> {
+  const leer = async (n: NombreSecreto) => {
+    try {
+      return await proveedor.obtener(n);
+    } catch (e) {
+      if (e instanceof ErrorSecretoNoEncontrado) return null;
+      throw e;
+    }
+  };
+  const credenciales: Partial<Record<ProveedorAcceso, Credenciales>> = {};
+  for (const [id, mayus] of [
+    ["google", "GOOGLE"],
+    ["microsoft", "MICROSOFT"],
+    ["github", "GITHUB"],
+  ] as const) {
+    const clientId = await leer(`OAUTH_${mayus}_CLIENT_ID`);
+    const clientSecret = await leer(`OAUTH_${mayus}_CLIENT_SECRET`);
+    if (clientId && clientSecret) credenciales[id] = { clientId, clientSecret };
+  }
+  return crearRegistro(credenciales);
+}
+
 async function crear(): Promise<Servidor> {
   const { config, proveedor, bd, boveda } = await iniciarBase();
   const secreto = await proveedor.obtener("BETTER_AUTH_SECRET");
@@ -106,6 +136,7 @@ async function crear(): Promise<Servidor> {
     avisos: new EmisorAvisos(),
     correo: await crearEnviador(config, proveedor),
     firmaFormularios: await crearFirmaFormularios(proveedor),
+    social: await crearSocial(proveedor),
     limiteRecuperacion: new LimiteEnvios(3),
   };
   // Aviso al arrancar si la administración no exige el JWT de Access (doc 06: debería estar en `on` en producción).

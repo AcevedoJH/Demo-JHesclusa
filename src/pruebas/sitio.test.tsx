@@ -21,9 +21,7 @@ import {
 } from "@/contenido/sitio";
 
 function renderizar(ui: React.ReactNode) {
-  return render(
-    <Proveedores fuente={crearFuenteDatosMock(0)}>{ui}</Proveedores>,
-  );
+  return render(<Proveedores fuente={crearFuenteDatosMock(0)}>{ui}</Proveedores>);
 }
 
 describe("cabecera con la sesión abierta", () => {

@@ -13,7 +13,14 @@ export type NombreSecreto =
   | "BETTER_AUTH_SECRET"
   | "AVISOS_SIGNING_SECRET"
   | "FORMS_SIGNING_SECRET"
-  | "FORMS_SIGNING_SECRET_NEXT";
+  | "FORMS_SIGNING_SECRET_NEXT"
+  // Acceso con proveedores (BE-15, doc 20 §3.2 ter): opcionales; un proveedor sin sus dos valores queda desactivado.
+  | "OAUTH_GOOGLE_CLIENT_ID"
+  | "OAUTH_GOOGLE_CLIENT_SECRET"
+  | "OAUTH_MICROSOFT_CLIENT_ID"
+  | "OAUTH_MICROSOFT_CLIENT_SECRET"
+  | "OAUTH_GITHUB_CLIENT_ID"
+  | "OAUTH_GITHUB_CLIENT_SECRET";
 
 export interface ProveedorSecretos {
   /** Devuelve el valor del secreto, o lanza `ErrorSecretoNoEncontrado` si no existe. */

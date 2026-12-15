@@ -16,6 +16,7 @@ import { anotar } from "../auditoria";
 import {
   ajustesUsuario,
   avisos,
+  cuentasVinculadas,
   declaracionesCuenta,
   declaracionesConfianza,
   declaracionesEdad,
@@ -54,6 +55,10 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
   const tokens = await bd.select().from(tokensGateway).where(eq(tokensGateway.propietario, id));
   const sesiones = await bd.select().from(session).where(eq(session.userId, id));
   const equipos = await bd.select().from(dispositivos).where(eq(dispositivos.userId, id));
+  const vinculadas = await bd
+    .select()
+    .from(cuentasVinculadas)
+    .where(eq(cuentasVinculadas.userId, id));
   const declaraciones = await bd
     .select()
     .from(declaracionesConfianza)
@@ -148,6 +153,14 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       summary: x.resumen,
       first_seen_at: iso(x.creadoEn),
       last_seen_at: iso(x.vistoEn),
+    })),
+    // Cuentas de Google, Microsoft o GitHub vinculadas (BE-15): solo lo que guardamos; nunca tokens.
+    linked_accounts: vinculadas.map((x) => ({
+      provider: x.proveedor,
+      email: x.correoProveedor,
+      email_verified: x.correoVerificado,
+      linked_at: iso(x.vinculadaEn),
+      last_used_at: iso(x.ultimoUsoEn),
     })),
     trust_declarations: declaraciones.map((x) => ({
       sequence: x.secuencia,
