@@ -135,13 +135,18 @@ export function ControlExternos() {
         </h3>
         <p className="muted small">{t("ctlIntro")}</p>
 
-        <Tarjeta className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlTableLabel")}>
+        <Tarjeta
+          className="table-wrap tabla-apilada-caja"
+          tabIndex={0}
+          role="region"
+          aria-label={t("ctlTableLabel")}
+        >
           {externos.length === 0 ? (
             <p className="muted small" style={{ padding: 12 }}>
               {t("ctlNone")}
             </p>
           ) : (
-            <table>
+            <table className="tabla-apilada">
               <thead>
                 <tr>
                   <th>{t("colName")}</th>
@@ -155,12 +160,14 @@ export function ControlExternos() {
               <tbody>
                 {externos.map((x) => (
                   <tr key={x.id}>
-                    <td>
+                    <td className="celda-nombre">
                       <b>{x.nombre}</b>
                       <div className="muted small mono">{x.host}</div>
                     </td>
-                    <td>{x.propietarioCorreo}</td>
-                    <td>
+                    <td data-label={t("ctlOwner")} style={{ overflowWrap: "anywhere" }}>
+                      {x.propietarioCorreo}
+                    </td>
+                    <td data-label={t("colStatus")}>
                       {x.desactivadoPorTitular && (
                         <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
                       )}{" "}
@@ -178,7 +185,7 @@ export function ControlExternos() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td className="celda-acciones">
                       {x.desactivadoPorTitular ? (
                         <Boton
                           pequeno
@@ -247,8 +254,13 @@ export function ControlExternos() {
           {hosts.length === 0 ? (
             <p className="muted small">{t("ctlHostsNone")}</p>
           ) : (
-            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("ctlHostsTitle")}>
-              <table>
+            <div
+              className="table-wrap tabla-apilada-caja"
+              tabIndex={0}
+              role="region"
+              aria-label={t("ctlHostsTitle")}
+            >
+              <table className="tabla-apilada">
                 <thead>
                   <tr>
                     <th>{t("accHost")}</th>
@@ -262,10 +274,14 @@ export function ControlExternos() {
                 <tbody>
                   {hosts.map((h) => (
                     <tr key={h.host}>
-                      <td className="mono">{h.host}</td>
-                      <td className="muted">{h.motivo || "—"}</td>
-                      <td className="muted">{formatearFechaHora(h.creadoEn, idioma)}</td>
-                      <td>
+                      <td className="mono celda-nombre">{h.host}</td>
+                      <td className="muted" data-label={t("ctlReasonLabel")}>
+                        {h.motivo || "—"}
+                      </td>
+                      <td className="muted" data-label={t("colDate")}>
+                        {formatearFechaHora(h.creadoEn, idioma)}
+                      </td>
+                      <td className="celda-acciones">
                         <Boton
                           pequeno
                           disabled={ocupado}

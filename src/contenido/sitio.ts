@@ -94,8 +94,8 @@ export const ETIQUETAS_PORTADA = {
       /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
       tutorial: "mi-cuenta",
       texto: {
-        es: "Contraseña, verificación en dos pasos y sesiones que puedes cerrar desde tu cuenta.",
-        en: "Password, two-step verification and sessions you can close from your account.",
+        es: "Contraseña, verificación en dos pasos, sesiones que puedes cerrar, tu perfil con avatar y la actividad reciente de tu cuenta.",
+        en: "Password, two-step verification, sessions you can close, your profile with an avatar and your account’s recent activity.",
       },
     },
     {
@@ -103,8 +103,8 @@ export const ETIQUETAS_PORTADA = {
       /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
       tutorial: "preferencias",
       texto: {
-        es: "Pensado para usarse con teclado y lector de pantalla (WCAG 2.2 AA).",
-        en: "Designed to work with a keyboard and a screen reader (WCAG 2.2 AA).",
+        es: "Con zona horaria y formato de hora a tu gusto, y pensado para teclado y lector de pantalla (WCAG 2.2 AA).",
+        en: "With the time zone and time format you prefer, designed for keyboard and screen reader use (WCAG 2.2 AA).",
       },
     },
   ],
@@ -170,6 +170,10 @@ export const ETIQUETAS_PORTADA = {
           en: "Spanish and English interface, with light and dark themes",
         },
         {
+          es: "Preferencias a tu medida: zona horaria, formato de hora, avisos y servidor favorito",
+          en: "Preferences your way: time zone, time format, notices and favourite server",
+        },
+        {
           es: "Pensada para teclado y lector de pantalla",
           en: "Designed for keyboard and screen reader use",
         },
@@ -231,8 +235,16 @@ export const ETIQUETAS_PORTADA = {
           en: "Open sessions you can close",
         },
         {
-          es: "Aviso si entran desde un navegador nuevo",
-          en: "Notice if someone signs in from a new browser",
+          es: "Aviso si entran desde un navegador nuevo y resumen de la actividad de tu cuenta",
+          en: "Notice if someone signs in from a new browser and a summary of your account’s activity",
+        },
+        {
+          es: "Perfil con nombre de usuario y avatar, y cierre de sesión por inactividad opcional",
+          en: "Profile with a username and avatar, and optional sign-out after inactivity",
+        },
+        {
+          es: "Tokens con caducidad y elección de qué sesiones se cierran al cambiar la contraseña",
+          en: "Tokens with an expiry and a choice of which sessions close when you change your password",
         },
         {
           es: "Correo de recuperación y aviso tras muchos intentos fallidos",
@@ -243,8 +255,8 @@ export const ETIQUETAS_PORTADA = {
           en: "Notification language of your choice",
         },
         {
-          es: "Descargar o borrar tus datos",
-          en: "Download or delete your data",
+          es: "Descargar tus datos (JSON o CSV) o borrarlos, con los días que quedan de la baja",
+          en: "Download your data (JSON or CSV) or delete it, with the days left of the deletion period",
         },
       ],
     },
@@ -258,8 +270,8 @@ export const ETIQUETAS_PORTADA = {
           en: "Encrypted backups, monitored from outside",
         },
         {
-          es: "Avisos cuando el servicio deja de responder",
-          en: "Alerts when the service stops responding",
+          es: "Avisos cuando el servicio deja de responder y cuando un servidor tuyo se cae",
+          en: "Alerts when the service stops responding and when one of your servers goes down",
         },
       ],
     },
@@ -383,6 +395,7 @@ export const ETIQUETAS_CABECERA = {
   demoPronto: { es: "Próximamente", en: "Coming soon" },
   entrar: { es: "Iniciar sesión", en: "Sign in" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
+  menuUsuario: { es: "Menú de usuario", en: "User menu" },
   abrirMenu: { es: "Menú", en: "Menu" },
   cerrarMenu: { es: "Cerrar", en: "Close" },
   irAContenido: { es: "Saltar al contenido", en: "Skip to content" },
@@ -596,8 +609,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Aprobación humana", en: "Human approval" },
         texto: {
-          es: "Es el principio central: ninguna publicación sale sin tu aprobación expresa. El agente no puede saltársela.",
-          en: "This is the central principle: no post goes out without your express approval. The agent cannot bypass it.",
+          es: "Es el principio central: ninguna publicación sale sin tu aprobación expresa. El agente no puede saltársela. Si te vas de vacaciones, la pausa general (en «Preferencias») impide aprobar nada nuevo hasta la fecha que elijas, y si una publicación falla te lo decimos por aviso y, si quieres, por correo.",
+          en: "This is the central principle: no post goes out without your express approval. The agent cannot bypass it. If you go on holiday, the general pause (in “Preferences”) stops anything new from being approved until the date you choose, and if a post fails we tell you with a notice and, if you want, by email.",
         },
       },
     ],
@@ -750,15 +763,15 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Lo que hacemos por defecto", en: "What we do by default" },
         texto: {
-          es: "• Tu contraseña se guarda solo como una huella irreversible.\n• Los intentos de entrada están limitados: tras varios fallos seguidos la cuenta se bloquea un rato, la pantalla te dice cuánto falta y, si llegan a 10 fallos seguidos (bloqueo de 5 minutos), te avisamos por correo.\n• Si entras desde un navegador nuevo, te mandamos un aviso para que lo notes si no has sido tú.\n• Puedes ver tus sesiones abiertas y cerrarlas.",
-          en: "• Your password is stored only as an irreversible fingerprint.\n• Sign-in attempts are limited: after several failures in a row the account is blocked for a while, the screen tells you how long is left and, if they reach 10 failures in a row (a 5-minute block), we email you.\n• If you sign in from a new browser, we send you a notice so you can spot it if it was not you.\n• You can see your open sessions and close them.",
+          es: "• Tu contraseña se guarda solo como una huella irreversible.\n• Los intentos de entrada están limitados: tras varios fallos seguidos la cuenta se bloquea un rato, la pantalla te dice cuánto falta y, si llegan a 10 fallos seguidos (bloqueo de 5 minutos), te avisamos por correo.\n• Si entras desde un navegador nuevo, te mandamos un aviso para que lo notes si no has sido tú.\n• Puedes ver tus sesiones abiertas y cerrarlas, y consultar la actividad reciente de tu cuenta.",
+          en: "• Your password is stored only as an irreversible fingerprint.\n• Sign-in attempts are limited: after several failures in a row the account is blocked for a while, the screen tells you how long is left and, if they reach 10 failures in a row (a 5-minute block), we email you.\n• If you sign in from a new browser, we send you a notice so you can spot it if it was not you.\n• You can see your open sessions and close them, and check your account’s recent activity.",
         },
       },
       {
         titulo: { es: "Lo que puedes hacer tú", en: "What you can do" },
         texto: {
-          es: "• Activar la verificación en dos pasos (con aplicación, recomendado, o con un código por correo) y, con la aplicación, guardar los códigos de recuperación.\n• Añadir un correo de recuperación (opcional), confirmado con un enlace.\n• Elegir el idioma de las notificaciones.\n• Usar el ojito de los campos de contraseña para comprobar lo que escribes.\nEl paso a paso está en el tutorial [Seguridad de mi cuenta](/aprender/mi-cuenta).",
-          en: "• Turn on two-step verification (with an app, recommended, or with a code by email) and, with the app, keep the recovery codes.\n• Add a recovery email (optional), confirmed with a link.\n• Choose the language of notifications.\n• Use the eye icon on password fields to check what you type.\nThe step-by-step is in the tutorial [My account security](/aprender/mi-cuenta).",
+          es: "• Activar la verificación en dos pasos (con aplicación, recomendado, o con un código por correo) y, con la aplicación, guardar los códigos de recuperación.\n• Añadir un correo de recuperación (opcional), confirmado con un enlace.\n• Elegir tu nombre de usuario y tu avatar (tu nombre completo solo lo ve moderación).\n• Elegir qué sesiones se cierran al cambiar la contraseña y, si quieres, cerrar la sesión sola tras un rato sin actividad.\n• Elegir el idioma de las notificaciones.\n• Usar el ojito de los campos de contraseña para comprobar lo que escribes.\nEl paso a paso está en el tutorial [Seguridad de mi cuenta](/aprender/mi-cuenta).",
+          en: "• Turn on two-step verification (with an app, recommended, or with a code by email) and, with the app, keep the recovery codes.\n• Add a recovery email (optional), confirmed with a link.\n• Choose your username and avatar (your full name is seen only by moderation).\n• Choose which sessions close when you change your password and, if you want, sign out automatically after a while without activity.\n• Choose the language of notifications.\n• Use the eye icon on password fields to check what you type.\nThe step-by-step is in the tutorial [My account security](/aprender/mi-cuenta).",
         },
       },
     ],

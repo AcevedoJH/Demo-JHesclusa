@@ -1508,6 +1508,81 @@ tr:last-child td {
 .tarjeta-servidores {
   border-top: 3px solid var(--accent);
 }
+
+/* Móvil: las tablas con `.tabla-apilada` (Mis servidores y su administración) pasan a una tarjeta por fila (sin scroll lateral, letra más pequeña).
+   La franja de acento queda en cada tarjeta, así que sigue los bordes de la lista y no los de la pantalla. */
+@media (max-width: 760px) {
+  .tarjeta-servidores,
+  .tabla-apilada-caja {
+    border-top: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .tabla-apilada,
+  .tabla-apilada tbody,
+  .tabla-apilada tr,
+  .tabla-apilada td {
+    display: block;
+    width: 100%;
+  }
+  /* Las cabeceras siguen disponibles para lectores de pantalla, pero no se ven. */
+  .tabla-apilada thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tabla-apilada tr {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 8px 12px 12px;
+    margin-bottom: 12px;
+  }
+  .tabla-apilada td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 0;
+    font-size: var(--fs-sm);
+    text-align: right;
+  }
+  .tabla-apilada td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    text-align: left;
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .tabla-apilada td:empty {
+    display: none;
+  }
+  .tabla-apilada .celda-nombre {
+    display: block;
+    text-align: left;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-base, 1rem);
+    overflow-wrap: anywhere;
+  }
+  .tabla-apilada .celda-acciones {
+    display: block;
+    text-align: left;
+    padding-top: 10px;
+  }
+  .tabla-apilada .boton-alerta {
+    white-space: nowrap;
+  }
+}
 .cat-seccion {
   display: flex;
   align-items: center;
