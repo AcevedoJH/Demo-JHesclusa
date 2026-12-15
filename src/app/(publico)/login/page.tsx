@@ -33,6 +33,7 @@ import {
   type BloqueoGuardado,
 } from "@/lib/cuentaAtras";
 import { CLAVE_MOTIVO_SALIDA } from "@/lib/inactividad";
+import { mensajeSocial, useRetornoSocial } from "@/lib/retornoSocial";
 
 export default function PaginaLogin() {
   const t = useTexto();
@@ -74,6 +75,8 @@ export default function PaginaLogin() {
     setBloqueo(null);
   }, []);
   const [enviando, setEnviando] = useState(false);
+  // Si se vuelve del proveedor sin haber entrado, el servidor deja aquí el motivo (`?social=`).
+  const retornoSocial = mensajeSocial(useRetornoSocial());
   // Segundo paso (2FA): la contraseña ya era correcta y falta el código de la app o uno de recuperación.
   const [pideCodigo, setPideCodigo] = useState(false);
   const [codigo, setCodigo] = useState("");
@@ -240,6 +243,9 @@ export default function PaginaLogin() {
               />
             )}
             {error && !bloqueado && <Alerta tipo="err">{t(error)}</Alerta>}
+            {retornoSocial && !error && (
+              <Alerta tipo={retornoSocial.tipo}>{t(retornoSocial.clave)}</Alerta>
+            )}
             <div className="form">
               <Campo
                 etiqueta={t("email")}

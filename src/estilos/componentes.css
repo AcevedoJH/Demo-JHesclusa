@@ -1734,3 +1734,23 @@ html[data-density="compact"] th,
 html[data-density="compact"] td {
   padding: 6px 10px;
 }
+
+/* ---- Botones de «Añadir servidor» (pantalla Servidores) ---- */
+/* Escritorio: «Añadir mi servidor» y «+ Añadir servidor externo» juntos. Móvil estrecho: un solo botón que abre la
+   ventana para elegir; así los dos nombres largos no se parten ni se salen de la pantalla. */
+.srv-botones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.srv-solo-estrecho {
+  display: none;
+}
+@media (max-width: 520px) {
+  .srv-solo-ancho {
+    display: none;
+  }
+  .srv-solo-estrecho {
+    display: inline-block;
+  }
+}

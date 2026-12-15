@@ -124,6 +124,20 @@ describe("portada", () => {
     await usuario.click(boton);
     expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute("aria-expanded", "true");
   });
+
+  it("el menú móvil desplegado se cierra al tocar fuera y con Escape", async () => {
+    const usuario = userEvent.setup();
+    renderizar(<Portada />);
+    await usuario.click(screen.getByRole("button", { name: /Menú/ }));
+    expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute("aria-expanded", "true");
+    // Tocar fuera de la cabecera (en el contenido) lo cierra.
+    await usuario.click(screen.getByRole("main"));
+    expect(screen.getByRole("button", { name: /Menú/ })).toHaveAttribute("aria-expanded", "false");
+    // Con Escape también.
+    await usuario.click(screen.getByRole("button", { name: /Menú/ }));
+    await usuario.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: /Menú/ })).toHaveAttribute("aria-expanded", "false");
+  });
 });
 
 describe("documentación y tutoriales", () => {

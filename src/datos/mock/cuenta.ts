@@ -9,7 +9,13 @@
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteCuenta } from "../fuente";
-import type { EstadoCuenta, RolUsuario } from "../tipos";
+import {
+  PROVEEDORES_SOCIALES,
+  type CuentaVinculada,
+  type CuentasVinculadas,
+  type EstadoCuenta,
+  type RolUsuario,
+} from "../tipos";
 import { fechaEnZona, sumarDias } from "@/lib/fechas";
 import { esAvatarValido } from "@/lib/avatares";
 import { claveValida, correoValido } from "@/lib/validaciones";
@@ -98,6 +104,13 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
     bajaPorInactividad: false,
   }; // prettier-ignore
   const copia = () => structuredClone(estado);
+  // Cuentas de otros proveedores (BE-15). En la demo no se sale a ningún proveedor: vincular es instantáneo.
+  const vinculadas: CuentaVinculada[] = [];
+  const resumenVinculadas = (): CuentasVinculadas => ({
+    cuentas: structuredClone(vinculadas),
+    tieneContrasena: true,
+    disponibles: [...PROVEEDORES_SOCIALES],
+  });
   /** Comprueba la contraseña que confirma una acción delicada. */
   const comprobarClave = (clave: string) => {
     if (clave.length === 0 || clave === CLAVE_INCORRECTA_DEMO) throw new ErrorFuente("clave");
@@ -266,6 +279,34 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       if (!estado.passkeys.some((p) => p.id === id)) throw new ErrorFuente("no_existe");
       estado.passkeys = estado.passkeys.filter((p) => p.id !== id);
       return copia();
+    },
+
+    async cuentasVinculadas() {
+      await esperar();
+      return resumenVinculadas();
+    },
+
+    async iniciarVinculo(proveedor, clave) {
+      await esperar();
+      comprobarClave(clave);
+      if (vinculadas.some((v) => v.proveedor === proveedor)) throw new ErrorFuente("estado");
+      vinculadas.push({
+        proveedor,
+        correo: estado.correo,
+        correoVerificado: proveedor !== "microsoft",
+        vinculadaEn: reloj().toISOString(),
+        ultimoUsoEn: null,
+      });
+      return null;
+    },
+
+    async desvincular(proveedor, clave) {
+      await esperar();
+      comprobarClave(clave);
+      const i = vinculadas.findIndex((v) => v.proveedor === proveedor);
+      if (i < 0) throw new ErrorFuente("no_existe");
+      vinculadas.splice(i, 1);
+      return resumenVinculadas();
     },
 
     async cerrarOtrasSesiones() {

@@ -172,7 +172,13 @@ export const en: Record<ClaveTexto, string> = {
   colLastUse: "Last used",
   serversIntro:
     "The MCP servers that are already yours: the ones you set up from the catalog and the ones you added yourself.",
-  addServer: "+ Add server",
+  addServer: "+ Add external server",
+  addServerShort: "+ Add server",
+  addChooseTitle: "Which server do you want to add?",
+  addChooseMine:
+    "One of your own JHesclusa servers (multipurpose): you run it and the platform checks it before saving it.",
+  addChooseExternal:
+    "A third-party server: it is not reviewed or endorsed, so you will first have to make a declaration of trust.",
   online: "Online",
   noResp: "No response",
   agoS: "{n} s ago",
@@ -813,6 +819,9 @@ export const en: Record<ClaveTexto, string> = {
     "Recommended: it is the fastest way to find out if someone else signs in to your account. If you turn it off, those sign-ins are still recorded in “My account activity”.",
   actLogin: "Signed in to your account",
   actLogin2fa: "Signed in with two-step verification",
+  actLoginSocial: "Sign-in with another provider's account",
+  actLinkProvider: "Another provider's account linked",
+  actUnlinkProvider: "Another provider's account unlinked",
   actNewDevice: "Signed in from a new device",
   act2faOn: "Two-step verification turned on",
   act2faMailOn: "Email two-step verification turned on",
@@ -1016,7 +1025,55 @@ export const en: Record<ClaveTexto, string> = {
   socialGoogle: "Continue with Google",
   socialMicrosoft: "Continue with Microsoft",
   socialGithub: "Continue with GitHub",
-  socialSoon: "Available once the server is connected: the provider’s sign-in will open here.",
+  socialSoon: "This provider is not enabled yet. For now, sign in with your email and password.",
+  socialMsgNoAccount:
+    "That provider account is not linked to any JHesclusa account. Sign in with your email and password and link it in Settings → My account. Registration is still invitation-only.",
+  socialMsgUsePassword:
+    "This account has its own two-step verification (or is an administration account): sign in with your email and password.",
+  socialMsgAlreadyLinked:
+    "That provider account is already linked to a JHesclusa account: sign in from the sign-in screen.",
+  socialMsgBadState:
+    "We could not verify that sign-in (the link expired or was not from this session). Please try again.",
+  socialMsgCancelled: "You cancelled the sign-in at the provider. Nothing has changed.",
+  socialMsgError:
+    "The provider could not confirm your identity. Please try again in a few minutes.",
+  socialMsgTooMany: "Too many attempts from this connection. Wait a few minutes.",
+  socialMsgNoEmail: "The provider did not give us an email, so we cannot continue with it.",
+  socialMsgSession:
+    "Your session changed while linking and nothing has been linked. Please try again.",
+  socialMsgOtherAccount: "That provider account is already linked to another JHesclusa account.",
+  socialMsgHasProvider:
+    "This account already has another account from that provider linked. Unlink the previous one first.",
+  socialMsgLinked: "Account linked. We have sent you a notice by email.",
+  socialRegHint:
+    "Optional: confirm your email with a provider so you can sign in later without a password. You still have to complete the form.",
+  socialRegVerified:
+    "You have confirmed your identity with {proveedor} ({correo}). Complete the registration.",
+  socialRegMismatch:
+    "The email from {proveedor} ({correo}) does not match the invitation's: registration will go on with a password and that account will not be linked.",
+  linkedTitle: "Linked accounts",
+  linkedIntro:
+    "Link a Google, Microsoft or GitHub account to sign in without typing your password. You can link one per provider; registration is still invitation-only.",
+  linkedNone: "You have no linked accounts.",
+  linkedOn: "Linked on {fecha}",
+  linkedLastUsed: "Last sign-in: {fecha}",
+  linkedNeverUsed: "You have not signed in with it yet",
+  linkedUnverified: "The provider does not guarantee this email",
+  linkedLink: "Link",
+  linkedUnlink: "Unlink",
+  linkedUnavailable: "Not available yet",
+  linkedLinkTitle: "Link {proveedor}",
+  linkedLinkText:
+    "Confirm your password. We will take you to {proveedor} to identify yourself and you will come back here.",
+  linkedLinkGo: "Go to {proveedor}",
+  linkedUnlinkTitle: "Unlink {proveedor}",
+  linkedUnlinkText:
+    "You will no longer be able to sign in with {proveedor}. You can link it again whenever you want and we will notify you by email.",
+  linkedUnlinkGo: "Unlink",
+  linkedLastWay:
+    "It is your only way to sign in: without a password, unlinking it would lock you out.",
+  linkedUnlinked: "Account unlinked",
+  linkedLinkedNow: "Account linked",
   socialLegalA: "By continuing with a provider you accept the ",
   socialLegalB: " and the ",
   socialLegalC:

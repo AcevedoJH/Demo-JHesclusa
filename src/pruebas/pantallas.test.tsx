@@ -204,6 +204,36 @@ describe("Confirmar el correo", () => {
   });
 });
 
+describe("Registro con proveedor (BE-15)", () => {
+  it("al volver del proveedor enseña el correo confirmado y, si coincide con la invitación, lo da por bueno", async () => {
+    parametros = new URLSearchParams({ i: INVITACION_DEMO.token });
+    window.history.replaceState(null, "", "/register?social=google");
+    const fuente = crearFuenteDatosMock(0);
+    fuente.acceso.identidadSocial = async () => ({
+      proveedor: "google",
+      correo: INVITACION_DEMO.correo,
+      correoVerificado: true,
+    });
+    renderizar(<Registro />, fuente);
+    expect(await screen.findByText(/Has confirmado tu identidad con Google/)).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("si el correo del proveedor NO es el de la invitación, avisa de que no se vinculará", async () => {
+    parametros = new URLSearchParams({ i: INVITACION_DEMO.token });
+    window.history.replaceState(null, "", "/register?social=github");
+    const fuente = crearFuenteDatosMock(0);
+    fuente.acceso.identidadSocial = async () => ({
+      proveedor: "github",
+      correo: "otro@ejemplo.com",
+      correoVerificado: true,
+    });
+    renderizar(<Registro />, fuente);
+    expect(await screen.findByText(/no coincide con el de la invitación/)).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+});
+
 describe("Registro", () => {
   it("con el enlace de invitación, el correo queda fijado y no editable", async () => {
     parametros = new URLSearchParams({ i: INVITACION_DEMO.token });

@@ -20,6 +20,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 import { AlertaServidorCaido, estaCaido } from "./AlertaServidorCaido";
 import { ExploradorHerramientas } from "./ExploradorHerramientas";
+import { Modal } from "@/componentes/ui/Modal";
 import { ModalAnadirMiServidor } from "./ModalAnadirMiServidor";
 import { ModalAnadirServidor } from "./ModalAnadirServidor";
 import { useSesion } from "@/datos/sesion";
@@ -40,6 +41,8 @@ export function Servidores() {
   const [comprobando, setComprobando] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalMioAbierto, setModalMioAbierto] = useState(false);
+  // Ventana para elegir qué tipo de servidor añadir (solo móvil estrecho y solo el titular).
+  const [modalElegirAbierto, setModalElegirAbierto] = useState(false);
   const { sesion } = useSesion();
   const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
 
@@ -116,11 +119,30 @@ export function Servidores() {
         <p className="muted" style={{ margin: 0 }}>
           {t("serversIntro")}
         </p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {esTitular && <Boton onClick={() => setModalMioAbierto(true)}>{t("mineAdd")}</Boton>}
-          <Boton variante="primary" onClick={() => setModalAbierto(true)}>
+        {/* Escritorio: dos botones claros (el nuestro y el de un tercero). En móvil estrecho el titular ve UNO solo
+            («Añadir servidor») que abre una ventana para elegir cuál; quien no es titular solo tiene el externo. */}
+        <div className="srv-botones">
+          {esTitular && (
+            <Boton className="srv-solo-ancho" onClick={() => setModalMioAbierto(true)}>
+              {t("mineAdd")}
+            </Boton>
+          )}
+          <Boton
+            className={esTitular ? "srv-solo-ancho" : undefined}
+            variante="primary"
+            onClick={() => setModalAbierto(true)}
+          >
             {t("addServer")}
           </Boton>
+          {esTitular && (
+            <Boton
+              className="srv-solo-estrecho"
+              variante="primary"
+              onClick={() => setModalElegirAbierto(true)}
+            >
+              {t("addServerShort")}
+            </Boton>
+          )}
         </div>
       </div>
 
@@ -244,6 +266,37 @@ export function Servidores() {
         />
       ))}
 
+      <Modal
+        abierto={modalElegirAbierto}
+        titulo={t("addChooseTitle")}
+        onCerrar={() => setModalElegirAbierto(false)}
+      >
+        <div className="form">
+          <Boton
+            variante="primary"
+            onClick={() => {
+              setModalElegirAbierto(false);
+              setModalMioAbierto(true);
+            }}
+          >
+            {t("mineAdd")}
+          </Boton>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t("addChooseMine")}
+          </p>
+          <Boton
+            onClick={() => {
+              setModalElegirAbierto(false);
+              setModalAbierto(true);
+            }}
+          >
+            {t("addServer")}
+          </Boton>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t("addChooseExternal")}
+          </p>
+        </div>
+      </Modal>
       <ModalAnadirServidor
         abierto={modalAbierto}
         onCerrar={() => setModalAbierto(false)}

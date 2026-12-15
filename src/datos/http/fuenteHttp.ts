@@ -51,6 +51,11 @@ import {
   EsquemaEventoAviso,
   EsquemaEventoPost,
   EsquemaActividad,
+  EsquemaProveedoresSociales,
+  EsquemaInicioSocial,
+  EsquemaIdentidadSocial,
+  EsquemaCuentasVinculadas,
+  aCuentasVinculadas,
   EsquemaResumenCola,
   EsquemaSecciones,
   EsquemaHerramientas,
@@ -427,6 +432,39 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
 
     async cerrarSesion() {
       await c.pedir({ metodo: "POST", ruta: `${API}/auth/logout`, esquema: null });
+    },
+
+    // Acceso con proveedores (BE-15): el navegador es quien viaja al proveedor y vuelve; aquí solo se pide la dirección.
+    async proveedoresSociales() {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/auth/social/providers`,
+        esquema: EsquemaProveedoresSociales,
+      });
+      return r.providers;
+    },
+    async iniciarSocial(proveedor, intencion) {
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/social/start`,
+        cuerpo: { provider: proveedor, intent: intencion },
+        esquema: EsquemaInicioSocial,
+      });
+      return r.url;
+    },
+    async identidadSocial() {
+      try {
+        const r = await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/auth/social/identity`,
+          esquema: EsquemaIdentidadSocial,
+        });
+        return { proveedor: r.provider, correo: r.email, correoVerificado: r.email_verified };
+      } catch (err) {
+        // Sin prueba vigente (nunca se pasó por el proveedor, o caducó): 404 → null.
+        if (err instanceof ErrorFuente && err.codigo === "no_existe") return null;
+        throw err;
+      }
     },
   };
 
@@ -1309,6 +1347,51 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     quitarPasskey: (id) =>
       cambiar("DELETE", `${API}/auth/passkeys/${encodeURIComponent(id)}`, undefined),
     cerrarOtrasSesiones: () => cambiar("POST", `${API}/auth/logout-others`, {}),
+    async cuentasVinculadas() {
+      return aCuentasVinculadas(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/me/linked-accounts`,
+          esquema: EsquemaCuentasVinculadas,
+        }),
+      );
+    },
+    async iniciarVinculo(proveedor, clave) {
+      // Reautenticación reciente: la contraseña se vuelve a pedir justo antes de vincular.
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: clave },
+        esquema: null,
+      });
+      const r = await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/social/start`,
+        cuerpo: { provider: proveedor, intent: "link" },
+        esquema: EsquemaInicioSocial,
+      });
+      return r.url;
+    },
+    async desvincular(proveedor, clave) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: clave },
+        esquema: null,
+      });
+      await c.pedir({
+        metodo: "DELETE",
+        ruta: `${API}/me/linked-accounts/${encodeURIComponent(proveedor)}`,
+        esquema: null,
+      });
+      return aCuentasVinculadas(
+        await c.pedir({
+          metodo: "GET",
+          ruta: `${API}/me/linked-accounts`,
+          esquema: EsquemaCuentasVinculadas,
+        }),
+      );
+    },
     async actividad() {
       const r = await c.pedir({
         metodo: "GET",
