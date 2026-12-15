@@ -756,6 +756,11 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
 });
 
 const EstadoMod = z.enum(["active", "suspended", "blocked"]);
+/** `GET /me/security-activity`: lo que la persona ve de su propia cuenta (sin IP, sin intentos fallidos). */
+export const EsquemaActividadPropia = z.object({
+  entries: z.array(z.object({ id: z.string(), at: z.string(), action: z.string() })),
+});
+
 /** `GET /admin/users/{id}`: la ficha con el historial de medidas y las declaraciones de la persona. */
 export const EsquemaRegistroCuenta = z.object({
   entries: z.array(
@@ -1064,12 +1069,14 @@ export const EsquemaAjustes = z.object({
             .object({ instagram: z.boolean().default(false), gateway: z.boolean().default(false) })
             .default({ instagram: false, gateway: false }),
           email_server_down: z.boolean().default(true),
+          email_server_down_servers: z.array(z.string()).nullable().default(null),
           publication_failed_email: z.string().default("instant"),
         })
         .default({
           muted_types: [],
           token_alerts: { instagram: false, gateway: false },
           email_server_down: true,
+          email_server_down_servers: null,
           publication_failed_email: "instant",
         }),
       display: z
@@ -1079,8 +1086,11 @@ export const EsquemaAjustes = z.object({
         })
         .default({ time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" }),
       security: z
-        .object({ idle_timeout_minutes: z.number().nullable().default(null) })
-        .default({ idle_timeout_minutes: null }),
+        .object({
+          idle_timeout_minutes: z.number().nullable().default(null),
+          new_device_alert: z.boolean().default(true),
+        })
+        .default({ idle_timeout_minutes: null, new_device_alert: true }),
       appearance: z
         .object({
           theme: z.string().nullable().default(null),
@@ -1123,10 +1133,11 @@ export const EsquemaAjustes = z.object({
         muted_types: [],
         token_alerts: { instagram: false, gateway: false },
         email_server_down: true,
+        email_server_down_servers: null,
         publication_failed_email: "instant",
       },
       display: { time_zone: ZONA_HORARIA_DEFECTO, time_format: "auto" },
-      security: { idle_timeout_minutes: null },
+      security: { idle_timeout_minutes: null, new_device_alert: true },
       pause: { active: false, until: null },
       appearance: { theme: null, language: null },
       accessibility: {
@@ -1154,6 +1165,7 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     silenciados: TIPOS_AVISO.filter((t) => d.preferences.notices.muted_types.includes(t)),
     alertasToken: d.preferences.notices.token_alerts,
     correoServidorCaido: d.preferences.notices.email_server_down,
+    correoServidorCaidoServidores: d.preferences.notices.email_server_down_servers,
     correoFalloPublicacion: (MODOS_CORREO_FALLO as readonly string[]).includes(
       d.preferences.notices.publication_failed_email,
     )
@@ -1166,6 +1178,7 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     )
       ? d.preferences.security.idle_timeout_minutes
       : null,
+    avisoDispositivoNuevo: d.preferences.security.new_device_alert,
   },
   aspecto: {
     tema: ["light", "dark", "system"].includes(d.preferences.appearance.theme ?? "")

@@ -21,6 +21,7 @@ import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { useEsTitular } from "./ConectarClaudeCode";
+import { SelectorServidoresCaida, type ServidorElegible } from "./SelectorServidoresCaida";
 
 /** Texto de cada tipo de aviso en la lista de opciones. */
 const NOMBRE: Partial<Record<TipoAviso, ClaveTexto>> = {
@@ -44,11 +45,17 @@ export function AjustesAvisos() {
   // ¿Hay algo de lo que avisar? Sin servidor con Instagram / sin tokens de gateway, la alerta no se puede activar.
   const [hayInstagram, setHayInstagram] = useState(false);
   const [hayTokens, setHayTokens] = useState(false);
+  // Servidores entre los que elegir para el correo de «servidor caído».
+  const [elegibles, setElegibles] = useState<ServidorElegible[]>([]);
   useEffect(() => {
     let activo = true;
     datos.servidores
       .listar()
-      .then((l) => activo && setHayInstagram(l.some((s) => s.tokenEmitidoEn !== undefined)))
+      .then((l) => {
+        if (!activo) return;
+        setHayInstagram(l.some((s) => s.tokenEmitidoEn !== undefined));
+        setElegibles(l.filter((s) => s.conectado).map((s) => ({ id: s.id, nombre: s.nombre })));
+      })
       .catch(() => undefined);
     datos.tokens
       .listar()
@@ -163,13 +170,25 @@ export function AjustesAvisos() {
       </div>
       {/* Ancla de «Activar el aviso por correo» (la campana de avisos enlaza aquí). */}
       <div className="form" id="aviso-correo-caida" style={{ scrollMarginTop: 80 }}>
-        <Casilla
-          checked={prefs?.correoServidorCaido ?? true}
-          disabled={prefs === null}
-          onChange={(e) => void guardar({ correoServidorCaido: e.target.checked })}
-        >
-          {t("avSetEmailDown")}
-        </Casilla>
+        <div className="cuenta-fila">
+          <Interruptor
+            activado={prefs?.correoServidorCaido ?? true}
+            aria-label={t("avSetEmailDown")}
+            disabled={prefs === null}
+            onCambio={() =>
+              void guardar({ correoServidorCaido: !(prefs?.correoServidorCaido ?? true) })
+            }
+          />
+          <span>{t("avSetEmailDown")}</span>
+        </div>
+        {prefs?.correoServidorCaido !== false && (
+          <SelectorServidoresCaida
+            servidores={elegibles}
+            seleccion={prefs?.correoServidorCaidoServidores ?? null}
+            disabled={prefs === null}
+            onCambio={(sel) => void guardar({ correoServidorCaidoServidores: sel })}
+          />
+        )}
       </div>
     </Tarjeta>
   );

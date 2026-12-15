@@ -63,6 +63,7 @@ import type {
   CaducidadNuevoToken,
   Usuario,
   UsuarioListado,
+  ActividadCuentaEntrada,
   EntradaRegistro,
   FichaUsuario,
   SolicitudMedida,
@@ -442,6 +443,8 @@ export interface FuenteCuenta {
   quitarPasskey(id: string): Promise<EstadoCuenta>;
   /** Cierra todas las sesiones menos la actual. */
   cerrarOtrasSesiones(): Promise<EstadoCuenta>;
+  /** «Actividad de mi cuenta»: los últimos movimientos importantes de la propia cuenta (90 días, máx. 50). */
+  actividad(): Promise<ActividadCuentaEntrada[]>;
   /**
    * Manda otro enlace de verificación al correo de la cuenta. `entregado: false` = el servidor no pudo enviarlo ahora.
    * Errores: `estado` (ya está verificado) y `demasiadas_peticiones` (hay que esperar 10 minutos entre envíos).

@@ -70,28 +70,29 @@ export function SelectorVigencia({
 }) {
   const t = useTexto();
   const malo = valor.opcion === "custom" && diasDeVigencia(valor) === "invalido";
+  // Desplegable CORTO y, si se elige «Personalizado», el nº de días AL LADO (como la zona horaria y el formato de hora).
   return (
-    <div className="field">
-      <label htmlFor={id}>{etiqueta}</label>
-      <select
-        id={id}
-        value={valor.opcion}
-        disabled={deshabilitado}
-        onChange={(e) => onChange({ ...valor, opcion: e.target.value })}
-      >
-        {opciones.map((o) => (
-          <option key={o.dias} value={o.dias}>
-            {o.meses ? t("expMonthsOpt", { n: o.meses }) : t("expDaysOpt", { n: o.dias })}
-          </option>
-        ))}
-        {permitirNunca && <option value="never">{t("expNever")}</option>}
-        <option value="custom">{t("expCustom")}</option>
-      </select>
+    <div className="campos-fila">
+      <div className="field field-vigencia">
+        <label htmlFor={id}>{etiqueta}</label>
+        <select
+          id={id}
+          value={valor.opcion}
+          disabled={deshabilitado}
+          onChange={(e) => onChange({ ...valor, opcion: e.target.value })}
+        >
+          {opciones.map((o) => (
+            <option key={o.dias} value={o.dias}>
+              {o.meses ? t("expMonthsOpt", { n: o.meses }) : t("expDaysOpt", { n: o.dias })}
+            </option>
+          ))}
+          {permitirNunca && <option value="never">{t("expNever")}</option>}
+          <option value="custom">{t("expCustom")}</option>
+        </select>
+      </div>
       {valor.opcion === "custom" && (
-        <div style={{ marginTop: 8 }}>
-          <label htmlFor={`${id}-dias`} className="small">
-            {t("expCustomDays")}
-          </label>
+        <div className="field field-dias">
+          <label htmlFor={`${id}-dias`}>{t("expCustomDays")}</label>
           <input
             id={`${id}-dias`}
             type="number"
@@ -103,12 +104,12 @@ export function SelectorVigencia({
             aria-invalid={malo || undefined}
             onChange={(e) => onChange({ ...valor, personalizado: e.target.value })}
           />
-          {malo && (
-            <p className="error small" role="alert">
-              {t("expBadDays")}
-            </p>
-          )}
         </div>
+      )}
+      {malo && (
+        <p className="error small" role="alert" style={{ flexBasis: "100%", margin: 0 }}>
+          {t("expBadDays")}
+        </p>
       )}
     </div>
   );

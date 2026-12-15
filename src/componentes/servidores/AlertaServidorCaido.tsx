@@ -24,7 +24,9 @@ export function AlertaServidorCaido({ id, nombre }: { id: string; nombre: string
       data-testid="alerta-servidor-caido"
       title={t("srvAlertTip", { nombre })}
       // Se indica de qué servidor es, para que su aviso salga el primero del buzón.
-      onClick={() => window.dispatchEvent(new CustomEvent(ABRIR_AVISOS, { detail: { servidorId: id } }))}
+      onClick={() =>
+        window.dispatchEvent(new CustomEvent(ABRIR_AVISOS, { detail: { servidorId: id } }))
+      }
     >
       {t("srvAlertBtn")}
     </button>

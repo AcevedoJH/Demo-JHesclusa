@@ -75,6 +75,7 @@ import {
   EsquemaTokenCreado,
   EsquemaUsuarioListado,
   EsquemaFichaUsuario,
+  EsquemaActividadPropia,
   EsquemaRegistroCuenta,
   EsquemaResultadoMedida,
   EsquemaVaciado,
@@ -1293,6 +1294,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     quitarPasskey: (id) =>
       cambiar("DELETE", `${API}/auth/passkeys/${encodeURIComponent(id)}`, undefined),
     cerrarOtrasSesiones: () => cambiar("POST", `${API}/auth/logout-others`, {}),
+    async actividad() {
+      const r = await c.pedir({
+        metodo: "GET",
+        ruta: `${API}/me/security-activity`,
+        esquema: EsquemaActividadPropia,
+      });
+      return r.entries.map((e) => ({ id: e.id, en: e.at, accion: e.action }));
+    },
     reenviarVerificacion: async () => {
       const r = await c.pedir({
         metodo: "POST",
@@ -1396,8 +1405,15 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                     ...(cambios.pausa.hasta !== undefined && { until: cambios.pausa.hasta }),
                   },
                 }),
-                ...(cambios.seguridad?.cierreInactividadMin !== undefined && {
-                  security: { idle_timeout_minutes: cambios.seguridad.cierreInactividadMin },
+                ...(cambios.seguridad && {
+                  security: {
+                    ...(cambios.seguridad.cierreInactividadMin !== undefined && {
+                      idle_timeout_minutes: cambios.seguridad.cierreInactividadMin,
+                    }),
+                    ...(cambios.seguridad.avisoDispositivoNuevo !== undefined && {
+                      new_device_alert: cambios.seguridad.avisoDispositivoNuevo,
+                    }),
+                  },
                 }),
                 ...(cambios.pantalla && {
                   display: {
@@ -1419,6 +1435,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
                     }),
                     ...(cambios.avisos.correoServidorCaido !== undefined && {
                       email_server_down: cambios.avisos.correoServidorCaido,
+                    }),
+                    ...(cambios.avisos.correoServidorCaidoServidores !== undefined && {
+                      email_server_down_servers: cambios.avisos.correoServidorCaidoServidores,
                     }),
                     ...(cambios.avisos.correoFalloPublicacion !== undefined && {
                       publication_failed_email: cambios.avisos.correoFalloPublicacion,

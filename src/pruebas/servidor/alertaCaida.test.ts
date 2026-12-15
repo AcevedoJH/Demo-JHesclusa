@@ -275,4 +275,44 @@ describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)
     expect((await avisarServidoresCaidos(srv, AHORA)).caidas).toBe(1);
     expect(personas()).toHaveLength(1);
   });
+
+  it("solo de ciertos servidores: si el caído no está entre los elegidos no se envía nada; si está, sí", async () => {
+    await guardarAjustes(bd, ana, {
+      preferences: { notices: { email_server_down_servers: ["otro-servidor"] } },
+    });
+    await poner({
+      ultimoEstado: "offline",
+      caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5),
+      origen: "external",
+    });
+    expect((await avisarServidoresCaidos(srv, AHORA)).caidas).toBe(0);
+    expect(correo.enviados).toHaveLength(0);
+    // Ahora sí lo vigila: la caída ya quedó marcada como avisada, así que se simula una caída nueva.
+    await guardarAjustes(bd, ana, {
+      preferences: { notices: { email_server_down_servers: [idServidor] } },
+    });
+    await poner({ avisoCaidaEn: null });
+    expect((await avisarServidoresCaidos(srv, AHORA)).caidas).toBe(1);
+    expect(personas()).toHaveLength(1);
+  });
+});
+
+describe("preferencias: email_server_down_servers", () => {
+  it("null = todos; una lista no vacía de textos; rechaza vacía, no-lista o con valores raros; quita repetidos", async () => {
+    const ok = await guardarAjustes(bd, ana, {
+      preferences: { notices: { email_server_down_servers: ["a", "b", "a"] } },
+    });
+    expect(ok.preferences.notices.email_server_down_servers).toEqual(["a", "b"]);
+    const todos = await guardarAjustes(bd, ana, {
+      preferences: { notices: { email_server_down_servers: null } },
+    });
+    expect(todos.preferences.notices.email_server_down_servers).toBeNull();
+    for (const malo of [[], "a", [1], [""], Array.from({ length: 101 }, (_, i) => `s${i}`)]) {
+      await expect(
+        guardarAjustes(bd, ana, {
+          preferences: { notices: { email_server_down_servers: malo as never } },
+        }),
+      ).rejects.toThrow();
+    }
+  });
 });

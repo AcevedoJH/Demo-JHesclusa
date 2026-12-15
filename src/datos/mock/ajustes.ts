@@ -44,10 +44,11 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       silenciados: [],
       alertasToken: { instagram: false, gateway: false },
       correoServidorCaido: true,
+      correoServidorCaidoServidores: null,
       correoFalloPublicacion: "instant",
     },
     pantalla: { zonaHoraria: ZONA_HORARIA_DEFECTO, formatoHora: "auto" },
-    seguridad: { cierreInactividadMin: null },
+    seguridad: { cierreInactividadMin: null, avisoDispositivoNuevo: true },
     pausa: { activa: false, hasta: null },
     aspecto: { tema: null, idioma: null },
     accesibilidad: {
@@ -112,6 +113,9 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
             (typeof av.alertasToken.instagram !== "boolean" ||
               typeof av.alertasToken.gateway !== "boolean")) ||
           (av.correoServidorCaido !== undefined && typeof av.correoServidorCaido !== "boolean") ||
+          (av.correoServidorCaidoServidores != null &&
+            (!Array.isArray(av.correoServidorCaidoServidores) ||
+              av.correoServidorCaidoServidores.length === 0)) ||
           (av.correoFalloPublicacion !== undefined &&
             !(MODOS_CORREO_FALLO as readonly string[]).includes(av.correoFalloPublicacion))
         )
@@ -126,6 +130,8 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
           m !== null &&
           !(MINUTOS_INACTIVIDAD as readonly number[]).includes(m)
         )
+          throw new ErrorFuente("validacion");
+        if (se.avisoDispositivoNuevo !== undefined && typeof se.avisoDispositivoNuevo !== "boolean")
           throw new ErrorFuente("validacion");
         ajustes = { ...ajustes, seguridad: { ...ajustes.seguridad, ...se } };
       }

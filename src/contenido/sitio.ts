@@ -861,8 +861,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Más de 1 hora: te avisamos", en: "Over 1 hour: we let you know" },
         texto: {
-          es: "Pasada 1 hora seguida sin respuesta te enviamos un correo con las acciones que conviene revisar. Es una casilla de «Ajustes → Preferencias → Avisos» que puedes activar o desactivar; el aviso del buzón te recuerda dónde cambiarla.\n\nLas publicaciones cuya hora pasó hace más de 60 minutos antes de que el servidor vuelva no se publican: cuando vuelva, puedes proponerlas de nuevo.",
-          en: "After 1 hour in a row without a response we email you the actions worth checking. It is a checkbox in “Settings → Preferences → Notices” that you can turn on or off; the notice in the inbox reminds you where to change it.\n\nPosts whose time passed more than 60 minutes before the server comes back are not published: once it is back, you can propose them again.",
+          es: "Pasada 1 hora seguida sin respuesta te enviamos un correo con las acciones que conviene revisar. Es un interruptor de «Ajustes → Preferencias → Avisos» que puedes encender o apagar, y puedes elegir de qué servidores quieres el aviso (por defecto, todos; así no te escribimos por uno que te da igual); el aviso del buzón te recuerda dónde cambiarlo.\n\nLas publicaciones cuya hora pasó hace más de 60 minutos antes de que el servidor vuelva no se publican: cuando vuelva, puedes proponerlas de nuevo.",
+          en: "After 1 hour in a row without a response we email you the actions worth checking. It is a switch in “Settings → Preferences → Notices” that you can turn on or off, and you can choose which servers you want the notice for (all by default, so we do not email you about one you do not care about); the notice in the inbox reminds you where to change it.\n\nPosts whose time passed more than 60 minutes before the server comes back are not published: once it is back, you can propose them again.",
         },
       },
       {

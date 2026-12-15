@@ -12,6 +12,7 @@ import { dispositivos, session, user } from "../bd/esquema";
 import { mensajeDispositivoNuevo } from "../correo/mensajeDispositivoNuevo";
 import { idiomaParaCorreo, type Servidor } from "../http/contexto";
 import { leerCookie } from "../http/csrf";
+import { leerPreferencias } from "../ajustes/preferencias";
 
 export const MAX_DISPOSITIVOS = 20;
 const UN_ANIO_S = 365 * 24 * 60 * 60;
@@ -110,8 +111,10 @@ export async function registrarAcceso(
         .select({ correo: user.email })
         .from(user)
         .where(eq(user.id, idUsuario));
+      // La persona puede haber desactivado este correo (Mi cuenta → Seguridad): la entrada se anota igualmente.
+      const avisar = (await leerPreferencias(srv.bd, idUsuario)).security.new_device_alert;
       let entregado = false;
-      if (persona) {
+      if (persona && avisar) {
         try {
           entregado = (
             await srv.correo.enviar(
@@ -132,7 +135,7 @@ export async function registrarAcceso(
         actor: "sistema",
         propietario: idUsuario,
         accion: "acceso.dispositivo_nuevo",
-        detalles: { entregado },
+        detalles: { entregado, avisar },
       });
     }
     return `${nombre}=${valor}; Path=/; Max-Age=${UN_ANIO_S}; HttpOnly; SameSite=Lax${srv.produccion ? "; Secure" : ""}`;

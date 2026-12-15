@@ -374,10 +374,11 @@ describe("ajustes", () => {
           muted_types: [],
           token_alerts: { instagram: false, gateway: false },
           email_server_down: true,
+          email_server_down_servers: null,
           publication_failed_email: "instant",
         },
         display: { time_zone: "Europe/Madrid", time_format: "auto" },
-        security: { idle_timeout_minutes: null },
+        security: { idle_timeout_minutes: null, new_device_alert: true },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
         accessibility: {
