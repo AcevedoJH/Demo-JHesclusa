@@ -102,9 +102,9 @@ describe("pantalla Ayuda", () => {
     renderizar("normal");
     expect(await screen.findByText(/Mostrando 19 de 19 temas/)).toBeInTheDocument();
     expect(screen.queryByText("Invitar a personas")).not.toBeInTheDocument();
-    await usuario.type(screen.getByLabelText("Buscar en la ayuda"), "moderación");
+    await usuario.type(screen.getByLabelText("Buscar en la ayuda"), "delegar");
     expect(screen.queryByText("Revisar casos de moderación")).not.toBeInTheDocument();
-    expect(await screen.findByText(/No hay ayuda sobre «moderación»/)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay ayuda sobre «delegar»/)).toBeInTheDocument();
   });
 
   it("el titular ve todos los temas, también los de administración", async () => {

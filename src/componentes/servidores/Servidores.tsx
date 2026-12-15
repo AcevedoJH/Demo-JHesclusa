@@ -125,12 +125,12 @@ export function Servidores() {
       </div>
 
       <Tarjeta
-        className="table-wrap tarjeta-servidores"
+        className="table-wrap tarjeta-servidores tabla-apilada-caja"
         tabIndex={0}
         role="region"
         aria-label={t("title_servers")}
       >
-        <table>
+        <table className="tabla-apilada">
           <thead>
             <tr>
               <th>{t("colName")}</th>
@@ -147,7 +147,7 @@ export function Servidores() {
           <tbody>
             {servidores.map((s) => (
               <tr key={s.id}>
-                <td>
+                <td className="celda-nombre">
                   <b>{s.nombre}</b>{" "}
                   {s.origen === "platform" ? (
                     <Etiqueta estado="online">{t("originPlatform")}</Etiqueta>
@@ -167,8 +167,8 @@ export function Servidores() {
                   )}
                   <div className="muted small mono">/mcp/{s.slug}</div>
                 </td>
-                <td>{s.tipo}</td>
-                <td>
+                <td data-label={t("colType")}>{s.tipo}</td>
+                <td data-label={t("colStatus")}>
                   {!s.conectado ? (
                     // Desconectado por la persona (ADR-031): manda sobre el resultado de la última comprobación.
                     <Etiqueta estado="pending" punto>
@@ -201,13 +201,15 @@ export function Servidores() {
                   )}
                 </td>
                 {hayCaidos && (
-                  <td>
+                  <td data-label={t("srvAlertCol")}>
                     {estaCaido(s) ? <AlertaServidorCaido id={s.id} nombre={s.nombre} /> : null}
                   </td>
                 )}
-                <td>{s.herramientas ?? "—"}</td>
-                <td className="muted">{hace(s.ultimaComprobacion)}</td>
-                <td>
+                <td data-label={t("colTools")}>{s.herramientas ?? "—"}</td>
+                <td className="muted" data-label={t("colLast")}>
+                  {hace(s.ultimaComprobacion)}
+                </td>
+                <td className="celda-acciones">
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {/* Un servidor desconectado no se consulta (409): solo se ofrece «Gestionar» para volver a conectarlo. */}
                     {!s.conectado ? null : s.estado === "online" ? (

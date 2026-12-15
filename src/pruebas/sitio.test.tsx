@@ -10,7 +10,6 @@ import {
   PaginaTutorial,
 } from "@/componentes/sitio/PaginaDocs";
 import { Portada } from "@/componentes/sitio/Portada";
-import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
 import {
@@ -23,11 +22,53 @@ import {
 
 function renderizar(ui: React.ReactNode) {
   return render(
-    <Proveedores>
-      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>{ui}</ProveedorDatos>
-    </Proveedores>,
+    <Proveedores fuente={crearFuenteDatosMock(0)}>{ui}</Proveedores>,
   );
 }
+
+describe("cabecera con la sesión abierta", () => {
+  it("«Ir al panel» más el avatar y el nombre, que abren el menú de la cuenta", async () => {
+    sessionStorage.setItem(
+      "jah-sesion-demo",
+      JSON.stringify({
+        correo: "ana@ejemplo.com",
+        nombre: "Ana",
+        avatar: "p01",
+        rol: "user",
+        permisos: [],
+      }),
+    );
+    renderizar(<Portada />);
+    const nav = screen.getByRole("navigation", { name: "Navegación principal" });
+    expect(await within(nav).findByRole("link", { name: "Ir al panel" })).toHaveAttribute(
+      "href",
+      "/inbox",
+    );
+    expect(within(nav).queryByRole("link", { name: "Iniciar sesión" })).toBeNull();
+    const boton = within(nav).getByRole("button", { name: "Menú de usuario: Ana" });
+    expect(boton).toHaveTextContent("Ana");
+    expect(boton.querySelector("svg")).not.toBeNull(); // el avatar elegido
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(boton);
+    const menu = screen.getByTestId("menu-usuario");
+    expect(within(menu).getByRole("link", { name: "Mi cuenta" })).toHaveAttribute(
+      "href",
+      "/settings/account",
+    );
+    expect(within(menu).getByRole("link", { name: "Preferencias" })).toHaveAttribute(
+      "href",
+      "/settings/preferences",
+    );
+    expect(within(menu).getByRole("link", { name: "Mis servidores MCP" })).toHaveAttribute(
+      "href",
+      "/servers",
+    );
+    expect(within(menu).getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("menu-usuario")).toBeNull();
+    sessionStorage.clear();
+  });
+});
 
 describe("portada", () => {
   it("muestra el título, el menú y los dos botones de entrada, y la demo aún no es un enlace", () => {

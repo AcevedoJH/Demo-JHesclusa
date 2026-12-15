@@ -797,7 +797,7 @@ p a.btn {
   border-bottom: 1px solid var(--border);
 }
 .sitio-cabecera-in {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 10px 16px;
   display: flex;
@@ -827,7 +827,7 @@ p a.btn {
 .sitio-nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   margin-left: auto;
 }
 .sitio-nav a:not(.btn) {
@@ -843,6 +843,97 @@ p a.btn {
 }
 .sitio-nav a.btn {
   text-decoration: none;
+}
+/* Una sola línea en escritorio: los enlaces no se parten y el nombre de la persona se recorta con puntos suspensivos. */
+.sitio-nav {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.sitio-usuario {
+  position: relative;
+}
+/* «Ir al panel» con la sesión abierta: algo más alto que un botón compacto, en proporción al botón del avatar. */
+.sitio-nav .btn.sitio-ir-panel {
+  padding: 7px 12px;
+}
+.sitio-usuario-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px 3px 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sitio-usuario-boton:hover,
+.sitio-usuario-boton[aria-expanded="true"] {
+  background: var(--info-bg);
+}
+.sitio-usuario-boton .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-xs, 0.75rem);
+}
+.sitio-usuario-nombre {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sitio-usuario-flecha {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+.sitio-usuario-flecha.abierta {
+  transform: rotate(180deg);
+}
+.sitio-usuario-flecha svg {
+  width: 100%;
+  height: 100%;
+}
+.sitio-usuario-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.sitio-usuario-panel a,
+.sitio-usuario-panel button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sitio-usuario-panel a:hover,
+.sitio-usuario-panel a:focus-visible,
+.sitio-usuario-panel button:hover,
+.sitio-usuario-panel button:focus-visible {
+  background: var(--info-bg);
+  text-decoration: none;
+}
+.sitio-usuario-salir {
+  margin-top: 4px;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm) !important;
 }
 .sitio-nav-pronto {
   color: var(--muted);
@@ -887,6 +978,15 @@ p a.btn {
   }
   .sitio-nav.abierto {
     display: flex;
+  }
+  /* En el menú móvil el panel de la cuenta se despliega en la propia columna, sin flotar. */
+  .sitio-nav {
+    white-space: normal;
+  }
+  .sitio-usuario-panel {
+    position: static;
+    margin-top: 6px;
+    box-shadow: none;
   }
 }
 .sitio main {
