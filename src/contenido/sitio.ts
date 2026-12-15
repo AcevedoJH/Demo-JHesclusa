@@ -359,6 +359,21 @@ export const ETIQUETAS_PORTADA = {
       ],
     },
     {
+      id: "agentes",
+      estado: "despues",
+      titulo: { es: "Más agentes", en: "More agents" },
+      items: [
+        {
+          es: "Conectar otros agentes además de Claude Code, uno a uno: primero el más fácil de conectar, y el siguiente solo cuando el anterior esté probado",
+          en: "Connect other agents besides Claude Code, one at a time: the easiest one first, and the next only once the previous one is tested",
+        },
+        {
+          es: "La apertura al público llegará cuando se pueda elegir entre varios agentes",
+          en: "Opening to the public will come once you can choose between several agents",
+        },
+      ],
+    },
+    {
       id: "comunidad",
       estado: "despues",
       titulo: { es: "Aprender y probar", en: "Learn and try" },
@@ -565,6 +580,13 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
         texto: {
           es: "JHesclusa es un panel con una pasarela de servidores MCP (Model Context Protocol). Sirve para que un agente de inteligencia artificial, como Claude Code, prepare publicaciones de Instagram y otras tareas, y para que tú las revises y apruebes antes de que salgan.\n\nNació para uso propio de su autor y se está construyendo como un proyecto cuidado: documentado, probado y con una base legal explicada en sus [páginas legales](/legal/aviso).",
           en: "JHesclusa is a panel with a gateway for MCP (Model Context Protocol) servers. It lets an artificial intelligence agent, such as Claude Code, prepare Instagram posts and other tasks, and lets you review and approve them before they go out.\n\nIt began for its author’s own use and is being built as a careful project: documented, tested and with a legal basis explained in its [legal pages](/legal/aviso).",
+        },
+      },
+      {
+        titulo: { es: "Con qué agentes funciona", en: "Which agents it works with" },
+        texto: {
+          es: "Hoy, la conexión guiada está pensada para **Claude Code** (Linux, macOS y Windows). JHesclusa usa el estándar MCP, así que en principio otros agentes podrán conectarse, pero se irán añadiendo **poco a poco**: primero el más fácil de conectar, y el siguiente cuando el anterior esté probado a fondo (experiencia de uso, seguridad y base legal). No hay fechas. El registro seguirá siendo por invitación hasta que se pueda elegir entre varios agentes.",
+          en: "Today, the guided connection is built for **Claude Code** (Linux, macOS and Windows). JHesclusa uses the MCP standard, so other agents should be able to connect in principle, but they will be added **step by step**: the easiest one to connect first, and the next one once the previous one is thoroughly tested (user experience, security and legal basis). There are no dates. Registration will stay by invitation until you can choose between several agents.",
         },
       },
       {
