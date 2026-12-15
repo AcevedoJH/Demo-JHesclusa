@@ -778,8 +778,29 @@ export const es = {
   dtFormat24: "24 horas (18:30)",
   dtFormat12: "12 horas (6:30 PM)",
   dtNow: "Ahora mismo en esa zona: {hora}",
-  dtHint:
-    "También marca la hora del resumen diario por correo de publicaciones fallidas (a partir de las 7:00 de tu zona).",
+  dtHint: "Se usa también para las fechas que aparecen en los correos y avisos que te enviamos.",
+  a11yTitle: "Accesibilidad",
+  a11yDesc:
+    "Adapta el panel a cómo ves y usas mejor. Se guarda en tu cuenta y te acompaña a cualquier dispositivo; se aplica al momento.",
+  a11yMotion: "Reducir animaciones y movimiento",
+  a11yContrast: "Contraste alto (bordes y textos más marcados)",
+  a11yTextSize: "Tamaño del texto",
+  a11yTextNormal: "Normal",
+  a11yTextLarge: "Grande",
+  a11yTextXLarge: "Muy grande",
+  a11yDensity: "Densidad",
+  a11yDensityComfortable: "Cómoda",
+  a11yDensityCompact: "Compacta (más contenido en pantalla)",
+  a11yHint:
+    "Si tu sistema ya pide menos movimiento, se respeta aunque esta opción esté desactivada.",
+  inboxSetTitle: "Bandeja de aprobación",
+  inboxSetDesc:
+    "Cómo se abre tu bandeja de redes sociales. Se guarda en tu cuenta al cambiar y te acompaña a cualquier dispositivo.",
+  inboxSetTab: "Pestaña con la que se abre",
+  inboxSetSort: "Orden de la lista",
+  inboxSetRemember: "Recordar el último servidor que elegí en cada sección",
+  inboxSetHint:
+    "Sin recordar, cada vez que entres empezarás por el primer servidor de la sección. El orden también se puede cambiar desde la propia lista.",
   avSetTokensTitle: "Caducidad de tokens",
   avSetTokenIg: "Avisarme cuando el token de Instagram esté a punto de caducar",
   avSetTokenGw: "Avisarme cuando un token de gateway esté a punto de caducar",

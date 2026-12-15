@@ -24,6 +24,7 @@ import type { Publicacion } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import {
+  CLAVE_ORDEN,
   guardarOrden,
   leerOrden,
   ORDENES,
@@ -41,14 +42,6 @@ import { useBandeja } from "./ProveedorBandeja";
 type Filtro =
   "pending_approval" | "pending" | "published" | "rejected" | "failed" | "all" | "trash";
 
-/** Texto de cada orden. */
-const CLAVE_ORDEN = {
-  auto: "sortAuto",
-  publish_asc: "sortPubAsc",
-  publish_desc: "sortPubDesc",
-  created_desc: "sortNewDesc",
-  created_asc: "sortNewAsc",
-} as const satisfies Record<OrdenBandeja, ClaveTexto>;
 /** Título de una publicación: la primera línea de su texto (o «sin texto» para las STORIES). */
 const tituloDe = (p: Publicacion, t: ReturnType<typeof useTexto>) =>
   p.texto?.split("\n")[0] || t("noText", { type: p.medio.tipo });
@@ -69,6 +62,8 @@ export function Bandeja() {
   const { publicaciones, cargando, error, recargar, quitar } = useBandeja();
   const avisar = useAviso();
   const [filtro, setFiltro] = useState<Filtro>("pending_approval");
+  // Si la persona ya cambió de pestaña, la pestaña inicial de su cuenta (que llega un momento después) no la mueve.
+  const pestanaTocada = useRef(false);
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   // Ventana de «Vaciar la papelera».
   const [vaciando, setVaciando] = useState(false);
@@ -114,7 +109,29 @@ export function Bandeja() {
   const seleccionada = visibles.find((p) => p.id === resuelta) ?? null;
   const posicion = seleccionada ? idsVisibles.indexOf(seleccionada.id) : -1;
 
+  // Bandeja en la cuenta (punto 8): el orden y la pestaña inicial elegidos en Preferencias.
+  useEffect(() => {
+    let activo = true;
+    datos.ajustes
+      .obtener()
+      .then(({ bandeja }) => {
+        if (!activo) return;
+        setOrden(bandeja.orden);
+        guardarOrden(bandeja.orden);
+        if (!pestanaTocada.current) {
+          setFiltro(bandeja.pestanaInicial);
+          setSeleccionId(null);
+          setIdsAnteriores([]);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos]);
+
   const cambiarFiltro = (f: Filtro) => {
+    pestanaTocada.current = true;
     setFiltro(f);
     setSeleccionId(null);
     setIdsAnteriores([]);
@@ -122,6 +139,7 @@ export function Bandeja() {
   const cambiarOrden = (o: OrdenBandeja) => {
     setOrden(o);
     guardarOrden(o);
+    datos.ajustes.guardar({ bandeja: { orden: o } }).catch(() => undefined);
   };
   /** Cierra la hoja y devuelve el foco al botón que la abrió. */
   const cerrarHoja = useCallback((devolverFoco = true) => {

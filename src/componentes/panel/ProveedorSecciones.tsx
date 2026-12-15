@@ -13,7 +13,8 @@
  *   3. Resuelve cuál es el servidor elegido: el recordado si todavía existe y, si no, el primero de la lista.
  *
  * «Recordar» usa el almacenamiento del navegador (localStorage): es una comodidad de ESTE navegador, no un dato
- * de la cuenta, así que no pasa por el servidor.
+ * de la cuenta, así que el servidor recordado no pasa por el servidor. Lo que sí es de la cuenta es SI se recuerda
+ * (`preferences.inbox.remember_server`, por defecto sí): apagado, cada visita empieza por el primer servidor.
  */
 import {
   createContext,
@@ -53,6 +54,19 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
   const [elecciones, setElecciones] = useState<Partial<Record<CategoriaServidor, string>>>({});
   // Cada vez que cambia este número se vuelven a pedir las secciones.
   const [recarga, setRecarga] = useState(0);
+  // ¿Recordar el último servidor elegido? Es una preferencia de la cuenta (Preferencias → Bandeja, punto 8).
+  const [recordar, setRecordar] = useState(true);
+
+  useEffect(() => {
+    let activo = true;
+    datos.ajustes
+      .obtener()
+      .then((a) => activo && setRecordar(a.bandeja.recordarServidor))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [datos, recarga]);
 
   useEffect(() => {
     let activo = true;
@@ -83,20 +97,24 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
 
   const recargar = useCallback(() => setRecarga((n) => n + 1), []);
 
-  const elegir = useCallback((categoria: CategoriaServidor, idServidor: string) => {
-    setElecciones((e) => ({ ...e, [categoria]: idServidor }));
-    guardarAlmacen(claveServidorElegido(categoria), idServidor);
-  }, []);
+  const elegir = useCallback(
+    (categoria: CategoriaServidor, idServidor: string) => {
+      setElecciones((e) => ({ ...e, [categoria]: idServidor }));
+      if (recordar) guardarAlmacen(claveServidorElegido(categoria), idServidor);
+    },
+    [recordar],
+  );
 
   const elegido = useCallback(
     (categoria: CategoriaServidor): ServidorDeSeccion | null => {
       const seccion = secciones.find((s) => s.categoria === categoria);
       if (!seccion) return null;
       // Orden de preferencia: lo elegido en esta visita → lo recordado → el primero de la lista (ADR-030, punto 4).
-      const candidato = elecciones[categoria] ?? leerAlmacen(claveServidorElegido(categoria));
+      const candidato =
+        elecciones[categoria] ?? (recordar ? leerAlmacen(claveServidorElegido(categoria)) : null);
       return seccion.servidores.find((s) => s.id === candidato) ?? seccion.servidores[0] ?? null;
     },
-    [secciones, elecciones],
+    [secciones, elecciones, recordar],
   );
 
   const valor = useMemo(

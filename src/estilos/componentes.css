@@ -1474,3 +1474,33 @@ tr:last-child td {
 .guia-parte-cuerpo {
   padding: 0 14px 12px;
 }
+
+/* Densidad compacta (Preferencias → Accesibilidad): menos aire en tarjetas, botones, campos y tablas. */
+html[data-density="compact"] {
+  --lh-base: 1.35;
+}
+html[data-density="compact"] .card-pad {
+  padding: 10px;
+}
+html[data-density="compact"] .btn {
+  padding: 5px 10px;
+}
+html[data-density="compact"] .field input,
+html[data-density="compact"] .field textarea,
+html[data-density="compact"] .field select {
+  padding: 5px 9px;
+}
+html[data-density="compact"] .form {
+  gap: 9px;
+}
+html[data-density="compact"] .alert {
+  padding: 7px 11px;
+  margin-bottom: 9px;
+}
+html[data-density="compact"] .tab {
+  padding: 4px 11px;
+}
+html[data-density="compact"] th,
+html[data-density="compact"] td {
+  padding: 6px 10px;
+}

@@ -1121,6 +1121,42 @@ export interface PreferenciasAspecto {
   idioma: "es" | "en" | null;
 }
 
+/** Accesibilidad guardada en la cuenta: menos animaciones, contraste alto, tamaño de texto y densidad. */
+export const TAMANOS_TEXTO = ["normal", "large", "xlarge"] as const;
+export const DENSIDADES = ["comfortable", "compact"] as const;
+export type TamanoTexto = (typeof TAMANOS_TEXTO)[number];
+export type Densidad = (typeof DENSIDADES)[number];
+export interface PreferenciasAccesibilidad {
+  reducirMovimiento: boolean;
+  contrasteAlto: boolean;
+  tamanoTexto: TamanoTexto;
+  densidad: Densidad;
+}
+
+/** Bandeja de aprobación: orden de la lista, pestaña con la que se abre y si se recuerda el último servidor. */
+export const ORDENES_BANDEJA = [
+  "auto",
+  "publish_asc",
+  "publish_desc",
+  "created_desc",
+  "created_asc",
+] as const;
+export const PESTANAS_INICIALES = [
+  "pending_approval",
+  "pending",
+  "published",
+  "rejected",
+  "failed",
+  "all",
+] as const;
+export type OrdenBandeja = (typeof ORDENES_BANDEJA)[number];
+export type PestanaInicial = (typeof PESTANAS_INICIALES)[number];
+export interface PreferenciasBandeja {
+  orden: OrdenBandeja;
+  pestanaInicial: PestanaInicial;
+  recordarServidor: boolean;
+}
+
 export interface AjustesUsuario {
   /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
   diasPapelera: DiasPapelera;
@@ -1133,6 +1169,8 @@ export interface AjustesUsuario {
   seguridad: PreferenciasSeguridad;
   pausa: PreferenciasPausa;
   aspecto: PreferenciasAspecto;
+  accesibilidad: PreferenciasAccesibilidad;
+  bandeja: PreferenciasBandeja;
 }
 
 /** Cambios parciales de los ajustes (solo se envía lo que cambia). */
@@ -1145,6 +1183,8 @@ export interface CambiosAjustes {
   seguridad?: Partial<PreferenciasSeguridad>;
   pausa?: Partial<PreferenciasPausa>;
   aspecto?: Partial<PreferenciasAspecto>;
+  accesibilidad?: Partial<PreferenciasAccesibilidad>;
+  bandeja?: Partial<PreferenciasBandeja>;
 }
 
 /* ------------------------------------------------------------------ */

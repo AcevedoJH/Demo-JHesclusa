@@ -560,6 +560,21 @@ const CambiosAjustes = z.object({
       pause: z
         .object({ active: z.boolean().optional(), until: z.string().nullable().optional() })
         .optional(),
+      inbox: z
+        .object({
+          sort: z.string().optional(),
+          initial_tab: z.string().optional(),
+          remember_server: z.boolean().optional(),
+        })
+        .optional(),
+      accessibility: z
+        .object({
+          reduce_motion: z.boolean().optional(),
+          high_contrast: z.boolean().optional(),
+          text_size: z.string().optional(),
+          density: z.string().optional(),
+        })
+        .optional(),
     })
     .optional(),
 });

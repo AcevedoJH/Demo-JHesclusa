@@ -134,6 +134,13 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         security: { idle_timeout_minutes: null },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
+        accessibility: {
+          reduce_motion: false,
+          high_contrast: false,
+          text_size: "normal",
+          density: "comfortable",
+        },
+        inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
       },
       confirmations: {
         revoke_token: true,
@@ -162,6 +169,13 @@ describe("ajustes (GET/PUT /me/settings)", () => {
         security: { idle_timeout_minutes: null },
         pause: { active: false, until: null },
         appearance: { theme: null, language: null },
+        accessibility: {
+          reduce_motion: false,
+          high_contrast: false,
+          text_size: "normal",
+          density: "comfortable",
+        },
+        inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
       },
       confirmations: {
         revoke_token: false,

@@ -15,10 +15,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/inbox",
 }));
 
-function renderizar() {
+function renderizar(fuente = crearFuenteDatosMock(0)) {
   return render(
     <Proveedores>
-      <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
+      <ProveedorDatos fuente={fuente}>
         <ProveedorBandeja>
           <Bandeja />
         </ProveedorBandeja>
@@ -46,7 +46,9 @@ describe("orden de la lista", () => {
 
   it("se puede cambiar el orden; se recuerda y se aplica la siguiente vez", async () => {
     const usuario = userEvent.setup();
-    const { unmount } = renderizar();
+    // El orden se guarda en la cuenta (punto 8): la siguiente visita lo recupera de ella.
+    const fuente = crearFuenteDatosMock(0);
+    const { unmount } = renderizar(fuente);
     await screen.findByRole("button", { name: /3 ejercicios/ });
     await usuario.click(screen.getByRole("button", { name: /Ordenar por/ }));
     await usuario.click(
@@ -54,8 +56,11 @@ describe("orden de la lista", () => {
     );
     expect(orden()).toEqual(["Descanso activo:", "Rutina de", "3 ejercicios"]);
     expect(localStorage.getItem("jah-orden-bandeja")).toBe("publish_desc");
+    await waitFor(async () =>
+      expect((await fuente.ajustes.obtener()).bandeja.orden).toBe("publish_desc"),
+    );
     unmount();
-    renderizar();
+    renderizar(fuente);
     await screen.findByRole("button", { name: /3 ejercicios/ });
     expect(orden()).toEqual(["Descanso activo:", "Rutina de", "3 ejercicios"]);
   });

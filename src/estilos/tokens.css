@@ -184,3 +184,68 @@ h3 {
     animation: none !important;
   }
 }
+
+/* =========================================================================
+   Accesibilidad elegida por la persona (Preferencias → Accesibilidad, punto 7).
+   Se activa con atributos en <html> (los pone src/lib/accesibilidad.ts):
+     data-text="large|xlarge"  data-contrast="high"  data-motion="reduce"  data-density="compact"
+   ========================================================================= */
+
+/* Tamaño del texto: los tamaños van en rem (cuelgan de html) y el base en píxeles se sustituye. */
+html[data-text="large"] {
+  font-size: 112.5%;
+  --fs-base: 17px;
+}
+html[data-text="xlarge"] {
+  font-size: 125%;
+  --fs-base: 19px;
+}
+
+/* Contraste alto: bordes y textos más marcados en claro y en oscuro (el oscuro del sistema va en la media query). */
+html[data-contrast="high"] {
+  --border: #4a5261;
+  --border-strong: #2b3140;
+  --text: #000000;
+  --muted: #2b3340;
+  --accent: #1244b8;
+  --ok: #0b5a28;
+  --warn: #5e3a00;
+  --err: #8a150b;
+  --info: #0f3f94;
+}
+html[data-contrast="high"][data-theme="dark"] {
+  --border: #8e98aa;
+  --border-strong: #c3cad8;
+  --text: #ffffff;
+  --muted: #d3d9e5;
+  --accent: #a3c1ff;
+  --ok: #86e8a8;
+  --warn: #ffd98a;
+  --err: #ffb9af;
+  --info: #bcd3ff;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-contrast="high"]:not([data-theme]) {
+    --border: #8e98aa;
+    --border-strong: #c3cad8;
+    --text: #ffffff;
+    --muted: #d3d9e5;
+    --accent: #a3c1ff;
+    --ok: #86e8a8;
+    --warn: #ffd98a;
+    --err: #ffb9af;
+    --info: #bcd3ff;
+  }
+}
+html[data-contrast="high"] :focus-visible {
+  outline-width: 3px;
+}
+
+/* Menos movimiento, aunque el sistema no lo pida (si lo pide, ya se respeta arriba). */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}

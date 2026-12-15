@@ -1337,8 +1337,37 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
               cambios.pantalla ||
               cambios.seguridad ||
               cambios.pausa ||
-              cambios.aspecto) && {
+              cambios.aspecto ||
+              cambios.accesibilidad ||
+              cambios.bandeja) && {
               preferences: {
+                ...(cambios.bandeja && {
+                  inbox: {
+                    ...(cambios.bandeja.orden !== undefined && { sort: cambios.bandeja.orden }),
+                    ...(cambios.bandeja.pestanaInicial !== undefined && {
+                      initial_tab: cambios.bandeja.pestanaInicial,
+                    }),
+                    ...(cambios.bandeja.recordarServidor !== undefined && {
+                      remember_server: cambios.bandeja.recordarServidor,
+                    }),
+                  },
+                }),
+                ...(cambios.accesibilidad && {
+                  accessibility: {
+                    ...(cambios.accesibilidad.reducirMovimiento !== undefined && {
+                      reduce_motion: cambios.accesibilidad.reducirMovimiento,
+                    }),
+                    ...(cambios.accesibilidad.contrasteAlto !== undefined && {
+                      high_contrast: cambios.accesibilidad.contrasteAlto,
+                    }),
+                    ...(cambios.accesibilidad.tamanoTexto !== undefined && {
+                      text_size: cambios.accesibilidad.tamanoTexto,
+                    }),
+                    ...(cambios.accesibilidad.densidad !== undefined && {
+                      density: cambios.accesibilidad.densidad,
+                    }),
+                  },
+                }),
                 ...(cambios.aspecto && {
                   appearance: {
                     ...(cambios.aspecto.tema !== undefined && { theme: cambios.aspecto.tema }),

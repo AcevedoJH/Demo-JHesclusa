@@ -12,16 +12,24 @@
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
 import {
+  DENSIDADES,
   DIAS_PAPELERA,
+  ORDENES_BANDEJA,
+  PESTANAS_INICIALES,
   DIAS_PAPELERA_DEFECTO,
   FORMATOS_HORA,
   MINUTOS_INACTIVIDAD,
   MODOS_CORREO_FALLO,
+  TAMANOS_TEXTO,
   TIPOS_AVISO,
   ZONA_HORARIA_DEFECTO,
 } from "../tipos";
 import type {
+  Densidad,
+  OrdenBandeja,
+  PestanaInicial,
   FormatoHora,
+  TamanoTexto,
   ModoCorreoFallo,
   AcuseContacto,
   AcuseDenuncia,
@@ -1075,6 +1083,26 @@ export const EsquemaAjustes = z.object({
           language: z.string().nullable().default(null),
         })
         .default({ theme: null, language: null }),
+      inbox: z
+        .object({
+          sort: z.string().default("auto"),
+          initial_tab: z.string().default("pending_approval"),
+          remember_server: z.boolean().default(true),
+        })
+        .default({ sort: "auto", initial_tab: "pending_approval", remember_server: true }),
+      accessibility: z
+        .object({
+          reduce_motion: z.boolean().default(false),
+          high_contrast: z.boolean().default(false),
+          text_size: z.string().default("normal"),
+          density: z.string().default("comfortable"),
+        })
+        .default({
+          reduce_motion: false,
+          high_contrast: false,
+          text_size: "normal",
+          density: "comfortable",
+        }),
       pause: z
         .object({ active: z.boolean().default(false), until: z.string().nullable().default(null) })
         .default({ active: false, until: null }),
@@ -1090,6 +1118,13 @@ export const EsquemaAjustes = z.object({
       security: { idle_timeout_minutes: null },
       pause: { active: false, until: null },
       appearance: { theme: null, language: null },
+      accessibility: {
+        reduce_motion: false,
+        high_contrast: false,
+        text_size: "normal",
+        density: "comfortable",
+      },
+      inbox: { sort: "auto", initial_tab: "pending_approval", remember_server: true },
     }),
 });
 export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => ({
@@ -1127,6 +1162,29 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
     idioma: ["es", "en"].includes(d.preferences.appearance.language ?? "")
       ? (d.preferences.appearance.language as "es" | "en")
       : null,
+  },
+  bandeja: {
+    orden: (ORDENES_BANDEJA as readonly string[]).includes(d.preferences.inbox.sort)
+      ? (d.preferences.inbox.sort as OrdenBandeja)
+      : "auto",
+    pestanaInicial: (PESTANAS_INICIALES as readonly string[]).includes(
+      d.preferences.inbox.initial_tab,
+    )
+      ? (d.preferences.inbox.initial_tab as PestanaInicial)
+      : "pending_approval",
+    recordarServidor: d.preferences.inbox.remember_server,
+  },
+  accesibilidad: {
+    reducirMovimiento: d.preferences.accessibility.reduce_motion,
+    contrasteAlto: d.preferences.accessibility.high_contrast,
+    tamanoTexto: (TAMANOS_TEXTO as readonly string[]).includes(
+      d.preferences.accessibility.text_size,
+    )
+      ? (d.preferences.accessibility.text_size as TamanoTexto)
+      : "normal",
+    densidad: (DENSIDADES as readonly string[]).includes(d.preferences.accessibility.density)
+      ? (d.preferences.accessibility.density as Densidad)
+      : "comfortable",
   },
   pausa: { activa: d.preferences.pause.active, hasta: d.preferences.pause.until },
   pantalla: {
