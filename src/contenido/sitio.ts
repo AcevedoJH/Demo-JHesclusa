@@ -407,7 +407,6 @@ export const ETIQUETAS_CABECERA = {
   documentacion: { es: "Documentación", en: "Documentation" },
   aprender: { es: "Aprender", en: "Learn" },
   demo: { es: "Demo", en: "Demo" },
-  demoPronto: { es: "Próximamente", en: "Coming soon" },
   entrar: { es: "Iniciar sesión", en: "Sign in" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
   menuUsuario: { es: "Menú de usuario", en: "User menu" },
@@ -450,9 +449,14 @@ export const ETIQUETAS_SECCIONES = {
   sigueAprendiendo: { es: "Sigue aprendiendo", en: "Keep learning" },
   verTodos: { es: "Ver todos los tutoriales", en: "See all tutorials" },
   noEncontrada: { es: "No hemos encontrado esa página.", en: "We could not find that page." },
+  quienDetras: {
+    es: "¿Quién está detrás de JHesclusa?",
+    en: "Who is behind JHesclusa?",
+  },
+  sobreNosotros: { es: "Sobre nosotros", en: "About" },
 } as const;
 
-/** Texto del botón de «Demo» mientras no exista la dirección (doc 29 y 35 §4). */
+/** Dirección de la demo real (doc 29 y 35 §4); vacía mientras no exista. Solo la usa la página /demo. */
 export const URL_DEMO = process.env.NEXT_PUBLIC_URL_DEMO ?? "";
 
 /**

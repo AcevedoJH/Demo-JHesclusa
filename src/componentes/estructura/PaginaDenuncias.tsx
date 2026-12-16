@@ -148,9 +148,16 @@ export function PaginaDenuncias() {
                 style={{ minHeight: 90 }}
               />
               {/* Excepción legal: solo en abuso sexual infantil se puede avisar sin identificarse. */}
-              <Casilla checked={abusoInfantil} onChange={(e) => setAbusoInfantil(e.target.checked)}>
+              <Casilla
+                checked={abusoInfantil}
+                onChange={(e) => setAbusoInfantil(e.target.checked)}
+                aria-describedby="rep-child-ayuda"
+              >
                 {t("repChild")}
               </Casilla>
+              <p id="rep-child-ayuda" className="muted small" style={{ margin: "-6px 0 0" }}>
+                {t("repChildHint")}
+              </p>
               <Campo
                 etiqueta={t(abusoInfantil ? "repNameOpt" : "repName")}
                 autoComplete="name"
@@ -161,7 +168,7 @@ export function PaginaDenuncias() {
                 etiqueta={t(abusoInfantil ? "repEmailOpt" : "repEmail")}
                 type="email"
                 autoComplete="email"
-                ayuda={t("repEmailHint")}
+                ayuda={t(abusoInfantil && correo.trim() === "" ? "repEmailNone" : "repEmailHint")}
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
               />

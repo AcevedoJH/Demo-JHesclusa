@@ -33,10 +33,7 @@ describe("Preguntas frecuentes", () => {
       "href",
       "/contact",
     );
-    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute(
-      "href",
-      "/login",
-    );
+    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute("href", "/");
   });
 
   it("una respuesta con enlace lo ofrece al abrirla", async () => {

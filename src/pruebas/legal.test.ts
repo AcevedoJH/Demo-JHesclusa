@@ -96,8 +96,9 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
         "jah-a11y",
         "jah-ultima-actividad",
         "jah-motivo-salida",
-        "jh-cc-sistema",
-        "jh-cc-modo",
+        "jah-cc-sistema",
+        "jah-cc-modo",
+        "jah-bloqueo-login",
       ]) {
         expect(texto("cookies"), `${clave} ${idioma}`).toContain(clave);
       }

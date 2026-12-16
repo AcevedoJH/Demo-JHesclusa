@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Pie de página legal: enlaces a las cuatro páginas legales, aviso de copyright y
+ * Pie de página legal: enlaces a las páginas legales, las preguntas frecuentes, «Sobre nosotros», aviso de copyright y
  * aviso de marcas ajenas (doc 10, sección 7). Aparece en el acceso y en toda la app.
  */
 import Link from "next/link";
@@ -19,6 +19,7 @@ export function PieLegal() {
         <Link href="/legal/accesibilidad">{t("footAccess")}</Link>
         <Link href="/legal/denuncias">{t("footReports")}</Link>
         <Link href="/faq">{t("footFaq")}</Link>
+        <Link href="/about">{t("footAbout")}</Link>
         <Link href="/contact">{t("footContact")}</Link>
       </nav>
       <p>{t("footCopy")}</p>

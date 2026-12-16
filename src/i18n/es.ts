@@ -610,7 +610,11 @@ export const es = {
   repEmailHint:
     "Te enviaremos el acuse de recibo y nuestra decisión. Solo lo usaremos para gestionar este aviso.",
   repChild:
-    "El aviso se refiere a abuso sexual infantil (delitos de los artículos 3 a 7 de la Directiva 2011/93/UE): prefiero no identificarme.",
+    "El aviso se refiere a abuso sexual o explotación sexual de menores o a pornografía infantil (delitos de los artículos 3 a 7 de la Directiva 2011/93/UE): prefiero no identificarme.",
+  repChildHint:
+    "Para avisar de cualquier otro contenido, indicar tu nombre y tu correo es obligatorio. Solo en los avisos sobre los delitos de los artículos 3 a 7 de la Directiva 2011/93/UE puedes no identificarte (art. 16.2.c del Reglamento (UE) 2022/2065, Ley de Servicios Digitales).",
+  repEmailNone:
+    "Sin correo no podremos enviarte el acuse de recibo ni nuestra decisión: guarda la referencia que verás al enviar el aviso.",
   repGoodFaith: "Declaro de buena fe que la información de este aviso es exacta y completa.",
   repSend: "Enviar notificación",
   repSentTitle: "Notificación recibida",
@@ -646,9 +650,12 @@ export const es = {
   conMissing: "Indica el asunto, tu mensaje y un correo válido para poder responderte.",
   conLimit: "Has enviado varios mensajes seguidos. Espera un rato antes de enviar otro.",
   conTrap: "Web (déjalo vacío)",
+  conReplyTime:
+    "Plazo orientativo de respuesta: TODO-TITULAR. Es una estimación, no una garantía. Las solicitudes sobre tus datos personales se responden como máximo en un mes (ver la política de privacidad).",
   conNoSecrets: "Por tu seguridad, no escribas aquí contraseñas ni tokens.",
   backToApp: "Volver a JHesclusa",
   footFaq: "Preguntas frecuentes",
+  footAbout: "Sobre nosotros",
   faqTitle: "Preguntas frecuentes",
   faqIntro: "Quizá tu duda ya tiene respuesta aquí. Si no, escríbenos.",
   conFaqTitle: "Preguntas frecuentes",
@@ -664,6 +671,7 @@ export const es = {
   conRecaptcha: "Este sitio está protegido por reCAPTCHA.",
   lgBack: "Volver",
   lgUpdated: "Última actualización: pendiente de publicación",
+  lgUpdatedOn: "Última actualización:",
   lgLaws: "Normas citadas:",
   lgIndex: "Índice de esta página",
   lgToIndex: "Volver al índice",

@@ -54,6 +54,9 @@ export function IndiceDocs() {
     <Marco>
       <h1>{S.docsTitulo[i]}</h1>
       <p className="muted">{S.docsIntro[i]}</p>
+      <p className="small">
+        {S.quienDetras[i]} <Link href="/about">{S.sobreNosotros[i]}</Link>
+      </p>
       <input
         type="search"
         className="sitio-docs-buscar"

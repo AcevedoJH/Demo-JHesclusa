@@ -15,15 +15,32 @@ import {
   type SistemaOperativo,
 } from "@/lib/comandoClaudeCode";
 
-const CLAVE_SO = "jh-cc-sistema";
-const CLAVE_MODO = "jh-cc-modo";
+const CLAVE_SO = "jah-cc-sistema";
+const CLAVE_MODO = "jah-cc-modo";
+/**
+ * Nombres antiguos (prefijo «jh-», que no era intencionado: el resto del almacenamiento usa «jah-»). Se migran al
+ * leer para que nadie pierda su elección; cuando pase tiempo suficiente, esta tabla y su uso se pueden borrar.
+ */
+const CLAVES_ANTIGUAS: Record<string, string> = {
+  [CLAVE_SO]: "jh-cc-sistema",
+  [CLAVE_MODO]: "jh-cc-modo",
+};
 
 /** Copia en memoria: si el navegador bloquea el almacenamiento, la elección vale al menos mientras dure la visita. */
 const memoria = new Map<string, string>();
 
 function leer(clave: string): string | null {
   try {
-    return localStorage.getItem(clave);
+    const actual = localStorage.getItem(clave);
+    if (actual !== null) return actual;
+    // Migración: si solo existe el nombre antiguo, se copia al nuevo y se borra el viejo.
+    const antigua = CLAVES_ANTIGUAS[clave];
+    const valor = antigua ? localStorage.getItem(antigua) : null;
+    if (antigua && valor !== null) {
+      localStorage.setItem(clave, valor);
+      localStorage.removeItem(antigua);
+    }
+    return valor;
   } catch {
     return memoria.get(clave) ?? null;
   }
@@ -38,7 +55,7 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-const EVENTO = "jh-cc-cambio";
+const EVENTO = "jah-cc-cambio";
 
 function suscribirse(avisar: () => void) {
   window.addEventListener(EVENTO, avisar);

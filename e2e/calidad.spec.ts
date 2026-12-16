@@ -20,6 +20,8 @@ const PUBLICAS = [
   "/legal/denuncias",
   "/contact",
   "/faq",
+  "/about",
+  "/demo",
   "/no-existe",
 ];
 const PANEL = [

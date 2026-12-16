@@ -171,6 +171,16 @@ export function Portada() {
           </p>
         </section>
 
+        <section className="sitio-seccion" aria-labelledby="sobre-titulo">
+          <h2 id="sobre-titulo">{i === "es" ? "Quién está detrás" : "Who is behind it"}</h2>
+          <p>
+            {i === "es"
+              ? "JHesclusa es un proyecto personal, gratuito y sin ánimo de lucro."
+              : "JHesclusa is a personal, free, non-profit project."}{" "}
+            <Link href="/about">{i === "es" ? "Sobre nosotros" : "About"}</Link>
+          </p>
+        </section>
+
         <section className="sitio-seccion sitio-fin" aria-labelledby="fin-titulo">
           <h2 id="fin-titulo">{P.finTitulo[i]}</h2>
           <p>{P.finTexto[i]}</p>

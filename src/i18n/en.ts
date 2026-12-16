@@ -610,7 +610,11 @@ export const en: Record<ClaveTexto, string> = {
   repEmailHint:
     "We will send you the acknowledgement of receipt and our decision. We will only use it to handle this report.",
   repChild:
-    "The report concerns child sexual abuse (offences in Articles 3 to 7 of Directive 2011/93/EU): I prefer not to identify myself.",
+    "The report concerns the sexual abuse or sexual exploitation of children or child pornography (offences in Articles 3 to 7 of Directive 2011/93/EU): I prefer not to identify myself.",
+  repChildHint:
+    "To report any other content, giving your name and email is mandatory. Only for reports about the offences in Articles 3 to 7 of Directive 2011/93/EU may you stay anonymous (Article 16(2)(c) of Regulation (EU) 2022/2065, the Digital Services Act).",
+  repEmailNone:
+    "Without an email we will not be able to send you an acknowledgement of receipt or our decision: keep the reference you will see when you send the report.",
   repGoodFaith:
     "I declare in good faith that the information in this report is accurate and complete.",
   repSend: "Send report",
@@ -648,9 +652,12 @@ export const en: Record<ClaveTexto, string> = {
   conMissing: "Enter the subject, your message and a valid email so we can reply.",
   conLimit: "You have sent several messages in a row. Please wait a while before sending another.",
   conTrap: "Website (leave empty)",
+  conReplyTime:
+    "Estimated reply time: TODO-TITULAR. This is an estimate, not a guarantee. Requests about your personal data are answered within one month at most (see the privacy policy).",
   conNoSecrets: "For your safety, do not write passwords or tokens here.",
   backToApp: "Back to JHesclusa",
   footFaq: "FAQ",
+  footAbout: "About",
   faqTitle: "Frequently asked questions",
   faqIntro: "Your question may already be answered here. If not, write to us.",
   conFaqTitle: "Frequently asked questions",
@@ -666,6 +673,7 @@ export const en: Record<ClaveTexto, string> = {
   conRecaptcha: "This site is protected by reCAPTCHA.",
   lgBack: "Back",
   lgUpdated: "Last updated: pending publication",
+  lgUpdatedOn: "Last updated:",
   lgLaws: "Cited rules:",
   lgIndex: "Contents of this page",
   lgToIndex: "Back to contents",

@@ -42,7 +42,9 @@ export interface BloqueoGuardado {
   intentos: number | null;
 }
 
-const CLAVE = "jh-bloqueo-login";
+const CLAVE = "jah-bloqueo-login";
+/** Nombre antiguo (prefijo «jh-»): se lee y se migra para no perder una cuenta atrás en curso. */
+const CLAVE_ANTIGUA = "jh-bloqueo-login";
 export const normalizarCorreo = (c: string) => c.trim().toLowerCase();
 
 export function guardarBloqueo(b: BloqueoGuardado): void {
@@ -64,7 +66,14 @@ export function olvidarBloqueo(): void {
 /** El bloqueo guardado, solo si sigue vigente y tiene la forma esperada (lo guardado en el navegador no es de fiar). */
 export function leerBloqueo(ahoraMs: number): BloqueoGuardado | null {
   try {
-    const bruto = sessionStorage.getItem(CLAVE);
+    let bruto = sessionStorage.getItem(CLAVE);
+    if (!bruto) {
+      bruto = sessionStorage.getItem(CLAVE_ANTIGUA);
+      if (bruto) {
+        sessionStorage.setItem(CLAVE, bruto);
+        sessionStorage.removeItem(CLAVE_ANTIGUA);
+      }
+    }
     if (!bruto) return null;
     const v = JSON.parse(bruto) as Partial<BloqueoGuardado>;
     if (
