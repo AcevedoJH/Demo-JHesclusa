@@ -686,6 +686,7 @@ export const es = {
     "Para registrarte necesitas el enlace de invitación que te enviamos por correo y el código que te dio el titular.",
   nfTitle: "Página no encontrada",
   nfText: "La dirección no existe o ha cambiado.",
+  nfHelp: "Puedes volver a la portada o ir a alguna de estas páginas:",
   errTitle: "Algo ha fallado",
   errText: "Ha ocurrido un error inesperado. Puedes intentarlo de nuevo.",
   errRetry: "Reintentar",
