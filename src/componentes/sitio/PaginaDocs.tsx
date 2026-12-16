@@ -5,10 +5,11 @@
  * de la Ayuda que no son de administración (una sola copia del texto).
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
 import { Desplegables } from "@/componentes/sitio/Desplegables";
 import { CuerpoGuia } from "@/componentes/ui/CuerpoGuia";
+import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { EsquemaProteccion } from "@/componentes/sitio/EsquemaProteccion";
 import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { ARTICULOS_AYUDA } from "@/contenido/ayuda";
@@ -28,7 +29,19 @@ const TUTORIALES = TUTORIALES_PUBLICOS.map((id) => ARTICULOS_AYUDA.find((a) => a
   (a): a is NonNullable<typeof a> => !!a && !a.requiere,
 );
 
-const Marco = MarcoPublico;
+/**
+ * Marco de todas las páginas de documentación y tutoriales: el contenido va dentro de UNA tarjeta casi opaca (igual que
+ * «Sobre nosotros» y las páginas legales), porque el fondo con destellos no deja leer un párrafo que caiga encima.
+ */
+function Marco({ children, ancho = false }: { children: ReactNode; ancho?: boolean }) {
+  return (
+    <MarcoPublico ancho={ancho}>
+      <Tarjeta relleno className="legal sitio-lectura">
+        {children}
+      </Tarjeta>
+    </MarcoPublico>
+  );
+}
 
 /** Las páginas, en el orden de las secciones (para el menú lateral y «Anterior / Siguiente»). */
 const ORDENADAS: readonly PaginaDocumentacion[] = SECCIONES_DOCS.flatMap((sec) =>
@@ -115,28 +128,6 @@ export function PaginaDocumentacion({ slug }: { slug: string }) {
         <Link href="/docs">{S.volverDocs[i]}</Link>
       </p>
       <div className="sitio-docs-disposicion">
-        <nav className="sitio-docs-lateral" aria-label={S.seccionesDocs[i]}>
-          {SECCIONES_DOCS.map((sec) => {
-            const paginas = ORDENADAS.filter((d) => d.seccion === sec.id);
-            return (
-              <div key={sec.id}>
-                <p className="sitio-docs-lateral-titulo">{sec.titulo[i]}</p>
-                <ul>
-                  {paginas.map((d) => (
-                    <li key={d.slug}>
-                      <Link
-                        href={`/docs/${d.slug}`}
-                        aria-current={d.slug === slug ? "page" : undefined}
-                      >
-                        {d.titulo[i]}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
         <article className="sitio-docs-contenido">
           <h1>{pagina.titulo[i]}</h1>
           {pagina.esquema === "proteccion" && <EsquemaProteccion />}
@@ -177,6 +168,29 @@ export function PaginaDocumentacion({ slug }: { slug: string }) {
             )}
           </nav>
         </article>
+        <nav className="sitio-docs-lateral" aria-label={S.seccionesDocs[i]}>
+          <h2 className="sitio-docs-lateral-cabecera">{S.masDocs[i]}</h2>
+          {SECCIONES_DOCS.map((sec) => {
+            const paginas = ORDENADAS.filter((d) => d.seccion === sec.id);
+            return (
+              <div key={sec.id}>
+                <p className="sitio-docs-lateral-titulo">{sec.titulo[i]}</p>
+                <ul>
+                  {paginas.map((d) => (
+                    <li key={d.slug}>
+                      <Link
+                        href={`/docs/${d.slug}`}
+                        aria-current={d.slug === slug ? "page" : undefined}
+                      >
+                        {d.titulo[i]}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </nav>
       </div>
     </Marco>
   );

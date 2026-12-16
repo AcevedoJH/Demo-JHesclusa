@@ -1198,6 +1198,25 @@ p a.btn {
   margin: 0;
   color: var(--muted);
 }
+/* Tarjeta entera clicable: el enlace del título se estira sobre toda la tarjeta (la tarjeta ya es `position: relative`).
+   Sigue habiendo un solo enlace por tarjeta, así que lectores de pantalla y teclado no ven nada repetido. */
+.sitio-lista-paginas li {
+  cursor: pointer;
+}
+.sitio-lista-paginas li a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.sitio-lista-paginas li:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sitio-lista-paginas li a:focus-visible {
+  outline: none;
+}
 .legal ol {
   margin: 6px 0 10px;
   padding-left: 22px;
@@ -2287,11 +2306,25 @@ a.faq-mas {
 .sitio-docs-seccion {
   margin-top: 1.5rem;
 }
+/* El código lleva primero el artículo y después el índice (así se lee en móvil: primero lo que se pidió, y al final
+   «Más documentación»); en pantallas anchas, el índice se coloca a la izquierda con las áreas de la rejilla. */
 .sitio-docs-disposicion {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-areas: "lateral contenido";
   gap: 2rem;
   align-items: start;
+}
+.sitio-docs-contenido {
+  grid-area: contenido;
+}
+.sitio-docs-lateral {
+  grid-area: lateral;
+}
+.sitio-docs-lateral-cabecera {
+  display: none;
+  margin: 0 0 0.5rem;
+  font-size: var(--fs-lg);
 }
 .sitio-docs-lateral {
   position: sticky;
@@ -2307,8 +2340,26 @@ a.faq-mas {
   display: block;
   padding: 0.2rem 0;
 }
-.sitio-docs-lateral a[aria-current="page"] {
+/* «Estás aquí»: el enlace de la página que se está leyendo queda marcado de forma fija, como si tuviera el ratón encima
+   (color de acento y fondo tintado). Gana a la regla general de enlaces del sitio (`.sitio main a`). */
+.sitio main .sitio-docs-lateral a[aria-current="page"]:not(.btn) {
+  color: var(--accent);
   font-weight: 600;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 8px;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+/* Dentro de la tarjeta de lectura: sin el sangrado de las listas legales, y las tarjetas-enlace del índice con su borde. */
+.sitio-lectura .sitio-lista-paginas {
+  padding: 0;
+}
+.sitio-lectura .sitio-docs-lateral ul {
+  padding: 0;
+}
+.sitio-lectura .sitio-docs-lateral li {
+  margin: 0;
 }
 .sitio-docs-lateral-titulo {
   margin: 0.25rem 0;
@@ -2336,8 +2387,14 @@ a.faq-mas {
 @media (max-width: 760px) {
   .sitio-docs-disposicion {
     grid-template-columns: 1fr;
+    grid-template-areas: "contenido" "lateral";
   }
   .sitio-docs-lateral {
     position: static;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  .sitio-docs-lateral-cabecera {
+    display: block;
   }
 }

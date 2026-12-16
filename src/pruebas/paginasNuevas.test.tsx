@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { TITULAR } from "@/configuracion/titular";
 import { PaginaDemo } from "@/componentes/estructura/PaginaDemo";
 import { PaginaDenuncias } from "@/componentes/estructura/PaginaDenuncias";
 import { PaginaLegal } from "@/componentes/estructura/PaginaLegal";
@@ -38,18 +39,27 @@ describe("Demo (provisional)", () => {
 });
 
 describe("Sobre nosotros", () => {
-  it("tiene las secciones pedidas, deja visibles los datos pendientes y enlaza al aviso legal y al contacto", () => {
+  it("tiene las secciones pedidas, ya no deja marcadores pendientes y enlaza al aviso legal y al contacto", () => {
     renderizar(<PaginaSobreNosotros />);
-    for (const h of [
-      "Por qué existe",
-      "Cómo surgió",
-      "Quién hay detrás",
-      "Colaboradores",
-      "Contacto",
+    // «Quién hay detrás» va primero, como tarjeta con los datos del aviso legal; no hay sección de colaboradores.
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titulos.slice(0, 2)).toEqual(["Quién hay detrás", "Por qué existe"]);
+    expect(titulos).toEqual(expect.arrayContaining(["Cómo surgió", "Contacto"]));
+    expect(titulos).not.toContain("Colaboradores");
+    expect(screen.getByText(TITULAR.nombre)).toBeVisible();
+    expect(screen.getByText(TITULAR.nif, { exact: false })).toBeVisible();
+    expect(screen.getByRole("link", { name: TITULAR.correoContacto })).toBeVisible();
+    expect(screen.queryByText(/TODO-TITULAR/)).not.toBeInTheDocument();
+    // Enlaces externos seguros: recuperafit.es y el portafolio del titular.
+    for (const [nombre, url] of [
+      ["recuperafit.es", "https://recuperafit.es"],
+      ["acevedojavier.dev", "https://acevedojavier.dev"],
     ]) {
-      expect(screen.getByRole("heading", { level: 2, name: h })).toBeInTheDocument();
+      const enlace = screen.getByRole("link", { name: nombre });
+      expect(enlace).toHaveAttribute("href", url);
+      expect(enlace).toHaveAttribute("target", "_blank");
+      expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
     }
-    expect(screen.getAllByText(/TODO-TITULAR/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "aviso legal" })[0]).toHaveAttribute(
       "href",
       "/legal/aviso",
@@ -93,10 +103,12 @@ describe("Denuncias: casilla de no identificarse", () => {
 });
 
 describe("Fechas de los documentos legales", () => {
-  it("hay una entrada por documento y, mientras no haya fecha, se dice que está pendiente", () => {
+  it("hay una entrada por documento y todos llevan la fecha de apertura (14-12-2026) en las dos lenguas", () => {
     expect(Object.keys(FECHAS_LEGALES).sort()).toEqual([...CLAVES_LEGALES].sort());
+    for (const f of Object.values(FECHAS_LEGALES)) expect(f).toBe("2026-12-14");
     renderizar(<PaginaLegal clave="privacidad" />);
-    expect(screen.getByText("Última actualización: pendiente de publicación")).toBeVisible();
+    expect(document.querySelector("time")).toHaveAttribute("datetime", "2026-12-14");
+    expect(screen.getByText(/14 de diciembre de 2026/)).toBeVisible();
   });
 
   it("con fecha, se muestra con el formato del idioma y como <time>", () => {
@@ -110,5 +122,29 @@ describe("Fechas de los documentos legales", () => {
     } finally {
       FECHAS_LEGALES.cookies = anterior;
     }
+  });
+});
+
+describe("Documentación: orden de lectura y tarjetas", () => {
+  it("la página de documentación lleva primero el artículo (con Anterior/Siguiente) y después «Más documentación»", async () => {
+    const { PaginaDocumentacion } = await import("@/componentes/sitio/PaginaDocs");
+    renderizar(<PaginaDocumentacion slug="como-funciona" />);
+    const articulo = document.querySelector(".sitio-docs-contenido")!;
+    const lateral = document.querySelector(".sitio-docs-lateral")!;
+    expect(
+      articulo.compareDocumentPosition(lateral) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      within(lateral as HTMLElement).getByRole("heading", { name: "Más documentación" }),
+    ).toBeInTheDocument();
+    expect(within(articulo as HTMLElement).getByRole("link", { name: /Siguiente:/ })).toBeVisible();
+  });
+
+  it("cada tarjeta del índice tiene un único enlace (el CSS lo estira a toda la tarjeta)", async () => {
+    const { IndiceDocs } = await import("@/componentes/sitio/PaginaDocs");
+    renderizar(<IndiceDocs />);
+    const tarjetas = document.querySelectorAll(".sitio-lista-paginas li");
+    expect(tarjetas.length).toBeGreaterThan(5);
+    for (const t of tarjetas) expect(t.querySelectorAll("a")).toHaveLength(1);
   });
 });

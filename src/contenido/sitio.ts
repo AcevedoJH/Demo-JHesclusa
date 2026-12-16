@@ -407,6 +407,7 @@ export const ETIQUETAS_CABECERA = {
   documentacion: { es: "Documentación", en: "Documentation" },
   aprender: { es: "Aprender", en: "Learn" },
   demo: { es: "Demo", en: "Demo" },
+  sobre: { es: "Sobre nosotros", en: "About" },
   entrar: { es: "Iniciar sesión", en: "Sign in" },
   irAlPanel: { es: "Ir al panel", en: "Go to the panel" },
   menuUsuario: { es: "Menú de usuario", en: "User menu" },
@@ -449,6 +450,7 @@ export const ETIQUETAS_SECCIONES = {
   sigueAprendiendo: { es: "Sigue aprendiendo", en: "Keep learning" },
   verTodos: { es: "Ver todos los tutoriales", en: "See all tutorials" },
   noEncontrada: { es: "No hemos encontrado esa página.", en: "We could not find that page." },
+  masDocs: { es: "Más documentación", en: "More documentation" },
   quienDetras: {
     es: "¿Quién está detrás de JHesclusa?",
     en: "Who is behind JHesclusa?",

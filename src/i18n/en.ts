@@ -598,7 +598,7 @@ export const en: Record<ClaveTexto, string> = {
   footReports: "Reports",
   repTitle: "Report illegal content",
   repIntro:
-    "If you have seen content on JHesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay.",
+    "If you have seen content on JHesclusa that you believe is illegal, you can tell us here without needing an account. A person will review your report without undue delay: there is no fixed deadline, reports are handled as soon as possible and the most serious first.",
   repContent: "What content is it?",
   repContentHint: "Describe it briefly.",
   repWhere: "Where is it? (exact link or identifier)",
@@ -653,7 +653,7 @@ export const en: Record<ClaveTexto, string> = {
   conLimit: "You have sent several messages in a row. Please wait a while before sending another.",
   conTrap: "Website (leave empty)",
   conReplyTime:
-    "Estimated reply time: TODO-TITULAR. This is an estimate, not a guarantee. Requests about your personal data are answered within one month at most (see the privacy policy).",
+    "Estimated reply time: 3 to 5 working days. This is an estimate, not a guarantee; urgent matters (for example, a report) are handled as soon as possible. Requests about your personal data are answered within one month at most (see the privacy policy).",
   conNoSecrets: "For your safety, do not write passwords or tokens here.",
   backToApp: "Back to JHesclusa",
   footFaq: "FAQ",

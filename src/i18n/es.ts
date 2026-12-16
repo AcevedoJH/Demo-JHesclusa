@@ -598,7 +598,7 @@ export const es = {
   footReports: "Denuncias",
   repTitle: "Notificar contenido ilícito",
   repIntro:
-    "Si has visto en JHesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida.",
+    "Si has visto en JHesclusa contenido que crees ilícito, puedes avisarnos aquí sin necesidad de tener una cuenta. Una persona revisará tu aviso sin demora indebida: no hay un plazo fijo, se atienden lo antes posible y las más graves, primero.",
   repContent: "¿Qué contenido es?",
   repContentHint: "Descríbelo brevemente.",
   repWhere: "¿Dónde está? (enlace o identificador exacto)",
@@ -651,7 +651,7 @@ export const es = {
   conLimit: "Has enviado varios mensajes seguidos. Espera un rato antes de enviar otro.",
   conTrap: "Web (déjalo vacío)",
   conReplyTime:
-    "Plazo orientativo de respuesta: TODO-TITULAR. Es una estimación, no una garantía. Las solicitudes sobre tus datos personales se responden como máximo en un mes (ver la política de privacidad).",
+    "Plazo orientativo de respuesta: de 3 a 5 días hábiles. Es una estimación, no una garantía; las consultas urgentes (por ejemplo, una denuncia) se atienden lo antes posible. Las solicitudes sobre tus datos personales se responden como máximo en un mes (ver la política de privacidad).",
   conNoSecrets: "Por tu seguridad, no escribas aquí contraseñas ni tokens.",
   backToApp: "Volver a JHesclusa",
   footFaq: "Preguntas frecuentes",

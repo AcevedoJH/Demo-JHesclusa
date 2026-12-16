@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Cabecera del sitio público (doc 35 §3): marca, menú (Cómo funciona · Documentación · Aprender · Demo),
+ * Cabecera del sitio público (doc 35 §3): marca, menú (Cómo funciona · Documentación · Aprender · Demo · Sobre nosotros),
  * preferencias de tema e idioma y el botón de entrada (con la sesión abierta: «Ir al panel» más el avatar y el nombre
  * de la persona, que abren su menú de cuenta). «Demo» lleva a la página `/demo` (provisional mientras la demo se
  * desarrolla; ahí se ofrece el enlace a la demo real cuando exista `NEXT_PUBLIC_URL_DEMO`, doc 29).
@@ -78,6 +78,9 @@ export function CabeceraSitio() {
           </Link>
           <Link href="/demo" onClick={cerrar}>
             {E.demo[idioma]}
+          </Link>
+          <Link href="/about" onClick={cerrar}>
+            {E.sobre[idioma]}
           </Link>
           <Link
             href={autenticado ? "/inbox" : "/login"}
