@@ -53,7 +53,7 @@ test("contacto: preguntas frecuentes a la izquierda, formulario a la derecha y b
   const formulario = page.getByRole("heading", { level: 1, name: "Contactar con soporte" });
   expect((await faq.boundingBox())!.x).toBeLessThan((await formulario.boundingBox())!.x);
   await page.getByRole("link", { name: /Volver a JHesclusa/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("el pie lleva «Preguntas frecuentes», que se ven sin cuenta", async ({ page }) => {
