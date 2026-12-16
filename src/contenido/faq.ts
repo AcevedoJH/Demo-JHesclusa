@@ -72,7 +72,7 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
   },
   {
     id: "claves",
-    pregunta: { es: "¿Guardáis mis claves?", en: "Do you store my keys?" },
+    pregunta: { es: "¿Guarda JHesclusa mis claves?", en: "Do you store my keys?" },
     respuesta: {
       es: "JHesclusa nunca pide ni guarda claves de Anthropic: Claude Code usa su propia cuenta. Los tokens y secretos de tus servidores se guardan cifrados y no vuelven a mostrarse; los tokens de gateway se ven una sola vez y solo guardamos una huella.",
       en: "JHesclusa never asks for or stores Anthropic keys: Claude Code uses its own account. The tokens and secrets of your servers are stored encrypted and are never shown again; gateway tokens are shown only once and we only keep a fingerprint.",
@@ -141,8 +141,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
       en: "It costs nothing and there are no paid plans. It is a personal, non-profit project run by an individual (their details are in the legal notice) and it continues to be developed.",
     },
     enlace: {
-      ruta: "/legal/aviso",
-      texto: { es: "Aviso legal", en: "Legal notice" },
+      ruta: "/about",
+      texto: { es: "Sobre nosotros", en: "About" },
     },
   },
   {
@@ -182,8 +182,8 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
       en: "Why could my account be suspended and how do I complain?",
     },
     respuesta: {
-      es: "Si el sistema detecta contenido que no está permitido, bloquea ese contenido y suspende la cuenta de forma temporal hasta que una persona revise el caso. Siempre te decimos qué ha pasado y puedes dar tu versión y reclamar, incluso con la cuenta suspendida. Nada se bloquea de forma definitiva sin revisión humana.",
-      en: "If the system detects content that is not allowed, it blocks that content and temporarily suspends the account until a person reviews the case. We always tell you what happened and you can give your side and complain, even with the account suspended. Nothing is permanently blocked without a human review.",
+      es: "Si el sistema detecta contenido que no está permitido, bloquea ese contenido y suspende la cuenta de forma temporal hasta que una persona revise el caso. Siempre te decimos qué ha pasado y puedes dar tu versión y reclamar, incluso con la cuenta suspendida: la pantalla de suspensión tiene un cuadro de texto que revisa una persona, y también puedes escribir al correo de contacto. Nada se bloquea de forma definitiva sin revisión humana.",
+      en: "If the system detects content that is not allowed, it blocks that content and temporarily suspends the account until a person reviews the case. We always tell you what happened and you can give your side and complain, even with the account suspended: the suspension screen has a text box that a person reviews, and you can also write to the contact email. Nothing is permanently blocked without a human review.",
     },
     enlace: {
       ruta: "/legal/terminos",
@@ -193,7 +193,7 @@ export const PREGUNTAS_FRECUENTES: readonly PreguntaFrecuente[] = [
   {
     id: "cookies",
     pregunta: {
-      es: "¿Usáis cookies de seguimiento o publicidad?",
+      es: "¿Usa JHesclusa cookies de seguimiento o publicidad?",
       en: "Do you use tracking or advertising cookies?",
     },
     respuesta: {

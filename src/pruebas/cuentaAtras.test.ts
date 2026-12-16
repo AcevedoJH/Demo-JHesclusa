@@ -54,12 +54,21 @@ describe("bloqueo guardado en la pestaña", () => {
     guardarBloqueo({ correo: "a@b.com", hasta: 20_000, intentos: 5 });
     expect(leerBloqueo(10_000)).toEqual({ correo: "a@b.com", hasta: 20_000, intentos: 5 });
   });
+  it("migra el nombre antiguo (prefijo jh-) al nuevo sin perder la cuenta atrás", () => {
+    sessionStorage.setItem(
+      "jh-bloqueo-login",
+      JSON.stringify({ correo: "a@b.com", hasta: 20_000, intentos: 5 }),
+    );
+    expect(leerBloqueo(10_000)).toEqual({ correo: "a@b.com", hasta: 20_000, intentos: 5 });
+    expect(sessionStorage.getItem("jh-bloqueo-login")).toBeNull();
+    expect(sessionStorage.getItem("jah-bloqueo-login")).not.toBeNull();
+  });
   it("caducado, manipulado o absurdo → nada (y se borra)", () => {
     guardarBloqueo({ correo: "a@b.com", hasta: 5_000, intentos: null });
     expect(leerBloqueo(10_000)).toBeNull();
-    sessionStorage.setItem("jh-bloqueo-login", "{no es json");
+    sessionStorage.setItem("jah-bloqueo-login", "{no es json");
     expect(leerBloqueo(10_000)).toBeNull();
-    sessionStorage.setItem("jh-bloqueo-login", JSON.stringify({ correo: 3, hasta: 20_000 }));
+    sessionStorage.setItem("jah-bloqueo-login", JSON.stringify({ correo: 3, hasta: 20_000 }));
     expect(leerBloqueo(10_000)).toBeNull();
     guardarBloqueo({ correo: "a@b.com", hasta: 10_000 + 48 * 3600_000, intentos: null });
     expect(leerBloqueo(10_000)).toBeNull(); // más de 24 h: no es un bloqueo nuestro

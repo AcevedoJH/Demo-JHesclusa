@@ -30,6 +30,8 @@ test.describe("el logo y la cabecera llevan siempre a alguna parte", () => {
     "/legal/denuncias",
     "/contact",
     "/faq",
+    "/about",
+    "/demo",
   ]) {
     test(`${ruta}: tiene la cabecera completa, el logo vuelve al inicio y se puede ir al acceso`, async ({
       page,

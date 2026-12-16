@@ -15,13 +15,13 @@ test.describe("portada", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("el menú lleva a la documentación y a los tutoriales; la demo aún no es un enlace", async ({
+  test("el menú lleva a la documentación, a los tutoriales y a la página provisional de la demo", async ({
     page,
   }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
-    await expect(nav.getByText(/Próximamente/)).toBeVisible();
-    await expect(nav.getByRole("link", { name: /Demo/ })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Demo" })).toHaveAttribute("href", "/demo");
+    await expect(nav.getByText(/Próximamente/)).toHaveCount(0);
     await nav.getByRole("link", { name: "Documentación" }).click();
     await expect(page).toHaveURL(/\/docs$/);
     await page.getByRole("main").getByRole("link", { name: "Qué es JHesclusa" }).click();

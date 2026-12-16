@@ -39,8 +39,8 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
     id: "conectar-claude-code",
     titulo: { es: "Conectar Claude Code", en: "Connect Claude Code" },
     resumen: {
-      es: "Cómo hace tu agente para usar tus servidores a través de JHesclusa.",
-      en: "How your agent uses your servers through JHesclusa.",
+      es: "Cómo conectar tu agente para que use tus servidores a través de JHesclusa.",
+      en: "How to connect your agent so it uses your servers through JHesclusa.",
     },
     cuerpo: {
       es: [

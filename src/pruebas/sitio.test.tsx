@@ -87,9 +87,9 @@ describe("portada", () => {
       "href",
       "/login",
     );
-    // Mientras no exista la dirección de la demo no es un enlace.
-    expect(within(nav).queryByRole("link", { name: /Demo/ })).not.toBeInTheDocument();
-    expect(within(nav).getByText(/Próximamente/)).toBeInTheDocument();
+    // «Demo» lleva a la página provisional /demo, sin la etiqueta «Próximamente».
+    expect(within(nav).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "/demo");
+    expect(within(nav).queryByText(/Próximamente/)).not.toBeInTheDocument();
   });
 
   it("el esquema del flujo tiene nombre accesible y la portada no carga nada de terceros", () => {

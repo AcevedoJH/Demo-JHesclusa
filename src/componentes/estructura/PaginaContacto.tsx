@@ -103,6 +103,10 @@ export function PaginaContacto() {
                 <p className="muted">
                   {t("conIntro")} <Link href="/help">{t("conHelpLink")}</Link>
                 </p>
+                {/* Plazo orientativo (TODO-TITULAR: lo fija el titular; no es una promesa legal). */}
+                <p className="muted small" data-testid="plazo-respuesta">
+                  {t("conReplyTime")}
+                </p>
                 <div className="form">
                   <div className="field">
                     <label htmlFor="con-tipo">{t("conType")}</label>

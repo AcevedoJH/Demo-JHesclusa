@@ -9,7 +9,7 @@ import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
 import { MarcoPublico } from "@/componentes/sitio/MarcoPublico";
 import { NORMAS } from "@/contenido/normas";
-import { contenidoLegal, type ClaveLegal } from "@/contenido/legal";
+import { contenidoLegal, FECHAS_LEGALES, type ClaveLegal } from "@/contenido/legal";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
 import { usePreferencias } from "@/i18n/proveedor";
 
@@ -18,12 +18,30 @@ export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
   const pagina = contenidoLegal(idioma)[clave];
   /** Las páginas largas llevan índice al principio (las cortas no lo necesitan). */
   const conIndice = pagina.secciones.length > 4;
+  // Fecha de versión de ESTE documento (la misma en ES y EN; solo cambia el formato al mostrarla).
+  const iso = FECHAS_LEGALES[clave];
+  const fecha = iso
+    ? new Date(`${iso}T12:00:00Z`).toLocaleDateString(idioma === "en" ? "en-GB" : "es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
 
   return (
     <MarcoPublico>
       <Tarjeta relleno className="legal">
         <h1>{pagina.titulo}</h1>
-        <p className="muted small">{t("lgUpdated")}</p>
+        <p className="muted small">
+          {fecha ? (
+            <>
+              {t("lgUpdatedOn")} <time dateTime={iso ?? undefined}>{fecha}</time>
+            </>
+          ) : (
+            t("lgUpdated")
+          )}
+        </p>
         {conIndice && (
           <nav className="legal-indice" aria-labelledby="legal-indice-titulo">
             <h2 id="legal-indice-titulo">{t("lgIndex")}</h2>

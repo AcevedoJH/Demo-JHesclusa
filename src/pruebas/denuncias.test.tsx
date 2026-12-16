@@ -47,7 +47,9 @@ describe("Denuncias (página pública)", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Tu nombre")).toBeInTheDocument();
     expect(screen.getByLabelText("Tu correo")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: /abuso sexual infantil/ })).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /explotación sexual de menores/ }),
+    ).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: /Declaro de buena fe/ })).not.toBeChecked(); // nunca premarcada
     expect(screen.getByText(/mala fe reiterados pueden ser ignorados/)).toBeInTheDocument();
   });
@@ -102,7 +104,7 @@ describe("Denuncias (página pública)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("tu nombre y tu correo");
     expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
     // Con la excepción marcada, los campos pasan a ser opcionales y el aviso se envía sin ellos.
-    await usuario.click(screen.getByRole("checkbox", { name: /abuso sexual infantil/ }));
+    await usuario.click(screen.getByRole("checkbox", { name: /explotación sexual de menores/ }));
     expect(screen.getByLabelText("Tu nombre (opcional)")).toBeInTheDocument();
     expect(screen.getByLabelText("Tu correo (opcional)")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));

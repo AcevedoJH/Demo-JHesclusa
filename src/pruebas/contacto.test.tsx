@@ -95,10 +95,7 @@ describe("Contacto", () => {
 
   it("lleva un botón para volver a JHesclusa (al acceso si no hay sesión)", () => {
     renderizar();
-    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute(
-      "href",
-      "/login",
-    );
+    expect(screen.getByRole("link", { name: /Volver a JHesclusa/ })).toHaveAttribute("href", "/");
   });
 
   it("sin asunto, mensaje o correo válido avisa y no envía", async () => {
