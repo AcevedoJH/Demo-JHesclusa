@@ -687,6 +687,7 @@ export const en: Record<ClaveTexto, string> = {
     "To register you need the invitation link we emailed you and the code the owner gave you.",
   nfTitle: "Page not found",
   nfText: "The address does not exist or has changed.",
+  nfHelp: "You can go back to the home page or to one of these pages:",
   errTitle: "Something went wrong",
   errText: "An unexpected error occurred. You can try again.",
   errRetry: "Retry",
