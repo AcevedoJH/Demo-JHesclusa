@@ -10,6 +10,7 @@
  */
 import type { ReactNode } from "react";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
+import { BotonAccesibilidad } from "@/componentes/sitio/BotonAccesibilidad";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
 
 export function MarcoPublico({
@@ -26,6 +27,8 @@ export function MarcoPublico({
         {children}
       </main>
       <PieLegal />
+      {/* Accesibilidad a mano en todo el sitio público (2026-12-17). */}
+      <BotonAccesibilidad />
     </div>
   );
 }

@@ -46,6 +46,28 @@ test.describe("portada", () => {
     expect(externas).toEqual([]);
   });
 
+  test("el botón flotante de accesibilidad aplica y recuerda las opciones también sin sesión", async ({
+    page,
+  }) => {
+    // 2026-12-17: tamaño, contraste, animaciones y densidad a mano en todo el sitio público.
+    await page.goto("/");
+    const boton = page.getByRole("button", { name: /Accesibilidad: tamaño del texto/ });
+    await boton.click();
+    await page.getByRole("radio", { name: "Grande", exact: true }).click();
+    await page.getByRole("switch", { name: /Reducir animaciones/ }).check();
+    await expect(page.locator("html")).toHaveAttribute("data-text", "large");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    await page.keyboard.press("Escape");
+    await expect(boton).toBeFocused();
+    // Se mantiene al recargar y en otra página pública (la copia del dispositivo la aplica el arranque).
+    await page.goto("/faq");
+    await expect(page.locator("html")).toHaveAttribute("data-text", "large");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    await expect(
+      page.getByRole("button", { name: /Accesibilidad: tamaño del texto/ }),
+    ).toBeVisible();
+  });
+
   test("las rutas de docs y tutoriales desconocidas no rompen la página", async ({ page }) => {
     // Desde la 404 propia (16/12): título, explicación y salidas a las zonas principales.
     for (const ruta of ["/docs/no-existe", "/aprender/no-existe"]) {
