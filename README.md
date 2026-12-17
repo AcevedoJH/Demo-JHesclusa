@@ -67,6 +67,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [x] **Living home page** (17/12, doc 35): soft moving light and dot grid behind the page, animated flow diagram (the action waits at JHesclusa until it is approved), light waves between sections, services orbiting the JHesclusa robot avatar, glass cards that fade in, a roadmap line that lights up as you scroll, and section images (the lock gate behind “How it works”, the shield behind “Principles”). All decorative, no external resources, and fully still with reduced motion (system setting or the panel's own option). Pending: the third image, for the roadmap
 - [x] **Floating accessibility button** on every public page (17/12, doc 35): bottom-right, opens text size, high contrast, reduce animations and compact view; applied at once, saved on the device and, when signed in, to the account
 - [x] **Spotlight effect on every card** of the public site (17/12, doc 35): now also on the services orbit, the «Principles» panel, the accessibility panel and the documentation lists; one shared piece, `linterna.ts`
+- [x] **Mobile menu on its side and controls side** (17/12, doc 35): on mobile the menu is a box next to the ☰ button with the options aligned to its side; a switch (in the menu and in the accessibility panel) moves the menu, the brand and the accessibility button to the left; remembered on the device (`jah-menu-lado`). «Principles» on mobile shows the shield, with the text boxless and readable
 
 ### Backend (BE-n, doc 32; milestones from ADR-027)
 

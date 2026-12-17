@@ -103,9 +103,12 @@ describe("Denuncias: casilla de no identificarse", () => {
 });
 
 describe("Fechas de los documentos legales", () => {
-  it("hay una entrada por documento y todos llevan la fecha de apertura (14-12-2026) en las dos lenguas", () => {
+  it("hay una entrada por documento y llevan la fecha de apertura (14-12-2026), salvo los que cambiaron después", () => {
     expect(Object.keys(FECHAS_LEGALES).sort()).toEqual([...CLAVES_LEGALES].sort());
-    for (const f of Object.values(FECHAS_LEGALES)) expect(f).toBe("2026-12-14");
+    // Solo cambia la fecha del documento que cambia: cookies, el 17-12-2026 (nuevo «Lado de los controles»).
+    const cambiados: Partial<Record<string, string>> = { cookies: "2026-12-17" };
+    for (const [clave, f] of Object.entries(FECHAS_LEGALES))
+      expect(f, clave).toBe(cambiados[clave] ?? "2026-12-14");
     renderizar(<PaginaLegal clave="privacidad" />);
     expect(document.querySelector("time")).toHaveAttribute("datetime", "2026-12-14");
     expect(screen.getByText(/14 de diciembre de 2026/)).toBeVisible();

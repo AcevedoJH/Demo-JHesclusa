@@ -6,6 +6,7 @@
  */
 
 import { SCRIPT_ARRANQUE_ACCESIBILIDAD } from "./accesibilidad";
+import { SCRIPT_ARRANQUE_LADO } from "./ladoControles";
 
 /** Temas posibles: claro, oscuro o el que use el sistema operativo. */
 export type Tema = "light" | "dark" | "system";
@@ -80,5 +81,6 @@ export const SCRIPT_ARRANQUE = `
     document.documentElement.lang = l === "en" ? "en" : "es";
   } catch (e) { /* sin almacenamiento: se queda el valor por defecto */ }
   ${SCRIPT_ARRANQUE_ACCESIBILIDAD}
+  ${SCRIPT_ARRANQUE_LADO}
 })();
 `;

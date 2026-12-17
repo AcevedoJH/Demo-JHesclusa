@@ -966,19 +966,8 @@ p a.btn {
   .sitio-nav .prefs {
     margin-top: 4px;
   }
-  .sitio-nav {
-    display: none;
-    flex-direction: column;
-    align-items: flex-start;
-    width: 100%;
-    order: 3;
-    gap: 12px;
-    padding: 8px 0 4px;
-    margin-left: 0;
-  }
-  .sitio-nav.abierto {
-    display: flex;
-  }
+  /* El desplegable (antes, una franja a todo el ancho con todo a la izquierda) es ahora una caja flotante pegada al
+     botón ☰; ver «Menú móvil a su lado» más abajo. */
   /* En el menú móvil el panel de la cuenta se despliega en la propia columna, sin flotar. */
   .sitio-nav {
     white-space: normal;
@@ -988,6 +977,215 @@ p a.btn {
     margin-top: 6px;
     box-shadow: none;
   }
+}
+
+/* ---------- Menú móvil a su lado (doc 35, 2026-12-17) ----------
+   - El desplegable es una caja flotante pegada al botón ☰, del ancho de su contenido, con las opciones alineadas a SU
+     lado. Se abre creciendo desde esa esquina y las opciones entran una tras otra.
+   - Cerrado usa `visibility: hidden` (no `display: none`) para poder animarse; así tampoco se llega a él con el teclado.
+   - Con <html data-menu-lado="izquierda"> (interruptor «Lado del menú», `lib/ladoControles.ts`) todo va en espejo:
+     ☰ e idioma a la izquierda, la marca a la derecha y el menú abriéndose a la izquierda. */
+@media (max-width: 800px) {
+  .sitio-cabecera-in {
+    position: relative;
+  }
+  .sitio-nav {
+    display: flex;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 12px;
+    left: auto;
+    z-index: 30;
+    width: auto;
+    min-width: 220px;
+    max-width: calc(100vw - 24px);
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: 12px;
+    padding: 14px 16px;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+    border-radius: 16px;
+    box-shadow: 0 18px 50px -16px rgba(0, 0, 0, 0.45);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+    transform-origin: top right;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+  .sitio-nav.abierto {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.22s ease,
+      transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.15),
+      visibility 0s;
+  }
+  /* Las opciones entran una tras otra desde su lado. */
+  .sitio-nav.abierto > * {
+    animation: menu-entra 0.3s ease both;
+  }
+  .sitio-nav.abierto > :nth-child(2) {
+    animation-delay: 0.03s;
+  }
+  .sitio-nav.abierto > :nth-child(3) {
+    animation-delay: 0.06s;
+  }
+  .sitio-nav.abierto > :nth-child(4) {
+    animation-delay: 0.09s;
+  }
+  .sitio-nav.abierto > :nth-child(5) {
+    animation-delay: 0.12s;
+  }
+  .sitio-nav.abierto > :nth-child(6) {
+    animation-delay: 0.15s;
+  }
+  .sitio-nav.abierto > :nth-child(7) {
+    animation-delay: 0.18s;
+  }
+  .sitio-nav.abierto > :nth-child(8) {
+    animation-delay: 0.21s;
+  }
+  .sitio-nav.abierto > :nth-child(9) {
+    animation-delay: 0.24s;
+  }
+  .sitio-nav.abierto > :nth-child(n + 10) {
+    animation-delay: 0.27s;
+  }
+  .sitio-usuario-panel a,
+  .sitio-usuario-panel button {
+    text-align: right;
+  }
+
+  /* ----- Lado izquierdo: todo en espejo ----- */
+  html[data-menu-lado="izquierda"] .sitio-menu-boton {
+    order: 0;
+  }
+  html[data-menu-lado="izquierda"] .sitio-prefs {
+    order: 1;
+  }
+  html[data-menu-lado="izquierda"] .sitio-marca {
+    order: 2;
+    margin-right: 0;
+    margin-left: auto;
+  }
+  html[data-menu-lado="izquierda"] .sitio-nav {
+    right: auto;
+    left: 12px;
+    align-items: flex-start;
+    text-align: left;
+    transform-origin: top left;
+    --menu-desde: -14px;
+  }
+  html[data-menu-lado="izquierda"] .sitio-usuario-panel a,
+  html[data-menu-lado="izquierda"] .sitio-usuario-panel button {
+    text-align: left;
+  }
+}
+@keyframes menu-entra {
+  from {
+    opacity: 0;
+    transform: translateX(var(--menu-desde, 14px));
+  }
+}
+
+/* Interruptor del lado («Izquierda ◯━ Derecha»), en el menú móvil y en el panel de accesibilidad. */
+.sitio-lado {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 6px;
+  align-self: stretch;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.sitio-lado-titulo {
+  font-size: 0.8rem;
+}
+.sitio-lado-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sitio-lado-nota {
+  font-size: 0.78rem;
+}
+/* La palabra del lado activo se resalta (interruptor a la derecha = «Derecha»). */
+.sitio-lado-der {
+  color: var(--text);
+  font-weight: var(--fw-semibold, 600);
+}
+html[data-menu-lado="izquierda"] .sitio-lado-izq {
+  color: var(--text);
+  font-weight: var(--fw-semibold, 600);
+}
+html[data-menu-lado="izquierda"] .sitio-lado-der {
+  color: var(--muted);
+  font-weight: normal;
+}
+.sitio-lado-sw {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2, var(--surface)));
+  cursor: pointer;
+}
+.sitio-lado-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(20px);
+  transition: transform 0.2s ease;
+}
+.sitio-lado-sw[aria-checked="false"]::after {
+  transform: none;
+}
+.sitio-lado-sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* En escritorio el menú va en la fila: allí el interruptor del menú no se muestra (el de accesibilidad, sí). */
+@media (min-width: 801px) {
+  .sitio-nav .sitio-lado {
+    display: none;
+  }
+}
+/* Menos movimiento (del sistema o de la opción de accesibilidad): se abre y cambia de lado sin animar. */
+@media (prefers-reduced-motion: reduce) {
+  .sitio-nav,
+  .sitio-nav.abierto,
+  .sitio-lado-sw::after {
+    transition: none;
+  }
+  .sitio-nav.abierto > * {
+    animation: none;
+  }
+}
+html[data-motion="reduce"] .sitio-nav,
+html[data-motion="reduce"] .sitio-nav.abierto,
+html[data-motion="reduce"] .sitio-lado-sw::after {
+  transition: none;
+}
+html[data-motion="reduce"] .sitio-nav.abierto > * {
+  animation: none;
 }
 .sitio main {
   flex: 1;
@@ -1167,6 +1365,11 @@ p a.btn {
   padding: 24px 16px;
   text-align: center;
   justify-items: center;
+}
+/* Hueco bajo el pie (unas dos líneas, pedido del titular el 17/12): abajo del todo, el texto del pie queda por encima
+   del botón flotante de accesibilidad, esté en la esquina que esté (el botón ocupa hasta 66 px desde abajo). */
+.sitio .site-footer {
+  padding-bottom: 76px;
 }
 .sitio .site-footer .legal-links {
   justify-content: center;
@@ -2831,6 +3034,60 @@ a.faq-mas {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* «Principios» en móvil (doc 35, 2026-12-17, pedido del titular): la placa tapaba el escudo. La imagen va arriba
+   (900 px de ancho, la cúpula justo bajo el título), el texto baja para que se vea la mitad de arriba de la cúpula y
+   la placa es transparente del todo. El fundido va en píxeles ligados a la imagen (de 70 a 520 px): empieza justo en
+   su borde de arriba (si no, su franja oscura se ve como una línea al pasar de la hoja de ruta) y la cúpula se apaga
+   antes de llegar al texto. En oscuro, un halo del color del fondo separa las letras de los brillos. Contraste medido
+   en el peor punto: 6,3:1 en oscuro y 9,9:1 en claro (mínimo 4,5:1). */
+@media (max-width: 800px) {
+  .portada-img-escudo::before {
+    background-position: center 70px;
+    background-size: 900px auto;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 70px,
+      #000 210px,
+      #000 300px,
+      transparent 470px
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 70px,
+      #000 210px,
+      #000 300px,
+      transparent 470px
+    );
+  }
+  .portada-img-escudo .sitio-principios {
+    margin-top: 190px;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Sin placa no hay caja que iluminar: ni borde ni linterna (en el móvil, tocar deja el «hover» puesto). */
+  /* (más específico que la regla general de la linterna, que va después) */
+  .sitio .portada-img-escudo .sitio-principios:hover {
+    border-color: transparent;
+  }
+  .portada-img-escudo .sitio-principios::after {
+    display: none;
+  }
+  [data-theme="dark"] .portada-img-escudo .sitio-principios {
+    text-shadow:
+      0 0 2px var(--bg),
+      0 0 6px var(--bg),
+      0 0 12px var(--bg);
+  }
+}
+@media (max-width: 800px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .portada-img-escudo .sitio-principios {
+    text-shadow:
+      0 0 2px var(--bg),
+      0 0 6px var(--bg),
+      0 0 12px var(--bg);
+  }
+}
 /* Linterna en la placa de «Principios» (17/12): el mismo resplandor que sigue al ratón en las demás tarjetas
    (`--mx`/`--my` los pone `seguirLinterna`, ver `linterna.ts`). */
 .portada-img-escudo .sitio-principios {
@@ -3127,6 +3384,33 @@ html[data-motion="reduce"] .portada .revelar {
     right: 12px;
     bottom: 12px;
   }
+}
+
+/* «Posición del botón» (17/12, `InterruptorLado`): con «izquierda» el botón pasa a la esquina de abajo a la izquierda
+   y su panel se alinea a ese lado, en cualquier pantalla. */
+html[data-menu-lado="izquierda"] .a11y-flotante {
+  right: auto;
+  left: 18px;
+  align-items: flex-start;
+}
+@media (max-width: 600px) {
+  html[data-menu-lado="izquierda"] .a11y-flotante {
+    left: 12px;
+  }
+}
+/* El interruptor dentro del panel: alineado a la izquierda y separado como las demás opciones. */
+.a11y-panel .sitio-lado {
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 10px 0 0;
+  color: var(--text);
+}
+.a11y-panel .sitio-lado-titulo {
+  font-size: inherit;
+  font-weight: var(--fw-semibold, 600);
+}
+.a11y-panel .sitio-lado-nota {
+  color: var(--muted);
 }
 @media (prefers-reduced-motion: reduce) {
   .a11y-boton,
