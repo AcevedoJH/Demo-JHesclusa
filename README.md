@@ -68,6 +68,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 - [x] **Floating accessibility button** on every public page (17/12, doc 35): bottom-right, opens text size, high contrast, reduce animations and compact view; applied at once, saved on the device and, when signed in, to the account
 - [x] **Spotlight effect on every card** of the public site (17/12, doc 35): now also on the services orbit, the «Principles» panel, the accessibility panel and the documentation lists; one shared piece, `linterna.ts`
 - [x] **Mobile menu on its side and controls side** (17/12, doc 35): on mobile the menu is a box next to the ☰ button with the options aligned to its side; a switch (in the menu and in the accessibility panel) moves the menu, the brand and the accessibility button to the left; remembered on the device (`jah-menu-lado`). «Principles» on mobile shows the shield, with the text boxless and readable
+- [x] **Mobile scroll effects on the landing page** (17/12, doc 35): «What it includes» becomes a pile of tilted cards that land one on top of the other, and «Roadmap» pins the section and walks through the cards one by one (points appear one at a time, with a pause, and the cards recede along the line like a rope). Only ≤800 px and without reduced motion; maths in `lib/apilado.ts`, hooks in `EfectosScroll.tsx`
 
 ### Backend (BE-n, doc 32; milestones from ADR-027)
 

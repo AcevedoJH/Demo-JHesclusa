@@ -1242,7 +1242,8 @@ html[data-motion="reduce"] .sitio-nav.abierto > * {
   margin: 0 auto;
   padding: 40px 16px;
 }
-.sitio-seccion > h2 {
+.sitio-seccion > h2,
+.sitio-seccion :is(.pila-escena, .hoja-escena) > h2 {
   text-align: center;
   margin: 0 0 24px;
   font-size: var(--fs-2xl);
@@ -1352,7 +1353,8 @@ html[data-motion="reduce"] .sitio-nav.abierto > * {
 .sitio-principios li {
   margin-bottom: 8px;
 }
-.sitio-seccion > p {
+.sitio-seccion > p,
+.sitio-seccion .hoja-escena > p {
   text-align: center;
 }
 .sitio-fin {
@@ -3159,6 +3161,144 @@ html[data-motion="reduce"] .portada-onda .pulso {
 html[data-motion="reduce"] .portada .revelar {
   opacity: 1;
   transform: none;
+}
+
+/* ---- Efectos de scroll de la portada en móvil (doc 35, 17/12; hooks de componentes/sitio/EfectosScroll.tsx) ----
+   «Qué incluye» (pila de tarjetas) y «Hoja de ruta» (sección fijada). Las envolturas `pista` > `escena` existen
+   siempre en el HTML, pero en escritorio no pintan nada (display: contents). El hook solo añade `pila-fijada` /
+   `hoja-fijada` a la sección en móvil y sin «menos movimiento»; todo lo de abajo cuelga de esas dos clases. */
+.pila-pista,
+.pila-escena,
+.hoja-pista,
+.hoja-escena {
+  display: contents;
+}
+/* «Qué incluye»: la onda de luz entra en la sección (para fijarse con ella). El relleno de arriba pasa al título, de
+   modo que el resultado en escritorio es el mismo que cuando la onda iba fuera, justo antes de la sección. */
+.sitio-seccion.sitio-pila {
+  padding-top: 0;
+}
+.sitio-seccion.sitio-pila .pila-escena > h2 {
+  margin-top: 40px;
+}
+.sitio-pila .portada-onda {
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+}
+.hoja-soga {
+  display: none;
+}
+@media (max-width: 800px) {
+  /* Hoja de ruta: una escena fija del alto de la pantalla; las tarjetas van colocadas por el hook. */
+  .hoja-fijada .hoja-pista {
+    display: block;
+    position: relative;
+  }
+  .hoja-fijada .hoja-escena {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: var(--hoja-top, 0px);
+    height: var(--hoja-alto, 100vh);
+    overflow: hidden;
+  }
+  .hoja-fijada .hoja-escena > h2,
+  .hoja-fijada .hoja-escena > p {
+    flex: none;
+  }
+  .hoja-fijada .hoja-escena > h2 {
+    margin-bottom: 6px;
+  }
+  .hoja-fijada .hoja-escena > p {
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+  .hoja-fijada .sitio-linea-marco {
+    position: relative;
+    flex: none;
+    margin: 0;
+    overflow: hidden;
+  }
+  .hoja-fijada .sitio-linea {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: block;
+  }
+  /* La soga: una sola línea fija en el borde izquierdo; los tramos por tarjeta se apagan. */
+  .hoja-fijada .sitio-linea .fase::before {
+    display: none;
+  }
+  .hoja-fijada .hoja-soga {
+    display: block;
+    position: absolute;
+    left: 20px;
+    top: 0;
+    height: 0;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    pointer-events: none;
+    transition: height 0.2s ease-out;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      var(--accent) 22%,
+      #9b6bff 100%
+    );
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .hoja-fijada .sitio-linea .fase {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    margin: 0;
+    padding-bottom: 0;
+    transform-origin: 20px 34px; /* se encoge hacia SU nodo, que está en la línea */
+    will-change: transform, opacity;
+    transition: none !important; /* sin la aparición suave de P5: la posición sigue al scroll al instante */
+  }
+  /* Fondo propio: --hoja-fondo (82 % = cristal … 100 % = opaca) lo pone el hook según la posición. */
+  .portada .hoja-fijada .sitio-linea .fase .sitio-hoja-col {
+    background: color-mix(in srgb, var(--surface) var(--hoja-fondo, 82%), transparent);
+  }
+  .hoja-fijada .sitio-linea .fase .sitio-hoja-col li {
+    overflow: hidden;
+  }
+
+  /* Qué incluye: pila. Tarjetas opacas (las de atrás solo se ven por las puntas) y con sombra marcada. */
+  .pila-fijada .pila-pista {
+    display: block;
+    position: relative;
+  }
+  .pila-fijada .pila-escena {
+    display: block;
+    position: sticky;
+    top: var(--pila-top, 0px);
+  }
+  .pila-fijada .sitio-rejilla {
+    display: block;
+    position: relative;
+    height: var(--pila-alto, 300px);
+    margin: 0;
+    padding: 0;
+  }
+  .portada .pila-fijada .sitio-rejilla > li {
+    position: absolute !important;
+    left: 6%;
+    right: 6%;
+    top: var(--pila-sup, 0px);
+    margin: 0;
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      0 10px 28px -10px rgb(10 20 50 / 35%),
+      0 2px 6px rgb(10 20 50 / 12%);
+    transition: none !important;
+    will-change: transform;
+  }
 }
 
 /* ---- Botón flotante de accesibilidad del sitio público (doc 35, 2026-12-17; componente BotonAccesibilidad) ----
