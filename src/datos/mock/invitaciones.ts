@@ -5,7 +5,9 @@
  *  - máximo 10 invitaciones pendientes y 3 envíos por invitación,
  *  - reenviar, regenerar y revocar solo valen para las pendientes; borrar, solo para las revocadas o caducadas,
  *  - se puede invitar como usuario normal o como administrador con permisos (el permiso entra en
- *    vigor cuando la persona se registra y activa la verificación en dos pasos, doc 20 §3.10).
+ *    vigor cuando la persona se registra y activa la verificación en dos pasos, doc 20 §3.10),
+ *  - BE-16 bis: `bloqueado@ejemplo.com` es un correo de una cuenta borrada antes. Invitarlo da `correo_bloqueado`
+ *    CON la categoría y la fecha (en la demo se es siempre el titular), y el titular puede levantar el bloqueo.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteInvitaciones } from "../fuente";
@@ -16,6 +18,8 @@ import { LATENCIA_MS } from "./datosDemo";
 
 export const MAX_PENDIENTES = 10;
 export const MAX_ENVIOS = 3;
+/** Correo de ejemplo bloqueado (cuenta borrada por fraude) para ver el botón de levantar el bloqueo. */
+export const CORREO_BLOQUEADO_DEMO = "bloqueado@ejemplo.com";
 
 export interface OpcionesInvitacionesMock {
   latenciaMs?: number;
@@ -40,6 +44,11 @@ export function crearFuenteInvitacionesMock(
   const reloj = opciones.ahora ?? (() => new Date());
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   let contador = 3;
+  // Correos bloqueados (en el servidor real solo se guarda la huella). Se compara en minúsculas y sin espacios.
+  const bloqueados = new Map<string, { categoria: string; desde: string }>([
+    [CORREO_BLOQUEADO_DEMO, { categoria: "fraud", desde: sumarDias(reloj(), -20) }],
+  ]);
+  const clave = (correo: string) => correo.trim().toLowerCase();
 
   const base = { nota: "", rol: "user" as const, permisos: [], caducaRol: null };
   const invitaciones: Invitacion[] = [
@@ -79,6 +88,8 @@ export function crearFuenteInvitacionesMock(
       if (invitaciones.filter((x) => x.estado === "pending").length >= MAX_PENDIENTES) {
         throw new ErrorFuente("limite");
       }
+      const bloqueo = bloqueados.get(clave(s.correo));
+      if (bloqueo) throw new ErrorFuente("correo_bloqueado", { bloqueo: { ...bloqueo } });
       contador += 1;
       const invitacion: Invitacion = {
         id: `i-${contador}`,
@@ -125,6 +136,14 @@ export function crearFuenteInvitacionesMock(
       // Todas menos la pendiente (esa se revoca primero: aún permitiría registrarse).
       if (inv.estado === "pending") throw new ErrorFuente("estado");
       invitaciones.splice(i, 1);
+    },
+
+    async desbloquearCorreo(correo, motivo, contrasena) {
+      await esperar();
+      if (contrasena.length === 0 || contrasena === "incorrecta") throw new ErrorFuente("clave");
+      const largo = motivo.trim().length;
+      if (largo < 10 || largo > 500) throw new ErrorFuente("validacion");
+      if (!bloqueados.delete(clave(correo))) throw new ErrorFuente("no_existe");
     },
   };
 }

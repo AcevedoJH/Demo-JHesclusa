@@ -172,10 +172,24 @@ export async function invitacionCrear(req: Request, srv: Servidor): Promise<Resp
   const [yaCuenta] = await srv.bd.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (yaCuenta) throw new ErrorHttp(409, "already_registered");
   const [bloqueado] = await srv.bd
-    .select({ h: correosBloqueados.huella })
+    .select({ categoria: correosBloqueados.categoria, desde: correosBloqueados.creadoEn })
     .from(correosBloqueados)
     .where(eq(correosBloqueados.huella, huella));
-  if (bloqueado) throw new ErrorHttp(409, "email_blocked");
+  // Detección del bloqueo (BE-16 bis): SOLO el titular recibe la categoría y la fecha, que es lo que hace aparecer en
+  // su pantalla el botón «Levantar el bloqueo y volver a invitar». Un delegado ve el «no se puede invitar» de siempre.
+  if (bloqueado)
+    throw new ErrorHttp(
+      409,
+      "email_blocked",
+      a.rol === "owner"
+        ? {
+            blocked: {
+              category: bloqueado.categoria,
+              since: bloqueado.desde.toISOString().slice(0, 10),
+            },
+          }
+        : {},
+    );
   const [viva] = await srv.bd
     .select({ id: invitaciones.id })
     .from(invitaciones)

@@ -1436,6 +1436,52 @@ describe("administración", () => {
     );
     expect((await f.datos.invitaciones.regenerar("i1")).enlace).toBeNull();
   });
+  it("BE-16 bis: el 409 email_blocked del titular trae el bloqueo; desbloquear reconfirma la contraseña y llama a la ruta", async () => {
+    const solicitud = {
+      correo: "malo@gmail.com",
+      nota: "",
+      dias: 3,
+      rol: "user" as const,
+      permisos: [],
+      caducaRol: null,
+    };
+    const titular = fuente({
+      "POST /api/v1/admin/invitations": {
+        estado: 409,
+        json: { code: "email_blocked", blocked_category: "fraud", blocked_since: "2026-12-01" },
+      },
+      "POST /api/v1/auth/reauth": { estado: 204 },
+      "POST /api/v1/admin/blocked-emails/unblock": { estado: 204 },
+    });
+    await expect(titular.datos.invitaciones.crear(solicitud)).rejects.toMatchObject({
+      codigo: "correo_bloqueado",
+      detalle: { bloqueo: { categoria: "fraud", desde: "2026-12-01" } },
+    });
+    await titular.datos.invitaciones.desbloquearCorreo(
+      "malo@gmail.com",
+      "Cuenta de prueba",
+      "la-clave",
+    );
+    const llamadas = titular.llamadas.map(
+      (l) => `${l.metodo} ${new URL(l.url, "http://x").pathname}`,
+    );
+    expect(llamadas.slice(-2)).toEqual([
+      "POST /api/v1/auth/reauth",
+      "POST /api/v1/admin/blocked-emails/unblock",
+    ]);
+    expect(titular.llamadas.at(-2)!.cuerpo).toEqual({ password: "la-clave" });
+    expect(titular.llamadas.at(-1)!.cuerpo).toEqual({
+      email: "malo@gmail.com",
+      reason: "Cuenta de prueba",
+    });
+    // Un delegado recibe el 409 sin datos del bloqueo: la pantalla no ofrecerá el botón.
+    const delegado = fuente({
+      "POST /api/v1/admin/invitations": { estado: 409, json: { code: "email_blocked" } },
+    });
+    const err = await delegado.datos.invitaciones.crear(solicitud).catch((e: unknown) => e);
+    expect(err).toMatchObject({ codigo: "correo_bloqueado" });
+    expect((err as { detalle: object }).detalle).not.toHaveProperty("bloqueo");
+  });
   it("señales de evasión: la ficha las trae, la lista cuenta las pendientes y revisar llama a la ruta", async () => {
     const base = {
       id: "u1",

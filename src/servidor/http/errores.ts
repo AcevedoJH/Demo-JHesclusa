@@ -15,6 +15,11 @@ export interface ExtrasError {
   currentVersion?: number;
   /** En un `409 limit_reached`: qué tope se alcanzó (`pending_invitations`, `active_users`, `resends`…). */
   limit?: string;
+  /**
+   * En un `409 email_blocked` y SOLO para el titular (BE-16 bis): por qué y desde cuándo está bloqueado el correo.
+   * Es la «detección»: si viene, la pantalla de invitar ofrece levantar el bloqueo; si no viene, no hay botón.
+   */
+  blocked?: { category: string; since: string };
 }
 
 /** Un error «esperado» que se contesta al cliente con su estado HTTP y su `code`. */
@@ -75,6 +80,10 @@ export function respuestaError(error: ErrorHttp, requestId: string): Response {
   if (error.extras.currentVersion !== undefined)
     cuerpo.current_version = error.extras.currentVersion;
   if (error.extras.limit !== undefined) cuerpo.limit = error.extras.limit;
+  if (error.extras.blocked !== undefined) {
+    cuerpo.blocked_category = error.extras.blocked.category;
+    cuerpo.blocked_since = error.extras.blocked.since;
+  }
   const cabeceras = new Headers({
     "content-type": "application/problem+json",
     "cache-control": "no-store",

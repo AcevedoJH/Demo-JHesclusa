@@ -15,10 +15,12 @@ test("cualquier persona con sesión entra en Mi cuenta (también un usuario norm
 test("activar el 2FA y ver los códigos de recuperación una sola vez", async ({ page }) => {
   await conSesion(page, "user");
   await page.goto("/settings/account");
-  await page.getByRole("button", { name: "Activar" }).click();
+  // El 2FA es un interruptor: al encenderlo se elige el método (aplicación) y después se confirma.
+  await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
+  await modal.getByRole("button", { name: "Aplicación autenticadora (recomendada)" }).click();
   // Primero la contraseña (reautenticación); después aparece la clave y el código.
-  await modal.getByLabel("Contraseña").fill("mi-clave");
+  await modal.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
   await modal.getByLabel("Código de 6 dígitos").fill("123456");
@@ -35,7 +37,7 @@ test("programar y cancelar la baja de la cuenta", async ({ page }) => {
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   const modal = page.getByRole("dialog", { name: "Borrar mi cuenta" });
   await modal.getByRole("checkbox").check();
-  await modal.getByLabel("Contraseña").fill("mi-clave");
+  await modal.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await modal.getByRole("button", { name: "Programar la baja" }).click();
   await expect(
     page.getByText(/Baja programada: tu cuenta y tus datos se eliminarán el/),
@@ -47,9 +49,13 @@ test("programar y cancelar la baja de la cuenta", async ({ page }) => {
 test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
   await conSesion(page, "user");
   await page.goto("/settings/privacy");
+  // Primero se ven los datos en una vista previa; desde ahí se descargan (JSON o CSV).
+  await page.getByRole("button", { name: "Ver y descargar mis datos (JSON o CSV)" }).click();
+  const vista = page.getByRole("dialog", { name: "Vista previa de tus datos" });
+  await expect(vista.getByTestId("vista-datos")).toContainText("usuario@ejemplo.com");
   const [descarga] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Descargar mis datos (JSON)" }).click(),
+    vista.getByRole("button", { name: "Descargar JSON" }).click(),
   ]);
   expect(descarga.suggestedFilename()).toBe("mis-datos-jhesclusa.json");
   const texto = await (await import("node:fs/promises")).readFile(await descarga.path(), "utf8");
@@ -60,16 +66,17 @@ test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
 test("el titular no puede desactivar el 2FA", async ({ page }) => {
   await conSesion(page);
   await page.goto("/settings/account");
-  await page.getByRole("button", { name: "Activar" }).click();
+  // Al titular solo se le permite la aplicación: el interruptor va directo a la contraseña.
+  await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   // Primero la contraseña (reautenticación); después aparece la clave y el código.
-  await modal.getByLabel("Contraseña").fill("mi-clave");
+  await modal.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
   await modal.getByLabel("Código de 6 dígitos").fill("123456");
   await modal.getByRole("button", { name: "Verificar y activar" }).click();
   await modal.getByRole("button", { name: "Hecho" }).click();
-  await expect(page.getByRole("button", { name: "Desactivar" })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: "Verificación en dos pasos" })).toBeDisabled();
 });
 
 for (const tema of ["light", "dark"] as const) {
@@ -92,7 +99,7 @@ for (const tema of ["light", "dark"] as const) {
         [
           ["Cambiar correo", "Cambiar correo"],
           ["Cambiar contraseña", "Cambiar contraseña"],
-          ["Activar", "Activar la verificación en dos pasos"],
+          ["Verificación en dos pasos", "Activar la verificación en dos pasos"],
         ],
       ],
       ["/settings/privacy", "Mis datos", [["Borrar mi cuenta", "Borrar mi cuenta"]]],
@@ -101,7 +108,13 @@ for (const tema of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
       expect(await revisar(), ruta).toEqual([]);
       for (const [boton, ventana] of ventanas) {
-        await page.getByRole("button", { name: boton, exact: true }).click();
+        // El 2FA es un interruptor (role="switch"); el resto, botones.
+        await page
+          .getByRole(boton === "Verificación en dos pasos" ? "switch" : "button", {
+            name: boton,
+            exact: true,
+          })
+          .click();
         await page.getByRole("dialog", { name: ventana }).waitFor();
         expect(await revisar(), ventana).toEqual([]);
         await page.keyboard.press("Escape");

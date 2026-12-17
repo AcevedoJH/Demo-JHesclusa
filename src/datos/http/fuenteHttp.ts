@@ -1231,6 +1231,22 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         esquema: null,
       });
     },
+    // BE-16 bis: primero se reconfirma la contraseña y después se levanta el bloqueo (el servidor gasta esa
+    // confirmación con cada levantamiento).
+    async desbloquearCorreo(correo, motivo, clave) {
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/auth/reauth`,
+        cuerpo: { password: clave },
+        esquema: null,
+      });
+      await c.pedir({
+        metodo: "POST",
+        ruta: `${API}/admin/blocked-emails/unblock`,
+        cuerpo: { email: correo, reason: motivo },
+        esquema: null,
+      });
+    },
   };
 
   const moderacion: FuenteModeracion = {

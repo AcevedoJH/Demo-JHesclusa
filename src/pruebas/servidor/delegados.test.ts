@@ -4,7 +4,8 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { concederPermisos, revocarPermisos, type PermisoAdmin } from "@/servidor/admin/permisos";
-import { user } from "@/servidor/bd/esquema";
+import { correosBloqueados, user } from "@/servidor/bd/esquema";
+import { huellaCorreo } from "@/servidor/moderacion/huellaCorreo";
 import type { Bd } from "@/servidor/bd/tipos";
 import type { EnviadorCorreo, MensajeCorreo } from "@/servidor/correo/enviador";
 import type { Servidor } from "@/servidor/http/contexto";
@@ -177,5 +178,27 @@ describe("nadie se asciende solo", () => {
 
   it("el titular sigue pudiendo invitar a administradores", async () => {
     expect((await invitar(titular, "admin3@ejemplo.com", "admin")).status).toBe(201);
+  });
+});
+
+describe("BE-16 bis · levantar el bloqueo de un correo NO es delegable", () => {
+  it("un delegado con TODOS los permisos: ni ve la categoría del bloqueo ni puede levantarlo (403, sin cambios)", async () => {
+    await dar(["moderation", "invitations"]);
+    await bd
+      .insert(correosBloqueados)
+      .values({ huella: huellaCorreo(srv.claveSello, "malo@gmail.com"), categoria: "fraud" });
+    const inv = await invitar(delegada, "malo@gmail.com");
+    expect(inv.status).toBe(409);
+    expect(inv.cuerpo.code).toBe("email_blocked");
+    expect(inv.cuerpo.blocked_category).toBeUndefined();
+    expect(inv.cuerpo.blocked_since).toBeUndefined();
+    // Aunque confirme su contraseña y mande un cuerpo correcto.
+    expect((await delegada.pedir("POST /auth/reauth", { password: CLAVE })).status).toBe(204);
+    const r = await delegada.pedir("POST /admin/blocked-emails/unblock", {
+      email: "malo@gmail.com",
+      reason: "Quiero levantar este bloqueo",
+    });
+    expect(r.status).toBe(403);
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
   });
 });

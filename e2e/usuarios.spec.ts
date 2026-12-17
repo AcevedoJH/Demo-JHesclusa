@@ -76,11 +76,14 @@ test.describe("pantalla Usuarios (titular)", () => {
     await modal.getByRole("radio", { name: "Administrador" }).check();
     await modal.getByRole("checkbox", { name: "Puede invitar a gente" }).check();
     await modal.getByRole("button", { name: "1 semana" }).click();
+    // Cambiar el rol de alguien pide confirmar la contraseña (se gasta con cada cambio).
+    await modal.getByLabel("Tu contraseña", { exact: true }).fill("mi-clave");
     await modal.getByRole("button", { name: "Guardar permisos" }).click();
     await expect(page.getByText("Permisos guardados")).toBeVisible();
     await expect(page.getByText(/Administrador \(Invitaciones · hasta/)).toBeVisible();
     await page.getByRole("button", { name: "Gestionar: Ana López" }).click();
     await page.getByRole("dialog").getByRole("radio", { name: "Usuario" }).check();
+    await page.getByRole("dialog").getByLabel("Tu contraseña", { exact: true }).fill("mi-clave");
     await page.getByRole("dialog").getByRole("button", { name: "Guardar permisos" }).click();
     await expect(page.getByRole("row", { name: /Ana López/ })).not.toContainText("Administrador");
   });
@@ -124,7 +127,7 @@ test.describe("pantalla Invitaciones", () => {
     await expect(page.getByText(/Invitaciones pendientes: 1 de 10/)).toBeVisible();
     await page.getByRole("button", { name: "+ Invitar" }).click();
     const modal = page.getByRole("dialog", { name: "Invitar a una persona" });
-    await modal.getByLabel("Correo electrónico").fill("nueva@ejemplo.com");
+    await modal.getByLabel("Correo electrónico", { exact: true }).fill("nueva@ejemplo.com");
     await modal.getByLabel("Caduca").selectOption("5");
     await modal.getByRole("button", { name: "Crear y enviar enlace" }).click();
     await expect(page.getByTestId("codigo-invitacion")).toHaveText(/^JAH-[A-Z2-9]{4}-[A-Z2-9]{4}$/);

@@ -349,3 +349,100 @@ describe("permisos y auditoría", () => {
     expect(volcado).not.toContain(tokenDe(r.cuerpo.link));
   });
 });
+
+describe("BE-16 bis · levantar el bloqueo de un correo (solo el titular)", () => {
+  const bloquear = (correo = "malo@gmail.com", categoria = "fraud") =>
+    bd
+      .insert(correosBloqueados)
+      .values({ huella: huellaCorreo(srv.claveSello, correo), categoria });
+  const reauth = (password = CLAVE_PRUEBA) => c.pedir("POST /auth/reauth", { password });
+  const levantar = (email = "malo@gmail.com", reason = "Era una cuenta de prueba mía") =>
+    c.pedir("POST /admin/blocked-emails/unblock", { email, reason });
+
+  it("detección: al titular el 409 le dice categoría y fecha; sin bloqueo no trae nada de eso", async () => {
+    await bloquear();
+    const r = await crear({ email: "malo@gmail.com" });
+    expect(r.status).toBe(409);
+    expect(r.cuerpo.code).toBe("email_blocked");
+    expect(r.cuerpo.blocked_category).toBe("fraud");
+    expect(r.cuerpo.blocked_since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Un correo que NO está bloqueado se invita sin más: no hay nada que levantar.
+    const ok = await crear();
+    expect(ok.status).toBe(201);
+    expect(ok.cuerpo.blocked_category).toBeUndefined();
+  });
+
+  it("titular + contraseña: levanta el bloqueo (también del alias), anota la auditoría sin el correo y deja invitar", async () => {
+    await bloquear();
+    expect((await reauth()).status).toBe(204);
+    const r = await levantar("M.A.L.O+prueba@googlemail.com");
+    expect(r.status).toBe(204);
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(0);
+    const [nota] = await bd
+      .select()
+      .from(auditoria)
+      .where(eq(auditoria.accion, "moderacion.levantar_bloqueo_correo"));
+    expect(nota!.detalles).toMatchObject({
+      categoria: "fraud",
+      motivo: "Era una cuenta de prueba mía",
+    });
+    expect(JSON.stringify(nota)).not.toContain("malo");
+    expect((await crear({ email: "malo@gmail.com" })).status).toBe(201);
+  });
+
+  it("la confirmación de contraseña se gasta: un segundo levantamiento la pide otra vez", async () => {
+    await bloquear("uno@ejemplo.com");
+    await bloquear("dos@ejemplo.com");
+    await reauth();
+    expect((await levantar("uno@ejemplo.com")).status).toBe(204);
+    const r = await levantar("dos@ejemplo.com");
+    expect(r.status).toBe(403);
+    expect(r.cuerpo.code).toBe("reauth_required");
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
+  });
+
+  it("sin confirmar la contraseña o con una incorrecta: no cambia nada", async () => {
+    await bloquear();
+    expect((await levantar()).cuerpo.code).toBe("reauth_required");
+    expect((await reauth("no-es-la-clave")).status).toBe(403);
+    expect((await levantar()).status).toBe(403);
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
+  });
+
+  it("correo sin bloqueo → 404 y nada en la auditoría; motivo corto o largo → 422", async () => {
+    await reauth();
+    expect((await levantar("limpio@ejemplo.com")).status).toBe(404);
+    expect(
+      await bd
+        .select()
+        .from(auditoria)
+        .where(eq(auditoria.accion, "moderacion.levantar_bloqueo_correo")),
+    ).toHaveLength(0);
+    await bloquear();
+    expect((await levantar("malo@gmail.com", "corto")).status).toBe(422);
+    expect((await levantar("malo@gmail.com", "x".repeat(501))).status).toBe(422);
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
+  });
+
+  it("una persona sin rol de administración recibe 403", async () => {
+    await bloquear();
+    const abierta = crearAuth({
+      bd,
+      secreto: SECRETO_PRUEBA,
+      urlBase: ORIGEN,
+      permitirAltas: true,
+    });
+    await abierta.api.signUpEmail({
+      body: { email: "normal@ejemplo.com", password: CLAVE_PRUEBA, name: "Normal" },
+    });
+    const normal = new ClientePrueba(srv);
+    await normal.pedir("POST /auth/login", { email: "normal@ejemplo.com", password: CLAVE_PRUEBA });
+    await normal.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
+    const r = await normal.pedir("POST /admin/blocked-emails/unblock", {
+      email: "malo@gmail.com",
+      reason: "Quiero levantarlo yo",
+    });
+    expect(r.status).toBe(403);
+    expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
+  });
+});

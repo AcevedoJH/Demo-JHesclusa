@@ -117,3 +117,30 @@ describe("invitaciones de ejemplo", () => {
     await expect(f.reenviar("no-existe")).rejects.toMatchObject({ codigo: "no_existe" });
   });
 });
+
+describe("BE-16 bis · correo bloqueado en la demo", () => {
+  it("invitar al correo bloqueado da `correo_bloqueado` con categoría y fecha; tras levantarlo se invita", async () => {
+    const f = nueva();
+    const err = await f
+      .crear({ ...base, correo: " Bloqueado@Ejemplo.com " })
+      .catch((e: unknown) => e);
+    expect(err).toMatchObject({
+      codigo: "correo_bloqueado",
+      detalle: { bloqueo: { categoria: "fraud", desde: "2026-11-07" } },
+    });
+    await expect(
+      f.desbloquearCorreo("bloqueado@ejemplo.com", "Motivo de prueba", "incorrecta"),
+    ).rejects.toMatchObject({ codigo: "clave" });
+    await expect(
+      f.desbloquearCorreo("bloqueado@ejemplo.com", "corto", "buena"),
+    ).rejects.toMatchObject({ codigo: "validacion" });
+    await f.desbloquearCorreo("bloqueado@ejemplo.com", "Motivo de prueba", "buena");
+    expect((await f.crear({ ...base, correo: "bloqueado@ejemplo.com" })).invitacion.estado).toBe(
+      "pending",
+    );
+    // Ya no estaba bloqueado: no hay nada que levantar.
+    await expect(
+      f.desbloquearCorreo("bloqueado@ejemplo.com", "Motivo de prueba", "buena"),
+    ).rejects.toMatchObject({ codigo: "no_existe" });
+  });
+});

@@ -266,3 +266,60 @@ describe("Invitaciones: sin servicio de correo conectado", () => {
     expect(screen.queryByTestId("codigo-invitacion")).not.toBeInTheDocument();
   });
 });
+
+describe("Invitaciones: correo bloqueado (BE-16 bis)", () => {
+  const CREAR = "Crear y enviar enlace";
+
+  it("solo si el correo está bloqueado aparece el aviso con el botón; al cambiar el correo desaparece", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    const correo = within(modal).getByLabelText("Correo electrónico");
+    await usuario.type(correo, "bloqueado@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: CREAR }));
+    expect(
+      await within(modal).findByText(/se borró el .* por «Estafa \/ phishing»/),
+    ).toBeInTheDocument();
+    expect(
+      within(modal).getByRole("button", { name: "Levantar el bloqueo y volver a invitar" }),
+    ).toBeInTheDocument();
+    // Otro correo: el aviso era del anterior, así que se va.
+    await usuario.clear(correo);
+    await usuario.type(correo, "libre@ejemplo.com");
+    expect(
+      within(modal).queryByRole("button", { name: "Levantar el bloqueo y volver a invitar" }),
+    ).not.toBeInTheDocument();
+    // Y un correo que no está bloqueado se invita sin ver nunca el botón.
+    await usuario.click(within(modal).getByRole("button", { name: CREAR }));
+    expect(await screen.findByTestId("codigo-invitacion")).toBeInTheDocument();
+  });
+
+  it("levantar: pide motivo, casilla y contraseña; con todo, levanta el bloqueo e invita en un paso", async () => {
+    const usuario = userEvent.setup();
+    const modal = await abrirInvitar(usuario);
+    await usuario.type(within(modal).getByLabelText("Correo electrónico"), "bloqueado@ejemplo.com");
+    await usuario.click(within(modal).getByRole("button", { name: CREAR }));
+    await usuario.click(
+      await within(modal).findByRole("button", { name: "Levantar el bloqueo y volver a invitar" }),
+    );
+    const confirmar = within(modal).getByRole("button", { name: "Levantar el bloqueo e invitar" });
+    await usuario.click(confirmar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent("al menos 10 caracteres");
+    await usuario.type(within(modal).getByLabelText(/^Motivo/), "Era una cuenta de prueba mía");
+    await usuario.click(confirmar);
+    expect(within(modal).getByRole("alert")).toHaveTextContent("Marca la casilla");
+    await usuario.click(within(modal).getByLabelText(/bajo mi responsabilidad/));
+    await usuario.type(
+      within(modal).getByLabelText("Tu contraseña", { exact: true }),
+      "incorrecta",
+    );
+    await usuario.click(confirmar);
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "La contraseña no es correcta",
+    );
+    const clave = within(modal).getByLabelText("Tu contraseña", { exact: true });
+    await usuario.clear(clave);
+    await usuario.type(clave, "buena");
+    await usuario.click(confirmar);
+    expect(await screen.findByTestId("codigo-invitacion")).toBeInTheDocument();
+  });
+});

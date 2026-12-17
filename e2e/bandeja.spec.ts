@@ -12,8 +12,8 @@ test.describe("acceso al panel", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("Correo electrónico").fill("titular@ejemplo.com");
-    await page.getByLabel("Contraseña").fill("lo-que-sea");
+    await page.getByLabel("Correo electrónico", { exact: true }).fill("titular@ejemplo.com");
+    await page.getByLabel("Contraseña", { exact: true }).fill("lo-que-sea");
     await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page).toHaveURL(/\/inbox$/);
     await expect(page.getByRole("heading", { level: 1, name: "Redes sociales" })).toBeVisible();
@@ -25,8 +25,8 @@ test.describe("acceso al panel", () => {
 
   test("credenciales vacías o inválidas muestran un error neutro", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Correo electrónico").fill("no-es-un-correo");
-    await page.getByLabel("Contraseña").fill("x");
+    await page.getByLabel("Correo electrónico", { exact: true }).fill("no-es-un-correo");
+    await page.getByLabel("Contraseña", { exact: true }).fill("x");
     await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page.locator(".alert.err")).toContainText("Correo o contraseña incorrectos");
   });
@@ -352,7 +352,10 @@ test.describe("bandeja en escritorio: orden y selector", () => {
     await page.getByRole("button", { name: /Ordenar por/ }).click();
     await page.getByRole("option", { name: "Fecha de publicación: más lejana primero" }).click();
     expect(await titulos()).toEqual(["Descanso act", "Rutina de 5 ", "3 ejercicios"]);
-    await page.reload();
+    // El orden se guarda en la cuenta (Preferencias → Bandeja). En la demo la cuenta vive en memoria, así que se
+    // comprueba saliendo y volviendo por el menú (recargar devolvería los datos de ejemplo iniciales).
+    await page.getByRole("link", { name: "Historial" }).click();
+    await page.getByRole("link", { name: /Redes sociales/ }).click();
     await expect(page.locator(".list .item").first()).toContainText("Descanso activo");
   });
 });

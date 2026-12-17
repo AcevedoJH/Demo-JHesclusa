@@ -11,7 +11,12 @@ test("la ayuda está en el menú y el buscador encuentra Claude Code con la pala
   await page.getByRole("link", { name: "Ayuda" }).click();
   await expect(page).toHaveURL(/\/help$/);
   await page.getByLabel("Buscar en la ayuda").fill("claude");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1);
+  // «claude» aparece en varias guías; la primera es la de conectar Claude Code (con varios resultados no se abre
+  // sola: se abre con un clic).
+  await expect(page.getByRole("heading", { level: 2 }).first()).toContainText(
+    "Conectar Claude Code",
+  );
+  await page.getByRole("button", { name: /Conectar Claude Code/ }).click();
   await expect(page.getByRole("button", { name: /Conectar Claude Code/ })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -23,8 +28,10 @@ test("un usuario normal no encuentra ayuda de administración, aunque la busque"
 }) => {
   await conSesion(page, "user");
   await page.goto("/help");
+  // «moderación» puede salir en ayuda para usuarios (p. ej. su cuenta), pero nunca la guía de administración.
   await page.getByLabel("Buscar en la ayuda").fill("moderación");
-  await expect(page.getByText(/No hay ayuda sobre/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await expect(page.getByText("Revisar casos de moderación")).toHaveCount(0);
   await page.getByLabel("Buscar en la ayuda").fill("invitar");
   await expect(page.getByText("Invitar a personas")).toHaveCount(0);
 });

@@ -72,7 +72,9 @@ function Bloque({
     );
   if (b.tipo === "nota")
     return (
-      <aside className={`guia-nota guia-nota-${b.nota}`}>
+      // `role="note"` y no <aside>: una guía puede tener varias notas y cada <aside> sería una zona de la página
+      // («complementary») sin nombre propio, repetida (axe `landmark-unique`). Una nota no es una zona: es una nota.
+      <div role="note" className={`guia-nota guia-nota-${b.nota}`}>
         <span className="guia-nota-icono" aria-hidden="true">
           {ICONO[b.nota]}
         </span>
@@ -80,7 +82,7 @@ function Bloque({
           <b>{b.etiqueta}: </b>
           <Inline texto={b.texto} />
         </p>
-      </aside>
+      </div>
     );
   return (
     <p>

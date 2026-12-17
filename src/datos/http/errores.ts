@@ -16,6 +16,9 @@ export interface ProblemaServidor {
   current_version?: number;
   attempts_left?: number;
   failed_attempts?: number;
+  /** En un `409 email_blocked` al titular (BE-16 bis). */
+  blocked_category?: string;
+  blocked_since?: string;
   errors?: { field?: string; code?: string; message?: string }[];
 }
 
@@ -126,6 +129,11 @@ export function traducirError(
           ...(problema.errors[0].field !== undefined ? { campo: problema.errors[0].field } : {}),
           ...(problema.errors[0].code !== undefined ? { motivo: problema.errors[0].code } : {}),
         }
+      : {}),
+    ...(codigo === "correo_bloqueado" &&
+    typeof problema?.blocked_category === "string" &&
+    typeof problema.blocked_since === "string"
+      ? { bloqueo: { categoria: problema.blocked_category, desde: problema.blocked_since } }
       : {}),
     ...(idPeticion !== undefined ? { idPeticion } : {}),
   });

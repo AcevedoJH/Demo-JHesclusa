@@ -19,7 +19,7 @@ test.describe("buzón de avisos", () => {
     await campana.click();
     const panel = page.getByRole("region", { name: "Avisos" });
     await expect(panel.getByText(/verificación en dos pasos/)).toBeVisible();
-    await expect(panel.getByText(/no responde ahora mismo/)).toBeVisible();
+    await expect(panel.getByText(/está caído desde/)).toBeVisible();
     await expect(panel.getByText(/caduca en/)).toContainText("9 días");
     // Vistos: el contador desaparece, pero los avisos siguen ahí.
     await expect(page.getByRole("button", { name: "Avisos", exact: true })).toHaveAttribute(
@@ -41,7 +41,8 @@ test.describe("buzón de avisos", () => {
     // Se espera a que lleguen los 3 avisos (el del token llega con la bandeja) antes de abrir.
     await page.getByRole("button", { name: "Avisos, 3 sin leer" }).click();
     const panel = page.getByRole("region", { name: "Avisos" });
-    await panel.getByRole("button", { name: "Descartar" }).first().click();
+    // El de servidor caído va el primero: se descarta el último (el del token) para seguir con «Ver servidor».
+    await panel.getByRole("button", { name: "Descartar" }).last().click();
     await expect(panel.getByRole("listitem")).toHaveCount(2);
     await panel.getByRole("link", { name: "Ver servidor" }).click();
     await expect(page).toHaveURL(/\/servers\/s-ejemplo$/);
