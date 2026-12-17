@@ -13,9 +13,12 @@
  *
  * Accesible: botón con `aria-expanded`/`aria-controls`; el tamaño es un grupo de radio (flechas); las opciones son
  * interruptores (`role="switch"`). Escape o un clic fuera cierran el panel y el foco vuelve al botón.
+ *
+ * «Posición del botón» (17/12) lo pasa a la esquina izquierda (y también el menú del móvil): ver `lib/ladoControles.ts`.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { InterruptorLado } from "@/componentes/sitio/InterruptorLado";
 import { useDatos } from "@/datos/fuente";
 import { useSesion } from "@/datos/sesion";
 import type { PreferenciasAccesibilidad, TamanoTexto } from "@/datos/tipos";
@@ -202,6 +205,11 @@ export function BotonAccesibilidad() {
           prefs.densidad === "compact",
           (v) => cambiar({ densidad: v ? "compact" : "comfortable" }),
         )}
+        {/* Lado del botón (17/12): el mismo ajuste que el interruptor del menú móvil; «Restablecer» no lo toca. */}
+        <InterruptorLado
+          titulo={es ? "Posición del botón" : "Button position"}
+          nota={es ? "También mueve el menú del móvil." : "Also moves the mobile menu."}
+        />
         <div className="a11y-pie">
           <button
             type="button"

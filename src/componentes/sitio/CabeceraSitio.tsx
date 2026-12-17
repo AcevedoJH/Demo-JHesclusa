@@ -5,11 +5,16 @@
  * preferencias de tema e idioma y el botón de entrada (con la sesión abierta: «Ir al panel» más el avatar y el nombre
  * de la persona, que abren su menú de cuenta). «Demo» lleva a la página `/demo` (provisional mientras la demo se
  * desarrolla; ahí se ofrece el enlace a la demo real cuando exista `NEXT_PUBLIC_URL_DEMO`, doc 29).
+ *
+ * En móvil (17/12) el menú es una caja flotante pegada al botón ☰, con las opciones alineadas a su lado, que se abre
+ * con una animación desde esa esquina; al final lleva el interruptor «Lado del menú» (`InterruptorLado`). Todo el
+ * aspecto está en `app.css` («Menú móvil a su lado»).
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Marca } from "@/componentes/estructura/Marca";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
+import { InterruptorLado } from "@/componentes/sitio/InterruptorLado";
 import { MenuUsuarioSitio } from "@/componentes/sitio/MenuUsuarioSitio";
 import { ETIQUETAS_CABECERA as E } from "@/contenido/sitio";
 import { useSesion } from "@/datos/sesion";
@@ -93,6 +98,8 @@ export function CabeceraSitio() {
           <MenuUsuarioSitio alElegir={cerrar} />
           {/* El tema vive dentro del menú: en móvil sale al desplegarlo; en escritorio queda en la fila. */}
           <Preferencias variante="tema" />
+          {/* Lado del menú (17/12): solo se ve en móvil; el mismo ajuste que «Posición del botón» de accesibilidad. */}
+          <InterruptorLado titulo={idioma === "es" ? "Lado del menú" : "Menu side"} />
         </nav>
         {/* El idioma siempre a la vista, también en móvil (junto al botón «Menú»). */}
         <Preferencias variante="idioma" className="sitio-prefs" />
