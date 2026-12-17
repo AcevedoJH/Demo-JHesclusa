@@ -517,6 +517,12 @@ export interface FuenteInvitaciones {
    * borrar (`estado`). Una revocada no se reactiva: se crea otra.
    */
   borrar(id: string): Promise<void>;
+  /**
+   * Levanta el bloqueo de un correo borrado antes (BE-16 bis), SOLO el titular. Reconfirma la contraseña primero.
+   * Después se puede volver a invitar. Errores: `clave` (contraseña incorrecta), `validacion` (motivo de 10 a 500
+   * caracteres), `prohibido` (no es el titular) y `no_existe` (ese correo no estaba bloqueado).
+   */
+  desbloquearCorreo(correo: string, motivo: string, clave: string): Promise<void>;
 }
 
 /** Preferencias de la persona (de momento, el plazo de borrado automático de la papelera). */

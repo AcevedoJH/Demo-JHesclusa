@@ -8,18 +8,26 @@
  *    permiso, doc 20 §3.10).
  * Se envía un correo con un enlace; el CÓDIGO no va en el correo: se muestra una sola vez después
  * de crear la invitación y se entrega por otro canal.
+ *
+ * BE-16 bis — correo bloqueado: si el correo es de una cuenta BORRADA antes, el servidor lo detecta al crear la
+ * invitación. Solo al titular le devuelve la categoría y la fecha; entonces, y solo entonces, aparece el botón
+ * «Levantar el bloqueo y volver a invitar» (motivo + casilla de responsabilidad + contraseña). Si el correo no está
+ * bloqueado, o quien invita es un delegado, no aparece nada de esto.
  */
 import { claveDeError } from "@/i18n/errores";
 import { useId, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
+import { AreaTexto } from "@/componentes/ui/AreaTexto";
 import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
+import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
 import type { InvitacionConCodigo, PermisoAdmin } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
+import { claveDeCategoria } from "@/lib/categoriasModeracion";
 import { correoValido } from "@/lib/validaciones";
 import { CamposPermisos } from "./CamposPermisos";
 
@@ -47,6 +55,35 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   const [caducaRol, setCaducaRol] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // BE-16 bis: bloqueo DETECTADO por el servidor (solo llega al titular) y el formulario para levantarlo.
+  const [bloqueo, setBloqueo] = useState<{ categoria: string; desde: string } | null>(null);
+  const [levantando, setLevantando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [responsable, setResponsable] = useState(false);
+  const [clave, setClave] = useState("");
+
+  /** Otro correo = otra comprobación: el aviso de bloqueo era solo para el correo anterior. */
+  function cambiarCorreo(valor: string) {
+    setCorreo(valor);
+    if (bloqueo) {
+      setBloqueo(null);
+      setLevantando(false);
+      setMotivo("");
+      setResponsable(false);
+      setClave("");
+      setError(null);
+    }
+  }
+
+  const crear = () =>
+    datos.invitaciones.crear({
+      correo,
+      nota,
+      dias,
+      rol: esAdmin ? "admin" : "user",
+      permisos: esAdmin ? permisos : [],
+      caducaRol: esAdmin && caducaRol !== "" ? caducaRol : null,
+    });
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -54,26 +91,37 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
     // Comprobaciones previas para dar un mensaje claro sin esperar al servidor.
     if (!correoValido(correo)) return setError("invEmailReq");
     if (esAdmin && permisos.length === 0) return setError("errPermNone");
+    if (levantando) {
+      if (motivo.trim().length < 10) return setError("unbErrReason");
+      if (!responsable) return setError("unbErrResp");
+      if (clave === "") return setError("unbErrAuth");
+    }
     setError(null);
     setEnviando(true);
     try {
-      onCreada(
-        await datos.invitaciones.crear({
-          correo,
-          nota,
-          dias,
-          rol: esAdmin ? "admin" : "user",
-          permisos: esAdmin ? permisos : [],
-          caducaRol: esAdmin && caducaRol !== "" ? caducaRol : null,
-        }),
-      );
+      if (levantando) {
+        try {
+          await datos.invitaciones.desbloquearCorreo(correo, motivo.trim(), clave);
+        } catch (err) {
+          // Si otra pestaña ya lo levantó, no hay nada que levantar: se sigue con la invitación.
+          if (!(err instanceof ErrorFuente && err.codigo === "no_existe")) throw err;
+        }
+        setClave(""); // la confirmación se gasta: otro intento pide escribirla de nuevo
+      }
+      onCreada(await crear());
     } catch (err) {
       if (err instanceof ErrorFuente && err.codigo === "limite") setError("invLimit");
       else if (err instanceof ErrorFuente && err.codigo === "ya_registrado")
         setError("invErrRegistered");
-      else if (err instanceof ErrorFuente && err.codigo === "correo_bloqueado")
-        setError("invErrBlocked");
-      else if (err instanceof ErrorFuente && err.codigo === "invitacion_existente")
+      else if (err instanceof ErrorFuente && err.codigo === "clave" && levantando)
+        setError("unbErrAuth");
+      else if (err instanceof ErrorFuente && err.codigo === "validacion" && levantando)
+        setError("unbErrReason");
+      else if (err instanceof ErrorFuente && err.codigo === "correo_bloqueado") {
+        // La detección: con los datos del bloqueo (solo el titular) se ofrece levantarlo; sin ellos, el aviso de siempre.
+        if (err.detalle.bloqueo) setBloqueo(err.detalle.bloqueo);
+        else setError("invErrBlocked");
+      } else if (err instanceof ErrorFuente && err.codigo === "invitacion_existente")
         setError("invErrExists");
       else if (err instanceof ErrorFuente && err.codigo === "validacion") setError("errDateFuture");
       else setError(claveDeError(err));
@@ -92,7 +140,7 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
           autoComplete="off"
           placeholder="persona@ejemplo.com"
           value={correo}
-          onChange={(e) => setCorreo(e.target.value)}
+          onChange={(e) => cambiarCorreo(e.target.value)}
         />
         <Campo
           etiqueta={t("invNote")}
@@ -159,14 +207,60 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
           </CamposPermisos>
         )}
 
+        {bloqueo && (
+          <Alerta tipo="warn">
+            <p style={{ margin: 0 }}>
+              {t("unbDetected", { d: bloqueo.desde, c: t(claveDeCategoria(bloqueo.categoria)) })}
+            </p>
+            <p className="small" style={{ margin: "6px 0 0" }}>
+              {t("unbOnlyOwner")}
+            </p>
+            {!levantando && (
+              <div style={{ marginTop: 8 }}>
+                <Boton type="button" pequeno onClick={() => setLevantando(true)}>
+                  {t("unbOpen")}
+                </Boton>
+              </div>
+            )}
+          </Alerta>
+        )}
+
+        {bloqueo && levantando && (
+          <>
+            <AreaTexto
+              etiqueta={t("unbReason")}
+              ayuda={t("unbReasonHint")}
+              rows={3}
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              maxLength={500}
+            />
+            <Casilla checked={responsable} onChange={(e) => setResponsable(e.target.checked)}>
+              {t("unbResp")}
+            </Casilla>
+            <Campo
+              etiqueta={t("msPw")}
+              type="password"
+              autoComplete="current-password"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+            />
+          </>
+        )}
+
         {error && <Alerta tipo="err">{t(error)}</Alerta>}
       </div>
       <div className="actions" style={{ border: 0, marginTop: 12 }}>
         <Boton type="button" onClick={onCerrar}>
           {t("cancel")}
         </Boton>
-        <Boton variante="primary" type="submit" alFinal disabled={enviando}>
-          {t("invCreate")}
+        <Boton
+          variante={levantando ? "danger" : "primary"}
+          type="submit"
+          alFinal
+          disabled={enviando}
+        >
+          {t(levantando ? "unbConfirm" : "invCreate")}
         </Boton>
       </div>
     </form>

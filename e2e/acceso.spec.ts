@@ -10,7 +10,7 @@ test.describe("pantalla de acceso", () => {
 
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
-    await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: /legal|Enlaces/i }).first()).toBeVisible();
     expect(errores).toEqual([]);
   });
@@ -71,8 +71,8 @@ test.describe("pantalla de acceso", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("Correo electrónico").fill("doble@ejemplo.com");
-    await page.getByLabel("Contraseña").fill("una-clave-larga-1");
+    await page.getByLabel("Correo electrónico", { exact: true }).fill("doble@ejemplo.com");
+    await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-larga-1");
     await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Verificación en dos pasos" })).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);

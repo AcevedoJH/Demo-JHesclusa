@@ -380,6 +380,20 @@ export const en: Record<ClaveTexto, string> = {
   invErrRegistered: "That email already has an account.",
   invErrBlocked: "That email cannot be invited.",
   invErrExists: "There is already a pending invitation for that email.",
+  // BE-16 bis: lift the block on an email (owner only; shown only if the email IS blocked).
+  unbDetected:
+    "This email belongs to an account deleted on {d} for “{c}”. That is why it is blocked and cannot be invited.",
+  unbOnlyOwner:
+    "Only you, as the owner, can lift the block. The person will have to sign up again from scratch.",
+  unbOpen: "Lift the block and invite again",
+  unbReason: "Reason (kept in the audit log)",
+  unbReasonHint: "Between 10 and 500 characters. For example: “It was a test account of mine”.",
+  unbResp:
+    "I understand that I lift the block on my own responsibility and that it cannot be undone.",
+  unbConfirm: "Lift the block and invite",
+  unbErrReason: "Write a reason of at least 10 characters.",
+  unbErrResp: "Tick the box to confirm.",
+  unbErrAuth: "The password is not correct.",
   invCreatedNoMail: "Invitation created. The email could not be sent: pass the link on yourself.",
   invClose: "Done",
   invPending: "Pending",

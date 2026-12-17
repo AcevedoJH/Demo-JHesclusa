@@ -13,15 +13,16 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   // Para añadir un servidor EXTERNO hace falta tener el 2FA (doc 20 §3.5): se activa en «Mi cuenta» y
   // se navega por el menú (sin recargar, porque los datos de ejemplo viven en memoria).
   await page.goto("/settings/account");
-  await page.getByRole("button", { name: "Activar" }).click();
+  // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+  await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   // Primero la contraseña (reautenticación); después aparece la clave y el código.
-  await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+  await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
   await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
   await dosPasos.getByRole("button", { name: "Hecho" }).click();
-  await page.getByRole("link", { name: /Servidores/ }).click();
+  await page.getByRole("link", { name: "Mis servidores MCP" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
   await expect(page.getByText("Plataforma").first()).toBeVisible();
 
@@ -79,11 +80,13 @@ test("catálogo: solo el servidor multiuso; se configura por módulos", async ({
   await expect(page.getByText("Servidor multiuso")).toBeVisible();
   await expect(page.getByText(/RecuperaFit/)).toHaveCount(0);
   await page.getByRole("button", { name: "Configurar" }).click();
+  // Cada multiuso hace UNA cosa: nombre + función (con el servidor real, al crearlo se abre su pestaña «Módulos»).
   const modal = page.getByRole("dialog", { name: "Configurar servidor multiuso" });
-  await modal.getByRole("checkbox", { name: /Notas y recordatorios/ }).check();
+  await modal.getByLabel("Nombre del servidor").fill("Mis notas");
+  await modal.getByLabel("Qué hará este servidor").selectOption({ label: "Notas y recordatorios" });
   await expect(modal).toContainText("save_note, list_notes");
-  await modal.getByRole("button", { name: "Guardar y activar" }).click();
-  await expect(page.getByText("Servidor multiuso configurado")).toBeVisible();
+  await modal.getByRole("button", { name: "Crear y configurar" }).click();
+  await expect(page.getByText("Servidor creado: rellena ahora sus datos")).toBeVisible();
 });
 
 test("tokens: crear un token lo muestra una sola vez y revocar uno existente", async ({ page }) => {
@@ -99,10 +102,11 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
     .getByRole("dialog")
     .getByRole("link", { name: /Mi cuenta/ })
     .click();
-  await page.getByRole("button", { name: "Activar" }).click();
+  // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+  await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   // Primero la contraseña (reautenticación); después aparece la clave y el código.
-  await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+  await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
   await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
@@ -158,8 +162,8 @@ for (const tema of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Configurar" }).click();
     await page
       .getByRole("dialog")
-      .getByRole("checkbox", { name: /Instagram/ })
-      .check();
+      .getByLabel("Qué hará este servidor")
+      .selectOption({ label: "Instagram" });
     expect(await revisar(), "modal multiuso").toEqual([]);
     await page.goto("/servers");
     await page.getByRole("button", { name: "+ Añadir servidor" }).click();
@@ -181,7 +185,7 @@ test.describe("página de un servidor", () => {
     await expect(page.getByText("/mcp/instagram").first()).toBeVisible();
     // La barra lateral sigue marcando «Servidores MCP» y la cabecera, su título.
     await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Servidores/ }).first()).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Mis servidores MCP" }).first()).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -200,7 +204,7 @@ test.describe("página de un servidor", () => {
       "true",
     );
     // Volver a la lista.
-    await page.getByRole("link", { name: /← Servidores MCP/ }).click();
+    await page.getByRole("link", { name: "← Mis servidores MCP" }).click();
     await expect(page).toHaveURL(/\/servers$/);
   });
 
@@ -308,14 +312,15 @@ test.describe("reconfirmar un servidor externo que cambió (BE-6, 6.6)", () => {
   /** Activa el 2FA en «Mi cuenta» y vuelve a la lista por el menú (los datos de ejemplo viven en memoria). */
   async function conDosPasos(page: import("@playwright/test").Page) {
     await page.goto("/settings/account");
-    await page.getByRole("button", { name: "Activar" }).click();
+    // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+    await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
     const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
-    await dosPasos.getByLabel("Contraseña").fill("mi-clave");
+    await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
     await dosPasos.getByRole("button", { name: "Continuar" }).click();
     await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
     await dosPasos.getByRole("button", { name: "Verificar y activar" }).click();
     await dosPasos.getByRole("button", { name: "Hecho" }).click();
-    await page.getByRole("link", { name: /Servidores/ }).click();
+    await page.getByRole("link", { name: "Mis servidores MCP" }).click();
   }
 
   test("la lista lo marca, se ve qué cambió y al firmar de nuevo desaparece el aviso", async ({

@@ -47,7 +47,11 @@ test.describe("portada", () => {
   });
 
   test("las rutas de docs y tutoriales desconocidas no rompen la página", async ({ page }) => {
-    await page.goto("/docs/no-existe");
-    await expect(page.getByText(/No hemos encontrado/)).toBeVisible();
+    // Desde la 404 propia (16/12): título, explicación y salidas a las zonas principales.
+    for (const ruta of ["/docs/no-existe", "/aprender/no-existe"]) {
+      await page.goto(ruta);
+      await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+      await expect(page.getByText("La dirección no existe o ha cambiado.")).toBeVisible();
+    }
   });
 });

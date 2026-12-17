@@ -22,6 +22,7 @@ import * as externos from "./manejadoresExternos";
 import * as modulos from "./manejadoresModulos";
 import * as gateway from "./manejadoresGateway";
 import * as invitaciones from "./manejadoresInvitaciones";
+import * as correosBloqueados from "./manejadoresCorreosBloqueados";
 import * as baja from "./manejadoresBaja";
 import * as registro from "./manejadoresRegistro";
 import * as verificacion from "./manejadoresVerificacionCorreo";
@@ -122,6 +123,8 @@ export const RUTAS = {
   "POST /admin/invitations/:id/regenerate-code": invitaciones.invitacionRegenerarCodigo,
   "DELETE /admin/invitations/:id": invitaciones.invitacionRevocar,
   "DELETE /admin/invitations/:id/permanent": invitaciones.invitacionBorrar,
+  // BE-16 bis: SOLO el titular (no hay permiso delegable que lo abra).
+  "POST /admin/blocked-emails/unblock": correosBloqueados.correoDesbloquear,
   "GET /admin/external-servers": control.externosListar,
   "POST /admin/external-servers/:sid/disable": control.externoDesactivar,
   "POST /admin/external-servers/:sid/enable": control.externoActivar,

@@ -75,6 +75,11 @@ export class ErrorFuente extends Error {
       /** Con `servidor_no_valido`, `url_no_permitida`, `confianza` y `limite`: el dato que está mal (`url`, `token`, `mcp_url`, `mcp_token`) y el motivo. */
       campo?: string;
       motivo?: string;
+      /**
+       * Con `correo_bloqueado` y SOLO si quien invita es el titular (BE-16 bis): la categoría del bloqueo y la fecha
+       * (AAAA-MM-DD). Es la detección: si está, la pantalla ofrece levantar el bloqueo; si no, no hay botón.
+       */
+      bloqueo?: { categoria: string; desde: string };
     } = {},
   ) {
     super(`Error de la fuente de datos: ${codigo}`);

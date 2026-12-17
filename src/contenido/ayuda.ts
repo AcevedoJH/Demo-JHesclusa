@@ -716,15 +716,17 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
         "El registro es solo por invitación: la persona recibe un enlace por correo y tú le entregas por OTRO canal (mensaje, llamada, en persona) un código que solo ves una vez al crear la invitación. Si se pierde, puedes regenerarlo: el anterior deja de valer.",
         "Eliges cuántos días valen el enlace y el código (de 1 a 7). Puedes reenviar el enlace hasta 3 veces y revocar la invitación mientras esté pendiente.",
         "Puedes invitar como usuario normal o como administrador con permisos concretos (y una fecha de caducidad del permiso). El permiso entra en vigor cuando la persona se registra y activa la verificación en dos pasos.",
+        "Si el correo es de una cuenta que se borró por un incumplimiento, está bloqueado y no se puede invitar. No tienes que saberlo de antemano: al crear la invitación se comprueba solo. Si eres el titular, verás por qué y desde cuándo, y el botón «Levantar el bloqueo y volver a invitar» (con motivo y tu contraseña); si el correo no está bloqueado, ese botón no aparece.",
       ],
       en: [
         "Registration is by invitation only: the person receives a link by email and you give them, through ANOTHER channel (message, call, in person), a code you only see once when you create the invitation. If it is lost you can regenerate it: the old one stops working.",
         "You choose how many days the link and code are valid (1 to 7). You can resend the link up to 3 times and revoke the invitation while it is pending.",
         "You can invite as a normal user or as an administrator with specific permissions (and an expiry date for the permission). The permission takes effect when the person registers and turns on two-step verification.",
+        "If the email belongs to an account that was deleted for a breach, it is blocked and cannot be invited. You do not need to know this in advance: it is checked automatically when you create the invitation. If you are the owner, you will see why and since when, and the “Lift the block and invite again” button (with a reason and your password); if the email is not blocked, that button does not appear.",
       ],
     },
     palabras:
-      "invitación invitar código enlace registro caducidad administrador invitation invite code link registration expiry",
+      "invitación invitar código enlace registro caducidad administrador bloqueado desbloquear invitation invite code link registration expiry blocked unblock",
     enlace: {
       ruta: "/admin/invitations",
       texto: { es: "Ir a «Invitaciones»", en: "Go to “Invitations”" },

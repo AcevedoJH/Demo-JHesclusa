@@ -380,6 +380,19 @@ export const es = {
   invErrRegistered: "Ese correo ya tiene una cuenta.",
   invErrBlocked: "Ese correo no se puede invitar.",
   invErrExists: "Ya hay una invitación pendiente para ese correo.",
+  // BE-16 bis: levantar el bloqueo de un correo (solo el titular; solo aparece si el correo ESTÁ bloqueado).
+  unbDetected:
+    "Este correo es de una cuenta que se borró el {d} por «{c}». Por eso está bloqueado y no se puede invitar.",
+  unbOnlyOwner:
+    "Solo tú, como titular, puedes levantar el bloqueo. La persona tendrá que registrarse de nuevo desde cero.",
+  unbOpen: "Levantar el bloqueo y volver a invitar",
+  unbReason: "Motivo (queda en la auditoría)",
+  unbReasonHint: "Entre 10 y 500 caracteres. Por ejemplo: «Era una cuenta de prueba mía».",
+  unbResp: "Entiendo que levanto el bloqueo bajo mi responsabilidad y que no se puede deshacer.",
+  unbConfirm: "Levantar el bloqueo e invitar",
+  unbErrReason: "Escribe un motivo de al menos 10 caracteres.",
+  unbErrResp: "Marca la casilla para confirmar.",
+  unbErrAuth: "La contraseña no es correcta.",
   invCreatedNoMail: "Invitación creada. El correo no se pudo enviar: entrega el enlace tú.",
   invClose: "Hecho",
   invPending: "Pendiente",

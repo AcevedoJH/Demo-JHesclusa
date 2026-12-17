@@ -11,7 +11,7 @@ const PUBLICAS = [
   "/aprender/conectar-claude-code",
   "/login",
   "/register?i=demo-token",
-  "/suspended?aviso=1",
+  "/suspended?estado=suspended",
   "/legal/aviso",
   "/legal/privacidad",
   "/legal/cookies",

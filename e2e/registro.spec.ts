@@ -8,7 +8,7 @@ const CODIGO = "JAH-7K4Q-9M2X";
 async function rellenar(page: Page, extra: { codigo?: string; nacimiento?: string } = {}) {
   await page.getByLabel("Código de invitación").fill(extra.codigo ?? CODIGO);
   await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-muy-larga");
-  await page.getByLabel("Repite la contraseña").fill("una-clave-muy-larga");
+  await page.getByLabel("Repite la contraseña", { exact: true }).fill("una-clave-muy-larga");
   await page
     .getByLabel("Fecha de nacimiento", { exact: true })
     .fill(extra.nacimiento ?? "1990-01-01");
@@ -22,8 +22,13 @@ async function rellenar(page: Page, extra: { codigo?: string; nacimiento?: strin
 test.describe("registro con invitación", () => {
   test("el token se quita de la dirección y el correo queda fijado", async ({ page }) => {
     await page.goto(ENLACE);
-    await expect(page.getByLabel("Correo electrónico")).toHaveValue("invitada@ejemplo.com");
-    await expect(page.getByLabel("Correo electrónico")).toHaveAttribute("readonly", "");
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toHaveValue(
+      "invitada@ejemplo.com",
+    );
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toHaveAttribute(
+      "readonly",
+      "",
+    );
     // El token ya no está en la barra de direcciones (no queda en el historial).
     await expect(page).toHaveURL(/\/register$/);
   });
@@ -35,7 +40,9 @@ test.describe("registro con invitación", () => {
 
   test("flujo correcto: crea la cuenta y vuelve al acceso con un aviso", async ({ page }) => {
     await page.goto(ENLACE);
-    await expect(page.getByLabel("Correo electrónico")).toHaveValue("invitada@ejemplo.com");
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toHaveValue(
+      "invitada@ejemplo.com",
+    );
     await rellenar(page);
     await page.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(page).toHaveURL(/\/login$/);
@@ -46,7 +53,9 @@ test.describe("registro con invitación", () => {
     page,
   }) => {
     await page.goto(ENLACE);
-    await expect(page.getByLabel("Correo electrónico")).toHaveValue("invitada@ejemplo.com");
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toHaveValue(
+      "invitada@ejemplo.com",
+    );
     await rellenar(page, { codigo: "JAH-MALO" });
     const alerta = page.locator(".alert.err");
     for (const restantes of [4, 3, 2, 1]) {
@@ -61,7 +70,9 @@ test.describe("registro con invitación", () => {
 
   test("un menor de 18 años no puede registrarse", async ({ page }) => {
     await page.goto(ENLACE);
-    await expect(page.getByLabel("Correo electrónico")).toHaveValue("invitada@ejemplo.com");
+    await expect(page.getByLabel("Correo electrónico", { exact: true })).toHaveValue(
+      "invitada@ejemplo.com",
+    );
     const anio = new Date().getFullYear() - 10;
     await rellenar(page, { nacimiento: `${anio}-01-01` });
     await page.getByRole("button", { name: "Crear cuenta" }).click();
