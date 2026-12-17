@@ -1265,21 +1265,30 @@ p a.btn {
   height: 900px;
   z-index: -1;
   pointer-events: none;
-  background:
-    var(--sitio-imagen) center 260px / max(100%, 1100px) auto no-repeat,
-    radial-gradient(
-      ellipse 60% 50% at 15% 0%,
-      color-mix(in srgb, var(--accent) 16%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 45% at 90% 10%,
-      color-mix(in srgb, #9b6bff 12%, transparent),
-      transparent 70%
-    );
+  /* Sin resplandor azul arriba a la izquierda (2026-12-17): en oscuro se veía como una luz tras el título. */
+  background: radial-gradient(
+    ellipse 50% 45% at 90% 10%,
+    color-mix(in srgb, #9b6bff 12%, transparent),
+    transparent 70%
+  );
   opacity: var(--sitio-imagen-opacidad);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 70%, transparent);
+}
+/* La ilustración va en su propia capa (2026-12-17): empieza a 260 px y su borde superior se funde poco a poco
+   con el fondo. Antes compartía la máscara de los resplandores y su borde de arriba se veía como una línea
+   detrás del subtítulo (sobre todo en tema claro). */
+.sitio::after {
+  content: "";
+  position: absolute;
+  inset: 260px 0 auto 0;
+  height: 640px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--sitio-imagen) center top / max(100%, 1100px) auto no-repeat;
+  opacity: var(--sitio-imagen-opacidad);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 58%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 58%, transparent);
 }
 /* Hoja de ruta: tres columnas con una marca de estado en el borde superior. */
 .sitio-hoja {
@@ -2397,4 +2406,439 @@ a.faq-mas {
   .sitio-docs-lateral-cabecera {
     display: block;
   }
+}
+
+/* ---- Portada viva (doc 35, 2026-12-17): fondo con luz, diagrama animado, ondas, órbita de servicios,
+   tarjetas de cristal, hoja de ruta que se enciende e imágenes de sección. Todo decorativo y sin recursos
+   externos (las imágenes son nuestras, en public/). Con «menos movimiento» (del sistema o del ajuste
+   «Reducir animaciones», data-motion="reduce") todo queda quieto: ver el final del bloque. ---- */
+
+/* Las imágenes de sección se salen por los lados para fundirse a todo el ancho: se recortan aquí para que no
+   haya desplazamiento horizontal. «clip» (no «hidden») no crea contenedor de scroll: la cabecera fija sigue igual. */
+.portada {
+  overflow-x: clip;
+}
+
+/* P1 · Fondo vivo: tres manchas de luz que derivan muy despacio y una rejilla de puntos, fijas detrás. */
+.portada-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.portada-fondo .aurora {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.12;
+  animation: portada-derivar 38s ease-in-out infinite alternate;
+}
+/* La mancha azul, a la misma altura que la violeta de la derecha: nada de luz arriba a la izquierda (tras el título). */
+.portada-fondo .a1 {
+  background: radial-gradient(circle, #3b82f6, transparent 65%);
+  top: 35vh;
+  left: -20vmax;
+}
+.portada-fondo .a2 {
+  background: radial-gradient(circle, #9b6bff, transparent 65%);
+  top: 35vh;
+  right: -20vmax;
+  animation-duration: 46s;
+  animation-delay: -12s;
+}
+.portada-fondo .a3 {
+  background: radial-gradient(circle, #22d3ee, transparent 65%);
+  bottom: -25vmax;
+  left: 20vw;
+  animation-duration: 54s;
+  animation-delay: -25s;
+}
+.portada-fondo .rejilla {
+  position: absolute;
+  inset: 0;
+  opacity: 0.25;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--accent) 55%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000, transparent 75%);
+}
+[data-theme="dark"] .portada-fondo .aurora {
+  opacity: 0.22;
+}
+[data-theme="dark"] .portada-fondo .a3 {
+  opacity: 0.14;
+}
+[data-theme="dark"] .portada-fondo .rejilla {
+  opacity: 0.35;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .portada-fondo .aurora {
+    opacity: 0.22;
+  }
+  :root:not([data-theme]) .portada-fondo .a3 {
+    opacity: 0.14;
+  }
+  :root:not([data-theme]) .portada-fondo .rejilla {
+    opacity: 0.35;
+  }
+}
+@keyframes portada-derivar {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6vw, 4vh) scale(1.08);
+  }
+  100% {
+    transform: translate(-4vw, -3vh) scale(0.95);
+  }
+}
+
+/* P2 · Diagrama: paquetes que se paran en JHesclusa; el halo y «✓ aprobado» destellan en ese momento. */
+.diagrama-paquete .nucleo {
+  fill: var(--accent);
+}
+.diagrama-paquete .estela {
+  fill: var(--accent);
+  opacity: 0.25;
+}
+.diagrama-paquete.p2 .nucleo,
+.diagrama-paquete.p2 .estela {
+  fill: #9b6bff;
+}
+.diagrama-halo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 0;
+  animation: portada-halo 7s ease-in-out infinite;
+}
+.diagrama-aprobado {
+  fill: var(--ok);
+  font-weight: 700;
+  opacity: 0;
+  animation: portada-ok 7s ease-in-out infinite;
+}
+@keyframes portada-halo {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  38%,
+  52% {
+    opacity: 0.9;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes portada-ok {
+  0%,
+  44% {
+    opacity: 0;
+  }
+  48%,
+  56% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* P3 · Ondas de luz entre secciones (eco de la imagen de la portada). */
+.portada-onda {
+  display: block;
+  width: min(1080px, 100%);
+  height: 60px;
+  margin: 0 auto;
+  overflow: visible;
+}
+.portada-onda path {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.portada-onda .base {
+  opacity: 0.45;
+}
+.portada-onda .pulso {
+  stroke-width: 2.5;
+  stroke-dasharray: 120 1400;
+  filter: drop-shadow(0 0 6px var(--accent));
+  animation: portada-recorrer 6s linear infinite;
+}
+.portada-onda .pulso.b {
+  animation-delay: -3s;
+  opacity: 0.6;
+}
+@keyframes portada-recorrer {
+  from {
+    stroke-dashoffset: 1520;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* P4 · «Un panel, muchos servicios»: JHesclusa en el centro y los servicios en órbita. */
+.portada-orbita {
+  display: block;
+  width: min(560px, 100%);
+  height: auto;
+  margin: 8px auto 0;
+}
+.portada-orbita .anillo {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 35%, transparent);
+  stroke-width: 1.2;
+}
+.portada-orbita .anillo.b {
+  stroke: color-mix(in srgb, #9b6bff 35%, transparent);
+  stroke-dasharray: 4 6;
+}
+.portada-orbita .centro {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+.portada-orbita .servicio rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.portada-orbita .servicio.activo rect {
+  stroke: var(--accent);
+}
+.portada-orbita .servicio.pronto rect {
+  stroke-dasharray: 5 4;
+}
+.portada-orbita text {
+  fill: var(--text);
+  font-size: 13px;
+  text-anchor: middle;
+}
+.portada-orbita text.sub {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.portada-orbita text.nombre {
+  font-weight: 700;
+  stroke: var(--bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.portada-orbita .particula {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+.portada-orbita .particula.v {
+  fill: #9b6bff;
+  filter: drop-shadow(0 0 4px #9b6bff);
+}
+.portada-orbita .rayo {
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+  animation: portada-flujo 1.6s linear infinite;
+}
+.portada-orbita .rayo.pronto {
+  stroke: color-mix(in srgb, var(--muted) 50%, transparent);
+  animation: none;
+}
+@keyframes portada-flujo {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* P5 · Tarjetas de cristal (el fondo vivo se intuye detrás), borde de luz al pasar (sin moverse) y aparición al bajar. */
+.portada .sitio-pasos li,
+.portada .sitio-rejilla li,
+.portada .sitio-hoja-col {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.portada .sitio-pasos li:hover,
+.portada .sitio-rejilla li:hover {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 10px 40px -12px color-mix(in srgb, var(--accent) 55%, transparent);
+  /* Sin elevarse ni moverse (decisión del titular, doc 35 §7quater): no son enlaces. */
+}
+.portada .sitio-pasos li::before {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.portada .revelar {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+.portada .revelar.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* P6 · Hoja de ruta: una barra de luz recorre la línea según bajas y lo disponible «late». */
+.sitio-linea-marco {
+  position: relative;
+}
+.portada-progreso {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 4px;
+  margin-left: -2px;
+  height: 0;
+  z-index: 1;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--accent), #9b6bff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: height 0.2s linear;
+}
+.portada .sitio-linea .nodo {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 800px) {
+  .portada-progreso {
+    display: none;
+  }
+}
+.portada .sitio-linea .fase.hoy .nodo {
+  animation: portada-latido 2.4s ease-out infinite;
+}
+@keyframes portada-latido {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* P7 · Cierre con la misma luz de la portada (su imagen, reflejada). */
+.portada-final {
+  position: relative;
+  isolation: isolate;
+  padding-top: 90px;
+  padding-bottom: 90px;
+}
+.portada-final::before {
+  content: "";
+  position: absolute;
+  inset: 0 -30vw;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--sitio-imagen) center / max(100%, 1100px) auto no-repeat;
+  transform: scaleY(-1);
+  opacity: calc(var(--sitio-imagen-opacidad) * 0.7);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+}
+
+/* P8 · Imágenes de sección: la esclusa («Cómo funciona») y el escudo («Principios»), con bordes fundidos. */
+.portada-img-esclusa,
+.portada-img-escudo {
+  position: relative;
+  isolation: isolate;
+}
+.portada-img-esclusa::before,
+.portada-img-escudo::before {
+  content: "";
+  position: absolute;
+  inset: -60px -30vw;
+  z-index: -1;
+  pointer-events: none;
+  background: center / max(100%, 1200px) auto no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+}
+.portada-img-esclusa::before {
+  background-image: url("/esclusa-claro.webp");
+  opacity: 0.8;
+}
+.portada-img-escudo::before {
+  background-image: url("/escudo-claro.webp");
+  opacity: 0.55;
+}
+[data-theme="dark"] .portada-img-esclusa::before {
+  background-image: url("/esclusa-oscuro.webp");
+  opacity: 0.9;
+}
+[data-theme="dark"] .portada-img-escudo::before {
+  background-image: url("/escudo-oscuro.webp");
+  opacity: 0.6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .portada-img-esclusa::before {
+    background-image: url("/esclusa-oscuro.webp");
+    opacity: 0.9;
+  }
+  :root:not([data-theme]) .portada-img-escudo::before {
+    background-image: url("/escudo-oscuro.webp");
+    opacity: 0.6;
+  }
+}
+/* El texto de «Principios» va sobre el escudo: una placa translúcida asegura el contraste. */
+.portada-img-escudo .sitio-principios {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  border-radius: 14px;
+  padding: 18px 22px 18px 38px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Menos movimiento: lo mismo, pero quieto. Lo que solo existe para moverse (paquetes, partículas, halo y
+   «✓ aprobado») se oculta; las tarjetas se ven desde el principio. `animateMotion` es SVG, no CSS: por eso se
+   oculta en vez de pararse. */
+@media (prefers-reduced-motion: reduce) {
+  .portada-fondo .aurora,
+  .portada-onda .pulso,
+  .portada-orbita .rayo,
+  .portada .sitio-linea .fase.hoy .nodo {
+    animation: none;
+  }
+  .diagrama-paquete,
+  .diagrama-halo,
+  .diagrama-aprobado,
+  .portada-orbita .particula,
+  .portada-onda .pulso {
+    display: none;
+  }
+  .portada .revelar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+html[data-motion="reduce"] .diagrama-paquete,
+html[data-motion="reduce"] .diagrama-halo,
+html[data-motion="reduce"] .diagrama-aprobado,
+html[data-motion="reduce"] .portada-orbita .particula,
+html[data-motion="reduce"] .portada-onda .pulso {
+  display: none;
+}
+html[data-motion="reduce"] .portada .revelar {
+  opacity: 1;
+  transform: none;
 }

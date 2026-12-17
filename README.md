@@ -64,6 +64,7 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
   - [x] Loading and error states with a "Retry" button on every screen; a 401 closes the local session, a suspended account goes to its screen
   - [x] Build-time source selection (`NEXT_PUBLIC_FUENTE_DATOS`) and `npm run check:sin-mock`: the sample source can never reach a production bundle
   - [x] Hand-over document for the backend (doc 30): endpoints per screen, error table, what is missing
+- [x] **Living home page** (17/12, doc 35): soft moving light and dot grid behind the page, animated flow diagram (the action waits at JHesclusa until it is approved), light waves between sections, services orbiting the JHesclusa robot avatar, glass cards that fade in, a roadmap line that lights up as you scroll, and section images (the lock gate behind “How it works”, the shield behind “Principles”). All decorative, no external resources, and fully still with reduced motion (system setting or the panel's own option). Pending: the third image, for the roadmap
 
 ### Backend (BE-n, doc 32; milestones from ADR-027)
 

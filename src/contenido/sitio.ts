@@ -119,8 +119,8 @@ export const ETIQUETAS_PORTADA = {
       en: "The content of your posts lives on your MCP servers; if you use JHesclusa’s multi-purpose server, it is queued only until you approve it and deleted within limited periods.",
     },
     {
-      es: "No pedimos nunca tus credenciales de Anthropic. Las de los servicios que conectes al servidor multiuso (Instagram, Telegram, correo…) se guardan cifradas. De los tokens de acceso solo guardamos una huella.",
-      en: "We never ask for your Anthropic credentials. Those of the services you connect to the multi-purpose server (Instagram, Telegram, email…) are stored encrypted. Of access tokens we keep only a fingerprint.",
+      es: "No pedimos nunca tus credenciales de Anthropic. Las de los servicios que conectes al servidor multiuso (Instagram, Telegram, ntfy, correo…) se guardan cifradas. De los tokens de acceso solo guardamos una huella.",
+      en: "We never ask for your Anthropic credentials. Those of the services you connect to the multi-purpose server (Instagram, Telegram, ntfy, email…) are stored encrypted. Of access tokens we keep only a fingerprint.",
     },
     {
       es: "Sin analítica ni publicidad, y lo que guardamos está explicado, dato por dato, en la política de privacidad.",
@@ -129,12 +129,17 @@ export const ETIQUETAS_PORTADA = {
   ],
   serviciosTitulo: { es: "Un panel, muchos servicios", en: "One panel, many services" },
   serviciosTexto: {
-    es: "Hoy los servicios disponibles son Instagram y los avisos al móvil por Telegram, y puedes conectar tus propios servidores MCP. El correo electrónico y otros servicios están previstos y se irán sumando; hasta entonces aparecen como «Próximamente».",
-    en: "Today the available services are Instagram and phone notices through Telegram, and you can connect your own MCP servers. Email and other services are planned and will be added over time; until then they appear as “Coming soon”.",
+    es: "Hoy hay tres disponibles: Instagram, los avisos al móvil por Telegram o ntfy y tus propios servidores MCP, que puedes conectar al panel. El correo electrónico y otros servicios están previstos y se irán sumando; hasta entonces aparecen como «Próximamente».",
+    en: "Three are available today: Instagram, phone notices through Telegram or ntfy and your own MCP servers, which you can connect to the panel. Email and other services are planned and will be added over time; until then they appear as “Coming soon”.",
   },
   servicios: [
     { nombre: { es: "Instagram", en: "Instagram" }, pronto: false },
-    { nombre: { es: "Avisos al móvil (Telegram)", en: "Phone notices (Telegram)" }, pronto: false },
+    {
+      nombre: { es: "Avisos al móvil", en: "Phone notices" },
+      /** Segunda línea de la caja (canales disponibles). */
+      detalle: { es: "Telegram / ntfy", en: "Telegram / ntfy" },
+      pronto: false,
+    },
     { nombre: { es: "Correo electrónico", en: "Email" }, pronto: true },
     { nombre: { es: "Más servicios", en: "More services" }, pronto: true },
   ],
@@ -197,8 +202,8 @@ export const ETIQUETAS_PORTADA = {
           en: "Connect Claude Code (Linux, macOS and Windows), with a hidden-secrets option",
         },
         {
-          es: "Avisos al móvil por Telegram",
-          en: "Phone notices through Telegram",
+          es: "Avisos al móvil por Telegram o ntfy",
+          en: "Phone notices through Telegram or ntfy",
         },
       ],
     },

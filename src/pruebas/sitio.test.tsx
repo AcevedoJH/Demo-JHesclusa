@@ -332,3 +332,48 @@ describe("organización de la documentación (doc 35 §8.1)", () => {
     );
   });
 });
+
+describe("portada viva (2026-12-17)", () => {
+  it("la órbita de servicios tiene nombre accesible y el centro es el avatar robot, no un recurso externo", () => {
+    const { container } = renderizar(<Portada />);
+    const orbita = screen.getByRole("img", { name: /JHesclusa en el centro/ });
+    expect(orbita.querySelector("image")).toHaveAttribute("href", "/avatares/jh2.webp");
+    expect(orbita.textContent).toMatch(/Correo electrónico[\s\S]*Próximamente/);
+    // Fondo, ondas, paquetes, halo y «✓ aprobado» son decorativos: el lector de pantalla no los lee.
+    expect(container.querySelector(".portada-fondo")).toHaveAttribute("aria-hidden", "true");
+    const ondas = container.querySelectorAll(".portada-onda");
+    expect(ondas.length).toBeGreaterThanOrEqual(4);
+    for (const o of ondas) expect(o).toHaveAttribute("aria-hidden", "true");
+    for (const el of container.querySelectorAll(
+      ".diagrama-paquete, .diagrama-halo, .diagrama-aprobado",
+    ))
+      expect(el).toHaveAttribute("aria-hidden", "true");
+    // Los avisos al móvil muestran sus dos canales (Telegram y ntfy) en el esquema, en la órbita y en el texto.
+    expect(screen.getByRole("img", { name: "Flujo de una acción" }).textContent).toContain(
+      "Telegram / ntfy",
+    );
+    expect(orbita.textContent).toContain("Telegram / ntfy");
+    expect(screen.getByText(/avisos al móvil por Telegram o ntfy/)).toBeInTheDocument();
+    // Dos paquetes, hacia los dos primeros servicios disponibles.
+    expect(container.querySelectorAll(".diagrama-paquete")).toHaveLength(2);
+  });
+
+  it("la barra de luz de la hoja de ruta va fuera de la lista (un <ol> solo admite <li>) y los ids no se repiten", () => {
+    const { container } = renderizar(<Portada />);
+    const lista = container.querySelector("#hoja-de-ruta .sitio-linea");
+    expect(lista).not.toBeNull();
+    for (const hijo of lista?.children ?? []) expect(hijo.tagName).toBe("LI");
+    expect(container.querySelector(".sitio-linea-marco > .portada-progreso")).not.toBeNull();
+    const ids = [...container.querySelectorAll("[id]")].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("las imágenes de sección van en «Cómo funciona», «Principios» y el cierre", () => {
+    renderizar(<Portada />);
+    expect(document.querySelector("#como-funciona")).toHaveClass("portada-img-esclusa");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Principios" }).closest("section"),
+    ).toHaveClass("portada-img-escudo");
+    expect(document.querySelector(".sitio-fin")).toHaveClass("portada-final");
+  });
+});

@@ -8,6 +8,8 @@ interface Servicio {
   nombre: string;
   /** Texto de «Próximamente» si el servicio aún no existe; vacío si está disponible. */
   pronto: string;
+  /** Segunda línea opcional de un servicio disponible (p. ej. «Telegram / ntfy»); vacía si no hay. */
+  detalle?: string;
 }
 
 interface Props {
@@ -21,6 +23,71 @@ interface Props {
   aprobado: string;
   servicios: Servicio[];
   pie: string;
+  /** Aviso breve que destella cuando el «paquete» animado queda aprobado (decorativo). */
+  aprobadoPorTi: string;
+}
+
+/**
+ * Longitud aproximada de una curva de Bézier cúbica (suma de 40 tramos rectos). Sirve para saber en qué fracción
+ * del recorrido está la parada en JHesclusa sin medir en el navegador (así también funciona en el servidor).
+ */
+function longitudBezier(p0: number[], p1: number[], p2: number[], p3: number[]) {
+  let total = 0;
+  let previo = p0;
+  for (let k = 1; k <= 40; k++) {
+    const t = k / 40;
+    const u = 1 - t;
+    const punto = [0, 1].map(
+      (j) =>
+        u * u * u * (p0[j] ?? 0) +
+        3 * u * u * t * (p1[j] ?? 0) +
+        3 * u * t * t * (p2[j] ?? 0) +
+        t * t * t * (p3[j] ?? 0),
+    );
+    total += Math.hypot((punto[0] ?? 0) - (previo[0] ?? 0), (punto[1] ?? 0) - (previo[1] ?? 0));
+    previo = punto;
+  }
+  return total;
+}
+
+/**
+ * «Paquete» animado (decorativo): sale del agente, pasa por el servidor MCP, baja a JHesclusa y SE QUEDA QUIETO
+ * un momento (la revisión y la aprobación); después sube y sigue hasta el servicio. Ciclo de 7 s: del 38 % al 56 %
+ * del tiempo está parado, que es justo cuando el CSS ilumina JHesclusa y enseña «✓ aprobado».
+ */
+function Paquete(p: {
+  cy: number;
+  yPanel: number;
+  yDestino: number;
+  clase: string;
+  retraso: number;
+}) {
+  const { cy, yPanel, yDestino } = p;
+  const abajo = yPanel + 14;
+  const camino = `M162 ${cy} L255 ${cy} L255 ${abajo} L325 ${abajo} L325 ${cy} L377 ${cy} C 460 ${cy}, 460 ${yDestino}, 538 ${yDestino}`;
+  const hastaParada = 93 + (abajo - cy);
+  const total =
+    hastaParada +
+    70 +
+    (abajo - cy) +
+    52 +
+    longitudBezier([377, cy], [460, cy], [460, yDestino], [538, yDestino]);
+  const f = Math.min(0.95, hastaParada / total).toFixed(3);
+  return (
+    <g className={`diagrama-paquete ${p.clase}`} aria-hidden="true">
+      <circle className="estela" r="9" />
+      <circle className="nucleo" r="4.5" />
+      <animateMotion
+        dur="7s"
+        begin={`${p.retraso}s`}
+        repeatCount="indefinite"
+        path={camino}
+        calcMode="linear"
+        keyTimes="0;0.38;0.56;1"
+        keyPoints={`0;${f};${f};1`}
+      />
+    </g>
+  );
 }
 
 /**
@@ -187,22 +254,50 @@ export function DiagramaFlujo(p: Props) {
               <Destello x={540} y={y} w={210} h={alto} />
               <text
                 x="645"
-                y={s.pronto ? yc - 2 : yc + 5}
+                y={s.pronto || s.detalle ? yc - 2 : yc + 5}
                 textAnchor="middle"
                 fill={s.pronto ? "var(--muted)" : "var(--text)"}
                 fontSize="15"
               >
                 {s.nombre}
               </text>
-              {s.pronto && (
+              {(s.pronto || s.detalle) && (
                 <text x="645" y={yc + 17} textAnchor="middle" fill="var(--muted)" fontSize="12">
-                  {s.pronto}
+                  {s.pronto || s.detalle}
                 </text>
               )}
             </g>
           </g>
         );
       })}
+      {/* Animación decorativa (doc 35, 2026-12-17): halo en JHesclusa, «✓ aprobado» y dos paquetes hacia los
+          dos primeros servicios disponibles. Con «menos movimiento» el CSS los oculta. */}
+      <rect
+        className="diagrama-halo"
+        x="174"
+        y={yPanel - 6}
+        width="232"
+        height="92"
+        rx="16"
+        aria-hidden="true"
+      />
+      <text className="diagrama-aprobado" x="410" y={yPanel + 20} fontSize="13" aria-hidden="true">
+        {p.aprobadoPorTi}
+      </text>
+      {servicios
+        .map((s, i) => ({ s, yc: y0 + i * (alto + hueco) + alto / 2 }))
+        .filter((x) => !x.s.pronto)
+        .slice(0, 2)
+        .map((x, n) => (
+          <Paquete
+            key={x.s.nombre}
+            cy={cy}
+            yPanel={yPanel}
+            yDestino={x.yc}
+            clase={n === 0 ? "p1" : "p2"}
+            retraso={n * 3.5}
+          />
+        ))}
       <text
         x="380"
         y={vbAlto - 10}
