@@ -4,6 +4,7 @@
  * propone la acción a JHesclusa; la persona revisa, edita, programa y aprueba; y solo entonces el servidor
  * MCP la envía al servicio de destino. Los servicios que aún no existen llevan borde discontinuo y «Próximamente».
  */
+import { moverDestelloSvg } from "@/componentes/sitio/linterna";
 interface Servicio {
   nombre: string;
   /** Texto de «Próximamente» si el servicio aún no existe; vacío si está disponible. */
@@ -98,16 +99,6 @@ function Paquete(p: {
  * del ratón en coordenadas del SVG, y el CSS (`.nodo-esquema:hover .destello`) solo muestra el destello de la
  * caja que está bajo el puntero. Con `pointer-events: none` el destello nunca estorba al ratón.
  */
-function moverDestello(e: React.PointerEvent<SVGSVGElement>) {
-  const svg = e.currentTarget;
-  const g = svg.querySelector("#destello-g");
-  const m = svg.getScreenCTM();
-  if (!g || !m) return;
-  const punto = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  g.setAttribute("cx", String(punto.x));
-  g.setAttribute("cy", String(punto.y));
-}
-
 /** Rectángulo de destello que se superpone a una caja (misma geometría). */
 function Destello(p: { x: number; y: number; w: number; h: number }) {
   return (
@@ -142,7 +133,7 @@ export function DiagramaFlujo(p: Props) {
       role="img"
       aria-labelledby="diag-t"
       aria-describedby="diag-d"
-      onPointerMove={moverDestello}
+      onPointerMove={(e) => moverDestelloSvg(e, "destello-g")}
     >
       <title id="diag-t">{p.titulo}</title>
       <desc id="diag-d">{p.descripcion}</desc>

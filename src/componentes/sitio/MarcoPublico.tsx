@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { BotonAccesibilidad } from "@/componentes/sitio/BotonAccesibilidad";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
+import { seguirLinterna } from "@/componentes/sitio/linterna";
 
 export function MarcoPublico({
   children,
@@ -21,7 +22,7 @@ export function MarcoPublico({
   ancho?: boolean;
 }) {
   return (
-    <div className="sitio">
+    <div className="sitio" onPointerMove={seguirLinterna}>
       <CabeceraSitio />
       <main id="contenido" tabIndex={-1} className={`sitio-pagina legal${ancho ? " ancho" : ""}`}>
         {children}

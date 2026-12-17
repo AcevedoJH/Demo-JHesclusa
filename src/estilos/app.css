@@ -2611,16 +2611,40 @@ a.faq-mas {
   stroke-width: 2.5;
   filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 70%, transparent));
 }
-.portada-orbita .servicio rect {
+.portada-orbita .servicio rect:not(.destello) {
   fill: var(--surface);
   stroke: var(--border-strong);
   stroke-width: 1.5;
 }
-.portada-orbita .servicio.activo rect {
+.portada-orbita .servicio.activo rect:not(.destello) {
   stroke: var(--accent);
 }
-.portada-orbita .servicio.pronto rect {
+.portada-orbita .servicio.pronto rect:not(.destello) {
   stroke-dasharray: 5 4;
+}
+/* Linterna en la órbita (17/12): como en el esquema del héroe, cada tarjeta y el círculo del avatar se iluminan
+   por dentro donde está el ratón (`.destello` con el degradado que mueve `moverDestelloSvg`) y su borde pasa a acento.
+   Nada se mueve de sitio. */
+.portada-orbita .destello {
+  stroke: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.portada-orbita .servicio:hover .destello,
+.portada-orbita .nucleo:hover .destello {
+  opacity: 1;
+}
+.portada-orbita .servicio rect:not(.destello) {
+  transition: stroke 0.25s ease;
+}
+.portada-orbita .servicio:hover rect:not(.destello) {
+  stroke: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada-orbita .destello,
+  .portada-orbita .servicio rect:not(.destello) {
+    transition: none;
+  }
 }
 .portada-orbita text {
   fill: var(--text);
@@ -2807,6 +2831,43 @@ a.faq-mas {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* Linterna en la placa de «Principios» (17/12): el mismo resplandor que sigue al ratón en las demás tarjetas
+   (`--mx`/`--my` los pone `seguirLinterna`, ver `linterna.ts`). */
+.portada-img-escudo .sitio-principios {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition: border-color 0.25s ease;
+}
+.portada-img-escudo .sitio-principios::after,
+.a11y-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent 65%
+  );
+}
+.portada-img-escudo .sitio-principios:hover {
+  border-color: var(--accent);
+}
+.portada-img-escudo .sitio-principios:hover::after,
+.a11y-panel:hover::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada-img-escudo .sitio-principios,
+  .portada-img-escudo .sitio-principios::after,
+  .a11y-panel::after {
+    transition: none;
+  }
+}
 
 /* Menos movimiento: lo mismo, pero quieto. Lo que solo existe para moverse (paquetes, partículas, halo y
    «✓ aprobado») se oculta; las tarjetas se ven desde el principio. `animateMotion` es SVG, no CSS: por eso se
@@ -2913,6 +2974,8 @@ html[data-motion="reduce"] .portada .revelar {
 
 /* El panel: tarjeta casi opaca encima del botón. */
 .a11y-panel {
+  position: relative; /* para la linterna (::after) */
+  overflow: hidden;
   width: min(320px, calc(100vw - 36px));
   padding: 16px 16px 12px;
   border-radius: 16px;

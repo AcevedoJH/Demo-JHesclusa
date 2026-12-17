@@ -20,21 +20,7 @@ import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
 import { ESQUEMA_PROTECCION, ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
 import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
-
-/**
- * Destello que sigue al ratón: al mover el puntero sobre una tarjeta, guardamos su posición relativa en las
- * variables CSS `--mx` y `--my`; el CSS (`.sitio-pasos li::after`, etc.) pinta un resplandor en ese punto.
- * Se delega en el contenedor para no poner un manejador en cada tarjeta.
- */
-function seguirRaton(e: React.PointerEvent<HTMLElement>) {
-  const tarjeta = (e.target as HTMLElement).closest<HTMLElement>(
-    ".sitio-pasos li, .sitio-rejilla li, .sitio-hoja-col, .sitio-esquema-enlace a",
-  );
-  if (!tarjeta) return;
-  const r = tarjeta.getBoundingClientRect();
-  tarjeta.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  tarjeta.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
+import { seguirLinterna } from "@/componentes/sitio/linterna";
 
 /** Enlace pequeño dentro de una tarjeta hacia su tutorial (la tarjeta entera NO es clicable). */
 function MasInfo({ slug }: { slug: string }) {
@@ -56,7 +42,7 @@ export function Portada() {
   const lineaHoja = useRef<HTMLOListElement>(null);
   useRevelar(principal);
   return (
-    <div className="sitio portada" onPointerMove={seguirRaton}>
+    <div className="sitio portada" onPointerMove={seguirLinterna}>
       <FondoVivo />
       <CabeceraSitio />
       <main id="contenido" tabIndex={-1} ref={principal}>
