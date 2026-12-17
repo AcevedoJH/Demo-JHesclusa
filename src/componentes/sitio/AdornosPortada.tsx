@@ -15,6 +15,7 @@
  *  - `ProgresoHoja`     (P6) la línea de la hoja de ruta se rellena de luz según bajas.
  */
 import { useEffect, useId, useRef, type RefObject } from "react";
+import { moverDestelloSvg } from "@/componentes/sitio/linterna";
 
 /** P1 · Capa fija detrás de toda la portada. */
 export function FondoVivo() {
@@ -80,7 +81,11 @@ export function OrbitaServicios(p: {
   const rx = 210;
   const ry = 128;
   const angulos = [270, 205, 335, 145, 35];
-  const recorte = `recorte-${useId().replace(/:/g, "")}`;
+  const uid = useId().replace(/:/g, "");
+  const recorte = `recorte-${uid}`;
+  // Linterna (17/12): un degradado que sigue al ratón; cada tarjeta y el círculo central llevan encima un
+  // `.destello` con ese relleno, visible solo con `:hover` (igual que el esquema del héroe).
+  const luz = `luz-${uid}`;
   const elipse = `M${cx - rx} ${cy} a${rx} ${ry} 0 1 0 ${2 * rx} 0 a${rx} ${ry} 0 1 0 ${-2 * rx} 0`;
   const interior = `M${cx - 130} ${cy} a130 78 0 1 1 260 0 a130 78 0 1 1 -260 0`;
   const sitio = (i: number) => {
@@ -89,8 +94,18 @@ export function OrbitaServicios(p: {
   };
   const servicios = p.servicios.slice(0, angulos.length);
   return (
-    <svg className="portada-orbita" viewBox="0 0 560 360" role="img" aria-label={p.etiqueta}>
+    <svg
+      className="portada-orbita"
+      viewBox="0 0 560 360"
+      role="img"
+      aria-label={p.etiqueta}
+      onPointerMove={(e) => moverDestelloSvg(e, luz)}
+    >
       <defs>
+        <radialGradient id={luz} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="110">
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.6" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </radialGradient>
         <clipPath id={recorte}>
           <circle cx={cx} cy={cy} r="52" />
         </clipPath>
@@ -127,15 +142,25 @@ export function OrbitaServicios(p: {
             calcMode="linear"
           />
         </circle>
-        <circle className="centro" cx={cx} cy={cy} r="56" />
-        <image
-          href="/avatares/jh2.webp"
-          x={cx - 52}
-          y={cy - 52}
-          width="104"
-          height="104"
-          clipPath={`url(#${recorte})`}
-        />
+        <g className="nucleo">
+          <circle className="centro" cx={cx} cy={cy} r="56" />
+          <image
+            href="/avatares/jh2.webp"
+            x={cx - 52}
+            y={cy - 52}
+            width="104"
+            height="104"
+            clipPath={`url(#${recorte})`}
+          />
+          <circle
+            className="destello"
+            cx={cx}
+            cy={cy}
+            r="56"
+            fill={`url(#${luz})`}
+            pointerEvents="none"
+          />
+        </g>
         {/* Contorno del color del fondo (CSS, `text.nombre`): la órbita interior pasa por detrás del nombre sin cortarlo. */}
         <text className="nombre" x={cx} y={cy + 76}>
           {p.nombreCentro}
@@ -145,6 +170,16 @@ export function OrbitaServicios(p: {
           return (
             <g key={s.nombre} className={`servicio ${s.pronto ? "pronto" : "activo"}`}>
               <rect x={x - 72} y={y - 21} width="144" height="42" rx="10" />
+              <rect
+                className="destello"
+                x={x - 72}
+                y={y - 21}
+                width="144"
+                height="42"
+                rx="10"
+                fill={`url(#${luz})`}
+                pointerEvents="none"
+              />
               <text x={x} y={y + (s.detalle ? -2 : 5)}>
                 {s.nombre}
               </text>

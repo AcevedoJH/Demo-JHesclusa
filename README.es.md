@@ -67,6 +67,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
   - [x] Documento de entrega para el backend (doc 30): rutas por pantalla, tabla de errores, qué falta
 - [x] **Portada viva** (17/12, doc 35): luz suave en movimiento y rejilla de puntos detrás de la página, esquema del flujo animado (la acción espera en JHesclusa hasta que se aprueba), ondas de luz entre secciones, servicios en órbita alrededor del avatar robot de JHesclusa, tarjetas de cristal que aparecen al bajar, una hoja de ruta cuya línea se enciende al desplazarse e imágenes de sección (la esclusa tras «Cómo funciona», el escudo tras «Principios»). Todo decorativo, sin recursos externos y totalmente quieto con «menos movimiento» (del sistema o del ajuste del panel). Pendiente: la tercera imagen, para la hoja de ruta
 - [x] **Botón flotante de accesibilidad** en todas las páginas públicas (17/12, doc 35): abajo a la derecha, abre tamaño del texto, contraste alto, reducir animaciones y vista compacta; se aplica al momento, se guarda en el dispositivo y, con sesión, en la cuenta
+- [x] **Efecto linterna en todas las tarjetas** del sitio público (17/12, doc 35): también en la órbita de servicios, la placa de «Principios», el panel de accesibilidad y las listas de documentación; una sola pieza, `linterna.ts`
 
 ### Backend (BE-n, doc 32; hitos del ADR-027)
 
