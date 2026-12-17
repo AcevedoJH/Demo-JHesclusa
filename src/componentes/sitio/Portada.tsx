@@ -5,7 +5,15 @@
  * qué incluye, principios y cierre. Todo el texto sale de `contenido/sitio.ts` (ES/EN).
  */
 import Link from "next/link";
+import { useRef } from "react";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
+import {
+  FondoVivo,
+  OndaLuz,
+  OrbitaServicios,
+  ProgresoHoja,
+  useRevelar,
+} from "@/componentes/sitio/AdornosPortada";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
 import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
 import { ESQUEMA_PROTECCION, ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
@@ -41,10 +49,16 @@ export function Portada() {
   const { idioma: i } = usePreferencias();
   const { sesion } = useSesion();
   const autenticado = sesion.estado === "autenticado";
+  const es = i === "es";
+  // Adornos de la portada (2026-12-17): aparición de tarjetas al bajar y barra de luz en la hoja de ruta.
+  const principal = useRef<HTMLElement>(null);
+  const lineaHoja = useRef<HTMLOListElement>(null);
+  useRevelar(principal);
   return (
-    <div className="sitio" onPointerMove={seguirRaton}>
+    <div className="sitio portada" onPointerMove={seguirRaton}>
+      <FondoVivo />
       <CabeceraSitio />
-      <main id="contenido" tabIndex={-1}>
+      <main id="contenido" tabIndex={-1} ref={principal}>
         <section className="sitio-heroe" aria-labelledby="heroe-titulo">
           <p className="sitio-etiqueta">{P.estado[i]}</p>
           <h1 id="heroe-titulo">{P.titulo[i]}</h1>
@@ -83,12 +97,14 @@ export function Portada() {
             servicios={P.servicios.map((x) => ({
               nombre: x.nombre[i],
               pronto: x.pronto ? (i === "es" ? "Próximamente" : "Coming soon") : "",
+              detalle: "detalle" in x ? x.detalle[i] : "",
             }))}
             pie={
               i === "es"
                 ? "Sin tu aprobación, no sale nada"
                 : "Without your approval, nothing goes out"
             }
+            aprobadoPorTi={es ? "✓ aprobado por ti" : "✓ approved by you"}
           />
           {/* Enlace al esquema de protección (solo conceptos), justo debajo del esquema del flujo. */}
           <p className="sitio-esquema-enlace">
@@ -98,7 +114,11 @@ export function Portada() {
           </p>
         </section>
 
-        <section id="como-funciona" className="sitio-seccion" aria-labelledby="pasos-titulo">
+        <section
+          id="como-funciona"
+          className="sitio-seccion portada-img-esclusa"
+          aria-labelledby="pasos-titulo"
+        >
           <h2 id="pasos-titulo">{P.pasosTitulo[i]}</h2>
           <ol className="sitio-pasos">
             {P.pasos.map((p) => (
@@ -111,11 +131,44 @@ export function Portada() {
           </ol>
         </section>
 
+        <OndaLuz />
         <section className="sitio-seccion" aria-labelledby="servicios-titulo">
           <h2 id="servicios-titulo">{P.serviciosTitulo[i]}</h2>
           <p>{P.serviciosTexto[i]}</p>
+          <OrbitaServicios
+            etiqueta={
+              es
+                ? "JHesclusa en el centro, conectado a tus servidores MCP, Instagram y los avisos al móvil; correo y más servicios, próximamente."
+                : "JHesclusa at the centre, connected to your MCP servers, Instagram and phone notices; email and more services coming soon."
+            }
+            nombreCentro="JHesclusa"
+            servicios={[
+              {
+                nombre: es ? "Tus servidores MCP" : "Your MCP servers",
+                detalle: "",
+                pronto: false,
+              },
+              { nombre: "Instagram", detalle: "", pronto: false },
+              {
+                nombre: es ? "Avisos al móvil" : "Phone notices",
+                detalle: "Telegram / ntfy",
+                pronto: false,
+              },
+              {
+                nombre: es ? "Correo electrónico" : "Email",
+                detalle: es ? "Próximamente" : "Coming soon",
+                pronto: true,
+              },
+              {
+                nombre: es ? "Más servicios" : "More services",
+                detalle: es ? "Próximamente" : "Coming soon",
+                pronto: true,
+              },
+            ]}
+          />
         </section>
 
+        <OndaLuz />
         <section className="sitio-seccion" aria-labelledby="funciones-titulo">
           <h2 id="funciones-titulo">{P.funcionesTitulo[i]}</h2>
           <ul className="sitio-rejilla">
@@ -129,6 +182,7 @@ export function Portada() {
           </ul>
         </section>
 
+        <OndaLuz />
         <section id="hoja-de-ruta" className="sitio-seccion" aria-labelledby="hoja-titulo">
           <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
           <p>{P.hojaIntro[i]}</p>
@@ -136,26 +190,30 @@ export function Portada() {
             Línea de tiempo en zigzag: una «columna vertebral» con un nodo por fase y las tarjetas alternando
             izquierda/derecha. Lo hecho está encendido; lo que está en preparación, a medias; lo futuro, apagado.
           */}
-          <ol className="sitio-linea">
-            {P.hoja.map((c) => (
-              <li key={c.id} className={`fase ${c.estado}`}>
-                <span className="nodo" aria-hidden="true" />
-                <article className="sitio-hoja-col">
-                  <p className="sitio-hoja-estado">{P.hojaEstados[c.estado][i]}</p>
-                  <h3>{c.titulo[i]}</h3>
-                  <ul>
-                    {c.items.map((it) => (
-                      <li key={it.es}>{it[i]}</li>
-                    ))}
-                  </ul>
-                </article>
-              </li>
-            ))}
-          </ol>
+          <div className="sitio-linea-marco">
+            <ProgresoHoja linea={lineaHoja} />
+            <ol className="sitio-linea" ref={lineaHoja}>
+              {P.hoja.map((c) => (
+                <li key={c.id} className={`fase ${c.estado}`}>
+                  <span className="nodo" aria-hidden="true" />
+                  <article className="sitio-hoja-col">
+                    <p className="sitio-hoja-estado">{P.hojaEstados[c.estado][i]}</p>
+                    <h3>{c.titulo[i]}</h3>
+                    <ul>
+                      {c.items.map((it) => (
+                        <li key={it.es}>{it[i]}</li>
+                      ))}
+                    </ul>
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </div>
           <p className="muted small">{P.hojaNota[i]}</p>
         </section>
 
-        <section className="sitio-seccion" aria-labelledby="confianza-titulo">
+        {/* Sin onda antes de «Principios»: el escudo ya hace de transición (decisión del titular, 17/12). */}
+        <section className="sitio-seccion portada-img-escudo" aria-labelledby="confianza-titulo">
           <h2 id="confianza-titulo">{P.confianzaTitulo[i]}</h2>
           <ul className="sitio-principios">
             {P.confianza.map((c) => (
@@ -181,7 +239,8 @@ export function Portada() {
           </p>
         </section>
 
-        <section className="sitio-seccion sitio-fin" aria-labelledby="fin-titulo">
+        <OndaLuz />
+        <section className="sitio-seccion sitio-fin portada-final" aria-labelledby="fin-titulo">
           <h2 id="fin-titulo">{P.finTitulo[i]}</h2>
           <p>{P.finTexto[i]}</p>
           <div className="sitio-acciones">
