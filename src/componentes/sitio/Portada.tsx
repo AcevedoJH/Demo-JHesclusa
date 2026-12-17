@@ -17,6 +17,11 @@ import {
 import { BotonAccesibilidad } from "@/componentes/sitio/BotonAccesibilidad";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
 import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
+import {
+  useHojaFijada,
+  usePilaTarjetas,
+  useRecordarPosicion,
+} from "@/componentes/sitio/EfectosScroll";
 import { ESQUEMA_PROTECCION, ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
 import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -41,6 +46,12 @@ export function Portada() {
   const principal = useRef<HTMLElement>(null);
   const lineaHoja = useRef<HTMLOListElement>(null);
   useRevelar(principal);
+  // Efectos de scroll solo en móvil (17/12): «Qué incluye» como pila de tarjetas y «Hoja de ruta» con la sección fijada.
+  const seccionPila = useRef<HTMLElement>(null);
+  const seccionHoja = useRef<HTMLElement>(null);
+  usePilaTarjetas(seccionPila, i);
+  useHojaFijada(seccionHoja, i);
+  useRecordarPosicion();
   return (
     <div className="sitio portada" onPointerMove={seguirLinterna}>
       <FondoVivo />
@@ -155,46 +166,73 @@ export function Portada() {
           />
         </section>
 
-        <OndaLuz />
-        <section className="sitio-seccion" aria-labelledby="funciones-titulo">
-          <h2 id="funciones-titulo">{P.funcionesTitulo[i]}</h2>
-          <ul className="sitio-rejilla">
-            {P.funciones.map((f) => (
-              <li key={f.titulo.es}>
-                <h3>{f.titulo[i]}</h3>
-                <p>{f.texto[i]}</p>
-                <MasInfo slug={f.tutorial} />
-              </li>
-            ))}
-          </ul>
+        {/*
+          «Qué incluye». En móvil las tarjetas forman una pila (usePilaTarjetas): la sección se fija y la onda de luz
+          entra con ella en la «escena» para seguir a la vista. En escritorio `pila-pista` y `pila-escena` no hacen nada
+          (display: contents) y el resultado es el de siempre: onda, título y rejilla.
+        */}
+        <section
+          className="sitio-seccion sitio-pila"
+          aria-labelledby="funciones-titulo"
+          ref={seccionPila}
+        >
+          <div className="pila-pista">
+            <div className="pila-escena">
+              <OndaLuz />
+              <h2 id="funciones-titulo">{P.funcionesTitulo[i]}</h2>
+              <ul className="sitio-rejilla">
+                {P.funciones.map((f) => (
+                  <li key={f.titulo.es}>
+                    <h3>{f.titulo[i]}</h3>
+                    <p>{f.texto[i]}</p>
+                    <MasInfo slug={f.tutorial} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
 
         <OndaLuz />
-        <section id="hoja-de-ruta" className="sitio-seccion" aria-labelledby="hoja-titulo">
-          <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
-          <p>{P.hojaIntro[i]}</p>
+        <section
+          id="hoja-de-ruta"
+          className="sitio-seccion"
+          aria-labelledby="hoja-titulo"
+          ref={seccionHoja}
+        >
           {/*
-            Línea de tiempo en zigzag: una «columna vertebral» con un nodo por fase y las tarjetas alternando
-            izquierda/derecha. Lo hecho está encendido; lo que está en preparación, a medias; lo futuro, apagado.
+            En móvil la sección se fija y el scroll avanza las tarjetas (useHojaFijada); `hoja-pista` y `hoja-escena`
+            no hacen nada en escritorio (display: contents). La nota final queda FUERA de la pista.
           */}
-          <div className="sitio-linea-marco">
-            <ProgresoHoja linea={lineaHoja} />
-            <ol className="sitio-linea" ref={lineaHoja}>
-              {P.hoja.map((c) => (
-                <li key={c.id} className={`fase ${c.estado}`}>
-                  <span className="nodo" aria-hidden="true" />
-                  <article className="sitio-hoja-col">
-                    <p className="sitio-hoja-estado">{P.hojaEstados[c.estado][i]}</p>
-                    <h3>{c.titulo[i]}</h3>
-                    <ul>
-                      {c.items.map((it) => (
-                        <li key={it.es}>{it[i]}</li>
-                      ))}
-                    </ul>
-                  </article>
-                </li>
-              ))}
-            </ol>
+          <div className="hoja-pista">
+            <div className="hoja-escena">
+              <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
+              <p>{P.hojaIntro[i]}</p>
+              {/*
+                Línea de tiempo en zigzag: una «columna vertebral» con un nodo por fase y las tarjetas alternando
+                izquierda/derecha. Lo hecho está encendido; lo que está en preparación, a medias; lo futuro, apagado.
+              */}
+              <div className="sitio-linea-marco">
+                <ProgresoHoja linea={lineaHoja} />
+                <span className="hoja-soga" aria-hidden="true" />
+                <ol className="sitio-linea" ref={lineaHoja}>
+                  {P.hoja.map((c) => (
+                    <li key={c.id} className={`fase ${c.estado}`}>
+                      <span className="nodo" aria-hidden="true" />
+                      <article className="sitio-hoja-col">
+                        <p className="sitio-hoja-estado">{P.hojaEstados[c.estado][i]}</p>
+                        <h3>{c.titulo[i]}</h3>
+                        <ul>
+                          {c.items.map((it) => (
+                            <li key={it.es}>{it[i]}</li>
+                          ))}
+                        </ul>
+                      </article>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
           <p className="muted small">{P.hojaNota[i]}</p>
         </section>

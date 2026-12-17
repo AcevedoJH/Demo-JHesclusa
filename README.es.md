@@ -69,6 +69,7 @@ el doc 25; las fases del proyecto siguen el doc 07.
 - [x] **Botón flotante de accesibilidad** en todas las páginas públicas (17/12, doc 35): abajo a la derecha, abre tamaño del texto, contraste alto, reducir animaciones y vista compacta; se aplica al momento, se guarda en el dispositivo y, con sesión, en la cuenta
 - [x] **Efecto linterna en todas las tarjetas** del sitio público (17/12, doc 35): también en la órbita de servicios, la placa de «Principios», el panel de accesibilidad y las listas de documentación; una sola pieza, `linterna.ts`
 - [x] **Menú móvil a su lado y lado de los controles** (17/12, doc 35): en móvil el menú es una caja junto al botón ☰ con las opciones alineadas a su lado; un interruptor (en el menú y en el panel de accesibilidad) pasa el menú, la marca y el botón de accesibilidad al lado izquierdo; se recuerda en el dispositivo (`jah-menu-lado`). «Principios» en móvil deja ver el escudo, con el texto sin caja y legible
+- [x] **Efectos de scroll de la portada en móvil** (17/12, doc 35): «Qué incluye» pasa a ser una pila de tarjetas torcidas que se posan una sobre otra, y «Hoja de ruta» fija la sección y recorre las tarjetas una a una (los puntos aparecen de uno en uno, con pausa, y las tarjetas se alejan por la línea como una soga). Solo ≤800 px y sin «menos movimiento»; la matemática está en `lib/apilado.ts` y los hooks en `EfectosScroll.tsx`
 
 ### Backend (BE-n, doc 32; hitos del ADR-027)
 
