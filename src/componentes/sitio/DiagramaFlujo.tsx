@@ -79,7 +79,9 @@ function Paquete(p: {
       <circle className="nucleo" r="4.5" />
       <animateMotion
         dur="7s"
-        begin={`${p.retraso}s`}
+        // Inicio NEGATIVO: el paquete ya va «en marcha» al cargar. Con un retraso positivo se quedaba quieto en la
+        // esquina del esquema (0,0) hasta arrancar.
+        begin={`${-p.retraso}s`}
         repeatCount="indefinite"
         path={camino}
         calcMode="linear"

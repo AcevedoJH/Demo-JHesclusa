@@ -14,6 +14,7 @@ import {
   ProgresoHoja,
   useRevelar,
 } from "@/componentes/sitio/AdornosPortada";
+import { BotonAccesibilidad } from "@/componentes/sitio/BotonAccesibilidad";
 import { CabeceraSitio } from "@/componentes/sitio/CabeceraSitio";
 import { DiagramaFlujo } from "@/componentes/sitio/DiagramaFlujo";
 import { ESQUEMA_PROTECCION, ETIQUETAS_PORTADA as P } from "@/contenido/sitio";
@@ -260,6 +261,8 @@ export function Portada() {
         </section>
       </main>
       <PieLegal />
+      {/* Accesibilidad a mano (tamaño, contraste, animaciones), también sin sesión (2026-12-17). */}
+      <BotonAccesibilidad />
     </div>
   );
 }
