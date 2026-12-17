@@ -13,6 +13,8 @@
   --bg: #f5f6f8;
   --surface: #ffffff;
   --surface-2: #eef0f4;
+  /* Texto «Hesclusa» junto al símbolo (ADR-043): en claro, un azul algo más hondo que el del logo de los correos para cumplir 4,5:1 sobre blanco (5,3:1); en oscuro, el azul medio del logo (4,6:1) */
+  --brand-wordmark: #2a63e0;
   --border: #dfe3ea; /* divisores y bordes decorativos */
   --border-strong: #7d8697; /* bordes de campos de formulario (>= 3:1) */
   --text: #1b1f27;
@@ -38,6 +40,7 @@
     --bg: #0f1218;
     --surface: #171b23;
     --surface-2: #1e232d;
+    --brand-wordmark: #4a7ff5;
     --border: #2a303c;
     --border-strong: #667184;
     --text: #e8ebf1;
@@ -62,6 +65,7 @@
   --bg: #0f1218;
   --surface: #171b23;
   --surface-2: #1e232d;
+  --brand-wordmark: #4a7ff5;
   --border: #2a303c;
   --border-strong: #667184;
   --text: #e8ebf1;
@@ -85,8 +89,6 @@
   /* Marca (ver ../logo/README.md) */
   --brand-blue: #2f6df6;
   --brand-navy: #0b1b4a;
-  /* Texto «Hesclusa» junto al símbolo: el mismo azul medio que lleva el logo de los correos (legible en claro y en oscuro) */
-  --brand-wordmark: #4a7ff5;
   --brand-amber: #ffc857;
   --brand-white: #ffffff;
 
