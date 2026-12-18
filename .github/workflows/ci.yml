@@ -1,20 +1,13 @@
 # =============================================================================
-# CI y publicación de la imagen del panel de JHesclusa (GitHub Actions)
+# CI of the JHesclusa showcase repository (GitHub Actions)
 #
-# Qué hace, en cada push a `main`:
-#   1) calidad  → comprueba tipos, lint y las pruebas unitarias.
-#   2) imagen   → construye la imagen Docker EN LOS SERVIDORES DE GITHUB y la publica, en privado, en
-#                 el registro de GitHub (GHCR). Solo si «calidad» pasó.
+# On every push to `main`: type-check, lint and unit tests.
+# It builds and publishes nothing and holds no secrets or credentials of any kind.
 #
-# Qué NO hace: no entra en tu servidor ni lo despliega. El servidor descarga la imagen cuando TÚ ejecutas
-# `docker compose pull && docker compose up -d` (doc 08 y doc 24 §10). Aquí no hay credenciales de
-# producción de ningún tipo (ni base de datos, ni Cloudflare, ni claves del panel).
-#
-# Seguridad (doc 24 §10): permisos mínimos del GITHUB_TOKEN y acciones de terceros fijadas por HASH de
-# commit (el comentario de cada línea indica la versión). Para actualizarlas: revisar la versión nueva y
-# cambiar el hash a mano (o con Dependabot).
+# Security: minimal GITHUB_TOKEN permissions and third-party actions pinned by commit HASH
+# (the comment on each line says the version).
 # =============================================================================
-name: CI y publicación de la imagen
+name: CI
 
 on:
   push:
@@ -30,10 +23,6 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  # Nombre de la imagen en GHCR. Debe ir en minúsculas (GitHub exige minúsculas en el registro).
-  IMAGEN: ghcr.io/jhesclusa/jhesclusa-panel
 
 jobs:
   calidad:
@@ -93,72 +82,3 @@ jobs:
       # Los tiempos largos evitan fallos falsos cuando la máquina va justa.
       - name: Pruebas unitarias
         run: npx vitest run --shard=${{ matrix.trozo }}/3 --hookTimeout=60000 --testTimeout=30000
-
-  imagen:
-    name: Construir y publicar la imagen (GHCR)
-    needs: [calidad, pruebas]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write # solo este trabajo puede publicar en el registro
-    steps:
-      - name: Descargar el código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Preparar Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Iniciar sesión en GHCR (con el token temporal de esta ejecución)
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Etiquetas: `sha-xxxxxxx` (inmutable: sirve para volver atrás) y `main` (la última de la rama).
-      # También añade la etiqueta que enlaza la imagen con este repositorio (hereda que sea privada).
-      - name: Calcular etiquetas
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.IMAGEN }}
-          tags: |
-            type=sha,format=short
-            type=raw,value=main
-
-      # Construye con el Dockerfile del repositorio (incluye la guardia «sin fuente de ejemplo»).
-      - name: Construir y publicar
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # Sin atestaciones extra: mantienen la lista de versiones del registro limpia (solo nuestras etiquetas).
-          provenance: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # Limpieza: conserva solo las 3 últimas versiones de la imagen en GHCR y borra las más antiguas, para no
-  # acumular almacenamiento (cada publicación añade una versión y nunca borra las anteriores por sí sola).
-  # `continue-on-error`: si la limpieza fallase (p. ej. por permisos), NO marca en rojo la publicación, que ya
-  # salió bien; se verá el aviso en el registro y se puede podar a mano (Package settings → Manage versions).
-  limpieza:
-    name: Podar versiones antiguas de la imagen (conservar las 3 últimas)
-    needs: imagen
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    continue-on-error: true
-    permissions:
-      packages: write
-    steps:
-      - name: Borrar versiones antiguas
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
-        with:
-          package-name: jhesclusa-panel
-          package-type: container
-          min-versions-to-keep: 3

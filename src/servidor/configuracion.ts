@@ -78,7 +78,12 @@ export function leerConfiguracion(
     );
   }
   // En producción la dirección pública debe ser HTTPS (las cookies seguras lo exigen).
-  if (r.data.NODE_ENV === "production" && !r.data.APP_URL.startsWith("https://")) {
+  // (Exception: the local demo, which only runs on localhost and is checked in `demo/modo.ts`.)
+  if (
+    r.data.NODE_ENV === "production" &&
+    env.JHESCLUSA_DEMO !== "1" &&
+    !r.data.APP_URL.startsWith("https://")
+  ) {
     throw new Error("Configuración no válida: en producción APP_URL debe empezar por https://");
   }
   return r.data;

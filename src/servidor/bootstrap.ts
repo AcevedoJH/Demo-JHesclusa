@@ -8,7 +8,15 @@ import { conectar } from "./bd/conexion";
 import type { Bd } from "./bd/tipos";
 import { leerConfiguracion, type Configuracion } from "./configuracion";
 import { Boveda } from "./secretos/boveda";
+import { esModoDemo, exigirDireccionLocal } from "./demo/modo";
 import { ProveedorSecretosEntorno } from "./secretos/proveedorEntorno";
+
+/** Same shape as `conectar()`: in demo mode the migrations are applied while connecting. */
+async function conectarBdDemo(env: Record<string, string | undefined>) {
+  const { conectarDemo } = await import("./demo/bd");
+  const { bd, cerrar } = await conectarDemo(env);
+  return { bd, migrar: async () => {}, cerrar };
+}
 
 export interface Base {
   config: Configuracion;
@@ -24,7 +32,10 @@ export async function iniciarBase(
 ): Promise<Base> {
   const config = leerConfiguracion(env);
   const proveedor = new ProveedorSecretosEntorno(env);
-  const { bd, migrar, cerrar } = conectar(config.DATABASE_URL);
+  // Demo mode (explicit variable only): embedded PGlite instead of PostgreSQL. See `demo/modo.ts`.
+  const demo = esModoDemo(env);
+  if (demo) exigirDireccionLocal(config.APP_URL);
+  const { bd, migrar, cerrar } = demo ? await conectarBdDemo(env) : conectar(config.DATABASE_URL);
   try {
     await migrar();
     // Bóveda: carga (o crea la primera vez) la clave de datos y la mantiene solo en memoria.

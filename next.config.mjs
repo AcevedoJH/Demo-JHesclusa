@@ -64,6 +64,8 @@ const nextConfig = {
   partialPrefetching: true,
   // El servidor no presume de tecnología (menos información para quien busca versiones vulnerables).
   poweredByHeader: false,
+  // PGlite (the demo database) carries WebAssembly files: it must be loaded from node_modules, not bundled.
+  serverExternalPackages: ["@electric-sql/pglite"],
   async headers() {
     return [{ source: "/:path*", headers: cabecerasSeguridad }];
   },
