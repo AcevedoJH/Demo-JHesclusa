@@ -1,6 +1,6 @@
 /**
- * Fecha y hora para los correos del sistema, en la zona horaria del panel (Madrid) y con la zona dicha, para que
- * nadie tenga que adivinar si «15:30» es suya o de otro sitio. Ejemplo: `2026-12-18 15:30 (hora de Madrid)`.
+ * Date and time for system emails, in the panel's time zone (Madrid) and naming the zone, so that
+ * nobody has to guess whether "15:30" is theirs or from somewhere else. Example: `2026-12-18 15:30 (Madrid time)`.
  */
 const ZONA = "Europe/Madrid";
 

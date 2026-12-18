@@ -1,22 +1,22 @@
 /**
- * Recuperación de contraseña por correo (BE-14, doc 20 §3.3):
- *   - `POST /auth/password/forgot {email}`        público: pide el enlace. Respuesta SIEMPRE igual (`202`), exista o no la cuenta.
- *   - `POST /auth/password/reset {token, new_password}`  público: consume el enlace y fija la contraseña nueva.
+ * Password recovery by email:
+ *   - `POST /auth/password/forgot {email}`        public: asks for the link. Response ALWAYS the same (`202`), whether or not the account exists.
+ *   - `POST /auth/password/reset {token, new_password}`  public: consumes the link and sets the new password.
  *
- * Garantías:
- *   - El enlace va al correo que la persona escribe (el de acceso o su correo de recuperación ya confirmado) y una COPIA
- *     al otro de los dos, si existe. Que escriba el mismo con el que entra es cosa suya, sin avisos (2026-12-11).
- *   - Enlace de un solo uso, 30 minutos, guardado solo como hash SHA-256 (tabla `verification`, `identifier` =
- *     `recuperar-clave:<idCuenta>`). Pedir otro invalida el anterior.
- *   - NO se puede averiguar si un correo tiene cuenta: misma respuesta y mismo tiempo (el trabajo real —base de datos y
- *     correo— se hace «en segundo plano», después de contestar). Además hay un límite de 3 peticiones por hora y por IP y
- *     una espera de 5 minutos entre enlaces de la misma cuenta.
- *   - Solo cuentas con contraseña propia y no bloqueadas. Una cuenta suspendida SÍ puede recuperar su contraseña (puede
- *     entrar con sesión limitada para ver su estado y apelar).
- *   - Al cambiarla se CIERRAN TODAS las sesiones (salvo que la persona marque «mantener abiertas mis sesiones») y se AVISA por correo. El 2FA NO se salta: con él activado, entrar con la
- *     contraseña nueva sigue pidiendo el código.
- *   - Un token desconocido, caducado o ya gastado da el mismo `invalid_token`; los fallos cuentan contra la IP (mismo
- *     límite progresivo que el acceso).
+ * Guarantees:
+ *   - The link goes to the email the person types (the sign-in one or their already confirmed recovery email) and a COPY
+ *     to the other of the two, if it exists. Typing the same one they sign in with is their business, with no warnings.
+ *   - Single-use link, 30 minutes, stored only as a SHA-256 hash (`verification` table, `identifier` =
+ *     `recuperar-clave:<accountId>`). Asking for another invalidates the previous.
+ *   - It is NOT possible to find out whether an email has an account: same response and same time (the real work —database and
+ *     email— is done "in the background", after answering). There is also a limit of 3 requests per hour per IP and
+ *     a 5-minute wait between links for the same account.
+ *   - Only accounts with their own password and not blocked. A suspended account CAN recover its password (it can
+ *     sign in with a limited session to see its state and appeal).
+ *   - On changing it ALL sessions are CLOSED (unless the person ticks "keep my sessions open") and an email NOTICE is sent. 2FA is NOT skipped: with it enabled, signing in with the
+ *     new password still asks for the code.
+ *   - An unknown, expired or already spent token gives the same `invalid_token`; failures count against the IP (same progressive
+ *     limit as sign-in).
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
@@ -43,21 +43,21 @@ const PREFIJO = "recuperar-clave:";
 export const VALIDEZ_RECUPERACION_MS = 30 * 60_000;
 export const ESPERA_RECUPERACION_MS = 5 * 60_000;
 
-/** Trabajos en segundo plano en curso (las pruebas esperan a que terminen con `esperarRecuperaciones`). */
+/** Background jobs in progress (tests wait for them to finish with `esperarRecuperaciones`). */
 const pendientes = new Set<Promise<void>>();
 export async function esperarRecuperaciones(): Promise<void> {
   while (pendientes.size > 0) await Promise.allSettled([...pendientes]);
 }
 function enSegundoPlano(trabajo: () => Promise<void>): void {
   const p = trabajo()
-    .catch(() => undefined) // un fallo aquí nunca debe llegar a quien pidió el enlace
+    .catch(() => undefined) // a failure here must never reach whoever asked for the link
     .finally(() => pendientes.delete(p));
   pendientes.add(p);
 }
 
 async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | "en") {
-  // La cuenta se identifica por el correo de acceso o, si no hay ninguna con él, por un correo de recuperación YA
-  // CONFIRMADO (solo si apunta a UNA sola cuenta: con dos coincidencias no se adivina cuál es).
+  // The account is identified by the sign-in email or, if there is none with it, by an ALREADY CONFIRMED recovery email
+  // (only if it points to a SINGLE account: with two matches it is not guessed which one).
   let [u] = await srv.bd.select().from(user).where(eq(user.email, correo));
   if (!u) {
     const porRecuperacion = await srv.bd
@@ -90,8 +90,8 @@ async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | 
       expiresAt: caduca,
     });
   });
-  // El enlace va al correo que la persona ha escrito; si tiene correo de recuperación confirmado, una COPIA va al otro
-  // de los dos (así, si alguien lo pide con el de acceso, la persona se entera en el de recuperación y al revés).
+  // The link goes to the email the person typed; if they have a confirmed recovery email, a COPY goes to the other
+  // of the two (so, if someone asks with the sign-in one, the person finds out at the recovery one and vice versa).
   const enlace = `${srv.origenPanel}/reset-password?t=${token}`;
   const otro =
     correo === u.email.toLowerCase()
@@ -107,7 +107,7 @@ async function emitirRecuperacion(srv: Servidor, correo: string, idioma: "es" | 
         mensajeRecuperacion(para, enlace, caduca, idiomaFinal, srv.origenPanel),
       );
     } catch {
-      // Un fallo en un buzón no impide el envío al otro.
+      // A failure in one mailbox does not prevent sending to the other.
     }
   }
 }
@@ -130,7 +130,7 @@ const Cambio = z
   .object({
     token: z.string().min(20).max(100),
     new_password: z.string().min(LONGITUD_MINIMA_CONTRASENA).max(128),
-    /** Por defecto `false`: se cierran todas las sesiones. Con `true` (casilla «Mantener abiertas mis sesiones») no. */
+    /** `false` by default: all sessions are closed. With `true` (checkbox "Keep my sessions open") they are not. */
     keep_sessions: z.boolean().default(false),
   })
   .strict();
@@ -184,7 +184,7 @@ export async function recuperarCambiar(req: Request, srv: Servidor): Promise<Res
       ),
     );
   } catch {
-    // El aviso es un extra: si falla, la contraseña ya está cambiada.
+    // The notice is an extra: if it fails, the password is already changed.
   }
   return sinContenido();
 }

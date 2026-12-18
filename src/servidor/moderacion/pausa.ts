@@ -1,15 +1,15 @@
 /**
- * Pausa de moderación de los servidores multiuso de una persona (BE-16 · P-1).
+ * Moderation pause of a person's multipurpose servers.
  *
- * Idea: el estado DESEADO sale de la cuenta. Si la persona NO está activa (suspendida o bloqueada), todos sus perfiles
- * en el MCP multiuso deben estar PAUSADOS; si está activa, ninguno. La columna `servidores_mcp.pausado_en` guarda lo
- * que el MCP CONFIRMÓ. El reconciliador compara las dos cosas y llama a `pause`/`resume` solo donde difieren.
+ * Idea: the DESIRED state comes from the account. If the person is NOT active (suspended or blocked), all their profiles
+ * in the multipurpose MCP must be PAUSED; if active, none. The column `servidores_mcp.pausado_en` stores what
+ * the MCP CONFIRMED. The reconciler compares the two things and calls `pause`/`resume` only where they differ.
  *
- * Por qué así y no «llamar y olvidar»:
- *  - La suspensión vale AUNQUE el MCP no conteste: el gateway ya rechaza el token de una cuenta suspendida. Si el MCP
- *    está caído, la medida se aplica igual y el reconciliador lo reintenta en cada comprobación periódica.
- *  - Es idempotente: se puede llamar las veces que haga falta (tras cada medida y cada pocos minutos) sin efectos raros.
- *  - Nada se borra: pausar conserva configuración, colas y evidencia. Solo cierra la puerta.
+ * Why this way and not "fire and forget":
+ *  - The suspension holds EVEN IF the MCP does not answer: the gateway already rejects a suspended account's token. If the MCP
+ *    is down, the measure applies anyway and the reconciler retries it at every periodic check.
+ *  - It is idempotent: it can be called as many times as needed (after each measure and every few minutes) with no odd effects.
+ *  - Nothing is deleted: pausing keeps configuration, queues and evidence. It only closes the door.
  */
 import { registrarError } from "../registro";
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -24,15 +24,15 @@ type Deps = Pick<Servidor, "bd" | "boveda" | "fetchMcp">;
 type Fila = typeof servidoresMcp.$inferSelect;
 
 export interface ResultadoPausa {
-  /** Perfiles que quedaron pausados en esta pasada. */
+  /** Profiles that ended up paused in this pass. */
   pausados: number;
-  /** Perfiles que se reanudaron en esta pasada. */
+  /** Profiles that were resumed in this pass. */
   reanudados: number;
-  /** Perfiles que el MCP no pudo atender: se reintentarán en la siguiente comprobación. */
+  /** Profiles the MCP could not handle: they will be retried at the next check. */
   pendientes: number;
 }
 
-/** Iguala UN servidor con lo deseado. Devuelve qué hizo. Si el MCP no contesta lanza el error (lo cuenta quien llama). */
+/** Brings ONE server into line with what is desired. Returns what it did. If the MCP does not answer it throws the error (the caller counts it). */
 async function igualar(deps: Deps, f: Fila, pausar: boolean, ahora: Date) {
   if (!f.servicioId || !f.perfilMcp) return "nada" as const;
   if (pausar === (f.pausadoEn !== null)) return "nada" as const;
@@ -43,7 +43,7 @@ async function igualar(deps: Deps, f: Fila, pausar: boolean, ahora: Date) {
     if (pausar) await cliente.pausarPerfil(f.perfilMcp);
     else await cliente.reanudarPerfil(f.perfilMcp);
   } catch (e) {
-    // 404: el perfil ya no existe en el MCP; no hay nada que pausar ni reanudar.
+    // 404: the profile no longer exists in the MCP; there is nothing to pause or resume.
     if (!(e instanceof ErrorHttp && e.status === 404)) throw e;
   }
   await deps.bd
@@ -62,14 +62,14 @@ async function recorrer(deps: Deps, filas: { fila: Fila; pausar: boolean }[], ah
       if (hecho === "reanudado") r.reanudados += 1;
     } catch {
       r.pendientes += 1;
-      // Sin detalles: el error podría llevar direcciones internas.
+      // No details: the error could carry internal addresses.
       registrarError({ mensaje: "pausa_perfil_pendiente" });
     }
   }
   return r;
 }
 
-/** Concilia los servidores multiuso de UNA persona (tras una medida). */
+/** Reconciles ONE person's multipurpose servers (after a measure). */
 export async function conciliarPausaPersona(
   deps: Deps,
   idPersona: string,
@@ -84,7 +84,7 @@ export async function conciliarPausaPersona(
     .select()
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.propietario, idPersona), eq(servidoresMcp.tipo, TIPO_MULTIUSO)));
-  // Pausado si la CUENTA no está activa (moderación) o si la persona activó su pausa general («modo vacaciones»).
+  // Paused if the ACCOUNT is not active (moderation) or if the person switched on their general pause ("holiday mode").
   const vacaciones = pausaVigente(await leerPreferencias(deps.bd, idPersona), ahora);
   return recorrer(
     deps,
@@ -94,8 +94,8 @@ export async function conciliarPausaPersona(
 }
 
 /**
- * Concilia a TODAS las personas: reintenta lo que el MCP no pudo atender antes. Solo mira lo que difiere (perfiles de
- * cuentas no activas sin pausa confirmada, y perfiles pausados de cuentas ya activas), así que es barato.
+ * Reconciles ALL the people: retries what the MCP could not handle before. It only looks at what differs (profiles of
+ * non-active accounts without a confirmed pause, and paused profiles of already-active accounts), so it is cheap.
  */
 export async function conciliarPausaTodas(
   deps: Deps,

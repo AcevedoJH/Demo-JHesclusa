@@ -1,32 +1,32 @@
 /**
- * Reautenticación reciente (doc 15 §1, doc 20): para acciones delicadas (dar de alta un servidor con direcciones
- * internas y tokens) no basta con tener la sesión abierta: la persona vuelve a escribir su contraseña y, durante
- * unos minutos, esa sesión cuenta como «recién confirmada».
+ * Recent re-authentication: for delicate actions (registering a server with internal addresses and tokens)
+ * having an open session is not enough: the person types their password again and, for a few minutes,
+ * that session counts as "freshly confirmed".
  *
- * Se guarda en MEMORIA del proceso, atada al token de la sesión: si el panel se reinicia, simplemente se vuelve a
- * pedir la contraseña. No es un dato que deba sobrevivir ni guardarse en la base de datos.
+ * It is kept in the process MEMORY, tied to the session token: if the panel restarts, the password is simply
+ * asked for again. It is not data that should survive or be stored in the database.
  */
 export const VENTANA_REAUTENTICACION_MS = 5 * 60_000;
 const MAX_MARCAS = 5_000;
 
 const marcas = new Map<string, number>();
 
-/** Anota que esta sesión acaba de confirmar su contraseña. */
+/** Records that this session has just confirmed its password. */
 export function marcarReautenticada(tokenSesion: string, ahora: number = Date.now()): void {
   if (marcas.size >= MAX_MARCAS) {
     for (const [k, t] of marcas) if (ahora - t > VENTANA_REAUTENTICACION_MS) marcas.delete(k);
-    if (marcas.size >= MAX_MARCAS) marcas.clear(); // tope de seguridad: peor caso, se vuelve a pedir
+    if (marcas.size >= MAX_MARCAS) marcas.clear(); // safety cap: worst case, the password is asked for again
   }
   marcas.set(tokenSesion, ahora);
 }
 
-/** ¿Confirmó su contraseña hace menos de la ventana? */
+/** Did it confirm its password less than one window ago? */
 export function reautenticadaReciente(tokenSesion: string, ahora: number = Date.now()): boolean {
   const t = marcas.get(tokenSesion);
   return t !== undefined && ahora - t <= VENTANA_REAUTENTICACION_MS;
 }
 
-/** Olvida la marca (al cerrar la sesión o gastarla en una acción). */
+/** Forgets the mark (when the session is closed or the mark is spent on an action). */
 export function olvidarReautenticacion(tokenSesion: string): void {
   marcas.delete(tokenSesion);
 }

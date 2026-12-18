@@ -1,14 +1,14 @@
 /**
- * Cliente de la API de administración de un servidor MCP con cola de aprobación (contrato del doc 05,
- * `GET/PATCH/POST … /admin/jobs…`). Es el ÚNICO sitio del panel que habla con ese servidor.
+ * Client of the administration API of an MCP server with an approval queue
+ * (`GET/PATCH/POST … /admin/jobs…`). It is the ONLY place in the panel that talks to that server.
  *
- * Reglas:
- *  - Siempre con `Authorization: Bearer <ADMIN_TOKEN>` (el token del servidor, descifrado justo antes de usarlo).
- *  - Las acciones que cambian algo llevan el `actor` (quién, desde el panel) y `If-Match` con la versión.
- *  - Todo lo que llega se VALIDA con Zod antes de pasarlo al navegador (nada de reenviar JSON sin mirar).
- *  - Los errores del servidor se traducen a los códigos del panel (doc 30 §4). Un fallo de red, un
- *    token mal puesto o una respuesta rara se convierten en `502 upstream_error` SIN detalles
- *    (el texto del servidor de origen nunca llega a la persona).
+ * Rules:
+ *  - Always with `Authorization: Bearer <ADMIN_TOKEN>` (the server's token, decrypted just before use).
+ *  - Actions that change something carry the `actor` (who, from the panel) and `If-Match` with the version.
+ *  - Everything that arrives is VALIDATED with Zod before passing it to the browser (no forwarding JSON unseen).
+ *  - The server's errors are translated into the panel's codes. A network failure, a wrongly
+ *    set token or a strange response become `502 upstream_error` WITHOUT details
+ *    (the origin server's text never reaches the person).
  */
 import { registrarError } from "../registro";
 import { z } from "zod";
@@ -24,7 +24,7 @@ const ESTADOS = [
 ] as const;
 const Estado = z.enum(ESTADOS);
 
-/** Un trabajo (publicación) tal como lo expone la API de administración del MCP (`jobToApi`). */
+/** A job (publication) as exposed by the MCP's administration API (`jobToApi`). */
 export const EsquemaJobMcp = z.object({
   id: z.string(),
   status: Estado,
@@ -40,7 +40,7 @@ export const EsquemaJobMcp = z.object({
     alt_text: z.string().optional(),
     share_to_feed: z.boolean().optional(),
   }),
-  /** Resultado de inspeccionar el archivo (MCP-10, v1.6.0); ausente en trabajos antiguos. */
+  /** Result of inspecting the file; absent on old jobs. */
   media_check: z
     .object({
       ok: z.boolean(),
@@ -64,9 +64,9 @@ export const EsquemaJobMcp = z.object({
       z.object({
         at: z.string(),
         by: z.string(),
-        // El contrato (doc 05) dice snake_case, pero el MCP v1.7.0 y anteriores envían `altText` y `publishAt` tal como
-        // los guarda por dentro. Se aceptan las dos formas y se normalizan: si no, UNA sola edición de la fecha
-        // hacía fallar la validación de TODA la lista y la bandeja entera se quedaba en «el servidor no ha podido responder».
+        // The contract says snake_case, but MCP v1.7.0 and earlier send `altText` and `publishAt` as they
+        // store them internally. Both forms are accepted and normalised: otherwise ONE single edit of the date
+        // made validation fail for the WHOLE list and the whole inbox stayed on "the server could not respond".
         field: z.preprocess(
           (v) => (v === "altText" ? "alt_text" : v === "publishAt" ? "publish_at" : v),
           z.enum(["caption", "alt_text", "publish_at"]),
@@ -95,9 +95,9 @@ const EsquemaManifiesto = z.object({
 });
 
 export interface DestinoCola {
-  /** Dirección interna, p. ej. `http://mcp-instagram:3001` (sin barra final). */
+  /** Internal address, e.g. `http://mcp-instagram:3001` (no trailing slash). */
   urlBase: string;
-  /** `ADMIN_TOKEN` en claro (descifrado un instante antes de la petición). */
+  /** `ADMIN_TOKEN` in the clear (decrypted an instant before the request). */
   token: string;
 }
 
@@ -114,16 +114,16 @@ export interface FiltroLista {
   papelera?: boolean;
 }
 
-/** Tiempo máximo de espera a que el servidor conteste (evita colgar el panel si el MCP no responde). */
+/** Maximum time to wait for the server to answer (prevents hanging the panel if the MCP does not respond). */
 const ESPERA_MS = 10_000;
 
-/** Traduce una respuesta de error del MCP a un error del panel. */
+/** Translates an MCP error response into a panel error. */
 export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
   let cuerpo: Record<string, unknown> = {};
   try {
     cuerpo = (await r.json()) as Record<string, unknown>;
   } catch {
-    /* sin cuerpo JSON: se decide solo por el estado */
+    /* no JSON body: decided by the status alone */
   }
   switch (r.status) {
     case 404:
@@ -141,14 +141,14 @@ export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
       const issues = Array.isArray(cuerpo.issues)
         ? (cuerpo.issues as { path?: unknown; code?: unknown }[])
         : [];
-      // Al aprobar, el MCP vuelve a mirar el archivo: si ya no cumple, se informa con un error propio.
+      // When approving, the MCP looks at the file again: if it no longer complies, a specific error is reported.
       if (issues.some((i) => typeof i.code === "string" && /^(media|url)_/.test(i.code)))
         return new ErrorHttp(422, "media_not_accepted");
       return validacion(issues.map((i) => ({ field: String(i.path ?? "body"), code: "invalid" })));
     }
     case 400:
     case 413:
-      // El panel ya valida lo que envía: si el MCP lo rechaza por forma, se informa como validación.
+      // The panel already validates what it sends: if the MCP rejects it on shape, it is reported as validation.
       return validacion([{ field: "body", code: "invalid" }]);
     case 429: {
       const espera = Number(r.headers.get("retry-after"));
@@ -157,7 +157,7 @@ export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
       });
     }
     default:
-      // 401/403 (token mal puesto), 5xx, 503 de sesiones…: algo falla en la conexión, no en la persona.
+      // 401/403 (wrongly set token), 5xx, 503 for sessions…: something is wrong with the connection, not with the person.
       registrarError({ mensaje: "mcp_respuesta_inesperada", estado: r.status });
       return errorDelServidorDeOrigen();
   }
@@ -166,7 +166,7 @@ export async function traducirErrorMcp(r: Response): Promise<ErrorHttp> {
 export class ClienteCola {
   constructor(
     private readonly destino: DestinoCola,
-    /** Inyectable para las pruebas. */
+    /** Injectable for tests. */
     private readonly peticionar: typeof fetch = fetch,
   ) {}
 
@@ -195,7 +195,7 @@ export class ClienteCola {
         signal: opciones.señal ?? AbortSignal.timeout(ESPERA_MS),
       });
     } catch (e) {
-      // Sin conexión, tiempo agotado… Se registra solo el tipo de fallo, nunca la URL ni el token.
+      // No connection, timeout… Only the kind of failure is logged, never the URL nor the token.
       registrarError({
         mensaje: "mcp_sin_conexion",
         error: e instanceof Error ? e.name : "desconocido",
@@ -206,7 +206,7 @@ export class ClienteCola {
     return r;
   }
 
-  /** Lee y valida el cuerpo JSON de una respuesta correcta. */
+  /** Reads and validates the JSON body of a successful response. */
   private async leer<T>(r: Response, esquema: z.ZodType<T>): Promise<T> {
     try {
       return esquema.parse(await r.json());
@@ -216,7 +216,7 @@ export class ClienteCola {
     }
   }
 
-  /** Datos del servidor y del contrato. Se usa también como «¿responde?», por eso espera poco. */
+  /** Server and contract data. Also used as "is it responding?", which is why it waits little. */
   async manifiesto(esperaMs = 3000) {
     return this.leer(
       await this.enviar("GET", "/manifest", { señal: AbortSignal.timeout(esperaMs) }),
@@ -268,7 +268,7 @@ export class ClienteCola {
     return this.leer(r, EsquemaJobMcp);
   }
 
-  /** `unapprove`, `reopen`, `retry`, `trash` o `restore`: solo llevan la versión y el actor. */
+  /** `unapprove`, `reopen`, `retry`, `trash` or `restore`: they only carry the version and the actor. */
   async transicion(
     id: string,
     accion: "unapprove" | "reopen" | "retry" | "trash" | "restore",
@@ -282,7 +282,7 @@ export class ClienteCola {
     return this.leer(r, EsquemaJobMcp);
   }
 
-  /** Elimina para siempre (solo desde la papelera). */
+  /** Deletes forever (only from the trash). */
   async eliminar(id: string, version: number, actor: string): Promise<void> {
     const r = await this.enviar("DELETE", `/jobs/${encodeURIComponent(id)}`, {
       version,
@@ -296,7 +296,7 @@ export class ClienteCola {
     return (await this.leer(r, z.object({ deleted: z.number().int() }))).deleted;
   }
 
-  /** Abre el canal de eventos (SSE). El llamador lee `respuesta.body` y cancela con la señal. */
+  /** Opens the event channel (SSE). The caller reads `respuesta.body` and cancels with the signal. */
   async abrirEventos(señal: AbortSignal): Promise<Response> {
     return this.enviar("GET", "/events", { señal });
   }

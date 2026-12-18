@@ -1,56 +1,56 @@
 /**
- * REGISTRO (logs) del servidor: el ÚNICO sitio desde el que el código escribe en la salida estándar.
+ * Server LOG: the ONLY place from which the code writes to standard output.
  *
- * Por qué existe: lo que se escribe en los logs acaba en `docker compose logs`, en copias y, a veces, pegado en un
- * chat para pedir ayuda. Un log NO es un sitio seguro para datos personales ni secretos. Aquí se garantiza, por
- * construcción, que aunque alguien añada por descuido `error: e.message` (que puede traer una cadena de conexión,
- * un token en una URL o un correo), eso sale ENMASCARADO. Es una red de seguridad: la regla sigue siendo no meter
- * datos sensibles en el log (solo metadatos: el tipo de fallo, un código, un estado HTTP).
+ * Why it exists: what is written to logs ends up in `docker compose logs`, in backups and, sometimes, pasted into a
+ * chat to ask for help. A log is NOT a safe place for personal data or secrets. Here it is guaranteed, by
+ * construction, that even if someone carelessly adds `error: e.message` (which may carry a connection string,
+ * a token in a URL or an email), it comes out MASKED. It is a safety net: the rule remains not to put sensitive
+ * data in the log (only metadata: the kind of failure, a code, an HTTP status).
  *
- * Qué se enmascara (en CUALQUIER texto del registro):
- *   - credenciales dentro de una URL (`postgres://usuario:clave@host` → `postgres://[oculto]@host`);
- *   - JWT, cabeceras `Bearer …` y `Basic …`;
- *   - correos electrónicos;
- *   - direcciones IP (v4 y v6);
- *   - cadenas largas que parecen secretos (≥ 24 caracteres con letras Y números: hex, base64, tokens);
- *   - el VALOR de cualquier campo cuya clave suene a secreto (`password`, `token`, `secret`, `clave`, `cookie`…).
- * Los textos se acortan a 300 caracteres. Los UUID (p. ej. `request_id`) se respetan: no son secretos y sirven para
- * seguir una petición.
+ * What is masked (in ANY log text):
+ *   - credentials inside a URL (`postgres://user:password@host` → `postgres://[hidden]@host`);
+ *   - JWTs, `Bearer …` and `Basic …` headers;
+ *   - email addresses;
+ *   - IP addresses (v4 and v6);
+ *   - long strings that look like secrets (≥ 24 characters with letters AND digits: hex, base64, tokens);
+ *   - the VALUE of any field whose key sounds like a secret (`password`, `token`, `secret`, `clave`, `cookie`…).
+ * Texts are shortened to 300 characters. UUIDs (e.g. `request_id`) are respected: they are not secrets and serve to
+ * follow a request.
  */
 
 const MAX_TEXTO = 300;
 const OCULTO = "[oculto]";
 
-/** Claves cuyo valor jamás debe salir, sea lo que sea. */
+/** Keys whose value must never come out, whatever it is. */
 const CLAVE_SENSIBLE =
   /pass(word)?|clave|secret|token|authorization|cookie|api[-_]?key|credential|signature|firma|email|correo|\bip\b/i;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Enmascara lo sensible de un texto libre. Siempre devuelve un texto de como mucho `MAX_TEXTO` caracteres. */
+/** Masks the sensitive parts of free text. Always returns a text of at most `MAX_TEXTO` characters. */
 export function redactar(texto: string): string {
   let t = texto
-    // credenciales en URL: esquema://usuario:clave@
+    // credentials in a URL: scheme://user:password@
     .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, `$1${OCULTO}@`)
-    // JWT (tres bloques base64url separados por puntos, empiezan por eyJ)
+    // JWT (three base64url blocks separated by dots, starting with eyJ)
     .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, OCULTO)
     // Authorization: Bearer xxx / Basic xxx
     .replace(/\b(bearer|basic)\s+[\w.~+/=-]+/gi, `$1 ${OCULTO}`)
-    // correos
+    // emails
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, OCULTO)
     // IPv4
     .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, OCULTO)
-    // IPv6: forma completa (8 grupos) o abreviada con «::». No confunde horas como 12:04:27.
+    // IPv6: full form (8 groups) or abbreviated with "::". It does not confuse times such as 12:04:27.
     .replace(/(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/gi, OCULTO)
     .replace(/(?<![\w:])[0-9a-f:]*[0-9a-f]?::[0-9a-f:]*(?![\w:])/gi, OCULTO);
-  // Cadenas largas con letras y números (hex, base64, tokens). Los UUID y el texto snake_case sin números se respetan.
+  // Long strings with letters and digits (hex, base64, tokens). UUIDs and snake_case text without digits are respected.
   t = t.replace(/[A-Za-z0-9+/_=-]{24,}/g, (m) =>
     UUID.test(m) || !/\d/.test(m) || !/[A-Za-z]/.test(m) ? m : OCULTO,
   );
   return t.length > MAX_TEXTO ? `${t.slice(0, MAX_TEXTO)}…` : t;
 }
 
-/** Aplica `redactar` a todos los textos de un valor (recursivo) y oculta los campos de clave sensible. */
+/** Applies `redactar` to every text in a value (recursively) and hides fields with a sensitive key. */
 export function limpiar(valor: unknown, clave = "", profundidad = 0): unknown {
   if (CLAVE_SENSIBLE.test(clave)) return OCULTO;
   if (typeof valor === "string") return redactar(valor);
@@ -65,20 +65,20 @@ export function limpiar(valor: unknown, clave = "", profundidad = 0): unknown {
     }
     return salida;
   }
-  return OCULTO; // funciones, símbolos, bigint…
+  return OCULTO; // functions, symbols, bigint…
 }
 
-/** Una línea JSON con los campos ya limpios. */
+/** One JSON line with the fields already cleaned. */
 function linea(campos: Record<string, unknown>): string {
   return JSON.stringify(limpiar(campos));
 }
 
-/** Registra un error. Usar SIEMPRE esto, nunca `console.error` a pelo (lo vigila una prueba). */
+/** Logs an error. ALWAYS use this, never a bare `console.error` (a test enforces it). */
 export function registrarError(campos: Record<string, unknown>): void {
   console.error(linea({ nivel: "error", ...campos }));
 }
 
-/** Registra un aviso (algo raro que no es un error). */
+/** Logs a warning (something odd that is not an error). */
 export function registrarAviso(campos: Record<string, unknown>): void {
   console.warn(linea({ nivel: "aviso", ...campos }));
 }

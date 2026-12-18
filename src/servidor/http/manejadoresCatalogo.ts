@@ -1,16 +1,16 @@
 /**
- * Catálogo de servidores de la PLATAFORMA (F6 · 6.3, doc 37 §5):
- *   - `GET /catalog`                 lo que se puede activar (hoy, el servidor multiuso) y si la persona ya tiene alguno.
- *   - `POST /catalog/:id/activate`   crea un servidor multiuso NUEVO de la persona (un perfil en el MCP) con el
- *                                    nombre que ella elige. Se puede repetir: dos negocios = dos servidores.
+ * Catalogue of PLATFORM servers:
+ *   - `GET /catalog`                 what can be activated (today, the multipurpose server) and whether the person already has any.
+ *   - `POST /catalog/:id/activate`   creates a NEW multipurpose server for the person (a profile in the MCP) with the
+ *                                    name they choose. It can be repeated: two businesses = two servers.
  *
- * Por qué no hay «declaración de confianza» aquí: el servidor lo opera el titular (doc 12). Por qué lo puede hacer
- * cualquier persona y no solo el titular: no hay direcciones internas ni secretos en juego (los pone el panel con su
- * credencial de servicio); aun así cuenta como llamada al servidor (límite por persona) y exige la sesión COMPLETA
- * (una cuenta suspendida o bloqueada no crea nada nuevo).
+ * Why there is no "trust declaration" here: the server is operated by the owner. Why anybody can do it
+ * and not only the owner: no internal addresses or secrets are involved (the panel supplies them with its service
+ * credential); it still counts as a call to the server (per-person limit) and requires the FULL session
+ * (a suspended or blocked account creates nothing new).
  *
- * Los módulos (Instagram, correo…) se eligen DESPUÉS, al configurar el servidor (6.4): por eso la categoría de la
- * sección del menú empieza en «otros» y 6.4 la ajustará.
+ * The modules (Instagram, email…) are chosen AFTER, when configuring the server: that is why the category of the
+ * menu section starts as "other" and is adjusted later.
  */
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -24,13 +24,13 @@ import { noEncontrado } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
 import { MAX_SERVIDORES_POR_PERSONA, servidorAApi } from "./manejadoresServidores";
 
-/** Identificador del servidor multiuso en el catálogo. */
+/** Identifier of the multipurpose server in the catalogue. */
 export const ID_CATALOGO_MULTIUSO = "multiuso";
 
-// El nombre se valida a fondo en `crearServidorMultiuso` (1–40 caracteres, sin controles ni bidi); aquí solo un tope.
+// The name is validated thoroughly in `crearServidorMultiuso` (1–40 characters, no control or bidi characters); here only a cap.
 const Alta = z.object({ name: z.string().max(200) }).strict();
 
-/** `GET /catalog`: las secciones del catálogo. Sin el servicio del MCP dado de alta no se ofrece nada que activar. */
+/** `GET /catalog`: the catalogue sections. Without the MCP service registered, nothing is offered to activate. */
 export async function catalogoListar(req: Request, srv: Servidor): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);
   const servicio = await obtenerServicioMcp(srv.bd, SLUG_MULTIUSO);
@@ -59,7 +59,7 @@ export async function catalogoListar(req: Request, srv: Servidor): Promise<Respo
   });
 }
 
-/** `POST /catalog/:id/activate` con `{ name }`: crea el servidor y lo devuelve (`201`, como `POST /servers`). */
+/** `POST /catalog/:id/activate` with `{ name }`: creates the server and returns it (`201`, like `POST /servers`). */
 export async function catalogoActivar(
   req: Request,
   srv: Servidor,
@@ -77,7 +77,7 @@ export async function catalogoActivar(
   );
   const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, id));
   if (!fila) throw noEncontrado();
-  // Primer estado ya al crear: el servidor aparece «en línea» sin esperar a la comprobación periódica.
+  // First state already on creation: the server shows as "online" without waiting for the periodic check.
   const alDia = await comprobarServidor(srv, fila);
   await anotar(srv.bd, {
     actor: idUsuario,

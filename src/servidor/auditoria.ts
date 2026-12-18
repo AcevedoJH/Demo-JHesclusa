@@ -1,15 +1,15 @@
 /**
- * Anotar en la auditoría (tabla de solo añadir). Doc 04 §B, doc 06.
- * REGLA: solo metadatos (quién, qué, cuándo, desde dónde). Jamás secretos ni el contenido de las
- * publicaciones (captions, medios): en `detalles` van cosas como el campo editado o la versión.
+ * Writing to the audit trail (append-only table).
+ * RULE: metadata only (who, what, when, from where). Never secrets nor the content of
+ * publications (captions, media): `detalles` holds things like the edited field or the version.
  */
 import { auditoria } from "./bd/esquema";
 import type { Bd } from "./bd/tipos";
 
 export interface Anotacion {
-  /** Quién lo hizo: id de usuario o `sistema`. */
+  /** Who did it: user id or `sistema`. */
   actor: string;
-  /** Código estable de la acción: `titular.sembrar`, `publicacion.aprobar`… */
+  /** Stable action code: `titular.sembrar`, `publicacion.aprobar`… */
   accion: string;
   propietario?: string;
   servidor?: string;

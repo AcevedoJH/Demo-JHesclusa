@@ -1,6 +1,6 @@
 /**
- * Validación de la URL de un servidor MCP externo (BE-6 paso 6.1).
- * Solo https, sin credenciales, sin IP literales, sin nombres internos.
+ * Validation of an external MCP server's URL.
+ * Only https, no credentials, no literal IPs, no internal names.
  */
 import { lookup } from "node:dns/promises";
 import { esDireccionPublica, pareceIp } from "./direccionesIp";
@@ -47,7 +47,7 @@ export interface UrlExterna {
   url: URL;
   host: string;
   puerto: number;
-  /** Forma canónica estable (sin fragmento, host en minúsculas). */
+  /** Stable canonical form (no fragment, lowercase host). */
   canonica: string;
 }
 
@@ -89,7 +89,7 @@ export type Resolutor = (host: string) => Promise<Array<{ address: string; famil
 
 export const resolutorDns: Resolutor = (host) => lookup(host, { all: true, verbatim: true });
 
-/** Resuelve el host y exige que TODAS las direcciones sean públicas. */
+/** Resolves the host and requires that ALL addresses are public. */
 export async function resolverDestino(
   host: string,
   resolutor: Resolutor = resolutorDns,

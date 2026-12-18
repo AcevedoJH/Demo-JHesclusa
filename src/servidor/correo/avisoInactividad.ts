@@ -1,13 +1,13 @@
 /**
- * Correo de «tu cuenta lleva casi un año sin actividad» (doc 20 §3.8b). Bilingüe (es + en en el mismo mensaje) salvo
- * que la persona haya elegido idioma de notificaciones: entonces solo en ese. Sin enlaces con token: solo la dirección del panel. Dice QUÉ pasa,
- * CUÁNDO y CÓMO evitarlo (basta con iniciar sesión).
+ * Email "your account has been almost a year without activity". Bilingual (es + en in the same message) unless
+ * the person chose a notification language: then only in that one. No links with a token: only the panel's address. It says WHAT is happening,
+ * WHEN and HOW to avoid it (just sign in).
  */
 export interface DatosAvisoInactividad {
   urlPanel: string;
-  /** Fecha (AAAA-MM-DD) a partir de la cual la cuenta pasaría a baja si no entra. */
+  /** Date (YYYY-MM-DD) from which the account would be deleted if the person does not sign in. */
   fechaLimite: string;
-  /** Días de gracia que tendrá después (14). */
+  /** Days of grace they will have afterwards (14). */
   diasGracia: number;
 }
 

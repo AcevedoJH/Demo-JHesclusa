@@ -1,35 +1,35 @@
 /**
- * Concentrador de eventos en tiempo real.
+ * Real-time event concentrator.
  *
- * El MCP solo admite unas pocas conexiones SSE a la vez (`MAX_ADMIN_SSE_SESSIONS`, 10 por defecto), así
- * que NO se abre una por cada navegador: el panel mantiene UNA conexión por servidor hacia el MCP y
- * reparte («fan-out») cada evento a las personas suscritas. Reglas:
- *  - Cada persona solo recibe los eventos de SUS servidores.
- *  - La conexión con el MCP se abre al llegar la primera persona y se cierra al irse la última.
- *  - Si se corta, se reconecta con espera creciente (1 s, 2 s, 4 s … hasta 30 s).
- *  - Cada evento sale con `server_id` y `server_name` (para la bandeja unificada, ADR-028).
+ * The MCP only allows a few simultaneous SSE connections (`MAX_ADMIN_SSE_SESSIONS`, 10 by default), so
+ * one is NOT opened per browser: the panel keeps ONE connection per server towards the MCP and
+ * spreads ("fan-out") each event to the subscribed people. Rules:
+ *  - Each person only receives the events of THEIR servers.
+ *  - The connection to the MCP is opened when the first person arrives and closed when the last one leaves.
+ *  - If it is cut, it reconnects with growing waits (1 s, 2 s, 4 s … up to 30 s).
+ *  - Each event goes out with `server_id` and `server_name` (for the unified inbox).
  */
 import { EsquemaJobMcp, type ClienteCola } from "./clienteCola";
 import { AnalizadorSse } from "./sse";
 import { z } from "zod";
 
 export interface EventoParaCliente {
-  /** `job.created`, `job.updated`, `job.status_changed` o `job.deleted`. */
+  /** `job.created`, `job.updated`, `job.status_changed` or `job.deleted`. */
   nombre: string;
-  /** JSON ya serializado: `{"job": {…}, "previous_status"?: "…"}`. */
+  /** Already-serialised JSON: `{"job": {…}, "previous_status"?: "…"}`. */
   datos: string;
 }
 
 /**
- * A dónde mirar. El MCP clásico emite eventos SSE (`cliente`). El MCP MULTIUSO no tiene canal de eventos: el
- * panel pregunta por sus propuestas cada pocos segundos (`sondear`) y genera él mismo los eventos al ver
- * cambios (propuesta nueva, otro estado, otra versión). Solo mientras haya alguien escuchando.
+ * Where to look. The classic MCP emits SSE events (`cliente`). The MULTIPURPOSE MCP has no event channel: the
+ * panel asks for its proposals every few seconds (`sondear`) and generates the events itself on seeing
+ * changes (new proposal, another state, another version). Only while someone is listening.
  */
 export type DestinoEventos =
   | { cliente: ClienteCola; nombre: string }
   | { sondear: () => Promise<{ id: string; status: string; version: number }[]>; nombre: string };
 
-/** Cada cuánto se pregunta al MCP multiuso por cambios en su bandeja. */
+/** How often the multipurpose MCP is asked for changes in its inbox. */
 export const INTERVALO_SONDEO_MS = 10_000;
 
 const NOMBRES = new Set(["job.created", "job.updated", "job.status_changed", "job.deleted"]);
@@ -38,11 +38,11 @@ const EsquemaEvento = z.object({ job: EsquemaJobMcp, previous_status: z.string()
 interface Servidor {
   oyentes: Set<(e: EventoParaCliente) => void>;
   parar: AbortController;
-  /** El bucle que mantiene hoy la conexión con el MCP (`null` = ninguno: pausado o terminado). */
+  /** The loop that currently keeps the connection to the MCP (`null` = none: paused or finished). */
   bucleActual: symbol | null;
 }
 
-/** Cuántas conexiones de tiempo real puede tener abiertas cada persona a la vez (pestañas). */
+/** How many real-time connections each person can have open at once (tabs). */
 const MAX_CONEXIONES_POR_PERSONA = 5;
 
 export class ConcentradorEventos {
@@ -50,8 +50,8 @@ export class ConcentradorEventos {
   private porPersona = new Map<string, number>();
 
   /**
-   * Reserva una de las conexiones de tiempo real de la persona. Devuelve la función que la libera, o
-   * `null` si ya tiene el máximo (evita que una cuenta o un script agote las conexiones del servidor).
+   * Reserves one of the person's real-time connections. Returns the function that releases it, or
+   * `null` if they already have the maximum (prevents an account or a script from using up the server's connections).
    */
   reservar(idPersona: string): (() => void) | null {
     const actuales = this.porPersona.get(idPersona) ?? 0;
@@ -68,15 +68,15 @@ export class ConcentradorEventos {
   }
 
   constructor(
-    /** Devuelve el cliente y el nombre del servidor, o `null` si ya no existe. */
+    /** Returns the client and the server's name, or `null` if it no longer exists. */
     private readonly resolver: (idServidor: string) => Promise<DestinoEventos | null>,
     private readonly espera: (ms: number) => Promise<void> = (ms) =>
       new Promise((r) => setTimeout(r, ms)),
-    /** Entre consultas al MCP multiuso (las pruebas lo acortan). */
+    /** Between queries to the multipurpose MCP (tests shorten it). */
     private readonly intervaloSondeo: number = INTERVALO_SONDEO_MS,
   ) {}
 
-  /** Se suscribe a los eventos de un servidor. Devuelve la función que cancela la suscripción. */
+  /** Subscribes to a server's events. Returns the function that cancels the subscription. */
   suscribir(idServidor: string, oyente: (e: EventoParaCliente) => void): () => void {
     let s = this.servidores.get(idServidor);
     if (!s) {
@@ -90,7 +90,7 @@ export class ConcentradorEventos {
       if (!actual) return;
       actual.oyentes.delete(oyente);
       if (actual.oyentes.size === 0) {
-        // Se fue la última persona: se cierra la conexión con el MCP.
+        // The last person left: the connection to the MCP is closed.
         actual.parar.abort();
         this.servidores.delete(idServidor);
       }
@@ -98,8 +98,8 @@ export class ConcentradorEventos {
   }
 
   /**
-   * El servidor se DESCONECTÓ (ADR-031): se corta la conexión con su MCP, pero NO se da de baja a quien escucha
-   * (al reconectarlo, `reanudar` vuelve a abrirla sin que las pestañas tengan que hacer nada).
+   * The server was DISCONNECTED: the connection to its MCP is cut, but the listener is NOT unsubscribed
+   * (on reconnecting, `reanudar` opens it again without the tabs having to do anything).
    */
   pausar(idServidor: string): void {
     const s = this.servidores.get(idServidor);
@@ -109,23 +109,23 @@ export class ConcentradorEventos {
     s.parar = new AbortController();
   }
 
-  /** El servidor se volvió a CONECTAR: si hay gente escuchando y no hay conexión con su MCP, se abre. */
+  /** The server was CONNECTED again: if people are listening and there is no connection to its MCP, one is opened. */
   reanudar(idServidor: string): void {
     const s = this.servidores.get(idServidor);
     if (!s || s.bucleActual !== null) return;
     void this.bucle(idServidor, s);
   }
 
-  /** Cuántos servidores tienen conexión abierta (para las pruebas y el diagnóstico). */
+  /** How many servers have an open connection (for tests and diagnostics). */
   conexionesAbiertas(): number {
     return this.servidores.size;
   }
 
-  /** Mantiene la conexión con el MCP y la repara si se corta, hasta que no quede nadie suscrito. */
+  /** Keeps the connection to the MCP and repairs it if it is cut, until nobody is left subscribed. */
   private async bucle(idServidor: string, s: Servidor): Promise<void> {
     const mio = Symbol("bucle");
     s.bucleActual = mio;
-    // La señal se fija al empezar: si luego se pausa (y se crea otra), este bucle termina y no «hereda» la nueva.
+    // The signal is fixed at the start: if it is later paused (and another is created), this loop ends and does not "inherit" the new one.
     const senal = s.parar.signal;
     try {
       await this.mantener(idServidor, s, senal);
@@ -139,9 +139,9 @@ export class ConcentradorEventos {
     while (!senal.aborted) {
       try {
         const destino = await this.resolver(idServidor);
-        if (!destino) return; // el servidor ya no existe o está desconectado
+        if (!destino) return; // the server no longer exists or is disconnected
         if ("sondear" in destino) {
-          // Sin SSE: se compara cada respuesta con la anterior. Si la consulta falla, se espera y se reintenta.
+          // Without SSE: each response is compared with the previous one. If the query fails, it waits and retries.
           await this.sondearBucle(idServidor, destino, s, senal);
           return;
         }
@@ -159,7 +159,7 @@ export class ConcentradorEventos {
           }
         }
       } catch {
-        /* conexión cortada o rechazada: se reintenta abajo */
+        /* connection cut or rejected: retried below */
       }
       if (senal.aborted) return;
       intentos += 1;
@@ -173,7 +173,7 @@ export class ConcentradorEventos {
     s: Servidor,
     senal: AbortSignal,
   ): Promise<void> {
-    // La primera lectura solo fija el punto de partida: lo que ya había no es «nuevo».
+    // The first read only sets the starting point: what was already there is not "new".
     let previos: Map<string, { status: string; version: number }> | null = null;
     while (!senal.aborted) {
       try {
@@ -203,7 +203,7 @@ export class ConcentradorEventos {
         }
         previos = new Map(trabajos.map((j) => [j.id, { status: j.status, version: j.version }]));
       } catch {
-        /* el MCP no contestó: se vuelve a intentar en el siguiente turno */
+        /* the MCP did not answer: it is tried again on the next turn */
       }
       if (senal.aborted) return;
       await this.espera(this.intervaloSondeo);
@@ -228,7 +228,7 @@ export class ConcentradorEventos {
       try {
         oyente(salida);
       } catch {
-        /* un oyente roto no afecta a los demás */
+        /* a broken listener does not affect the others */
       }
     }
   }
@@ -245,7 +245,7 @@ export class ConcentradorEventos {
     try {
       evento = EsquemaEvento.parse(JSON.parse(datos));
     } catch {
-      return; // un evento que no cumple el contrato se ignora (no se reenvía nada sin validar)
+      return; // an event that does not comply with the contract is ignored (nothing is forwarded without validating)
     }
     const salida: EventoParaCliente = {
       nombre,
@@ -258,7 +258,7 @@ export class ConcentradorEventos {
       try {
         oyente(salida);
       } catch {
-        /* un oyente roto no afecta a los demás */
+        /* a broken listener does not affect the others */
       }
     }
   }

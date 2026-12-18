@@ -1,19 +1,19 @@
 /**
- * Límite de intentos de acceso (doc 06 T3, doc 20 §3.2): frena la fuerza bruta y el «credential stuffing».
+ * Limit on sign-in attempts: stops brute force and credential stuffing.
  *
- *  - POR CUENTA (correo): bloqueo PROGRESIVO. Cada 5 fallos seguidos se bloquea más tiempo
- *    (1 min, 5 min, 15 min, 1 h…). Un acceso correcto lo pone a cero.
- *  - POR ORIGEN (IP): como mucho 20 fallos en 15 minutos desde la misma dirección.
+ *  - PER ACCOUNT (email): PROGRESSIVE lock. Every 5 failures in a row the lock gets longer
+ *    (1 min, 5 min, 15 min, 1 h…). A successful sign-in resets it.
+ *  - PER ORIGIN (IP): at most 20 failures in 15 minutes from the same address.
  *
- * Está en MEMORIA del proceso: vale para una sola instancia del servidor (la arquitectura actual).
- * Si algún día hay varias instancias o hace falta que sobreviva a un reinicio, se cambia por una tabla
- * de PostgreSQL sin tocar a quien lo usa (la interfaz es la misma).
+ * It lives in the process MEMORY: valid for a single server instance (the current architecture).
+ * If there are ever several instances or it must survive a restart, it is swapped for a PostgreSQL
+ * table without touching its callers (the interface is the same).
  */
 
 const VENTANA_IP_MS = 15 * 60 * 1000;
 const MAX_FALLOS_IP = 20;
 const FALLOS_POR_TRAMO = 5;
-/** Segundos de bloqueo según el tramo (5 fallos = tramo 1, 10 = tramo 2…). El último se repite. */
+/** Lock seconds per tier (5 failures = tier 1, 10 = tier 2…). The last one repeats. */
 const BLOQUEOS_S = [60, 300, 900, 3600];
 const MAX_ENTRADAS = 10_000;
 
@@ -28,7 +28,7 @@ export class Limitador {
 
   constructor(private readonly ahora: () => number = Date.now) {}
 
-  /** Si hay bloqueo vigente, devuelve los segundos que faltan; si no, `null`. */
+  /** If a lock is in force, returns the seconds left; otherwise `null`. */
   bloqueo(ip: string, cuenta: string): number | null {
     const t = this.ahora();
     const c = this.cuentas.get(cuenta.toLowerCase());
@@ -40,13 +40,13 @@ export class Limitador {
     return null;
   }
 
-  /** Anota un fallo. Devuelve los segundos del bloqueo si ESTE fallo acaba de iniciar uno de la cuenta; si no, `null`. */
-  /** Fallos seguidos de la cuenta (0 si no hay). */
+  /** Records a failure. Returns the lock's seconds if THIS failure has just started one for the account; otherwise `null`. */
+  /** Failures in a row for the account (0 if none). */
   fallos(cuenta: string): number {
     return this.cuentas.get(cuenta.toLowerCase())?.fallos ?? 0;
   }
 
-  /** Segundos que faltan del bloqueo de ESA CUENTA (no el de la IP), o `null` si no está bloqueada. */
+  /** Seconds left of THAT ACCOUNT's lock (not the IP's), or `null` if it is not locked. */
   bloqueoCuenta(cuenta: string): number | null {
     const c = this.cuentas.get(cuenta.toLowerCase());
     const t = this.ahora();
@@ -72,7 +72,7 @@ export class Limitador {
     return nuevoBloqueo;
   }
 
-  /** Un acceso correcto olvida los fallos de esa cuenta (no los de la IP). */
+  /** A successful sign-in forgets that account's failures (not the IP's). */
   registrarExito(cuenta: string): void {
     this.cuentas.delete(cuenta.toLowerCase());
   }
@@ -81,7 +81,7 @@ export class Limitador {
     return (this.ips.get(ip) ?? []).filter((x) => x > t - VENTANA_IP_MS);
   }
 
-  /** Evita que la memoria crezca sin límite si alguien prueba millones de correos distintos. */
+  /** Prevents memory from growing without limit if someone tries millions of different emails. */
   private limpiar(t: number): void {
     if (this.cuentas.size > MAX_ENTRADAS) {
       for (const [k, v] of this.cuentas) if (v.bloqueadoHasta < t) this.cuentas.delete(k);

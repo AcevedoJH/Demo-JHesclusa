@@ -1,11 +1,11 @@
 /**
- * Alta de un servidor MCP EXTERNO (BE-6, paso 6.4): `POST /servers` con `origin: "external"`.
+ * Registering an EXTERNAL MCP server: `POST /servers` with `origin: "external"`.
  *
- * Es lo más delicado del panel: se conecta a un servidor de un TERCERO. Por eso, por orden y sin tocar la red
- * hasta que todo lo barato esté bien: sesión con 2FA (a cualquier rol) → límite → contraseña confirmada hace
- * poco → cuerpo válido → declaración de confianza firmada (texto vigente + huella exacta) → URL permitida y host
- * no bloqueado → límites por persona → SOLO ENTONCES la sonda (`tools/list` por el cliente seguro). El servidor y
- * su declaración sellada se guardan en UNA transacción: o quedan los dos o ninguno.
+ * It is the most delicate part of the panel: it connects to a THIRD PARTY's server. That is why, in order and without touching the network
+ * until everything cheap is fine: session with 2FA (any role) → limit → recently confirmed password → valid body →
+ * signed trust declaration (current text + exact fingerprint) → allowed URL and host
+ * not blocked → per-person limits → ONLY THEN the probe (`tools/list` through the secure client). The server and
+ * its sealed declaration are stored in ONE transaction: either both remain or neither.
  */
 import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { createHash } from "node:crypto";
@@ -31,7 +31,7 @@ import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { limitarLlamadasAlServidor } from "./limiteUpstream";
 import { exigirUsable, servidorAApi, servidorDeLaPersona } from "./manejadoresServidores";
 
-/** Máximo de servidores externos por persona (cada uno es una superficie de riesgo; doc 12). */
+/** Maximum external servers per person (each one is a risk surface). */
 export const MAX_EXTERNOS_POR_PERSONA = 5;
 const MAX_SERVIDORES_TOTAL = 20;
 
@@ -40,9 +40,9 @@ const AltaExterna = z
     origin: z.literal("external"),
     name: z.string().trim().min(1).max(60),
     slug: z.string().trim().optional(),
-    /** Dirección PÚBLICA del endpoint MCP (https). */
+    /** PUBLIC address of the MCP endpoint (https). */
     url: z.string().trim().min(1).max(2048),
-    /** Credencial que acepta ese servidor (se envía como `Authorization: Bearer`). */
+    /** Credential that server accepts (sent as `Authorization: Bearer`). */
     token: z.string().min(1).max(2000),
     category: z.enum(CATEGORIAS_SERVIDOR).default("otros"),
     transport: z.literal("streamable-http").optional(),
@@ -58,7 +58,7 @@ const Declaracion = z
   })
   .strict();
 
-/** El identificador de sesión NO se guarda tal cual (es una credencial): solo una huella corta. */
+/** The session identifier is NOT stored as is (it is a credential): only a short fingerprint. */
 const huellaSesion = (token: string) =>
   createHash("sha256").update(token).digest("hex").slice(0, 16);
 
@@ -70,8 +70,8 @@ function camposInvalidos(e: z.ZodError) {
 }
 
 /**
- * Quien puede firmar una declaración (alta o reconfirmación): sesión, 2FA activado (a TODOS los roles: un externo
- * recibe lo que tu agente le envíe; doc 20 §3.5), límite de llamadas y contraseña confirmada hace poco.
+ * Who may sign a declaration (registration or re-confirmation): session, 2FA enabled (for ALL roles: an external server
+ * receives whatever your agent sends it), call limit and recently confirmed password.
  */
 async function exigirFirmante(req: Request, srv: Servidor) {
   const s = await exigirSesion(req, srv);
@@ -84,7 +84,7 @@ async function exigirFirmante(req: Request, srv: Servidor) {
   return s;
 }
 
-/** La declaración firmada: casilla marcada y texto exacto (versión vigente + huella). `422 trust_required` si no. */
+/** The signed declaration: ticked box and exact text (current version + fingerprint). `422 trust_required` otherwise. */
 function leerDeclaracion(cruda: unknown) {
   const d = Declaracion.safeParse(cruda);
   if (!d.success || !d.data.accepted) {
@@ -101,7 +101,7 @@ function leerDeclaracion(cruda: unknown) {
   return texto;
 }
 
-/** `crudo` es el cuerpo JSON ya leído (el cuerpo de una petición solo se puede leer una vez). */
+/** `crudo` is the JSON body already read (a request body can only be read once). */
 export async function servidorAnadirExterno(
   req: Request,
   srv: Servidor,
@@ -116,7 +116,7 @@ export async function servidorAnadirExterno(
 
   const texto = leerDeclaracion(crudaDeclaracion);
 
-  // Dirección: https, pública, sin credenciales ni IP; el host no puede estar bloqueado.
+  // Address: https, public, without credentials or IP; the host cannot be blocked.
   let destino;
   try {
     destino = validarUrlExterna(c.url);
@@ -154,7 +154,7 @@ export async function servidorAnadirExterno(
     throw new ErrorHttp(409, "already_exists");
   }
 
-  // La sonda: una conexión real con límites. El cliente seguro está anclado a ESTE host (el token no viaja a otro).
+  // The probe: a real connection with limits. The secure client is pinned to THIS host (the token does not travel to another).
   const fetchExterno = fetchDeExterno(srv, destino.host);
   let sonda;
   try {
@@ -192,9 +192,9 @@ export async function servidorAnadirExterno(
       urlAdmin: null,
       tokenAdminCifrado: null,
       urlMcp: destino.canonica,
-      // El token queda atado a esta fila Y a este uso (no se puede copiar a otro servidor).
+      // The token is bound to this row AND to this use (it cannot be copied to another server).
       tokenMcpCifrado: srv.boveda.cifrar(c.token, contextoTokenMcp(id)),
-      // Lo aceptado al firmar: solo esas herramientas; una nueva queda bloqueada hasta que la persona la active.
+      // What was accepted on signing: only those tools; a new one stays blocked until the person enables it.
       herramientasPermitidas: sonda.herramientas.map((h) => h.name),
       categoria: c.category,
       host: destino.host,
@@ -223,7 +223,7 @@ export async function servidorAnadirExterno(
       motivo: "alta",
     });
   });
-  // La contraseña confirmada se gasta en esta acción: la siguiente alta pide confirmarla otra vez.
+  // The confirmed password is spent on this action: the next registration asks to confirm it again.
   olvidarReautenticacion(s.token);
   await anotar(srv.bd, {
     actor: s.idUsuario,
@@ -251,10 +251,10 @@ export async function servidorAnadirExterno(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Reconfirmación (6.6)                                                                        */
+/* Re-confirmation */
 /* ------------------------------------------------------------------------------------------ */
 
-/** El servidor externo de la persona, conectado; `404` si no es suyo o no es externo. */
+/** The person's external server, connected; `404` if it is not theirs or not external. */
 async function externoDeLaPersona(srv: Servidor, idUsuario: string, sid: string) {
   const fila = await servidorDeLaPersona(srv, idUsuario, sid);
   if (fila.origen !== "external" || !fila.urlMcp || !fila.tokenMcpCifrado || !fila.host) {
@@ -265,7 +265,7 @@ async function externoDeLaPersona(srv: Servidor, idUsuario: string, sid: string)
   return { ...fila, urlMcp: fila.urlMcp, tokenMcpCifrado: fila.tokenMcpCifrado, host: fila.host };
 }
 
-/** Conecta con el externo AHORA y devuelve lo que anuncia. Mismos errores que el alta. */
+/** Connects to the external server NOW and returns what it advertises. Same errors as registration. */
 async function sondaActual(srv: Servidor, f: Awaited<ReturnType<typeof externoDeLaPersona>>) {
   const token = srv.boveda.descifrar(f.tokenMcpCifrado, contextoTokenMcp(f.id));
   try {
@@ -290,8 +290,8 @@ async function sondaActual(srv: Servidor, f: Awaited<ReturnType<typeof externoDe
 }
 
 /**
- * `GET /servers/:sid/reconfirmation`: lo que cambió el servidor desde que se firmó (nombres de herramientas añadidas,
- * quitadas y modificadas), pidiéndoselo AHORA. Solo lectura: no cambia nada. Sirve para leerlo ANTES de reconfirmar.
+ * `GET /servers/:sid/reconfirmation`: what changed on the server since it was signed (names of added,
+ * removed and modified tools), asking it NOW. Read-only: it changes nothing. It serves to read it BEFORE re-confirming.
  */
 export async function servidorRevisarCambios(
   req: Request,
@@ -304,7 +304,7 @@ export async function servidorRevisarCambios(
   const sonda = await sondaActual(srv, f);
   const dif = comparar(f.herramientasAceptadas, sonda.herramientas);
   const cambio = f.huellaHerramientas !== sonda.huella;
-  // Si lo que anuncia ya no es lo firmado, queda marcado (aunque la revisión sea lo primero que se mire).
+  // If what it advertises is no longer what was signed, it is flagged (even if the review is the first thing looked at).
   if (cambio) await marcarSiCambio(srv.bd, f, sonda.herramientas);
   return json({
     requires_reconfirmation: f.requiereReconfirmacion || cambio,
@@ -319,10 +319,10 @@ export async function servidorRevisarCambios(
 }
 
 /**
- * `POST /servers/:sid/reconfirm` `{ trust_declaration }`: la persona ha leído lo que cambió y vuelve a firmar. Mismas
- * exigencias que el alta (2FA, contraseña confirmada hace poco —se gasta—, texto vigente con su huella). Se vuelve a
- * conectar con el servidor y se guarda la lista de AHORA como la firmada. Los permisos se conservan para las
- * herramientas que siguen; una herramienta NUEVA queda bloqueada hasta que la persona la active.
+ * `POST /servers/:sid/reconfirm` `{ trust_declaration }`: the person has read what changed and signs again. Same
+ * requirements as registration (2FA, recently confirmed password —spent—, current text with its fingerprint). It connects
+ * to the server again and stores NOW's list as the signed one. Permissions are kept for the tools that
+ * remain; a NEW tool stays blocked until the person enables it.
  */
 export async function servidorReconfirmar(
   req: Request,
@@ -350,7 +350,7 @@ export async function servidorReconfirmar(
         versionServidor: sonda.versionServidor,
         ultimoEstado: "online",
         ultimaComprobacion: ahora,
-        // Se conserva lo que la persona tenía activado y que sigue existiendo; lo nuevo, bloqueado.
+        // What the person had enabled and still exists is kept; what is new, blocked.
         herramientasPermitidas: previas === null ? null : previas.filter((n) => nombres.has(n)),
         version: f.version + 1,
       })
@@ -373,7 +373,7 @@ export async function servidorReconfirmar(
     });
   });
   olvidarReautenticacion(s.token);
-  // La conexión que tenía el gateway era con la lista anterior: se abre otra limpia.
+  // The gateway's connection was with the previous list: a clean one is opened.
   await poolDe(srv).cerrarServidor(f.id);
   const dif = comparar(f.herramientasAceptadas, sonda.herramientas);
   await anotar(srv.bd, {

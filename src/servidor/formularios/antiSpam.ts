@@ -1,10 +1,10 @@
 /**
- * Limitador de envíos en memoria. Lo usa «olvidé mi contraseña» (3 por hora y por IP).
+ * In-memory limiter of sends. Used by "forgot my password" (3 per hour per IP).
  *
- * Los formularios públicos de contacto y denuncias ya NO pasan por el panel (2026-12-13, ADR-049): los recibe el Worker
- * de formularios (doc 43), que verifica reCAPTCHA v3 y limita por IP. Aquí solo queda la ventana deslizante EN MEMORIA
- * por IP: no se guarda la IP en la base de datos ni se mezcla con el limitador del acceso (que cuenta fallos):
- * cada intento gasta uno.
+ * The public contact and report forms NO longer go through the panel: they are received by the Forms
+ * Worker, which verifies reCAPTCHA v3 and limits per IP. What remains here is only the IN-MEMORY sliding window
+ * per IP: the IP is not stored in the database nor mixed with the sign-in limiter (which counts failures):
+ * each attempt spends one.
  */
 export class LimiteEnvios {
   private porIp = new Map<string, number[]>();
@@ -14,7 +14,7 @@ export class LimiteEnvios {
     private readonly ahora: () => number = Date.now,
   ) {}
 
-  /** Segundos que faltan si esa IP ya agotó sus envíos de la ventana; `null` si puede enviar. */
+  /** Seconds left if that IP has used up its sends for the window; `null` if it may send. */
   espera(ip: string): number | null {
     const t = this.ahora();
     const recientes = (this.porIp.get(ip) ?? []).filter((x) => x > t - this.ventanaMs);
@@ -22,7 +22,7 @@ export class LimiteEnvios {
     return null;
   }
 
-  /** Anota un envío aceptado (también los que el campo trampa descarta: un robot no debe poder sondear gratis). */
+  /** Records an accepted send (also those the honeypot field discards: a robot must not be able to probe for free). */
   anotar(ip: string): void {
     const t = this.ahora();
     const recientes = (this.porIp.get(ip) ?? []).filter((x) => x > t - this.ventanaMs);

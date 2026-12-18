@@ -1,11 +1,11 @@
 /**
- * Aviso al TITULAR de que un permiso de administración delegada caduca pronto (BE-13, decisión A2 del 2026-12-10:
- * sin tope duro de caducidad, pero con aviso 7 días antes para renovarlo o dejarlo morir). Una pasada al día.
+ * Notice to the OWNER that a delegated-admin permission expires soon (no hard cap on expiry, but a notice
+ * 7 days ahead to renew it or let it lapse). One pass a day.
  *
- * Una sola vez por concesión: la tabla `admin_grants` es de solo añadir, así que «ya avisado» se apunta en la
- * auditoría (`admin.aviso_caducidad`, referencia = id de la concesión) y solo si el correo SALIÓ. Si no hay
- * proveedor o falla, se reintenta en la siguiente pasada. El correo lleva el correo de la persona (el titular ya lo
- * conoce) y la fecha; nunca contraseñas ni enlaces con token.
+ * Only once per grant: the `admin_grants` table is append-only, so "already notified" is recorded in the
+ * audit trail (`admin.aviso_caducidad`, reference = the grant id) and only if the email WENT OUT. If there is no
+ * provider or it fails, it is retried on the next pass. The email carries the person's email (the owner already
+ * knows it) and the date; never passwords nor links with a token.
  */
 import { and, asc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
@@ -61,7 +61,7 @@ export async function avisarCaducidades(srv: Servidor, ahora: Date = new Date())
     if (avisadas.has(g.id)) continue;
     const cuando = g.caducaEn!;
     const permisos = g.permisos.join(", ");
-    // Sin elegir idioma, el castellano (es un aviso del sistema, sin pantalla de por medio).
+    // If no language was chosen, Spanish (it is a system notice, with no screen in between).
     const idioma = await idiomaNotificaciones(srv.bd, titular.id, "es");
     const dia = fechaHoraCorreo(cuando, idioma === "en" ? "en" : "es");
     const texto =

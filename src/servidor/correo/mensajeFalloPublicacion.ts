@@ -1,16 +1,16 @@
 /**
- * Correo de «una publicación o un envío ha fallado» (Preferencias → Avisos, 2026-12-14). Va con el NOMBRE del servidor,
- * el tipo de envío (Instagram, webhook, correo) y la frase del motivo que ya da el MCP; NUNCA el texto de la
- * publicación, las direcciones, los destinatarios ni nada del contenido. Si hay varios fallos juntos, un solo correo.
+ * Email "a publication or a send has failed". It carries the server's NAME,
+ * the type of send (Instagram, webhook, email) and the phrase of the reason the MCP already gives; NEVER the text of the
+ * publication, addresses, recipients or anything of the content. If there are several failures together, a single email.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
 
 export interface FalloParaCorreo {
   servidor: string;
-  /** `instagram`, `webhook` o `email`. */
+  /** `instagram`, `webhook` or `email`. */
   modulo: string;
-  /** Frase del motivo (ya traducida por el MCP); puede faltar. */
+  /** Phrase of the reason (already translated by the MCP); it may be missing. */
   motivo: string | null;
 }
 
@@ -21,7 +21,7 @@ export interface DatosFalloPublicacion {
   fallos: FalloParaCorreo[];
 }
 
-/** Líneas que se listan como máximo; el resto se resume en «y N más». */
+/** Lines listed at most; the rest is summarised as "and N more". */
 export const MAX_FALLOS_LISTADOS = 10;
 
 const NOMBRE_MODULO: Record<string, { es: string; en: string }> = {
@@ -30,7 +30,7 @@ const NOMBRE_MODULO: Record<string, { es: string; en: string }> = {
   email: { es: "Correo", en: "Email" },
 };
 
-/** Un motivo cabe en una línea: sin saltos y con un máximo de caracteres. */
+/** A reason fits on one line: no line breaks and a maximum number of characters. */
 const limpio = (t: string | null) => (t ? t.replace(/\s+/g, " ").trim().slice(0, 200) : "");
 
 export function mensajeFalloPublicacion(d: DatosFalloPublicacion): MensajeCorreo {

@@ -1,20 +1,20 @@
 /**
- * INACTIVIDAD DE 12 MESES (doc 20 §3.8b, decisión D4). Una pasada al día (`arranque.ts`):
+ * 12-MONTH INACTIVITY. One pass a day (`arranque.ts`):
  *
- *   0. Pone al día `ultimo_acceso_en` con lo más reciente que se sepa de la persona: su sesión o el último uso de un
- *      token de gateway (las sesiones se borran al cerrarse, por eso el dato vive en la propia cuenta).
- *   1. Si alguien con aviso puesto volvió a tener actividad, se borra el aviso (el reloj empieza de nuevo).
- *   2. A quien lleva ≥ 335 días (11 meses) sin actividad le manda un correo. SOLO si el correo se ENTREGA (el Worker
- *      confirma que Brevo lo aceptó) se anota `aviso_inactividad_en`. Sin aviso entregado NO se programa ninguna baja.
- *   3. A quien tiene el aviso con ≥ 30 días Y ≥ 365 días sin actividad le programa la baja con los 14 días de gracia
- *      de siempre (BE-14): los 30 días del aviso caen DENTRO de los 12 meses y la gracia viene DESPUÉS.
+ *   0. Brings `ultimo_acceso_en` up to date with the most recent thing known about the person: their session or the last use of a
+ *      gateway token (sessions are deleted when closed, which is why the datum lives on the account itself).
+ *   1. If someone with a notice set became active again, the notice is erased (the clock starts anew).
+ *   2. Whoever has gone ≥ 335 days (11 months) without activity gets an email. ONLY if the email is DELIVERED (the Worker
+ *      confirms the provider accepted it) is `aviso_inactividad_en` recorded. Without a delivered notice NO deletion is scheduled.
+ *   3. Whoever has had the notice for ≥ 30 days AND ≥ 365 days without activity gets their deletion scheduled with the usual 14 days of grace:
+ *      the notice's 30 days fall WITHIN the 12 months and the grace comes AFTER.
  *
- * Quedan fuera, siempre: el titular, las cuentas no activas y las que tienen o tuvieron una penalización (son
- * intocables, pueden ser evidencia). Las personas elegibles a las que no se ha podido avisar las cuenta
- * `contarSinAviso` para que el titular lo vea en su buzón.
+ * Always left out: the owner, non-active accounts and those that have or had a penalty (they are
+ * untouchable, they may be evidence). Eligible people who could not be warned are counted by
+ * `contarSinAviso` so the owner can see it in their inbox.
  *
- * Límite por pasada (`MAX_AVISOS_POR_PASADA`): el Worker de avisos tiene un tope diario de correos (doc 39); así un
- * primer día con muchas cuentas atrasadas no se come la cuota de invitaciones y verificaciones.
+ * Cap per pass (`MAX_AVISOS_POR_PASADA`): the notice Worker has a daily cap on emails; this way a
+ * first day with many backlogged accounts does not eat the quota of invitations and verifications.
  */
 import { and, eq, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -33,13 +33,13 @@ const DIA_MS = 24 * 60 * 60_000;
 
 export interface ResultadoInactividad {
   avisadas: number;
-  /** Elegibles a las que no se pudo entregar el aviso en esta pasada (se reintenta mañana). */
+  /** Eligible people to whom the notice could not be delivered in this pass (retried tomorrow). */
   sinEntregar: number;
   bajasProgramadas: number;
   avisosRetirados: number;
 }
 
-/** Quién puede entrar en este proceso: activa, no titular, sin avisos ni suspensión/bloqueo en el historial, sin baja. */
+/** Who can enter this process: active, not the owner, with no warnings or suspension/block in the history, no pending deletion. */
 function elegible(bd: Bd) {
   return and(
     eq(user.estado, "active"),
@@ -59,7 +59,7 @@ function elegible(bd: Bd) {
 
 const hace = (ahora: Date, dias: number) => new Date(ahora.getTime() - dias * DIA_MS);
 
-/** Cuántas cuentas elegibles llevan ≥ 11 meses sin actividad y NO tienen aviso entregado (para el buzón del titular). */
+/** How many eligible accounts have gone ≥ 11 months without activity and have NO delivered notice (for the owner's inbox). */
 export async function contarSinAviso(bd: Bd, ahora: Date = new Date()): Promise<number> {
   const [r] = await bd
     .select({ n: sql<number>`count(*)::int` })
@@ -86,8 +86,8 @@ export async function revisarInactividad(
     avisosRetirados: 0,
   };
 
-  // 0. Lo más reciente que se sabe de cada cuenta ACTIVA (nunca retrocede: `greatest`). Las no activas son intocables
-  //    (trigger de la BD, migración 0018) y no entran en este proceso.
+  // 0. The most recent thing known about each ACTIVE account (it never goes backwards: `greatest`). Non-active ones are untouchable
+  //    (database trigger, migration 0018) and do not enter this process.
   await bd.execute(sql`
     update "user" u set "ultimo_acceso_en" = greatest(
       coalesce(u."ultimo_acceso_en", u."created_at"),
@@ -95,7 +95,7 @@ export async function revisarInactividad(
       coalesce((select max(t."ultimo_uso") from "tokens_gateway" t where t."propietario" = u."id"), u."created_at")
     ) where u."estado" = 'active'`);
 
-  // 1. Volvió después del aviso (y no hay baja en marcha): se olvida el aviso.
+  // 1. They came back after the notice (and no deletion is under way): the notice is forgotten.
   const retirados = await bd
     .update(user)
     .set({ avisoInactividadEn: null })
@@ -110,7 +110,7 @@ export async function revisarInactividad(
     .returning({ id: user.id });
   r.avisosRetirados = retirados.length;
 
-  // 2. Avisar a quien llega a los 11 meses.
+  // 2. Warn whoever reaches 11 months.
   const candidatas = await bd
     .select({ id: user.id, email: user.email, ultimo: user.ultimoAccesoEn })
     .from(user)
@@ -124,7 +124,7 @@ export async function revisarInactividad(
     .orderBy(user.ultimoAccesoEn)
     .limit(MAX_AVISOS_POR_PASADA);
   for (const c of candidatas) {
-    // Fecha límite = la que cumpla las dos reglas: 12 meses sin actividad Y al menos 30 días desde hoy.
+    // Deadline = the one satisfying both rules: 12 months without activity AND at least 30 days from today.
     const limite = new Date(
       Math.max(
         (c.ultimo ?? ahora).getTime() + DIAS_PARA_BAJA * DIA_MS,
@@ -150,7 +150,7 @@ export async function revisarInactividad(
       r.sinEntregar++;
       continue;
     }
-    // Se anota solo si la cuenta SIGUE siendo elegible (en medio pudo entrar o ser penalizada).
+    // Recorded only if the account is STILL eligible (it may have signed in or been penalised in between).
     const marcada = await bd
       .update(user)
       .set({ avisoInactividadEn: ahora })
@@ -162,7 +162,7 @@ export async function revisarInactividad(
     }
   }
 
-  // 3. Programar la baja: aviso entregado hace ≥ 30 días Y ≥ 365 días sin actividad.
+  // 3. Schedule the deletion: notice delivered ≥ 30 days ago AND ≥ 365 days without activity.
   const vencidas = await bd
     .update(user)
     .set({ bajaProgramadaEn: new Date(ahora.getTime() + DIAS_DE_GRACIA_BAJA * DIA_MS) })

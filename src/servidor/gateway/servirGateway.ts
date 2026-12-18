@@ -1,7 +1,7 @@
 /**
- * Une el gateway con Next: los archivos `src/app/mcp/[slug]/route.ts` hacen
+ * Joins the gateway with Next: the files `src/app/mcp/[slug]/route.ts` do
  *     export const POST = servirGateway();
- * (Equivale a `servir` de la API del panel, pero con otra puerta: token de gateway, sin cookies.)
+ * (Equivalent to `servir` of the panel API, but with another door: gateway token, no cookies.)
  */
 import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
@@ -14,7 +14,7 @@ export function servirGateway() {
     req: Request,
     contexto?: { params?: Promise<Record<string, string>> },
   ): Promise<Response> => {
-    // Leer algo de la petición la marca como dinámica (si no, Next intentaría prerrenderizarla al compilar).
+    // Reading something from the request marks it as dynamic (otherwise Next would try to prerender it at build time).
     req.headers.get("authorization");
     let srv;
     try {

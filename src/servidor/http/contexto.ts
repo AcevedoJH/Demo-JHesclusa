@@ -1,6 +1,6 @@
 /**
- * Lo que necesita cualquier manejador de la API (se crea una vez al arrancar, ver `arranque.ts`) y las
- * utilidades comunes: leer el cuerpo con Zod, exigir sesión y CSRF, y copiar las cookies de la librería.
+ * What any API handler needs (created once at startup, see `arranque.ts`) and the common
+ * utilities: read the body with Zod, require a session and CSRF, and copy the library's cookies.
  */
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 import type { ObtenerClaves } from "../seguridad/accessJwt";
@@ -33,45 +33,45 @@ export interface Servidor {
   bd: Bd;
   auth: Auth;
   limitador: Limitador;
-  /** Secreto para firmar los tokens CSRF (derivado, no es el secreto de sesiones tal cual). */
+  /** Secret used to sign CSRF tokens (derived; it is not the session secret as-is). */
   secretoCsrf: string;
-  /** Origen del panel (`https://dominio`), para comprobar `Origin`. */
+  /** Origin of the panel (`https://domain`), to check `Origin`. */
   origenPanel: string;
   produccion: boolean;
-  /** Cifrado de los secretos guardados (p. ej. el `ADMIN_TOKEN` de cada servidor MCP). */
+  /** Encryption of the stored secrets (e.g. the `ADMIN_TOKEN` of each MCP server). */
   boveda: Boveda;
-  /** Reparte los eventos en tiempo real de los servidores MCP a quien está viendo la bandeja. */
+  /** Delivers the MCP servers' real-time events to whoever is watching the inbox. */
   eventos: ConcentradorEventos;
-  /** Reparte en tiempo real los avisos del buzón (ADR-032) a quien tiene abierta la conexión de eventos. */
+  /** Delivers the notice inbox's real-time notices to whoever has the events connection open. */
   avisos: EmisorAvisos;
-  /** Envío de correo (hoy sin proveedor: ver `correo/enviador.ts`). */
+  /** Email sending (without a provider today: see `correo/enviador.ts`). */
   correo: EnviadorCorreo;
   /**
-   * Claves con las que el WORKER DE FORMULARIOS firma sus entregas (doc 43 §7). Ausente = el punto de entrada interno
-   * responde 503 y no guarda nada. `siguiente` solo existe mientras se rota el secreto.
+   * Keys with which the FORMS WORKER signs its deliveries. Absent = the internal entry point
+   * answers 503 and stores nothing. `siguiente` only exists while the secret is being rotated.
    */
   firmaFormularios?: ClavesFirma | null;
-  /** Límite de peticiones de «olvidé mi contraseña» por IP (3 por hora; en memoria). */
+  /** Limit of "forgot my password" requests per IP (3 per hour; in memory). */
   limiteRecuperacion: LimiteEnvios;
-  /** `fetch` con el que se habla con los servidores MCP (se sustituye en las pruebas). */
+  /** `fetch` used to talk to the MCP servers (replaced in tests). */
   fetchMcp?: typeof fetch;
-  /** Clave con la que se SELLAN las declaraciones de confianza (derivada del secreto del servicio). */
+  /** Key with which the trust declarations are SEALED (derived from the service secret). */
   claveSello: Buffer;
   /**
-   * `fetch` con el que se habla con servidores MCP EXTERNOS. En producción no se define: se usa el cliente
-   * seguro anti-SSRF (`seguridad/fetchSeguro.ts`). Solo las pruebas lo sustituyen.
+   * `fetch` used to talk to EXTERNAL MCP servers. It is not defined in production: the secure
+   * anti-SSRF client is used (`seguridad/fetchSeguro.ts`). Only tests replace it.
    */
   fetchExterno?: typeof fetch;
-  /** Proveedores de acceso (Google, Microsoft, GitHub) activos. Ausente = ninguno (el acceso social queda apagado). */
+  /** Active sign-in providers (Google, Microsoft, GitHub). Absent = none (social sign-in is switched off). */
   social?: RegistroProveedores;
-  /** Claves públicas de Cloudflare Access (solo las pruebas las sustituyen; en producción se descargan). */
+  /** Cloudflare Access public keys (only tests replace them; in production they are downloaded). */
   clavesAccess?: ObtenerClaves;
 }
 
-/** Parámetros de la ruta (`/servers/:sid/posts/:id` → `{ sid, id }`). */
+/** Route parameters (`/servers/:sid/posts/:id` → `{ sid, id }`). */
 export type Parametros = Record<string, string>;
 
-/** IP de quien llama. Detrás del túnel de Cloudflare es `CF-Connecting-IP`; si no, el primer `X-Forwarded-For`. */
+/** IP of the caller. Behind the Cloudflare tunnel it is `CF-Connecting-IP`; otherwise the first `X-Forwarded-For`. */
 export function ipDe(req: Request): string {
   return (
     req.headers.get("cf-connecting-ip") ??
@@ -80,10 +80,10 @@ export function ipDe(req: Request): string {
   );
 }
 
-/** Tope del cuerpo de cualquier petición JSON del panel (todas son formularios pequeños). Revisión de abuso, BE-18. */
+/** Cap on the body of any JSON request to the panel (they are all small forms). Abuse review. */
 export const MAX_CUERPO_BYTES = 256 * 1024;
 
-/** Lee el cuerpo como texto con tope: rechaza con `413` por la cabecera y, si miente, por lo realmente leído. */
+/** Reads the body as text with a cap: rejects with `413` from the header and, if it lies, from what was actually read. */
 async function leerTextoAcotado(req: Request): Promise<string> {
   const declarada = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarada) && declarada > MAX_CUERPO_BYTES) {
@@ -94,7 +94,7 @@ async function leerTextoAcotado(req: Request): Promise<string> {
   return texto;
 }
 
-/** Lee el cuerpo JSON y lo valida; si no cumple, `422 validation_failed` con los campos que fallan. */
+/** Reads the JSON body and validates it; if it does not comply, `422 validation_failed` with the failing fields. */
 export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
   let crudo: unknown;
   try {
@@ -112,7 +112,7 @@ export async function leerJson<T>(req: Request, esquema: z.ZodType<T>): Promise<
   return r.data;
 }
 
-/** Como `leerJson`, pero un cuerpo vacío vale `{}` (acciones que solo llevan la versión en `If-Match`). */
+/** Like `leerJson`, but an empty body counts as `{}` (actions that only carry the version in `If-Match`). */
 export async function leerJsonOpcional<T>(req: Request, esquema: z.ZodType<T>): Promise<T> {
   const texto = await leerTextoAcotado(req);
   if (texto.trim() === "") return esquema.parse({});
@@ -131,7 +131,7 @@ export async function leerJsonOpcional<T>(req: Request, esquema: z.ZodType<T>): 
   return r.data;
 }
 
-/** Respuesta JSON que nunca se guarda en cachés (ni del navegador ni de intermediarios). */
+/** JSON response that is never stored in caches (neither the browser's nor intermediaries'). */
 export function json(cuerpo: unknown, status = 200, extra?: Headers): Response {
   const h = new Headers(extra);
   h.set("content-type", "application/json");
@@ -145,17 +145,17 @@ export function sinContenido(extra?: Headers): Response {
   return new Response(null, { status: 204, headers: h });
 }
 
-/** Copia las cookies (`Set-Cookie`) que ha puesto la librería de acceso a nuestra respuesta. */
+/** Copies the cookies (`Set-Cookie`) set by the sign-in library onto our response. */
 export function cookiesDe(respuestaLibreria: Response, destino = new Headers()): Headers {
   for (const c of respuestaLibreria.headers.getSetCookie()) destino.append("set-cookie", c);
   return destino;
 }
 
-/** Antes de cualquier acción que modifica: comprueba el origen y el token CSRF (`403 csrf_invalid`). */
+/** Before any action that modifies data: checks the origin and the CSRF token (`403 csrf_invalid`). */
 export function exigirMutacion(req: Request, srv: Servidor): void {
   if (!METODOS_QUE_MODIFICAN.has(req.method)) return;
-  // La entrega del Worker de formularios es de servidor a servidor: sin navegador, sin cookies y sin token CSRF.
-  // Su protección es la firma HMAC (`firmaFormularios.ts`), que se exige dentro del propio manejador.
+  // The Forms Worker's delivery is server-to-server: no browser, no cookies and no CSRF token.
+  // Its protection is the HMAC signature (`firmaFormularios.ts`), which is required inside the handler itself.
   if (new URL(req.url).pathname === RUTA_FORMULARIOS_INTERNA) return;
   const cookie = leerCookie(req.headers.get("cookie"), nombreCookieCsrf(srv.produccion));
   if (
@@ -168,14 +168,14 @@ export function exigirMutacion(req: Request, srv: Servidor): void {
 
 export interface SesionActual {
   idUsuario: string;
-  /** Token de la sesión de esta petición (sirve para marcar «este dispositivo»). */
+  /** Token of this request's session (used to mark "this device"). */
   token: string;
 }
 
 /**
- * SESIÓN LIMITADA: la de cualquier persona con sesión, esté su cuenta activa, suspendida o bloqueada. Solo la usan
- * las rutas que una cuenta no activa SÍ puede tocar (`GET /me`, `account/status`, `account/statement`). `401` si no
- * hay sesión.
+ * LIMITED SESSION: that of any signed-in person, whether their account is active, suspended or blocked. Only used
+ * by the routes that a non-active account CAN touch (`GET /me`, `account/status`, `account/statement`). `401` if there
+ * is no session.
  */
 export async function exigirSesionLimitada(req: Request, srv: Servidor): Promise<SesionActual> {
   const s = await srv.auth.api.getSession({ headers: req.headers });
@@ -185,11 +185,11 @@ export async function exigirSesionLimitada(req: Request, srv: Servidor): Promise
 }
 
 /**
- * Cierre por inactividad (Preferencias → Seguridad): si la persona lo eligió y lleva más tiempo sin actividad (el
- * navegador lo avisa con `POST /me/activity`), la sesión se BORRA y se responde como si no existiera (`401`). Si aún no
- * había anotada ninguna actividad (sesión anterior a activar la opción), se empieza a contar desde ahora.
+ * Inactivity sign-out (Preferences → Security): if the person chose it and has been inactive longer (the
+ * browser reports it with `POST /me/activity`), the session is DELETED and the answer is as if it did not exist (`401`). If
+ * no activity had been recorded yet (a session from before the option was switched on), counting starts now.
  */
-/** Margen sobre el plazo elegido: el navegador avisa de su actividad como mucho cada ~20 s. */
+/** Margin over the chosen period: the browser reports its activity at most every ~20 s. */
 const MARGEN_INACTIVIDAD_MS = 30_000;
 
 async function comprobarInactividad(
@@ -218,9 +218,9 @@ async function comprobarInactividad(
 }
 
 /**
- * Devuelve la sesión de la petición o `401 unauthenticated`. Una cuenta suspendida o bloqueada PUEDE iniciar sesión
- * (para ver el motivo y dar su versión), pero con esta función recibe `403 account_suspended` en todo lo demás: es
- * el único sitio por el que pasan las rutas con sesión, así que ninguna se queda sin cerrar.
+ * Returns the request's session or `401 unauthenticated`. A suspended or blocked account CAN sign in
+ * (to see the reason and give its side), but with this function it gets `403 account_suspended` for everything else: it is
+ * the only place all signed-in routes go through, so none is left open.
  */
 export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionActual> {
   const s = await exigirSesionLimitada(req, srv);
@@ -230,13 +230,13 @@ export async function exigirSesion(req: Request, srv: Servidor): Promise<SesionA
     .where(eq(user.id, s.idUsuario));
   if (!u) throw noAutenticado();
   if (u.estado !== "active") throw new ErrorHttp(403, "account_suspended");
-  // Con la baja programada entrar NO la cancela: la sesión queda limitada hasta que la persona pulse «Reactivar»
-  // (evita reactivar sin querer, p. ej. con el acceso automático del móvil). Solo `/me`, la reactivación y salir funcionan.
+  // With a scheduled deletion, signing in does NOT cancel it: the session stays limited until the person presses "Reactivate"
+  // (avoids reactivating by accident, e.g. through the phone's automatic sign-in). Only `/me`, reactivation and sign-out work.
   if (u.baja) throw new ErrorHttp(403, "deletion_pending");
   return s;
 }
 
-/** Idioma de los textos que genera el MCP: `?lang=` si es válido; si no, `Accept-Language`; si no, español. */
+/** Language of the texts the MCP generates: `?lang=` if valid; otherwise `Accept-Language`; otherwise Spanish. */
 export function idiomaDe(req: Request): "es" | "en" {
   const q = new URL(req.url).searchParams.get("lang");
   if (q === "es" || q === "en") return q;
@@ -244,8 +244,8 @@ export function idiomaDe(req: Request): "es" | "en" {
 }
 
 /**
- * Idioma de un correo dirigido a una cuenta: el que la persona eligió en sus ajustes; si no eligió, el que ve en
- * pantalla ahora (`idiomaDe`). Ver `ajustes/idiomaNotificaciones.ts`.
+ * Language of an email addressed to an account: the one the person chose in their settings; if none, the one they see on
+ * screen right now (`idiomaDe`). See `ajustes/idiomaNotificaciones.ts`.
  */
 export function idiomaParaCorreo(
   srv: Servidor,

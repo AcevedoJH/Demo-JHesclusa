@@ -1,17 +1,17 @@
 /**
- * Acceso con proveedores: Google, Microsoft y GitHub (BE-15, doc 20 §3.2 bis/ter).
+ * Sign-in with providers: Google, Microsoft and GitHub.
  *
- *   GET    /auth/social/providers            qué proveedores están activos (los botones del login).
- *   POST   /auth/social/start                {provider, intent: login|register|link} → {url} del proveedor + cookie firmada.
- *   GET    /auth/social/callback/:proveedor  retorno del proveedor (lo llama el navegador): redirige a la pantalla que toque.
- *   GET    /auth/social/identity             lo que el proveedor probó al registrarse (correo), para rellenar el formulario.
- *   GET    /me/linked-accounts               proveedores vinculados a mi cuenta.
- *   DELETE /me/linked-accounts/:proveedor    desvincular (con reautenticación reciente).
+ *   GET    /auth/social/providers            which providers are active (the login buttons).
+ *   POST   /auth/social/start                {provider, intent: login|register|link} → provider {url} + signed cookie.
+ *   GET    /auth/social/callback/:provider   return from the provider (called by the browser): redirects to the relevant screen.
+ *   GET    /auth/social/identity             what the provider proved when signing up (email), to fill in the form.
+ *   GET    /me/linked-accounts               providers linked to my account.
+ *   DELETE /me/linked-accounts/:provider     unlink (with recent re-authentication).
  *
- * Reglas (ver `auth/social/cuentas.ts`): nunca se vincula por coincidir el correo; entrar solo funciona con una cuenta
- * del proveedor YA vinculada; quien necesita su propio segundo factor entra con contraseña; el registro sigue siendo SOLO
- * por invitación (la identidad del proveedor solo demuestra el correo; el resto lo hace `POST /auth/register`).
- * El resultado del callback viaja como `?social=<código>` en la dirección de la pantalla, sin datos personales.
+ * Rules (see `auth/social/cuentas.ts`): an account is never linked just because the email matches; signing in only works with an account
+ * of the provider ALREADY linked; whoever needs their own second factor signs in with a password; sign-up remains ONLY
+ * by invitation (the provider's identity only proves the email; the rest is done by `POST /auth/register`).
+ * The callback's result travels as `?social=<code>` in the screen's address, without personal data.
  */
 import { z } from "zod";
 import { anotar } from "../auditoria";
@@ -61,7 +61,7 @@ const registro = (srv: Servidor) => srv.social ?? SIN_PROVEEDORES;
 const esProveedor = (x: string): x is ProveedorAcceso =>
   (PROVEEDORES_ACCESO as readonly string[]).includes(x);
 
-/** Línea `Set-Cookie` de una cookie propia del acceso social (HttpOnly; Lax para sobrevivir al retorno del proveedor). */
+/** `Set-Cookie` line of a social-sign-in cookie of our own (HttpOnly; Lax to survive the provider's return). */
 function cookie(srv: Servidor, nombre: string, valor: string, ruta: string, segundos: number) {
   return (
     `${nombre}=${valor}; Path=${ruta}; Max-Age=${segundos}; HttpOnly; SameSite=Lax` +
@@ -71,7 +71,7 @@ function cookie(srv: Servidor, nombre: string, valor: string, ruta: string, segu
 
 const borrar = (srv: Servidor, nombre: string, ruta: string) => cookie(srv, nombre, "", ruta, 0);
 
-/** Respuesta de retorno: redirige a una pantalla del panel con el resultado en `?social=`. */
+/** Return response: redirects to a panel screen with the result in `?social=`. */
 function volver(srv: Servidor, ruta: string, codigo: string, cookies: string[] = []): Response {
   const h = new Headers({
     location: `${srv.origenPanel}${ruta}?social=${codigo}`,
@@ -81,7 +81,7 @@ function volver(srv: Servidor, ruta: string, codigo: string, cookies: string[] =
   return new Response(null, { status: 302, headers: h });
 }
 
-/** `GET /auth/social/providers` (público): qué botones funcionan. */
+/** `GET /auth/social/providers` (public): which buttons work. */
 export async function socialProveedores(_req: Request, srv: Servidor): Promise<Response> {
   return json({ providers: registro(srv).activos() });
 }
@@ -93,7 +93,7 @@ const Iniciar = z
   })
   .strict();
 
-/** `POST /auth/social/start`: prepara el estado firmado y devuelve la dirección del proveedor. */
+/** `POST /auth/social/start`: prepares the signed state and returns the provider's address. */
 export async function socialIniciar(req: Request, srv: Servidor): Promise<Response> {
   const { provider, intent } = await leerJson(req, Iniciar);
   const ip = ipDe(req);
@@ -102,7 +102,7 @@ export async function socialIniciar(req: Request, srv: Servidor): Promise<Respon
   const proveedor = registro(srv).obtener(provider);
   if (!proveedor) throw new ErrorHttp(404, "provider_unavailable");
 
-  // Vincular exige sesión y una reautenticación reciente (contraseña), igual que otras acciones delicadas.
+  // Linking requires a session and a recent re-authentication (password), like other sensitive actions.
   let cuenta: string | undefined;
   if (intent === "link") {
     const s = await exigirSesion(req, srv);
@@ -137,7 +137,7 @@ export async function socialIniciar(req: Request, srv: Servidor): Promise<Respon
   return json({ url }, 200, h);
 }
 
-/** `GET /auth/social/callback/:proveedor`: el navegador vuelve del proveedor con `code` y `state`. */
+/** `GET /auth/social/callback/:provider`: the browser returns from the provider with `code` and `state`. */
 export async function socialRetorno(
   req: Request,
   srv: Servidor,
@@ -161,7 +161,7 @@ export async function socialRetorno(
   );
   const ruta =
     estado?.i === "link" ? "/settings/account" : estado?.i === "register" ? "/register" : "/login";
-  // El `state` debe ser el de ESTA petición y el proveedor el mismo: si no, el retorno no es de una petición nuestra.
+  // The `state` must be that of THIS request and the provider the same: otherwise the return is not from a request of ours.
   if (
     !estado ||
     !esProveedor(pedido) ||
@@ -169,7 +169,7 @@ export async function socialRetorno(
     !iguales(estado.s, url.searchParams.get("state") ?? "")
   )
     return fallo("/login", "estado_invalido");
-  // La persona canceló en el proveedor, o este devolvió un error.
+  // The person cancelled at the provider, or it returned an error.
   if (url.searchParams.get("error")) return volver(srv, ruta, "cancelado", limpiar);
   const codigo = url.searchParams.get("code") ?? "";
   const proveedor = registro(srv).obtener(pedido);
@@ -188,9 +188,9 @@ export async function socialRetorno(
   }
   const vinculo = await buscarVinculo(srv.bd, pedido, identidad.idExterno);
 
-  /* ------------------------------ Entrar ------------------------------ */
+  /* ------------------------------ Sign in ------------------------------ */
   if (estado.i === "login") {
-    // Sin cuenta vinculada NO se entra, aunque el correo coincida con una cuenta (no se vincula por correo).
+    // Without a linked account you do NOT get in, even if the email matches an account (no linking by email).
     if (!vinculo) return fallo("/login", "sin_cuenta");
     if (await exigeSegundoFactorPropio(srv.bd, vinculo.userId)) {
       await anotar(srv.bd, {
@@ -220,7 +220,7 @@ export async function socialRetorno(
     return new Response(null, { status: 302, headers: cabeceras });
   }
 
-  /* ----------------------------- Registrarse ----------------------------- */
+  /* ----------------------------- Sign up ----------------------------- */
   if (estado.i === "register") {
     if (vinculo) return volver(srv, "/login", "ya_vinculada", limpiar);
     if (!identidad.correo) return fallo("/register", "sin_correo");
@@ -242,9 +242,9 @@ export async function socialRetorno(
     ]);
   }
 
-  /* ------------------------------ Vincular ------------------------------ */
+  /* ------------------------------ Link ------------------------------ */
   const s = await srv.auth.api.getSession({ headers: req.headers });
-  // La sesión debe seguir siendo la de la cuenta que pidió vincular (si cambió, no se vincula a otra).
+  // The session must still be that of the account that asked to link (if it changed, nothing is linked to another).
   if (!s || s.user.id !== estado.u) return fallo("/settings/account", "sesion");
   const resultado = await vincular(srv.bd, s.user.id, identidad);
   if (resultado !== "ok")
@@ -263,7 +263,7 @@ export async function socialRetorno(
   return volver(srv, "/settings/account", "vinculada", limpiar);
 }
 
-/** Aviso de seguridad por correo al vincular o desvincular (mejor esfuerzo: si no sale, no se deshace nada). */
+/** Security notice by email on linking or unlinking (best effort: if it does not go out, nothing is undone). */
 async function avisarCambio(
   srv: Servidor,
   req: Request,
@@ -285,11 +285,11 @@ async function avisarCambio(
       }),
     );
   } catch {
-    /* el cambio ya está hecho y anotado en la auditoría */
+    /* the change is already done and recorded in the audit trail */
   }
 }
 
-/** `GET /auth/social/identity`: el correo que probó el proveedor (para el formulario de registro). Sin cookie, 404. */
+/** `GET /auth/social/identity`: the email the provider proved (for the sign-up form). Without the cookie, 404. */
 export async function socialIdentidad(req: Request, srv: Servidor): Promise<Response> {
   const p = abrir<PruebaIdentidad>(
     srv.claveSello,
@@ -318,7 +318,7 @@ export async function vinculadasListar(req: Request, srv: Servidor): Promise<Res
   });
 }
 
-/** `DELETE /me/linked-accounts/:proveedor`: desvincula (con reautenticación reciente); no deja sin vía de entrada. */
+/** `DELETE /me/linked-accounts/:provider`: unlinks (with recent re-authentication); it does not leave the account without a way in. */
 export async function vinculadasQuitar(
   req: Request,
   srv: Servidor,

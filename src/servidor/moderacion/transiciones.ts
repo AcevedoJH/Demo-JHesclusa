@@ -1,39 +1,39 @@
 /**
- * Motor de transiciones de la moderación manual (doc 11 §5.4 y §12; BE-16 b3).
+ * Transition engine of manual moderation.
  *
- * Es una FUNCIÓN PURA: recibe el estado actual de la cuenta y la medida que quiere aplicar el titular, y responde
- * «se puede y la cuenta queda así» o «no se puede, y este es el motivo». No toca la base de datos, no usa HTTP ni
- * lee el reloj (la hora se le da): así sus reglas se prueban una a una, sin montar nada, y la parte con efectos
- * (b4) solo tiene que llamar aquí y guardar el resultado.
+ * It is a PURE FUNCTION: it receives the account's current state and the measure the owner wants to apply, and answers
+ * "it can be done and the account ends up like this" or "it cannot, and this is the reason". It does not touch the database, uses no HTTP nor
+ * reads the clock (the time is given to it): so its rules are tested one by one, without setting anything up, and the part with effects
+ * only has to call it and store the result.
  *
- * El diagrama de estados (una cuenta siempre está en UNO de los tres):
+ * The state diagram (an account is always in ONE of the three):
  *
- *     ┌──────────── reactivate (con o sin aviso) ───────────┐
+ *     ┌──────────── reactivate (with or without warning) ───┐
  *     ▼                                                      │
- *   active ──── suspend ────► suspended ──── block ────► blocked ──── delete ────► (borrada)
+ *   active ──── suspend ────► suspended ──── block ────► blocked ──── delete ────► (deleted)
  *     │                          ▲  │                       │
- *     └── block (SOLO crítica) ──┼──┼───────────────────────┘
- *                                │  └── reactivate (reclamación estimada) ──► active
+ *     └── block (CRITICAL only) ─┼──┼───────────────────────┘
+ *                                │  └── reactivate (appeal upheld) ──► active
  *
- * Reglas que hay detrás (aprobadas por el titular, doc 11 §12 y la maqueta):
- *  - La suspensión es INDEFINIDA: no hay plazo automático, solo se levanta con «reactivar».
- *  - Solo se bloquea una cuenta ya suspendida y revisada, salvo infracción CRÍTICA (salto directo).
- *  - Solo se borra una cuenta ya bloqueada.
- *  - Los avisos van de 0 a 3 y cada uno caduca a los 12 meses del último. El tercer aviso bloquea: con 2 avisos
- *    vigentes no se puede «reactivar con aviso» (sería el tercero); hay que bloquear.
- *  - El titular no se toca a sí mismo ni nadie toca al titular.
+ * Rules behind it (approved by the owner):
+ *  - Suspension is INDEFINITE: there is no automatic period, it is only lifted with "reactivate".
+ *  - Only an already suspended and reviewed account is blocked, except for a CRITICAL violation (direct jump).
+ *  - Only an already blocked account is deleted.
+ *  - Warnings go from 0 to 3 and each one expires 12 months after the last. The third warning blocks: with 2 warnings
+ *    in force one cannot "reactivate with a warning" (it would be the third); the account must be blocked.
+ *  - The owner does not act on themselves and nobody acts on the owner.
  */
 
 export type Estado = "active" | "suspended" | "blocked";
 export type TipoMedida = "suspend" | "reactivate" | "block" | "delete";
 export type Gravedad = "critical" | "grave" | "light";
 
-/** Las 9 categorías de la plantilla de motivos (doc 11 §12.1) con su gravedad. Fuente única de verdad. */
+/** The 9 categories of the reasons template with their severity. Single source of truth. */
 export const CATEGORIAS = {
   security: "critical",
   illegal: "critical",
   fraud: "critical",
-  // Crear otra cuenta para eludir una suspensión o un bloqueo: crítica porque permite saltar directo al bloqueo.
+  // Creating another account to evade a suspension or a block: critical because it allows jumping straight to the block.
   evasion: "critical",
   third_data: "grave",
   minor: "grave",
@@ -46,38 +46,38 @@ export type Categoria = keyof typeof CATEGORIAS;
 export const esCategoria = (x: unknown): x is Categoria =>
   typeof x === "string" && Object.hasOwn(CATEGORIAS, x);
 
-/** Mínimo y máximo de la explicación que verá la persona (la maqueta pide ≥ 20 para que no sea un «por spam»). */
+/** Minimum and maximum of the explanation the person will see (the mock-up asks for ≥ 20 so it is not just a "for spam"). */
 export const EXPLICACION_MIN = 20;
 export const EXPLICACION_MAX = 1500;
 export const NOTA_MAX = 300;
-/** Cada aviso caduca a los 12 meses del último (doc 11 §5.4). */
+/** Each warning expires 12 months after the last one. */
 export const MESES_CADUCIDAD_AVISO = 12;
 export const MAX_AVISOS = 3;
 
-/** Lo que el titular quiere hacer (ya sacado del cuerpo de la petición). */
+/** What the owner wants to do (already extracted from the request body). */
 export type Medida =
   | { tipo: "suspend"; categoria: string; explicacion: string; nota?: string }
   | { tipo: "block"; categoria: string; explicacion: string; nota?: string }
   | { tipo: "reactivate"; resultado: "clear" | "warn"; explicacion: string; nota?: string }
   | { tipo: "delete"; categoria: string; nota?: string };
 
-/** Cómo está la cuenta sobre la que se actúa. */
+/** How the account being acted on currently is. */
 export interface CuentaActual {
   rol: string;
   estado: Estado;
   avisosN: number;
   ultimoAvisoEn: Date | null;
-  /** Desde cuándo está suspendida o bloqueada (`null` si está activa). */
+  /** Since when it has been suspended or blocked (`null` if active). */
   suspendidoEn: Date | null;
-  /** ¿Es la propia cuenta de quien decide? (el titular no se modera a sí mismo). */
+  /** Is it the deciding person's own account? (the owner does not moderate themselves). */
   esUnoMismo: boolean;
 }
 
 /**
- * Por qué se rechaza. `estado` es el código HTTP que usará b4:
- *  - 403: no está permitido nunca (sobre uno mismo o sobre el titular);
- *  - 409: la cuenta no está en un estado que lo permita (conflicto con el estado actual);
- *  - 422: los datos de la petición no valen (categoría, explicación…).
+ * Why it is rejected. `estado` is the HTTP code that will be used:
+ *  - 403: never allowed (on oneself or on the owner);
+ *  - 409: the account is not in a state that allows it (conflict with the current state);
+ *  - 422: the request's data is not valid (category, explanation…).
  */
 export interface Rechazo {
   ok: false;
@@ -89,17 +89,17 @@ export interface Rechazo {
     | "block_requires_suspension"
     | "third_warning_blocks"
     | "validation_failed";
-  /** Campos con error (solo en 422). */
+  /** Fields with errors (only in 422). */
   errores?: { field: string; code: string }[];
 }
 
-/** Cómo queda la cuenta si se aplica la medida. `null` en `estado` = la cuenta se borra. */
+/** How the account ends up if the measure is applied. `null` in `estado` = the account is deleted. */
 export interface Aplicada {
   ok: true;
   estadoAnterior: Estado;
-  /** `null` si la medida es borrar (la cuenta deja de existir). */
+  /** `null` if the measure is delete (the account ceases to exist). */
   estadoNuevo: Estado | null;
-  /** Columna `suspendido_en`: fecha al suspender; se conserva al bloquear; `null` al reactivar. */
+  /** Column `suspendido_en`: date when suspending; kept when blocking; `null` when reactivating. */
   suspendidoEn: Date | null;
   avisosN: number;
   ultimoAvisoEn: Date | null;
@@ -115,8 +115,8 @@ const rechazo = (
 ): Rechazo => ({ ok: false, estado, codigo, ...(errores ? { errores } : {}) });
 
 /**
- * Avisos que cuentan HOY: los guardados, o 0 si el último ya cumplió 12 meses.
- * (Se calcula al decidir, sin tarea programada: no hay que acordarse de «caducar» nada.)
+ * Warnings that count TODAY: the stored ones, or 0 if the last one is already 12 months old.
+ * (It is computed when deciding, with no scheduled task: nothing has to be remembered to "expire".)
  */
 export function avisosVigentes(avisosN: number, ultimoAvisoEn: Date | null, ahora: Date): number {
   if (avisosN <= 0 || !ultimoAvisoEn) return 0;
@@ -125,7 +125,7 @@ export function avisosVigentes(avisosN: number, ultimoAvisoEn: Date | null, ahor
   return ahora >= caduca ? 0 : Math.min(avisosN, MAX_AVISOS);
 }
 
-/** Comprueba los DATOS de la medida (formato), sin mirar el estado de la cuenta. Devuelve los campos con error. */
+/** Checks the measure's DATA (format), without looking at the account's state. Returns the fields with errors. */
 function erroresDeDatos(m: Medida): { field: string; code: string }[] {
   const errores: { field: string; code: string }[] = [];
   if (m.tipo !== "reactivate" && !esCategoria(m.categoria))
@@ -141,9 +141,9 @@ function erroresDeDatos(m: Medida): { field: string; code: string }[] {
 }
 
 /**
- * La función central: ¿se puede aplicar `medida` a `cuenta` ahora y cómo queda?
- * El orden de las comprobaciones importa: primero lo que NUNCA se permite (403), luego los datos (422) y por último
- * el estado (409). Así el titular siempre ve el motivo más importante primero.
+ * The central function: can `medida` be applied to `cuenta` now and how does it end up?
+ * The order of the checks matters: first what is NEVER allowed (403), then the data (422) and lastly
+ * the state (409). This way the owner always sees the most important reason first.
  */
 export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Decision {
   if (cuenta.esUnoMismo) return rechazo(403, "cannot_act_on_self");
@@ -153,7 +153,7 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
   if (errores.length > 0) return rechazo(422, "validation_failed", errores);
 
   const vigentes = avisosVigentes(cuenta.avisosN, cuenta.ultimoAvisoEn, ahora);
-  // La categoría ya está validada arriba (salvo en «reactivar», que no lleva).
+  // The category is already validated above (except in "reactivate", which carries none).
   const categoria = medida.tipo === "reactivate" ? null : (medida.categoria as Categoria);
   const base = {
     ok: true as const,
@@ -163,7 +163,7 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
 
   switch (medida.tipo) {
     case "suspend":
-      // Solo se suspende a quien está activo (suspender dos veces o suspender a un bloqueado no tiene sentido).
+      // Only someone who is active is suspended (suspending twice or suspending a blocked account makes no sense).
       if (cuenta.estado !== "active") return rechazo(409, "invalid_transition");
       return {
         ...base,
@@ -175,16 +175,16 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
 
     case "block": {
       if (cuenta.estado === "blocked") return rechazo(409, "invalid_transition");
-      // Desde «activa» solo se salta directo al bloqueo si la infracción es crítica; el resto exige haber
-      // suspendido y revisado antes (decisión humana motivada, doc 11 §5.4 y §6).
+      // From "active" one only jumps straight to the block if the violation is critical; otherwise one must have
+      // suspended and reviewed first (a reasoned human decision).
       if (cuenta.estado === "active" && CATEGORIAS[categoria as Categoria] !== "critical")
         return rechazo(409, "block_requires_suspension");
       return {
         ...base,
         estadoNuevo: "blocked",
-        // El bloqueo CONSERVA la fecha de la suspensión (el gateway sigue rechazando y el historial cuadra); si
-        // viene de «activa» (salto directo por infracción crítica) la fecha es ahora. La restricción de la base de
-        // datos exige fecha tanto en suspended como en blocked.
+        // The block KEEPS the suspension date (the gateway keeps rejecting and the history adds up); if it
+        // comes from "active" (direct jump for a critical violation) the date is now. The database
+        // constraint requires a date in both suspended and blocked.
         suspendidoEn: cuenta.suspendidoEn ?? ahora,
         avisosN: vigentes,
         ultimoAvisoEn: cuenta.ultimoAvisoEn,
@@ -192,10 +192,10 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
     }
 
     case "reactivate": {
-      // Se reactiva a quien está suspendido (revisión terminada) o bloqueado (reclamación estimada).
+      // Someone suspended (review finished) or blocked (appeal upheld) is reactivated.
       if (cuenta.estado === "active") return rechazo(409, "invalid_transition");
       if (medida.resultado === "clear") {
-        // Falso positivo o aclaración válida: sin aviso nuevo.
+        // False positive or valid clarification: no new warning.
         return {
           ...base,
           estadoNuevo: "active",
@@ -204,7 +204,7 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
           ultimoAvisoEn: cuenta.ultimoAvisoEn,
         };
       }
-      // Incumplimiento real: cuenta como aviso. El TERCER aviso es el bloqueo, no una reactivación.
+      // Real violation: it counts as a warning. The THIRD warning is the block, not a reactivation.
       if (vigentes >= MAX_AVISOS - 1) return rechazo(409, "third_warning_blocks");
       return {
         ...base,
@@ -216,7 +216,7 @@ export function decidir(cuenta: CuentaActual, medida: Medida, ahora: Date): Deci
     }
 
     case "delete":
-      // Solo se borra una cuenta ya bloqueada: antes hubo suspensión, revisión y comunicación a la persona.
+      // Only an already blocked account is deleted: before that there was a suspension, a review and a notification to the person.
       if (cuenta.estado !== "blocked") return rechazo(409, "invalid_transition");
       return {
         ...base,

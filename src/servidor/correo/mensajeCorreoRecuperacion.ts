@@ -1,13 +1,13 @@
 /**
- * Correos del «correo de recuperación» (doc 20 §3.3): el enlace para confirmarlo y la COPIA del enlace de
- * recuperación que va al otro de los dos correos de la cuenta. Texto plano + HTML con la marca, como los demás.
+ * Emails for the "recovery email": the link to confirm it and the COPY of the recovery link that
+ * goes to the other of the account's two emails. Plain text + branded HTML, like the others.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
 
 const hastaTexto = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
-/** Enlace para confirmar que la persona controla ese correo antes de usarlo para recuperar la contraseña. */
+/** Link to confirm that the person controls that email before using it to recover the password. */
 export function mensajeConfirmarCorreoRecuperacion(
   para: string,
   enlace: string,

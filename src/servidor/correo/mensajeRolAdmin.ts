@@ -1,6 +1,6 @@
 /**
- * Aviso a la persona cuando el titular le da, cambia o quita permisos de administración (doc 20 §3.10, regla 1).
- * Texto plano + HTML con la marca; sin enlaces largos (solo el botón al panel) ni datos de nadie más.
+ * Notice to the person when the owner gives, changes or removes administration permissions.
+ * Plain text + branded HTML; no long links (only the button to the panel) nor anybody else's data.
  */
 import type { MensajeCorreo } from "./enviador";
 import { fechaHoraCorreo } from "./fechaHora";
@@ -29,7 +29,7 @@ const NOMBRES: Record<Idioma, Record<string, string>> = {
 
 export interface DatosRolAdmin {
   para: string;
-  /** `null` = se le han quitado todos los permisos. */
+  /** `null` = all permissions have been removed. */
   permisos: readonly string[] | null;
   caducaEn: Date | null;
   idioma: Idioma;
@@ -38,7 +38,7 @@ export interface DatosRolAdmin {
 
 export function mensajeRolAdmin(d: DatosRolAdmin): MensajeCorreo {
   const es = d.idioma !== "en";
-  // Solo se nombra el nivel más alto de cada área (el de abajo va implícito).
+  // Only the highest level of each area is named (the lower one is implicit).
   const todos = d.permisos ?? [];
   const lista = todos
     .filter((p) => !(p === "users_view" && todos.includes("users_manage")))

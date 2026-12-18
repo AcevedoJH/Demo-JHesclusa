@@ -1,18 +1,17 @@
 /**
- * `GET /me/security-activity` — «Actividad de mi cuenta» (punto 10 del plan de ajustes, 2026-12-16): la propia
- * persona ve los últimos movimientos IMPORTANTES de SU cuenta (entradas, dispositivos nuevos, cambios de contraseña,
- * del correo o del 2FA, sesiones cerradas, tokens y servidores), para detectar algo que no hizo ella.
+ * `GET /me/security-activity` — "My account activity": the person sees the latest IMPORTANT events of THEIR account
+ * (sign-ins, new devices, password, email or 2FA changes, closed sessions, tokens and servers), to spot something they did not do.
  *
- * Es deliberadamente MÁS ESTRECHO que el registro completo del titular (`/admin/users/:id/activity`, decisión
- * 2026-12-12: ese sigue siendo solo del titular): solo acciones de una lista cerrada, hechas por la propia persona o
- * por el sistema sobre su cuenta, SIN IP, SIN intentos fallidos de acceso, SIN lo que haga el titular ni la
- * moderación, y sin detalles. Últimos 90 días, máximo 50 entradas. Consultarlo no deja rastro (es solo lectura de lo suyo).
+ * It is deliberately NARROWER than the owner's full log (`/admin/users/:id/activity`, which stays owner-only):
+ * only actions from a closed list, done by the person themself or by the system on their account, WITHOUT IP, WITHOUT failed
+ * sign-in attempts, WITHOUT what the owner or moderation do, and without details. Last 90 days, at most 50 entries.
+ * Querying it leaves no trace (it is a read of their own data).
  */
 import { and, desc, eq, gte, inArray, or } from "drizzle-orm";
 import { auditoria } from "../bd/esquema";
 import { exigirSesion, json, type Servidor } from "./contexto";
 
-/** Lo único que la persona puede ver de su propia auditoría. */
+/** The only thing the person can see of their own audit trail. */
 export const ACCIONES_VISIBLES_PARA_LA_PERSONA = [
   "acceso.login",
   "acceso.login_2fa",

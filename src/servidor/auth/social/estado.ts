@@ -1,33 +1,33 @@
 /**
- * Acceso con proveedores: PKCE y cookies firmadas de vida corta.
+ * Sign-in with providers: PKCE and short-lived signed cookies.
  *
- * No hay tabla de «estados pendientes»: lo que hay que recordar entre que mandamos a la persona al proveedor y vuelve
- * (el `state`, el secreto PKCE, qué quería hacer y, si se registra, su invitación) viaja en una COOKIE firmada con
- * HMAC (HttpOnly, SameSite=Lax, 10 minutos). Si alguien la toca o caduca, se rechaza. Cada cookie lleva un «tipo» dentro
- * de la firma, así una no se puede hacer pasar por la otra.
+ * There is no table of "pending states": whatever must be remembered between sending the person to the provider and
+ * their return (the `state`, the PKCE secret, what they wanted to do and, if registering, their invitation) travels in a COOKIE
+ * signed with HMAC (HttpOnly, SameSite=Lax, 10 minutes). If someone tampers with it or it expires, it is rejected. Each cookie
+ * carries a "type" inside the signature, so one cannot be passed off as the other.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { ProveedorAcceso } from "./tipos";
 
-/** Qué quería hacer la persona al pulsar «Continuar con…». */
+/** What the person wanted to do when pressing "Continue with…". */
 export type IntencionSocial = "login" | "register" | "link";
 
 export const MINUTOS_ESTADO = 10;
 export const MINUTOS_PRUEBA_IDENTIDAD = 15;
 
-/** Contenido de la cookie de ida y vuelta (`jah-social`). */
+/** Content of the round-trip cookie (`jah-social`). */
 export interface EstadoSocial {
   p: ProveedorAcceso;
   i: IntencionSocial;
-  /** El `state` enviado al proveedor. */
+  /** The `state` sent to the provider. */
   s: string;
-  /** El secreto PKCE. */
+  /** The PKCE secret. */
   v: string;
-  /** Solo en `link`: la cuenta que vincula (debe seguir siendo la de la sesión al volver). */
+  /** Only for `link`: the account that is linking (it must still be the session's account on return). */
   u?: string;
 }
 
-/** Lo que el servidor ya comprobó del proveedor al registrarse (`jah-social-id`): se consume en `POST /auth/register`. */
+/** What the server has already verified with the provider when registering (`jah-social-id`): consumed in `POST /auth/register`. */
 export interface PruebaIdentidad {
   p: ProveedorAcceso;
   id: string;
@@ -46,7 +46,7 @@ function firma(clave: Buffer, tipo: Tipo, cuerpo: string): string {
     .digest("base64url");
 }
 
-/** Firma un contenido con caducidad. Devuelve `cuerpo.firma`, listo para ir en una cookie. */
+/** Signs a content with an expiry. Returns `body.signature`, ready to go in a cookie. */
 export function sellar(
   clave: Buffer,
   tipo: Tipo,
@@ -58,7 +58,7 @@ export function sellar(
   return `${cuerpo}.${firma(clave, tipo, cuerpo)}`;
 }
 
-/** Comprueba firma y caducidad. `null` ante cualquier cosa rara (nunca lanza). */
+/** Checks signature and expiry. `null` for anything odd (never throws). */
 export function abrir<T>(
   clave: Buffer,
   tipo: Tipo,
@@ -83,14 +83,14 @@ export function abrir<T>(
   }
 }
 
-/** Valor aleatorio imposible de adivinar (32 bytes). */
+/** Random, unguessable value (32 bytes). */
 export const aleatorio = (): string => b64(randomBytes(32));
 
-/** PKCE S256: la huella pública del secreto. */
+/** PKCE S256: the public fingerprint of the secret. */
 export const desafioPkce = (verificador: string): string =>
   createHash("sha256").update(verificador).digest("base64url");
 
-/** Comparación en tiempo constante de dos textos. */
+/** Constant-time comparison of two texts. */
 export function iguales(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);

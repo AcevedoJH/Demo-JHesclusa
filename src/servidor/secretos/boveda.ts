@@ -1,38 +1,38 @@
 /**
- * Bóveda de cifrado con DOS claves («cifrado de sobre», doc 24 §5, patrón B):
+ * Encryption vault with TWO keys ("envelope encryption"):
  *
- *  - CLAVE MAESTRA (KEK): sale del `ProveedorSecretos` (`ENCRYPTION_KEY`). Hoy vive en tu servidor;
- *    en el hito 2 vivirá en el guardián (Worker) y solo cambiará el proveedor.
- *  - CLAVE DE DATOS (DEK): aleatoria, se guarda en la base de datos YA CIFRADA (envuelta) con la
- *    clave maestra. Es la que cifra de verdad los secretos de los usuarios (tokens, etc.).
+ *  - MASTER KEY (KEK): comes from the `ProveedorSecretos` (`ENCRYPTION_KEY`). Today it lives on the server;
+ *    later it will live in a remote guardian (a Worker) and only the provider will change.
+ *  - DATA KEY (DEK): random, stored in the database ALREADY ENCRYPTED (wrapped) with the master
+ *    key. It is the key that actually encrypts the users' secrets (tokens, etc.).
  *
- * Ventajas:
- *  - Robar la base de datos (o una copia) NO sirve de nada sin la clave maestra.
- *  - Cambiar la clave maestra (rotarla, o moverla al guardián) solo obliga a re-envolver UNA clave
- *    de datos; no hay que volver a cifrar cada secreto.
- *  - La clave de datos solo existe sin cifrar en la memoria (RAM) del proceso, nunca en disco.
+ * Advantages:
+ *  - Stealing the database (or a copy of it) is useless without the master key.
+ *  - Changing the master key (rotating it, or moving it to the guardian) only requires re-wrapping ONE data
+ *    key; there is no need to re-encrypt every secret.
+ *  - The data key only exists unencrypted in the process memory (RAM), never on disk.
  */
 import type { ProveedorSecretos } from "./proveedor";
 import { claveDesdeBase64, cifrar, descifrar, generarClave } from "./cifrado";
 
-/** Dónde se guarda la clave de datos ya envuelta (en producción, una tabla de PostgreSQL). */
+/** Where the already-wrapped data key is stored (in production, a PostgreSQL table). */
 export interface AlmacenClaveDatos {
-  /** Devuelve la clave de datos envuelta, o `null` si todavía no existe. */
+  /** Returns the wrapped data key, or `null` if it does not exist yet. */
   leer(): Promise<string | null>;
   /**
-   * Guarda `envuelta` SOLO si aún no hay ninguna y devuelve la que quede guardada. Así, si dos
-   * procesos arrancan a la vez por primera vez, ambos acaban usando la MISMA clave de datos.
+   * Stores `envuelta` ONLY if there is none yet and returns whichever one ends up stored. This way, if two
+   * processes start at the same time for the first time, both end up using the SAME data key.
    */
   guardarSiNoExiste(envuelta: string): Promise<string>;
-  /** Sustituye la clave envuelta (al rotar la clave maestra). */
+  /** Replaces the wrapped key (when the master key is rotated). */
   reemplazar(envuelta: string): Promise<void>;
 }
 
-/** Texto que ata la clave de datos a su función: no se puede usar una cosa cifrada en otro sitio. */
+/** Text that binds the data key to its purpose: something encrypted for one use cannot be used elsewhere. */
 const CONTEXTO_DEK = "jah:clave-de-datos:v1";
 
 export class Boveda {
-  /** La clave de datos en claro: SOLO en memoria. `null` hasta que se llama a `iniciar()`. */
+  /** The data key in the clear: ONLY in memory. `null` until `iniciar()` is called. */
   private dek: Buffer | null = null;
 
   constructor(
@@ -44,16 +44,16 @@ export class Boveda {
     return claveDesdeBase64(await this.proveedor.obtener("ENCRYPTION_KEY"));
   }
 
-  /** Carga la clave de datos (o la crea la primera vez). Hay que llamarla una vez al arrancar. */
+  /** Loads the data key (or creates it the first time). Must be called once at startup. */
   async iniciar(): Promise<void> {
     const kek = await this.kek();
     let envuelta = await this.almacen.leer();
     if (envuelta === null) {
-      // Primera vez: se crea una clave de datos nueva y se guarda envuelta con la maestra.
+      // First time: a new data key is created and stored wrapped with the master key.
       const nueva = cifrar(kek, generarClave().toString("base64"), CONTEXTO_DEK);
       envuelta = await this.almacen.guardarSiNoExiste(nueva);
     }
-    // Si la clave maestra no es la correcta, aquí falla (la etiqueta de GCM no cuadra): arranque abortado.
+    // If the master key is wrong, this fails here (the GCM tag does not match): startup is aborted.
     this.dek = Buffer.from(descifrar(kek, envuelta, CONTEXTO_DEK), "base64");
   }
 
@@ -62,7 +62,7 @@ export class Boveda {
     return this.dek;
   }
 
-  /** Cifra un secreto. `contexto` ata el valor a su sitio (p. ej. `servidor:ID:token`). */
+  /** Encrypts a secret. `contexto` binds the value to its place (e.g. `servidor:ID:token`). */
   cifrar(texto: string, contexto: string): string {
     return cifrar(this.clave(), texto, contexto);
   }
@@ -72,8 +72,8 @@ export class Boveda {
   }
 
   /**
-   * Rotación de la clave maestra: vuelve a envolver la MISMA clave de datos con una clave maestra
-   * nueva (base64 de 32 bytes). Nada más cambia. Después hay que actualizar `ENCRYPTION_KEY`.
+   * Master key rotation: wraps the SAME data key again with a new master key (base64 of 32 bytes).
+   * Nothing else changes. Afterwards `ENCRYPTION_KEY` must be updated.
    */
   async rotarClaveMaestra(nuevaClaveBase64: string): Promise<void> {
     const nueva = claveDesdeBase64(nuevaClaveBase64);

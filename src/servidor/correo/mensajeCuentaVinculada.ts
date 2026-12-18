@@ -1,16 +1,16 @@
 /**
- * Aviso de que se ha vinculado (o desvinculado) una cuenta de Google, Microsoft o GitHub a la cuenta de la persona.
- * Es un aviso de SEGURIDAD: si no ha sido ella, debe cambiar la contraseña (cierra todas las sesiones).
+ * Notice that a Google, Microsoft or GitHub account has been linked (or unlinked) to the person's account.
+ * It is a SECURITY notice: if it was not them, they must change the password (which closes all sessions).
  *
- * Usa el tipo `new_device` (aviso de seguridad de la cuenta) porque el Worker de avisos solo admite una lista cerrada
- * de tipos (doc 39) y así no hace falta tocarlo ni volver a desplegarlo.
+ * It uses the `new_device` type (account security notice) because the notice Worker only admits a closed list
+ * of types, so it does not need to be touched nor redeployed.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
 
 export interface DatosCuentaVinculada {
   para: string;
-  /** Nombre legible del proveedor: «Google», «Microsoft» o «GitHub». */
+  /** Readable name of the provider: "Google", "Microsoft" or "GitHub". */
   proveedor: string;
   accion: "vinculada" | "desvinculada";
   cuando: Date;

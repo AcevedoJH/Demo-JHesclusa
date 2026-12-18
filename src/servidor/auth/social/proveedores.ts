@@ -1,12 +1,12 @@
 /**
- * Los tres proveedores reales: Google, Microsoft y GitHub (doc 20 §3.2 ter).
+ * The three real providers: Google, Microsoft and GitHub.
  *
- * Flujo estándar de «código de autorización» con PKCE. Alcances MÍNIMOS (identidad y correo; nunca contactos, archivos
- * ni repositorios). El servidor cambia el código por un *token* de acceso solo para preguntar «¿quién eres?» y lo
- * descarta: no se guarda, no se registra y no sale de esta función.
+ * Standard "authorization code" flow with PKCE. MINIMAL scopes (identity and email; never contacts, files
+ * or repositories). The server exchanges the code for an access *token* only to ask "who are you?" and then
+ * discards it: it is not stored, not logged and does not leave this function.
  *
- * `fetch` se recibe de fuera para probarlo sin red. Un proveedor solo existe si están sus DOS secretos configurados
- * (`OAUTH_<PROVEEDOR>_CLIENT_ID` y `..._CLIENT_SECRET`): así se activan de uno en uno.
+ * `fetch` is received from outside so it can be tested without a network. A provider only exists if BOTH its secrets are
+ * configured (`OAUTH_<PROVIDER>_CLIENT_ID` and `..._CLIENT_SECRET`): so they are enabled one at a time.
  */
 import {
   ErrorProveedor,
@@ -27,7 +27,7 @@ type Fetch = typeof fetch;
 
 const ESPERA_MS = 10_000;
 
-/** Pide algo al proveedor con tiempo límite; cualquier fallo es un `ErrorProveedor` sin detalles. */
+/** Asks the provider for something with a time limit; any failure is an `ErrorProveedor` with no details. */
 async function pedirJson<T>(f: Fetch, url: string, init: RequestInit): Promise<T> {
   let r: Response;
   try {
@@ -49,7 +49,7 @@ const formulario = (datos: Record<string, string>) => ({
   body: new URLSearchParams(datos).toString(),
 });
 
-/** Intercambio común: el código por un token de acceso (que solo se usa en esta función). */
+/** Common exchange: the code for an access token (used only inside this function). */
 async function tokenDeAcceso(
   f: Fetch,
   urlToken: string,
@@ -157,7 +157,7 @@ export function crearMicrosoft(c: Credenciales, f: Fetch = fetch): ProveedorOAut
         proveedor: "microsoft",
         idExterno: u.sub,
         correo: minusculas(u.email),
-        // Microsoft NO garantiza que el correo sea de esa persona (fallo «nOAuth»): jamás se da por verificado.
+        // Microsoft does NOT guarantee that the email belongs to that person (the "nOAuth" flaw): it is never taken as verified.
         correoVerificado: false,
         nombre: texto(u.name),
       };
@@ -171,7 +171,7 @@ export function crearGithub(c: Credenciales, f: Fetch = fetch): ProveedorOAuth {
   const cabeceras = (token: string) => ({
     authorization: `Bearer ${token}`,
     accept: "application/vnd.github+json",
-    "user-agent": "JHesclusa", // GitHub rechaza las peticiones sin User-Agent
+    "user-agent": "JHesclusa", // GitHub rejects requests without a User-Agent
   });
   return {
     id: "github",
@@ -193,7 +193,7 @@ export function crearGithub(c: Credenciales, f: Fetch = fetch): ProveedorOAuth {
       );
       if (typeof u.id !== "number" && typeof u.id !== "string")
         throw new ErrorProveedor("sin_identificador");
-      // El correo verificado sale de la lista de correos: solo vale el PRINCIPAL y VERIFICADO.
+      // The verified email comes from the list of emails: only the PRIMARY and VERIFIED one counts.
       const correos = await pedirJson<{ email?: unknown; primary?: unknown; verified?: unknown }[]>(
         f,
         "https://api.github.com/user/emails",
@@ -213,7 +213,7 @@ export function crearGithub(c: Credenciales, f: Fetch = fetch): ProveedorOAuth {
   };
 }
 
-/* ------------------------------ Registro de activos ------------------------------ */
+/* ------------------------------ Registry of active providers ------------------------------ */
 
 const FABRICAS: Record<ProveedorAcceso, (c: Credenciales, f: Fetch) => ProveedorOAuth> = {
   google: crearGoogle,
@@ -221,7 +221,7 @@ const FABRICAS: Record<ProveedorAcceso, (c: Credenciales, f: Fetch) => Proveedor
   github: crearGithub,
 };
 
-/** Registro con los proveedores que tengan credenciales; el resto queda desactivado. */
+/** Registry with the providers that have credentials; the rest stay disabled. */
 export function crearRegistro(
   credenciales: Partial<Record<ProveedorAcceso, Credenciales>>,
   f: Fetch = fetch,

@@ -1,8 +1,7 @@
 /**
- * Marcar una medida para CONSERVARLA (BE-14, doc 11 §12.4): evidencia de un posible delito o requerimiento que no
- * debe purgarse a los 12 meses. Solo el titular (con 2FA). El motivo sale de una lista cerrada; solo `other` pide nota.
- *   - `PUT /admin/measures/:id/retention`    {reason, note?} → 204 (marcar o cambiar el motivo)
- *   - `DELETE /admin/measures/:id/retention` → 204 (soltarla: vuelve al plazo normal)
+ * Marking a measure to KEEP IT: evidence of a possible crime or request that must not be purged at 12 months. Owner only (with 2FA). The reason comes from a closed list; only `other` asks for a note.
+ *   - `PUT /admin/measures/:id/retention`    {reason, note?} → 204 (mark or change the reason)
+ *   - `DELETE /admin/measures/:id/retention` → 204 (release it: goes back to the normal period)
  */
 import { z } from "zod";
 import { conservarMedida, MOTIVOS_CONSERVACION, soltarMedida } from "../moderacion/retencion";

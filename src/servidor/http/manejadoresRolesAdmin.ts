@@ -1,11 +1,11 @@
 /**
- * `PUT /admin/users/:id/admin-role` (BE-13, doc 20 §3.10): el TITULAR da, cambia o quita permisos de administración
- * delegada a una persona que ya tiene cuenta.
+ * `PUT /admin/users/:id/admin-role`: the OWNER grants, changes or removes delegated administration permissions for a person who
+ * already has an account.
  *
- * Reglas (todas en el servidor): solo el titular, con 2FA y contraseña reciente (que se gasta); el titular no se toca
- * (`owner_immutable`); la persona debe tener la cuenta activa y el 2FA activado para recibir permisos; al menos un
- * permiso; caducidad futura (o ninguna). Cambiar = revocar lo vigente y crear otra concesión (la tabla es de solo
- * añadir). Cada cambio queda en la auditoría (quién, a quién, permisos, caducidad, IP) y la persona recibe un correo.
+ * Rules (all on the server): only the owner, with 2FA and a recent password (which is spent); the owner is not touched
+ * (`owner_immutable`); the person must have an active account and 2FA enabled to receive permissions; at least one
+ * permission; future expiry (or none). Changing = revoking what stands and creating another grant (the table is
+ * append-only). Each change is recorded in the audit trail (who, to whom, permissions, expiry, IP) and the person receives an email.
  */
 import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { eq } from "drizzle-orm";
@@ -39,7 +39,7 @@ const Cuerpo = z
   .object({
     role: z.enum(["user", "admin"]),
     permissions: z.array(z.enum(PERMISOS_ADMIN)).max(PERMISOS_ADMIN.length).default([]),
-    /** Momento exacto en que caducan (ISO con zona, p. ej. `2026-12-18T15:30:00.000Z`); `null` = sin caducidad. */
+    /** Exact moment they expire (ISO with zone, e.g. `2026-12-18T15:30:00.000Z`); `null` = no expiry. */
     expires_at: z.string().datetime({ offset: true }).nullable().default(null),
     note: z.string().trim().max(200).default(""),
   })
@@ -69,7 +69,7 @@ export async function rolAdminCambiar(
   } else if (permisos.length > 0 || c.expires_at !== null) {
     throw validacion([{ field: "permissions", code: "too_big" }]);
   }
-  // Confirmación de contraseña reciente (se gasta al aplicar el cambio).
+  // Recent password confirmation (spent when the change is applied).
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
 
   const ahora = new Date();
@@ -98,7 +98,7 @@ export async function rolAdminCambiar(
       actor: a.idUsuario,
       propietario: id,
       accion: c.role === "admin" ? "admin.conceder" : "admin.revocar",
-      // Solo metadatos: permisos y caducidad (nunca la nota, nunca el correo).
+      // Metadata only: permissions and expiry (never the note, never the email).
       detalles: { permisos, caduca: caducaEn?.toISOString() ?? null },
       ip: ipDe(req),
     });
@@ -118,10 +118,10 @@ export async function rolAdminCambiar(
         }),
       );
     } catch {
-      // Un fallo del correo no deshace el permiso (la persona lo verá al entrar).
+      // An email failure does not undo the permission (the person will see it on signing in).
     }
   }
-  // Devuelve a la persona tal y como la ve el listado de Usuarios (misma forma que `GET /admin/users`).
+  // Returns the person as the Users list shows them (same shape as `GET /admin/users`).
   const [u] = await srv.bd.select(columnas).from(user).where(eq(user.id, id));
   const vigentes = await resumenesVigentes(srv.bd, [id]);
   return json(resumen(u!, vigentes.get(id)));

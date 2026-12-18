@@ -1,45 +1,45 @@
 /**
- * `EnviadorWorker`: el envío REAL de correo del panel. No habla con Brevo: habla con el Worker de avisos de
- * Cloudflare (carpeta `Worker-avisos-jhesclusa`, doc 39), que comprueba la firma, aplica los límites del día y
- * entrega el mensaje a Brevo. Cumple `EnviadorCorreo`, así que el resto del panel no se entera del cambio.
+ * `EnviadorWorker`: the panel's REAL email sending. It does not talk to Brevo: it talks to the Cloudflare
+ * notice Worker (folder `Worker-avisos-jhesclusa`), which checks the signature, applies the day's limits and
+ * hands the message to Brevo. It fulfils `EnviadorCorreo`, so the rest of the panel does not notice the change.
  *
- * La llamada: `POST {AVISOS_WORKER_URL}/v1/send`, cuerpo JSON `{to, subject, text, lang, kind}` y cuatro cabeceras:
- *   X-Jh-Timestamp  segundos Unix
- *   X-Jh-Signature  v1=HMAC-SHA256(secreto, «marca \n POST \n /v1/send \n SHA-256(cuerpo)»)
- *   X-Jh-Key-Id     `current` o `next` (para rotar el secreto sin cortar el servicio, doc 39 §4)
- *   Idempotency-Key UUID: el MISMO valor en el reintento, para que el Worker no mande el correo dos veces
+ * The call: `POST {AVISOS_WORKER_URL}/v1/send`, JSON body `{to, subject, text, lang, kind}` and four headers:
+ *   X-Jh-Timestamp  Unix seconds
+ *   X-Jh-Signature  v1=HMAC-SHA256(secret, "timestamp \n POST \n /v1/send \n SHA-256(body)")
+ *   X-Jh-Key-Id     `current` or `next` (to rotate the secret without cutting the service)
+ *   Idempotency-Key UUID: the SAME value on the retry, so the Worker does not send the email twice
  *
- * Reglas (doc 39 §2):
- *  - `entregado: true` solo con 200/202 (Brevo aceptó el mensaje).
- *  - UN único reintento y solo si es seguro: fallo de red antes de recibir respuesta, o `502` con
- *    `retryable: true` (Brevo caído, nada salió). Con `uncertain` (pudo salir), `409`, `429`, `503`… no se reintenta.
- *  - Nunca se lanza una excepción por un fallo de correo ni se registra el contenido: el correo es un extra y
- *    el texto lleva enlaces con tokens.
+ * Rules:
+ *  - `entregado: true` only with 200/202 (the provider accepted the message).
+ *  - A SINGLE retry and only if safe: network failure before receiving a response, or `502` with
+ *    `retryable: true` (provider down, nothing went out). With `uncertain` (it may have gone out), `409`, `429`, `503`… it is not retried.
+ *  - An exception is never thrown for an email failure and the content is never logged: email is an extra and
+ *    the text carries links with tokens.
  */
 import { registrarAviso } from "../registro";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { EnviadorCorreo, MensajeCorreo } from "./enviador";
 
 const RUTA = "/v1/send";
-/** El Worker espera a Brevo hasta 8 s; aquí damos 10 para recibir su respuesta de error en vez de cortar antes. */
+/** The Worker waits for the provider up to 8 s; here we give 10 so as to receive its error response instead of cutting earlier. */
 const ESPERA_MS = 10_000;
 const PAUSA_REINTENTO_MS = 1_000;
 
 export interface OpcionesEnviadorWorker {
-  /** Dirección base del Worker, sin la ruta (p. ej. `https://avisos.ejemplo.workers.dev`). */
+  /** Base address of the Worker, without the path (e.g. `https://notices.example.workers.dev`). */
   urlBase: string;
   secreto: string;
-  /** `current` normalmente; `next` mientras se rota el secreto. */
+  /** `current` normally; `next` while the secret is being rotated. */
   idClave?: "current" | "next";
-  /** Inyectables para probar sin red ni esperas. */
+  /** Injectable to test without a network or waits. */
   peticion?: typeof fetch;
   ahora?: () => number;
   pausar?: (ms: number) => Promise<void>;
-  /** Registro SIN contenido. */
+  /** Log WITHOUT content. */
   registrar?: (evento: Record<string, string | number | boolean>) => void;
 }
 
-/** Cadena que se firma: la misma que construye el Worker (`firma.ts`). Cualquier cambio va en los dos sitios. */
+/** String that is signed: the same one the Worker builds (`firma.ts`). Any change goes in both places. */
 export function cadenaCanonica(
   marca: string,
   metodo: string,
@@ -58,7 +58,7 @@ export function firmar(secreto: string, marca: string, cuerpo: Buffer): string {
   );
 }
 
-/** Valida la dirección del Worker: HTTPS (o http solo en el propio equipo, para desarrollo), sin ruta ni credenciales. */
+/** Validates the Worker's address: HTTPS (or http only on the machine itself, for development), no path or credentials. */
 export function validarUrlWorker(url: string): URL {
   const u = new URL(url);
   const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
@@ -103,7 +103,7 @@ export class EnviadorWorker implements EnviadorCorreo {
         kind: m.tipo,
       }),
     );
-    // Una clave por mensaje lógico, igual en el reintento: así el Worker nunca lo manda dos veces.
+    // One key per logical message, the same on the retry: so the Worker never sends it twice.
     const clave = randomUUID();
     const primero = await this.intentar(cuerpo, clave);
     if (primero !== "reintentar") return { entregado: primero === "entregado" };
@@ -132,13 +132,13 @@ export class EnviadorWorker implements EnviadorCorreo {
         body: new Uint8Array(cuerpo),
       });
     } catch {
-      // Sin respuesta (red, DNS, tiempo agotado): el Worker puede no haberlo visto. Se reintenta UNA vez con la
-      // misma clave; si sí lo recibió, su idempotencia evita el duplicado (o devuelve 409 si sigue en curso).
+      // No response (network, DNS, timeout): the Worker may not have seen it. It is retried ONCE with the
+      // same key; if it did receive it, its idempotency avoids the duplicate (or returns 409 if it is still in progress).
       this.registrar({ evento: "worker_sin_respuesta" });
       return "reintentar";
     }
     if (r.status === 200 || r.status === 202) {
-      // No hace falta leer la respuesta; se libera la conexión sin esperar.
+      // There is no need to read the response; the connection is released without waiting.
       r.body?.cancel().catch(() => undefined);
       return "entregado";
     }
@@ -146,14 +146,14 @@ export class EnviadorWorker implements EnviadorCorreo {
     try {
       detalle = (await r.json()) as typeof detalle;
     } catch {
-      /* sin cuerpo legible: se trata solo por el código */
+      /* no readable body: handled by the code alone */
     }
     this.registrar({
       evento: "worker_rechazo",
       estado: r.status,
       error: String(detalle.error ?? ""),
     });
-    // Solo es seguro repetir cuando Brevo falló y SEGURO no salió nada.
+    // It is only safe to repeat when the provider failed and it is CERTAIN nothing went out.
     return r.status === 502 && detalle.retryable === true ? "reintentar" : "fallido";
   }
 }

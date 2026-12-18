@@ -1,10 +1,10 @@
 /**
- * Salud de los servidores MCP (BE-5, paso 5.2): comprobar si responden, guardar el resultado y repetirlo cada
- * pocos minutos en segundo plano. Así la lista de servidores sale de la base de datos y el estado está al día
- * aunque nadie tenga el panel abierto.
+ * Health of the MCP servers: check whether they respond, store the result and repeat it every
+ * few minutes in the background. This way the server list comes from the database and the state is up to date
+ * even if nobody has the panel open.
  *
- *  - «Sin conexión» (`ultimo_estado = offline`) es lo que PASA: el servidor no responde.
- *  - «Desconectado» (`conectado = false`) es lo que DECIDE la persona (ADR-031): no se comprueba nunca.
+ *  - "Offline" (`ultimo_estado = offline`) is what HAPPENS: the server does not respond.
+ *  - "Disconnected" (`conectado = false`) is what the person DECIDES: it is never checked.
  */
 import { registrarError } from "../registro";
 import { and, eq, isNotNull, or } from "drizzle-orm";
@@ -21,23 +21,23 @@ import { fetchDeExterno, sondearExterno } from "./sondaExterna";
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 export type DepsSalud = Pick<Servidor, "bd" | "boveda" | "fetchMcp" | "fetchExterno">;
 
-/** Pasado este tiempo, el estado guardado se considera viejo. También es el ritmo de la comprobación periódica. */
+/** After this time, the stored state is considered old. It is also the pace of the periodic check. */
 export const VALIDEZ_ESTADO_MS = 5 * 60_000;
-/** Plazo de cada comprobación: si el servidor no responde antes, se anota «sin conexión». */
+/** Deadline of each check: if the server does not answer before, it is recorded as "offline". */
 export const PLAZO_COMPROBACION_MS = 3_000;
-/** Mínimo entre dos comprobaciones a petición de la persona del mismo servidor (evita machacar al MCP). */
+/** Minimum between two on-demand checks by the person of the same server (avoids hammering the MCP). */
 export const ESPERA_ENTRE_COMPROBACIONES_MS = 5_000;
 
-/** ¿Se puede (y tiene sentido) preguntarle algo a este servidor? */
+/** Can this server be asked something (and does it make sense to)? */
 export const sePuedeComprobar = (f: FilaServidor): boolean =>
   f.conectado &&
   !f.desactivadoPorTitular &&
   (f.tipo === "approval-queue" || f.tipo === TIPO_MULTIUSO || f.origen === "external");
 
-/** Plazo de la comprobación de un servidor EXTERNO (una conexión MCP completa por internet). */
+/** Deadline of an EXTERNAL server's check (a full MCP connection over the internet). */
 export const PLAZO_COMPROBACION_EXTERNO_MS = 6_000;
 
-/** Un externo no tiene API de administración: se comprueba con una conexión MCP real (initialize + tools/list). */
+/** An external server has no administration API: it is checked with a real MCP connection (initialize + tools/list). */
 async function comprobarExterno(
   deps: DepsSalud,
   f: FilaServidor,
@@ -52,7 +52,7 @@ async function comprobarExterno(
       fetchDeExterno(deps, f.host),
       PLAZO_COMPROBACION_EXTERNO_MS,
     );
-    // ¿Cambió lo que firmó la persona? Entonces queda marcado y el gateway lo rechaza hasta reconfirmar.
+    // Did what the person signed change? Then it is flagged and the gateway rejects it until re-confirmed.
     const cambio = await marcarSiCambio(deps.bd, f, r.herramientas);
     return {
       ultimoEstado: "online",
@@ -67,8 +67,8 @@ async function comprobarExterno(
 }
 
 /**
- * Un servidor multiuso no tiene manifiesto propio: «responde» si el MCP contesta a la credencial de servicio y su
- * perfil existe (se le pide lo que tiene activado: es barato y no devuelve secretos).
+ * A multipurpose server has no manifest of its own: it "responds" if the MCP answers to the service credential and its
+ * profile exists (it is asked for what it has enabled: cheap and returns no secrets).
  */
 async function comprobarMultiuso(
   deps: DepsSalud,
@@ -87,9 +87,9 @@ async function comprobarMultiuso(
 }
 
 /**
- * Pregunta AHORA al servidor (su manifiesto), guarda el resultado y devuelve la fila actualizada. Si cambia de
- * «en línea» a «sin conexión» (o al revés) lo deja en la auditoría (solo ese cambio: sin ruido). Lo desconectado
- * o sin API de administración se devuelve tal cual.
+ * Asks the server NOW (its manifest), stores the result and returns the updated row. If it changes from
+ * "online" to "offline" (or the other way round) it is left in the audit trail (only that change: no noise). Disconnected servers
+ * or ones without an administration API are returned as they are.
  */
 export async function comprobarServidor(
   deps: DepsSalud,
@@ -115,11 +115,11 @@ export async function comprobarServidor(
       cambios = { ultimoEstado: "offline", ultimaComprobacion: new Date(ahora) };
     }
   }
-  // Caída continua: se anota cuándo empezó (la primera comprobación fallida) y se borra al volver a responder.
+  // Continuous outage: when it began is recorded (the first failed check) and cleared when it responds again.
   if (cambios.ultimoEstado === "offline") cambios.caidoDesde = fila.caidoDesde ?? new Date(ahora);
   else if (cambios.ultimoEstado === "online") {
     cambios.caidoDesde = null;
-    cambios.avisoCaidaTitularEn = null; // la próxima caída volverá a avisar al titular
+    cambios.avisoCaidaTitularEn = null; // the next outage will warn the owner again
   }
   await deps.bd.update(servidoresMcp).set(cambios).where(eq(servidoresMcp.id, fila.id));
   const antes = fila.ultimoEstado;
@@ -135,7 +135,7 @@ export async function comprobarServidor(
   return { ...fila, ...cambios };
 }
 
-/** Lo mismo, pero solo si el estado guardado es viejo (o no existe). */
+/** The same, but only if the stored state is old (or does not exist). */
 export async function conEstadoAlDia(
   deps: DepsSalud,
   fila: FilaServidor,
@@ -148,11 +148,11 @@ export async function conEstadoAlDia(
 }
 
 /**
- * Comprueba todos los servidores conectados (de todas las personas). Un fallo en uno no impide comprobar los
- * demás. Devuelve cuántos se comprobaron.
+ * Checks all the connected servers (of all the people). A failure in one does not prevent checking the
+ * others. Returns how many were checked.
  */
 export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()): Promise<number> {
-  // Moderación: reintenta las pausas/reanudaciones que el MCP no pudo atender cuando se tomó la medida.
+  // Moderation: retries the pauses/resumptions the MCP could not handle when the measure was taken.
   try {
     await conciliarPausaTodas(deps, new Date(ahora));
   } catch {
@@ -172,7 +172,7 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
         ),
       ),
     );
-  // Una cuenta suspendida no genera tráfico hacia servidores de terceros (BE-6, 6.8).
+  // A suspended account generates no traffic towards third-party servers.
   const suspendidas = new Set(
     (await deps.bd.select({ id: user.id }).from(user).where(isNotNull(user.suspendidoEn))).map(
       (u) => u.id,
@@ -188,7 +188,7 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
         await comprobarServidor(deps, f, ahora);
         hechos += 1;
       } catch {
-        // Sin detalles: el error podría llevar direcciones internas.
+        // No details: the error could carry internal addresses.
         registrarError({ mensaje: "salud_servidor_no_comprobada" });
       }
     }),
@@ -197,8 +197,8 @@ export async function comprobarTodos(deps: DepsSalud, ahora: number = Date.now()
 }
 
 /**
- * Repite una tarea cada `cadaMs` (la primera vez a los `primeraMs`), sin solaparla consigo misma y sin
- * impedir que el proceso termine. Devuelve la función que la detiene.
+ * Repeats a task every `cadaMs` (the first time after `primeraMs`), without overlapping itself and without
+ * preventing the process from ending. Returns the function that stops it.
  */
 export function programarPeriodica(
   tarea: () => Promise<unknown>,

@@ -1,12 +1,12 @@
 /**
- * `POST /admin/users/:id/2fa/reset`: el TITULAR (o un delegado con `users_manage`, solo sobre cuentas normales) reinicia la verificación en dos pasos de una cuenta cuya
- * persona perdió el dispositivo y los códigos de recuperación (caso típico de soporte).
+ * `POST /admin/users/:id/2fa/reset`: the OWNER (or a delegate with `users_manage`, only on regular accounts) resets the two-step verification of an account whose
+ * person lost the device and the recovery codes (typical support case).
  *
- * Reglas (todas en el servidor): solo el titular, con 2FA y contraseña reciente (que se gasta). El titular no se
- * toca (`owner_immutable`). Quien tenga permisos de administración queda sin acceso a esas pantallas hasta que
- * vuelva a activarlo (la bandeja exige 2FA). Se borran la clave y los códigos de recuperación, se cierran TODAS
- * las sesiones de la persona (quien tuviera la sesión robada pierde el acceso) y se le avisa por correo. Queda en
- * la auditoría (quién, a quién, IP). La comprobación de identidad previa la hace el titular fuera del panel.
+ * Rules (all on the server): only the owner, with 2FA and a recent password (which is spent). The owner is not
+ * touched (`owner_immutable`). Whoever has administration permissions is left without access to those screens until
+ * they enable it again (the inbox requires 2FA). The key and recovery codes are deleted, ALL
+ * the person's sessions are closed (whoever had a stolen session loses access) and they are notified by email. It is recorded in
+ * the audit trail (who, to whom, IP). The prior identity check is done by the owner outside the panel.
  */
 import { eq } from "drizzle-orm";
 import { olvidarReautenticacion, reautenticadaReciente } from "../auth/reautenticacion";
@@ -33,7 +33,7 @@ export async function dosFactoresReiniciar(
   p: Parametros,
 ): Promise<Response> {
   exigirMutacion(req, srv);
-  // Titular, o delegado con `users_manage` (18/12/2026); un delegado NO puede con otros administradores.
+  // Owner, or delegate with `users_manage`; a delegate can NOT act on other administrators.
   const a = await exigirPermiso(req, srv, "users_manage");
   const id = p.id ?? "";
   if (id.length < 1 || id.length > 200) throw noEncontrado();
@@ -68,7 +68,7 @@ export async function dosFactoresReiniciar(
       }),
     );
   } catch {
-    // Un fallo del correo no deshace el reinicio.
+    // An email failure does not undo the reset.
   }
   const [u] = await srv.bd.select(columnas).from(user).where(eq(user.id, id));
   const vigentes = await resumenesVigentes(srv.bd, [id]);

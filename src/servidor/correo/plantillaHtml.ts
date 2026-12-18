@@ -1,27 +1,27 @@
 /**
- * PLANTILLA HTML DE LOS CORREOS DEL PANEL.
+ * HTML TEMPLATE OF THE PANEL'S EMAILS.
  *
- * Por qué existe: un correo de solo texto con un enlace largo parece una estafa a la vista del usuario (y a los
- * filtros de spam les gusta menos). Esta plantilla da un correo sencillo y limpio con los colores de la marca: título,
- * unos párrafos, UN botón y un pie discreto. El texto plano se sigue enviando SIEMPRE como alternativa
- * (`multipart/alternative`): mejora la entrega y es lo que ven los clientes sin HTML.
+ * Why it exists: a text-only email with a long link looks like a scam to the user (and spam
+ * filters like it less). This template gives a simple, clean email with the brand's colours: title,
+ * a few paragraphs, ONE button and a discreet footer. The plain text is ALWAYS still sent as the alternative
+ * (`multipart/alternative`): it improves delivery and is what clients without HTML show.
  *
- * Reglas para que NO se vaya a «Promociones» ni a spam (se comprobaron a mano; ver doc 39 §«Correos con formato»):
- *   - Sin imágenes: la marca es texto («JHesclusa» en negrita). Ni logo remoto ni banners ni píxeles de seguimiento.
- *   - Sin JavaScript, formularios, iframes, `<style>` externos ni fuentes web: solo tablas y estilos «en línea», que es
- *     lo único que todos los clientes de correo respetan (el Worker de avisos rechaza lo demás).
- *   - Enlaces solo `https`, con el dominio del propio panel (el mismo que el remitente): nada de acortadores.
- *   - Un único botón de acción; el resto es texto. Sin MAYÚSCULAS, signos de exclamación ni lenguaje de oferta.
- *   - Idioma y sentido iguales a los del texto plano: el HTML es solo una presentación mejor del mismo mensaje.
+ * Rules so it does NOT go to "Promotions" or to spam (checked by hand):
+ *   - No images: the brand is text ("JHesclusa" in bold). No remote logo, no banners, no tracking pixels.
+ *   - No JavaScript, forms, iframes, external `<style>` or web fonts: only tables and inline styles, which are
+ *     the only thing all mail clients respect (the notice Worker rejects the rest).
+ *   - Links only `https`, with the panel's own domain (the same as the sender): no shorteners.
+ *   - A single action button; the rest is text. No UPPERCASE, exclamation marks or sales language.
+ *   - Language and meaning identical to the plain text's: the HTML is only a better presentation of the same message.
  *
- * Seguridad: TODO texto que no es de la plantilla pasa por `esc()` (escapa `& < > " '`). Quien llama pasa texto
- * plano, nunca HTML. El enlace del botón se valida (solo `https://`).
+ * Security: ALL text that is not from the template goes through `esc()` (escapes `& < > " '`). Callers pass plain
+ * text, never HTML. The button's link is validated (only `https://`).
  *
- * Colores (los de `tokens.css`, tema claro): fondo #f5f6f8, tarjeta #ffffff, borde #dfe3ea, texto #1b1f27,
- * apagado #5d6675, acento (botón) #2f6df6 con texto blanco, marino #0b1b4a para el título.
+ * Colours (those of `tokens.css`, light theme): background #f5f6f8, card #ffffff, border #dfe3ea, text #1b1f27,
+ * muted #5d6675, accent (button) #2f6df6 with white text, navy #0b1b4a for the title.
  */
 
-/** Escapa texto para ponerlo dentro de HTML (contenido o atributo entre comillas dobles). */
+/** Escapes text to put it inside HTML (content or an attribute in double quotes). */
 export function esc(texto: string): string {
   return texto
     .replace(/&/g, "&amp;")
@@ -33,18 +33,18 @@ export function esc(texto: string): string {
 
 export interface DatosCorreoHtml {
   idioma: "es" | "en";
-  /** Dirección base del panel (sin barra final). El logo y los enlaces legales solo se ponen si es `https://`. */
+  /** Base address of the panel (no trailing slash). The logo and the legal links are only added if it is `https://`. */
   origen: string;
   titulo: string;
-  /** Párrafos de texto plano (se escapan). */
+  /** Plain-text paragraphs (they are escaped). */
   parrafos: string[];
-  /** El botón de acción (opcional): texto corto y enlace `https://`. */
+  /** The action button (optional): short text and an `https://` link. */
   boton?: { texto: string; enlace: string };
-  /** Líneas pequeñas y apagadas bajo el botón (se escapan). */
+  /** Small muted lines under the button (they are escaped). */
   notas?: string[];
   /**
-   * Un enlace pequeño de texto (no es un botón) bajo las notas, para cosas como «cambiar este aviso en Preferencias».
-   * Solo se pone si la dirección es `https://`; si no, no sale nada.
+   * A small text link (not a button) under the notes, for things like "change this notice in Preferences".
+   * It is only added if the address is `https://`; otherwise nothing appears.
    */
   enlaceNota?: { texto: string; enlace: string };
 }
@@ -64,7 +64,7 @@ const TEXTO = {
 
 const FUENTE = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-/** `true` si la dirección es una URL `https://` bien formada. */
+/** `true` if the address is a well-formed `https://` URL. */
 function esHttps(u: string): boolean {
   try {
     return new URL(u).protocol === "https:";
@@ -73,13 +73,13 @@ function esHttps(u: string): boolean {
   }
 }
 
-/** Devuelve el HTML completo del correo (un documento mínimo, con tablas y estilos en línea). */
+/** Returns the email's complete HTML (a minimal document, with tables and inline styles). */
 export function correoHtml(d: DatosCorreoHtml): string {
   const t = TEXTO[d.idioma];
   const conHttps = esHttps(d.origen);
 
-  // Marca: SOLO TEXTO, sin imagen. Una imagen remota depende de que el cliente de correo (o su proxy, como el de
-  // Gmail) pueda descargarla y, si falla, sale un icono roto; con texto siempre se ve y además suma a la entrega.
+  // Brand: TEXT ONLY, no image. A remote image depends on the mail client (or its proxy, like Gmail's) being
+  // able to download it and, if that fails, a broken icon appears; text is always visible and also helps delivery.
   const logo = `<span style="font-family:${FUENTE};font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.2px;color:#0b1b4a">JHesclusa</span>`;
 
   const parrafos = d.parrafos
@@ -89,8 +89,8 @@ export function correoHtml(d: DatosCorreoHtml): string {
     )
     .join("");
 
-  // Botón «a prueba de clientes»: una celda de tabla con el color de fondo y el enlace dentro (funciona también en
-  // Outlook, que ignora el relleno de un enlace suelto). Si el enlace no es https, no se pone botón.
+  // "Client-proof" button: a table cell with the background colour and the link inside (it also works in
+  // Outlook, which ignores the padding of a bare link). If the link is not https, no button is added.
   const boton =
     d.boton && esHttps(d.boton.enlace)
       ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0 8px"><tr><td align="center" bgcolor="#2f6df6" style="border-radius:8px;background-color:#2f6df6"><a href="${esc(d.boton.enlace)}" style="display:inline-block;padding:13px 26px;font-family:${FUENTE};font-size:16px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">${esc(d.boton.texto)}</a></td></tr></table>`
@@ -118,7 +118,7 @@ export function correoHtml(d: DatosCorreoHtml): string {
     `<body style="margin:0;padding:0;background-color:#f5f6f8" bgcolor="#f5f6f8">`,
     `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f5f6f8" style="background-color:#f5f6f8"><tr><td align="center" style="padding:28px 12px">`,
     `<table role="presentation" width="520" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:520px">`,
-    // Tarjeta blanca con una franja de acento arriba.
+    // White card with an accent stripe on top.
     `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background-color:#2f6df6;border-radius:12px 12px 0 0" bgcolor="#2f6df6">&nbsp;</td></tr>`,
     `<tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #dfe3ea;border-top:0;border-radius:0 0 12px 12px;padding:28px 28px 26px">`,
     `<div style="margin:0 0 22px">${logo}</div>`,

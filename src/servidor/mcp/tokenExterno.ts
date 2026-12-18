@@ -1,21 +1,21 @@
 /**
- * Caducidad del token de Instagram (el que vive en el servidor MCP, no en el panel). Los tokens de larga
- * duración de Meta valen unos 60 días desde que se emiten; el panel solo sabe la FECHA DE EMISIÓN que el
- * titular le anota (columna `token_externo_emitido_en`) y avisa antes de que caduque.
+ * Expiry of the Instagram token (the one that lives in the MCP server, not in the panel). Meta's long-lived
+ * tokens last about 60 days from issue; the panel only knows the ISSUE DATE the owner
+ * records (column `token_externo_emitido_en`) and warns before it expires.
  */
 export const VIDA_TOKEN_DIAS = 60;
 
-/** Vigencias que ofrece la interfaz (días) y el máximo que se admite si la persona escribe otra. */
+/** Validity periods the interface offers (days) and the maximum accepted if the person types another. */
 export const MAX_VIGENCIA_TOKEN_DIAS = 3650;
 
-/** ¿Es una vigencia válida (entero entre 1 y 3650 días)? */
+/** Is it a valid validity period (an integer between 1 and 3650 days)? */
 export function vigenciaValida(dias: number): boolean {
   return Number.isInteger(dias) && dias >= 1 && dias <= MAX_VIGENCIA_TOKEN_DIAS;
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** ¿Es una fecha AAAA-MM-DD que existe de verdad? */
+/** Is it a YYYY-MM-DD date that really exists? */
 export function fechaEmisionValida(valor: string): boolean {
   if (!FECHA.test(valor)) return false;
   const d = new Date(`${valor}T00:00:00Z`);
@@ -23,8 +23,8 @@ export function fechaEmisionValida(valor: string): boolean {
 }
 
 /**
- * Días que le quedan al token (0 = caduca hoy o ya caducó), o null si no hay una fecha válida.
- * Función pura: recibe «ahora» para poder probarla.
+ * Days left on the token (0 = expires today or already expired), or null if there is no valid date.
+ * Pure function: it receives "now" so it can be tested.
  */
 export function diasRestantesToken(
   emitidoEn: string | null | undefined,
@@ -36,14 +36,14 @@ export function diasRestantesToken(
   return Math.max(0, vigenciaDias - transcurridos);
 }
 
-/** Antelaciones de aviso que se ofrecen (días antes de caducar): 3, 7, 14 o 30 (un mes). */
+/** Warning lead times offered (days before expiry): 3, 7, 14 or 30 (a month). */
 export const ANTELACIONES_AVISO = [3, 7, 14, 30] as const;
 
 export function antelacionValida(dias: number): boolean {
   return (ANTELACIONES_AVISO as readonly number[]).includes(dias);
 }
 
-/** ¿Una fecha AAAA-MM-DD real y no futura (con un día de margen por la zona horaria)? */
+/** Is it a real YYYY-MM-DD date and not in the future (with a day's margin for the time zone)? */
 export function fechaEmisionRazonable(f: string): boolean {
   return fechaEmisionValida(f) && Date.parse(`${f}T00:00:00Z`) <= Date.now() + 86_400_000;
 }

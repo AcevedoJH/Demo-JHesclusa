@@ -1,8 +1,8 @@
 /**
- * Lectura de los argumentos de la línea de comandos de los scripts de administración:
- *   sembrar titular --correo a@b.es --nombre "Javier" [--clave-file /ruta]
- * Cada opción lleva su valor (`--opcion valor` o `--opcion=valor`); las que no llevan valor son
- * interruptores (`--sin-comprobar`).
+ * Reading of the command-line arguments of the administration scripts:
+ *   sembrar titular --correo a@b.es --nombre "Javier" [--clave-file /path]
+ * Each option carries its value (`--option value` or `--option=value`); those without a value are
+ * switches (`--sin-comprobar`).
  */
 export interface Argumentos {
   comando: string | undefined;
@@ -31,13 +31,13 @@ export function leerArgumentos(argv: string[]): Argumentos {
   return { comando: comando?.startsWith("--") ? undefined : comando, opciones };
 }
 
-/** Valor de texto de una opción (o `undefined` si no se dio o era un interruptor). */
+/** Text value of an option (or `undefined` if it was not given or it was a switch). */
 export function texto(a: Argumentos, nombre: string): string | undefined {
   const v = a.opciones[nombre];
   return typeof v === "string" ? v : undefined;
 }
 
-/** Valor obligatorio: si falta, el error dice qué opción hay que dar. */
+/** Mandatory value: if it is missing, the error says which option must be given. */
 export function exigir(a: Argumentos, nombre: string): string {
   const v = texto(a, nombre);
   if (!v) throw new Error(`Falta la opción --${nombre}`);

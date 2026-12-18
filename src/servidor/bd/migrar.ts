@@ -1,12 +1,12 @@
 /**
- * Aplica las migraciones (archivos SQL de la carpeta `drizzle/`) que aún no se hayan aplicado.
- * Es seguro ejecutarlo siempre al arrancar: lo ya aplicado se salta (Drizzle lo apunta en su tabla
+ * Applies the migrations (SQL files in the `drizzle/` folder) that have not been applied yet.
+ * It is safe to run it at every startup: whatever is already applied is skipped (Drizzle records it in its table
  * `__drizzle_migrations`).
  */
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-/** Ruta de las migraciones, relativa a la raíz del proyecto (desde donde se ejecuta el servidor). */
+/** Path of the migrations, relative to the project root (from where the server runs). */
 export const CARPETA_MIGRACIONES = "./drizzle";
 
 export async function migrarPostgres(bd: NodePgDatabase<Record<string, unknown>>): Promise<void> {

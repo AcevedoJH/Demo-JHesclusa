@@ -1,9 +1,9 @@
 /**
- * Permisos por herramienta del gateway (BE-7, paso 7.5). La política es de CADA SERVIDOR (la define su dueño):
- *   - `null`  → todas las herramientas del servidor están permitidas;
- *   - lista   → SOLO esas (una herramienta nueva que aparezca en el servidor queda bloqueada hasta añadirla);
- *   - `[]`    → ninguna.
- * Lo no permitido ni se ve en `tools/list` ni se puede llamar con `tools/call` (y la llamada ni llega al servidor).
+ * Per-tool permissions of the gateway. The policy belongs to EACH SERVER (its owner defines it):
+ *   - `null`  → all the server's tools are allowed;
+ *   - a list  → ONLY those (a new tool appearing on the server stays blocked until added);
+ *   - `[]`    → none.
+ * What is not allowed is neither visible in `tools/list` nor callable with `tools/call` (and the call does not even reach the server).
  */
 export type Politica = string[] | null;
 

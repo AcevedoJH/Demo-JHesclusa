@@ -1,18 +1,18 @@
 /**
- * AVISO POR CORREO DE «UNA PUBLICACIÓN FALLÓ» (Preferencias → Avisos, 2026-12-14). Una pasada cada 5 minutos, SIN
- * necesidad de que la persona tenga el panel abierto (el fallo del 2/12 se descubrió tarde justo por eso).
+ * EMAIL NOTICE THAT "A PUBLICATION FAILED" (Preferences → Notices). One pass every 5 minutes, WITHOUT
+ * the person needing to have the panel open (the failure of 2 December was discovered late precisely because of that).
  *
- *   - Mira, en cada servidor con cola de la persona (clásico o multiuso, conectado y no desactivado), las propuestas en
- *     estado `failed`. Solo cuentan las que fallaron en las últimas 48 h: así, al estrenar esta función, no llueven
- *     correos de fallos antiguos.
- *   - «Ya avisado» se apunta en la auditoría (`publicacion.aviso_fallo`, referencia `<servidor>:<propuesta>`) y solo si el
- *     correo SE ENTREGÓ; si no, se reintenta en la pasada siguiente. Una propuesta nunca avisa dos veces.
- *   - Según la preferencia de la persona (`publication_failed_email`): `instant` = un correo por pasada con todo lo
- *     nuevo (agrupado, nunca uno por fallo); `off` = nada. NO hay resumen diario (decisión del titular 2026-12-15: gasta cuota de correo
- *     y todo se ve en el panel) (los fallos siguen en la bandeja y en la campana).
- *   - El correo lleva el servidor, el tipo de envío y el motivo; nunca el contenido ni destinatarios.
- *   - Si un servidor no responde, se salta (de eso ya se ocupa la alerta de «servidor caído»). Límite de personas por
- *     pasada para no agotar la cuota diaria del Worker de avisos.
+ *   - It looks, on each of the person's queue servers (classic or multipurpose, connected and not disabled), at proposals in
+ *     state `failed`. Only those that failed in the last 48 h count: so, when this feature is introduced, old
+ *     failures do not rain emails.
+ *   - "Already warned" is recorded in the audit trail (`publicacion.aviso_fallo`, reference `<server>:<proposal>`) and only if the
+ *     email WAS DELIVERED; otherwise it is retried on the next pass. A proposal never warns twice.
+ *   - According to the person's preference (`publication_failed_email`): `instant` = one email per pass with everything
+ *     new (grouped, never one per failure); `off` = nothing. There is NO daily digest (owner's decision: it spends email quota
+ *     and everything is visible in the panel) (failures stay in the inbox and in the bell).
+ *   - The email carries the server, the type of sending and the reason; never the content nor recipients.
+ *   - If a server does not respond, it is skipped (the "server down" alert already deals with that). Cap of people per
+ *     pass so as not to use up the notice Worker's daily quota.
  */
 import { and, eq, inArray, or } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
@@ -25,10 +25,10 @@ import type { Servidor } from "../http/contexto";
 import { registrarError } from "../registro";
 import { clienteDeMultiuso, TIPO_MULTIUSO } from "./servidorMultiuso";
 
-/** Solo se avisa de fallos recientes. */
+/** Only recent failures are warned about. */
 export const HORAS_MAX_ANTIGUEDAD_FALLO = 48;
 export const MAX_PERSONAS_POR_PASADA = 10;
-/** Resumen diario: no antes de esta hora LOCAL (en la zona horaria de la persona) y como mucho una vez cada tantas horas. */
+/** Daily digest: not before this LOCAL hour (in the person's time zone) and at most once every so many hours. */
 const ESPERA_MS = 4000;
 const HORA_MS = 3_600_000;
 
@@ -44,7 +44,7 @@ interface FalloDetectado extends FalloParaCorreo {
   actualizadoEn: number;
 }
 
-/** Espera como mucho `ESPERA_MS`: un MCP lento no debe frenar la pasada. */
+/** Waits at most `ESPERA_MS`: a slow MCP must not hold up the pass. */
 function conLimite<T>(p: Promise<T>): Promise<T> {
   return Promise.race([
     p,
@@ -52,7 +52,7 @@ function conLimite<T>(p: Promise<T>): Promise<T> {
   ]);
 }
 
-/** Los fallos recientes de un servidor, con la forma común. Un error de red devuelve `null` (se salta). */
+/** A server's recent failures, in the common shape. A network error returns `null` (it is skipped). */
 async function fallosDe(
   srv: Servidor,
   fila: typeof servidoresMcp.$inferSelect,
@@ -132,7 +132,7 @@ export async function avisarFallosDePublicacion(
     }
     if (detectados.length === 0) continue;
 
-    // Quita los que ya se avisaron.
+    // Removes those already warned about.
     const ya = new Set(
       (
         await bd

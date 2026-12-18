@@ -1,19 +1,19 @@
 /**
- * Correos de «tu servidor no responde» y «tu servidor ha vuelto» (doc 32, BE-9/BE-17; ADR-046). Solo llevan el NOMBRE del
- * servidor y la duración: ni direcciones internas ni tokens. El tono es tranquilo (suele ser algo pasajero) y cada correo
- * termina con unas comprobaciones sencillas. Avisan de lo que importa de verdad: las publicaciones programadas no salen
- * si el servidor vuelve más de 60 minutos después de su hora (tolerancia del planificador). Salen con la plantilla HTML
- * del panel (`correoHtml`, un solo botón) y siempre con su alternativa en texto plano.
+ * Emails "your server is not responding" and "your server is back". They only carry the server's NAME
+ * and the duration: no internal addresses nor tokens. The tone is calm (it is usually something passing) and each email
+ * ends with a few simple checks. They warn about what really matters: scheduled publications do not go out
+ * if the server comes back more than 60 minutes after their time (the scheduler's tolerance). They go out with the panel's HTML template
+ * (`correoHtml`, a single button) and always with their plain-text alternative.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
 
-/** Texto plano: línea en blanco entre párrafos, y las líneas de la lista numerada («1. …») juntas. */
+/** Plain text: a blank line between paragraphs, and the lines of the numbered list ("1. …") together. */
 function textoPlano(parrafos: string[]): string {
   return parrafos.map((p, i) => (i > 0 && !/^\d\. /.test(p) ? `\n${p}` : p)).join("\n");
 }
 
-/** Pie de ambos correos: por qué lo recibe y dónde se cambia (enlace directo a la casilla de Preferencias → Avisos). */
+/** Footer of both emails: why they receive it and where to change it (direct link to the Preferences → Notices checkbox). */
 function pieAviso(es: boolean, origen: string) {
   const nota = es
     ? "Recibes este aviso porque lo tienes activado en Ajustes → Preferencias → Avisos."
@@ -29,7 +29,7 @@ function pieAviso(es: boolean, origen: string) {
 export interface DatosServidorCaido {
   para: string;
   nombreServidor: string;
-  /** Minutos que lleva caído (se redondea hacia abajo, mínimo 1). */
+  /** Minutes it has been down (rounded down, minimum 1). */
   minutos: number;
   idioma: "es" | "en";
   origen: string;

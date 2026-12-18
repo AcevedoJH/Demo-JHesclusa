@@ -1,25 +1,25 @@
 /**
- * Tokens de gateway: la credencial con la que Claude Code llega a los servidores MCP a través del panel
- * (doc 02, ADR-011). NO es una credencial de Anthropic: la autenticación frente a Anthropic la gestiona
- * Claude Code con la cuenta de la persona.
+ * Gateway tokens: the credential with which Claude Code reaches the MCP servers through the panel.
+ * It is NOT an Anthropic credential: authentication towards Anthropic is handled by
+ * Claude Code with the person's account.
  *
- * Reglas:
- *  - El valor completo se genera aquí, se devuelve UNA sola vez al crearlo y NO se guarda: en la base de
- *    datos solo queda su HUELLA (SHA-256).
- *  - Es aleatorio de 256 bits, así que una huella rápida (SHA-256) basta: no hay nada que adivinar por
- *    fuerza bruta (a diferencia de una contraseña de persona, que sí lleva argon2id).
- *  - El prefijo `jhes_` solo sirve para que el token sea reconocible (en un escáner de secretos, por ejemplo).
+ * Rules:
+ *  - The full value is generated here, returned ONCE when created and NOT stored: in the
+ *    database only its FINGERPRINT (SHA-256) remains.
+ *  - It is 256 bits of randomness, so a fast fingerprint (SHA-256) is enough: there is nothing to guess by
+ *    brute force (unlike a person's password, which does use argon2id).
+ *  - The `jhes_` prefix only makes the token recognisable (in a secret scanner, for instance).
  */
 import { createHash, randomBytes } from "node:crypto";
 
 export const PREFIJO_TOKEN = "jhes_";
 
-/** Un token nuevo: prefijo + 32 bytes aleatorios en base64url (43 caracteres). */
+/** A new token: prefix + 32 random bytes in base64url (43 characters). */
 export function generarToken(): string {
   return PREFIJO_TOKEN + randomBytes(32).toString("base64url");
 }
 
-/** La huella (SHA-256 en hexadecimal) que se guarda y con la que se busca el token. */
+/** The fingerprint (SHA-256 in hexadecimal) that is stored and used to look the token up. */
 export function huellaDe(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }

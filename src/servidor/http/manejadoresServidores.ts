@@ -1,14 +1,14 @@
 /**
- * Manejadores de la gestión de servidores MCP (BE-5, doc 15):
- *   - `GET /servers`            lista de los servidores de la persona (sin llamar al MCP en cada petición).
- *   - `GET /servers/:sid`       detalle (con `ETag` = versión).
- *   - `PATCH /servers/:sid`     nombre y categoría (`If-Match`).
- * Todo es de la persona dueña: el servidor de otra persona da `404`, igual que si no existiera.
+ * Handlers for MCP server management:
+ *   - `GET /servers`            list of the person's servers (without calling the MCP on every request).
+ *   - `GET /servers/:sid`       detail (with `ETag` = version).
+ *   - `PATCH /servers/:sid`     name and category (`If-Match`).
+ * Everything belongs to the owning person: another person's server gives `404`, same as if it did not exist.
  *
- * El ESTADO («en línea» / «sin conexión») NO se pregunta al MCP en cada petición: se guarda en la base de datos
- * junto con la hora de la última comprobación y solo se vuelve a comprobar cuando tiene más de 5 minutos
- * (paso 5.1) y se refresca solo cada 5 minutos en segundo plano y a petición con `POST /servers/:sid/health-check` (paso 5.2, `mcp/salud.ts`). Un servidor DESCONECTADO por la persona
- * (ADR-031) no se comprueba nunca.
+ * The STATE ("online" / "offline") is NOT asked of the MCP on every request: it is stored in the database
+ * with the time of the last check and only re-checked when it is more than 5 minutes old,
+ * refreshed by itself every 5 minutes in the background and on demand with `POST /servers/:sid/health-check` (`mcp/salud.ts`). A server DISCONNECTED by the person
+ * is never checked.
  */
 import { registrarError } from "../registro";
 import { and, eq } from "drizzle-orm";
@@ -58,10 +58,10 @@ import { hostEstaBloqueado } from "../seguridad/hostsBloqueados";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
-/** Categorías de servidor (ADR-029): lista cerrada, la misma que usa la interfaz. */
+/** Server categories: closed list, the same one the interface uses. */
 export const CATEGORIAS = CATEGORIAS_SERVIDOR;
 
-/** El servidor de la persona (cualquier tipo), o `404`. */
+/** The person's server (any type), or `404`. */
 export async function servidorDeLaPersona(
   srv: Servidor,
   idUsuario: string,
@@ -76,7 +76,7 @@ export async function servidorDeLaPersona(
   return fila;
 }
 
-/** Lo que ve el navegador de un servidor (nunca direcciones internas ni tokens). */
+/** What the browser sees of a server (never internal addresses or tokens). */
 export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
   return {
     id: f.id,
@@ -88,24 +88,24 @@ export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
     category: f.categoria,
     connected: f.conectado,
     status: f.ultimoEstado === "online" ? "online" : "offline",
-    // Desde cuándo está sin conexión de forma continua (`null` si está en línea): el panel avisa de que, si vuelve antes de 1 hora, no hay de qué preocuparse.
+    // Since when it has been continuously offline (`null` if online): the panel says that, if it returns within 1 hour, there is nothing to worry about.
     down_since: f.ultimoEstado === "online" ? null : (f.caidoDesde?.toISOString() ?? null),
     tools_count: f.herramientasN,
     last_checked_at: (f.ultimaComprobacion ?? f.creadoEn).toISOString(),
     server_version: f.versionServidor,
     contract_version: f.versionContrato,
     version: f.version,
-    // Solo externos: cambió lo que se firmó y hay que reconfirmar para volver a usarlo.
+    // External only: what was signed changed and it must be re-confirmed to use it again.
     ...(f.origen === "external"
       ? {
           requires_reconfirmation: f.requiereReconfirmacion,
-          // El titular lo desactivó para todos, o su dominio está bloqueado (BE-6, 6.8): no se puede usar.
+          // The owner disabled it for everybody, or its domain is blocked: it cannot be used.
           disabled_by_owner: f.desactivadoPorTitular,
           host_blocked: hostBloqueado,
         }
       : {}),
-    // Solo en servidores con cola: cuándo se emitió el token de Instagram y los días que le quedan (`null` = no se sabe).
-    // Con cola y multiuso: vigencia («válido por») y antelación del aviso (`null` = sin aviso).
+    // Only on servers with a queue: when the Instagram token was issued and the days left (`null` = unknown).
+    // With queue and multipurpose: validity ("valid for") and warning lead time (`null` = no warning).
     ...(f.tipo === "approval-queue" || f.tipo === "multipurpose"
       ? {
           token_issued_on: f.tokenExternoEmitidoEn ?? null,
@@ -122,8 +122,8 @@ export function servidorAApi(f: FilaServidor, hostBloqueado = false) {
 }
 
 /**
- * Un servidor externo desactivado por el titular, o en un dominio bloqueado, no se consulta (ni se comprueba, ni se
- * explora, ni se reconecta, ni se reconfirma): `403` con el motivo. Quitarlo o desconectarlo sí se puede (BE-6, 6.8).
+ * An external server disabled by the owner, or on a blocked domain, is not queried (neither checked, nor
+ * explored, nor reconnected, nor re-confirmed): `403` with the reason. Removing or disconnecting it is allowed.
  */
 export async function exigirUsable(srv: Servidor, f: FilaServidor): Promise<void> {
   if (f.origen !== "external") return;
@@ -131,9 +131,9 @@ export async function exigirUsable(srv: Servidor, f: FilaServidor): Promise<void
   if (f.host && (await hostEstaBloqueado(srv.bd, f.host))) throw new ErrorHttp(403, "host_blocked");
 }
 
-/** `GET /servers`: los servidores de la persona. */
+/** `GET /servers`: the person's servers. */
 export async function servidoresListar(req: Request, srv: Servidor): Promise<Response> {
-  // Solo lectura: basta la sesión (como hasta ahora). Cambiar algo exige además el 2FA.
+  // Read-only: the session is enough (as until now). Changing anything also requires 2FA.
   const a = { idUsuario: (await exigirSesion(req, srv)).idUsuario };
   const filas = await srv.bd
     .select()
@@ -147,7 +147,7 @@ export async function servidoresListar(req: Request, srv: Servidor): Promise<Res
   return json({ items: alDia.map((f, i) => servidorAApi(f, bloqueados[i])), next_cursor: null });
 }
 
-/** `GET /servers/:sid`: el detalle de un servidor, con su versión en `ETag`. */
+/** `GET /servers/:sid`: a server's detail, with its version in `ETag`. */
 export async function servidorObtener(
   req: Request,
   srv: Servidor,
@@ -160,8 +160,8 @@ export async function servidorObtener(
 }
 
 /**
- * Valida y traduce la caducidad del token de Instagram (fecha de emisión, «válido por» y antelación del aviso) a
- * columnas. Lanza `422` con el campo. Pedir aviso sin fecha conocida no tiene sentido (no habría con qué contar).
+ * Validates and translates the Instagram token's expiry (issue date, "valid for" and warning lead time) into
+ * columns. Throws `422` with the field. Asking for a warning without a known date makes no sense (there would be nothing to count from).
  */
 export function validarCaducidadToken(
   c: {
@@ -200,17 +200,17 @@ const Edicion = z
   .object({
     name: z.string().trim().min(1).max(60).optional(),
     category: z.enum(CATEGORIAS).optional(),
-    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram; `null` la borra. Solo servidores con cola. */
+    /** Date (YYYY-MM-DD) on which the Instagram token was issued; `null` deletes it. Servers with a queue only. */
     token_issued_on: z.string().nullable().optional(),
-    /** Días que vale el token desde que se emitió (1–3650). */
+    /** Days the token is valid from issue (1–3650). */
     token_valid_days: z.number().optional(),
-    /** Días de antelación del aviso de caducidad (3, 7, 14 o 30); `null` = sin aviso. */
+    /** Days of lead time for the expiry warning (3, 7, 14 or 30); `null` = no warning. */
     token_warning_days: z.number().nullable().optional(),
   })
   .strict()
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "sin cambios" });
 
-/** `If-Match` con la versión (`3`, `"3"` o `W/"3"`); sin él, `422`. */
+/** `If-Match` with the version (`3`, `"3"` or `W/"3"`); without it, `422`. */
 function versionDe(req: Request): number {
   const crudo = (req.headers.get("if-match") ?? "")
     .trim()
@@ -221,7 +221,7 @@ function versionDe(req: Request): number {
   return Number(crudo);
 }
 
-/** `PATCH /servers/:sid` `{ name?, category? }` + `If-Match`: cambia el nombre o la categoría. */
+/** `PATCH /servers/:sid` `{ name?, category? }` + `If-Match`: changes the name or category. */
 export async function servidorEditar(
   req: Request,
   srv: Servidor,
@@ -254,14 +254,14 @@ export async function servidorEditar(
     ...caducidad,
     version: fila.version + 1,
   };
-  // Atómico: solo cambia si la versión sigue siendo la que vio la persona.
+  // Atomic: it only changes if the version is still the one the person saw.
   const [nueva] = await srv.bd
     .update(servidoresMcp)
     .set(nuevos)
     .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.version, version)))
     .returning();
   if (!nueva) throw new ErrorHttp(412, "version_conflict", { currentVersion: fila.version + 1 });
-  // Al pedir el aviso, la preferencia de la cuenta se activa sola (nunca se apaga sola).
+  // When asking for the warning, the account's preference is switched on by itself (never switched off by itself).
   if (typeof cambios.token_warning_days === "number")
     await activarAlertaToken(srv.bd, a.idUsuario, "instagram");
   await anotar(srv.bd, {
@@ -276,9 +276,9 @@ export async function servidorEditar(
 }
 
 /**
- * `POST /servers/:sid/health-check`: comprueba AHORA si el servidor responde y devuelve su estado actualizado.
- * Para no machacar al servidor, si ya se comprobó hace menos de 5 segundos se devuelve lo guardado. Un servidor
- * DESCONECTADO por la persona no se comprueba: `409 server_disconnected` (primero hay que conectarlo).
+ * `POST /servers/:sid/health-check`: checks NOW whether the server responds and returns its updated state.
+ * So as not to hammer the server, if it was checked less than 5 seconds ago the stored value is returned. A server
+ * DISCONNECTED by the person is not checked: `409 server_disconnected` (it must be connected first).
  */
 export async function servidorComprobar(
   req: Request,
@@ -295,9 +295,9 @@ export async function servidorComprobar(
     fila.ultimaComprobacion !== null &&
     ahora - fila.ultimaComprobacion.getTime() < ESPERA_ENTRE_COMPROBACIONES_MS;
   let actual = muyReciente ? fila : await comprobarServidor(srv, fila, ahora);
-  // Si responde y tiene dirección MCP, aprovecha para refrescar cuántas herramientas anuncia (si falla, no pasa
-  // nada: el estado ya consta y el recuento se refresca al abrir el explorador).
-  // (Un externo ya cuenta sus herramientas al comprobarlo: no se le pide la lista dos veces.)
+  // If it responds and has an MCP address, it takes the chance to refresh how many tools it advertises (if that fails, no harm
+  // done: the state is already recorded and the count is refreshed when opening the explorer).
+  // (An external one already counts its tools when checked: the list is not requested twice.)
   if (
     !muyReciente &&
     actual.ultimoEstado === "online" &&
@@ -312,17 +312,17 @@ export async function servidorComprobar(
         .where(eq(servidoresMcp.id, fila.id));
       actual = { ...actual, herramientasN: n };
     } catch {
-      /* se deja el recuento anterior */
+      /* the previous count is kept */
     }
   }
   return json(servidorAApi(actual), 200, new Headers({ etag: `"${actual.version}"` }));
 }
 
 /**
- * `GET /servers/:sid/tools`: las herramientas que anuncia el servidor (se piden al servidor de verdad). Cada una dice
- * si los agentes pueden usarla (`allowed`, según los permisos por herramienta del servidor). Guarda cuántas son
- * (`tools_count`). Un servidor desconectado no se consulta (`409 server_disconnected`); si no responde, `502`
- * genérico sin detalles; sin dirección del MCP (alta anterior al gateway), `503 server_not_configured`.
+ * `GET /servers/:sid/tools`: the tools the server advertises (really requested from the server). Each one says
+ * whether agents may use it (`allowed`, according to the server's per-tool permissions). It stores how many there are
+ * (`tools_count`). A disconnected server is not queried (`409 server_disconnected`); if it does not answer, a generic `502`
+ * without details; without an MCP address, `503 server_not_configured`.
  */
 export async function servidorHerramientas(
   req: Request,
@@ -338,7 +338,7 @@ export async function servidorHerramientas(
   try {
     lista = await anunciarHerramientas(srv, fila);
   } catch (e) {
-    if (e instanceof ErrorHttp) throw e; // p. ej. 503 server_not_configured
+    if (e instanceof ErrorHttp) throw e; // e.g. 503 server_not_configured
     registrarError({ mensaje: "herramientas_no_obtenidas" });
     throw errorDelServidorDeOrigen();
   }
@@ -352,15 +352,15 @@ export async function servidorHerramientas(
   });
 }
 
-/** El servidor tal como queda tras un cambio, con la versión nueva en `ETag`. */
+/** The server as it stands after a change, with the new version in `ETag`. */
 const respuestaServidor = (f: FilaServidor) =>
   json(servidorAApi(f), 200, new Headers({ etag: `"${f.version}"` }));
 
 /**
- * `POST /servers/:sid/disconnect` (ADR-031): la persona DESCONECTA el servidor, de forma temporal y reversible.
- * No se borra nada (su cola y sus datos siguen en el servidor MCP; sus tokens de gateway siguen vivos): el gateway
- * rechaza lo que el agente le pida (`503 server_disconnected`), el panel deja de comprobarlo y de abrir su canal de
- * tiempo real, y su cola de la bandeja da `409 server_disconnected`. Repetirlo no cambia nada (idempotente).
+ * `POST /servers/:sid/disconnect`: the person DISCONNECTS the server, temporarily and reversibly.
+ * Nothing is deleted (its queue and data stay in the MCP server; its gateway tokens stay alive): the gateway
+ * rejects what the agent asks of it (`503 server_disconnected`), the panel stops checking it and opening its real-time
+ * channel, and its inbox queue gives `409 server_disconnected`. Repeating it changes nothing (idempotent).
  */
 export async function servidorDesconectar(
   req: Request,
@@ -376,7 +376,7 @@ export async function servidorDesconectar(
     .where(and(eq(servidoresMcp.id, fila.id), eq(servidoresMcp.conectado, true)))
     .returning();
   if (!nueva) return respuestaServidor(await servidorDeLaPersona(srv, a.idUsuario, fila.id));
-  // Se cortan YA las conexiones abiertas con ese servidor (la del gateway y la de tiempo real).
+  // Open connections to that server are cut NOW (the gateway's and the real-time one).
   srv.eventos.pausar(fila.id);
   await poolDe(srv).cerrarServidor(fila.id);
   await anotar(srv.bd, {
@@ -390,8 +390,8 @@ export async function servidorDesconectar(
 }
 
 /**
- * `POST /servers/:sid/connect` (ADR-031): vuelve a conectar un servidor desconectado. ANTES de darlo por activo se
- * comprueba que responde (si no, `502` y sigue desconectado). Conectar no pide confirmación. Idempotente.
+ * `POST /servers/:sid/connect`: reconnects a disconnected server. BEFORE counting it as active it is
+ * checked that it responds (otherwise `502` and it stays disconnected). Connecting asks for no confirmation. Idempotent.
  */
 export async function servidorConectar(
   req: Request,
@@ -404,7 +404,7 @@ export async function servidorConectar(
   if (fila.conectado) return respuestaServidor(fila);
   await exigirUsable(srv, fila);
   if (fila.tipo === "approval-queue" || fila.origen === "external") {
-    // La comprobación ignora que esté desconectado (es justo lo que se quiere cambiar) y guarda su resultado.
+    // The check ignores that it is disconnected (that is exactly what is being changed) and stores its result.
     const prueba = await comprobarServidor(srv, { ...fila, conectado: true });
     if (prueba.ultimoEstado !== "online") throw errorDelServidorDeOrigen();
   }
@@ -426,10 +426,10 @@ export async function servidorConectar(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Eliminar (ADR-031)                                                                         */
+/* Delete */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Los tokens de gateway activos de la persona cuyo alcance incluye este servidor (sin los de alcance «todos»). */
+/** The person's active gateway tokens whose scope includes this server (without those with scope "all"). */
 async function tokensConEsteServidor(srv: Servidor, idUsuario: string, sid: string) {
   const activos = await srv.bd
     .select()
@@ -438,13 +438,13 @@ async function tokensConEsteServidor(srv: Servidor, idUsuario: string, sid: stri
   return activos.filter((t) => !t.revocadoEn && !t.todos && t.servidores.includes(sid));
 }
 
-/** Plazo para leer los contadores del servidor al calcular el impacto (si no responde, se dice «no se sabe»). */
+/** Time allowed to read the server's counters when computing the impact (if it does not answer, "unknown" is reported). */
 const PLAZO_IMPACTO_MS = 3_000;
 
 /**
- * `GET /servers/:sid/deletion-impact`: qué pasaría al ELIMINAR el servidor, para enseñarlo en la primera ventana de
- * confirmación: cuántas publicaciones había pendientes o en cola (`null` si el servidor no responde) y qué tokens de
- * gateway se revocarían (alcance solo a este servidor) o perderían este servidor de su alcance (alcance a varios).
+ * `GET /servers/:sid/deletion-impact`: what would happen on DELETING the server, to show in the first confirmation
+ * window: how many publications were pending or queued (`null` if the server does not answer) and which gateway
+ * tokens would be revoked (scope only this server) or would lose this server from their scope (scope of several).
  */
 export async function servidorImpactoEliminar(
   req: Request,
@@ -464,7 +464,7 @@ export async function servidorImpactoEliminar(
       pendientes = e.counts.pending_approval ?? 0;
       enCola = (e.counts.pending ?? 0) + (e.counts.processing ?? 0);
     } catch {
-      /* no responde: se deja «no se sabe» */
+      /* does not answer: "unknown" is left */
     }
   }
   const tokens = await tokensConEsteServidor(srv, a.idUsuario, fila.id);
@@ -480,11 +480,10 @@ export async function servidorImpactoEliminar(
 const Eliminacion = z.object({ confirm_name: z.string().trim().min(1).max(120) }).strict();
 
 /**
- * `DELETE /servers/:sid` `{ confirm_name }` (ADR-031): ELIMINA el servidor del panel, de forma irreversible. Hay que
- * escribir su nombre exacto (segunda confirmación). Se borran la conexión y las credenciales cifradas; se conservan la
- * auditoría y el historial de Actividad; los tokens de gateway con alcance SOLO a este servidor se REVOCAN y a los que
- * tenían varios se les quita este; los de alcance «todos» siguen. No se toca nada del servidor MCP (sus publicaciones
- * y datos siguen allí), SALVO en un servidor multiuso: ahí se da de baja antes su perfil en el MCP (6.2c).
+ * `DELETE /servers/:sid` `{ confirm_name }`: DELETES the server from the panel, irreversibly. Its exact name must be
+ * typed (second confirmation). The connection and encrypted credentials are deleted; the audit trail and the Activity history are kept;
+ * gateway tokens scoped to ONLY this server are REVOKED and those that had several lose this one; those with scope "all" continue. Nothing is touched in the MCP server (its publications
+ * and data stay there), EXCEPT on a multipurpose server: there its profile is first deregistered in the MCP.
  */
 export async function servidorEliminar(
   req: Request,
@@ -497,8 +496,8 @@ export async function servidorEliminar(
   if (confirm_name !== fila.nombre) {
     throw validacion([{ field: "confirm_name", code: "mismatch" }]);
   }
-  // Servidor MULTIUSO: primero se da de baja su perfil en el MCP (credenciales y colas incluidas). Si el MCP no contesta
-  // (502), NO se borra nada aquí: quedarían credenciales y datos de la persona vivos allí sin dueño.
+  // MULTIPURPOSE server: its profile is deregistered in the MCP first (credentials and queues included). If the MCP does not answer
+  // (502), NOTHING is deleted here: the person's credentials and data would be left alive there with no owner.
   await darDeBajaPerfilMultiuso(srv, fila);
   const afectados = await tokensConEsteServidor(srv, a.idUsuario, fila.id);
   const ahora = new Date();
@@ -515,11 +514,11 @@ export async function servidorEliminar(
         recortados += 1;
       }
     }
-    // Las declaraciones de confianza NO se borran (son la constancia): solo se marcan como revocadas.
+    // Trust declarations are NOT deleted (they are the record): they are only marked as revoked.
     await revocarDeclaraciones(tx as unknown as Bd, fila.id, ahora);
     await tx.delete(servidoresMcp).where(eq(servidoresMcp.id, fila.id));
   });
-  // Se cortan las conexiones abiertas con ese servidor.
+  // Open connections to that server are cut.
   srv.eventos.pausar(fila.id);
   await poolDe(srv).cerrarServidor(fila.id);
   await anotar(srv.bd, {
@@ -534,10 +533,10 @@ export async function servidorEliminar(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Alta de servidores de la plataforma                                                        */
+/* Registering platform servers */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Máximo de servidores por persona (cuotas por persona, BE-18, lo afinará). */
+/** Maximum servers per person. */
 export const MAX_SERVIDORES_POR_PERSONA = 20;
 
 const AltaPlataforma = z
@@ -545,22 +544,22 @@ const AltaPlataforma = z
     origin: z.literal("platform"),
     name: z.string().trim().min(1).max(60),
     slug: z.string().trim().optional(),
-    /** Dirección INTERNA de la API de administración del servidor. */
+    /** INTERNAL address of the server's administration API. */
     url: z.string().trim().min(1).max(300),
-    /** `ADMIN_TOKEN` del servidor. */
+    /** The server's `ADMIN_TOKEN`. */
     token: z.string().min(1).max(300),
-    /** Dirección INTERNA del propio MCP (la de los agentes) y su `MCP_AUTH_TOKEN`: van juntos o no va ninguno. */
+    /** INTERNAL address of the MCP itself (the agents' one) and its `MCP_AUTH_TOKEN`: they go together or neither goes. */
     mcp_url: z.string().trim().min(1).max(300).optional(),
     mcp_token: z.string().min(1).max(300).optional(),
     category: z.enum(CATEGORIAS).default("social"),
-    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
+    /** Date (YYYY-MM-DD) on which the Instagram token was issued, if known. */
     token_issued_on: z.string().trim().optional(),
     token_valid_days: z.number().optional(),
     token_warning_days: z.number().nullable().optional(),
   })
   .strict();
 
-/** Campo del cuerpo al que se refiere un error de `validarDatosServidorCola`. */
+/** Body field an error from `validarDatosServidorCola` refers to. */
 function campoDeError(mensaje: string): string {
   if (mensaje.startsWith("slug")) return "slug";
   if (mensaje.includes("MCP_AUTH_TOKEN")) return "mcp_token";
@@ -572,19 +571,19 @@ function campoDeError(mensaje: string): string {
 }
 
 /**
- * `POST /servers`: alta de un servidor DE LA PLATAFORMA desde el panel (sustituye al comando `servidor`). Solo el
- * titular, con 2FA y con la contraseña confirmada hace menos de 5 minutos (`POST /auth/reauth`; si no,
- * `403 reauth_required`): las direcciones son INTERNAS y los tokens son secretos. Antes de guardar se comprueba que
- * el servidor responde con ese token y es de tipo cola de aprobación, y que su endpoint MCP acepta su token
- * (`422 server_check_failed` con el motivo). Un `slug` repetido no sobrescribe nada (`409 already_exists`). Los
- * tokens se guardan CIFRADOS y nunca vuelven a salir. Los servidores EXTERNOS (de terceros) llegan con BE-6
- * (declaración de confianza y anti-SSRF completo), en `manejadoresExternos.ts`.
+ * `POST /servers`: registers a PLATFORM server from the panel (replaces the `servidor` command). Owner
+ * only, with 2FA and with the password confirmed less than 5 minutes ago (`POST /auth/reauth`; otherwise
+ * `403 reauth_required`): the addresses are INTERNAL and the tokens are secrets. Before saving it is checked that the
+ * server responds with that token and is of approval-queue type, and that its MCP endpoint accepts its token
+ * (`422 server_check_failed` with the reason). A repeated `slug` overwrites nothing (`409 already_exists`). Tokens
+ * are stored ENCRYPTED and never come out again. EXTERNAL servers (third-party) have their own route in `manejadoresExternos.ts`
+ * (trust declaration and full anti-SSRF).
  */
 export async function servidorAnadir(req: Request, srv: Servidor): Promise<Response> {
   const a = await autorizar(req, srv);
   limitarLlamadasAlServidor(srv, a.idUsuario);
   const base = await leerJson(req, z.object({ origin: z.string().optional() }).loose());
-  // Los servidores de terceros tienen su propio recorrido (declaración de confianza, anti-SSRF): BE-6.
+  // Third-party servers have their own route (trust declaration, anti-SSRF).
   if (base.origin === "external") return servidorAnadirExterno(req, srv, base);
   if (base.origin !== "platform") throw new ErrorHttp(501, "not_implemented");
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
@@ -594,7 +593,7 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
   if (!analizado.success) {
     throw validacion(
       analizado.error.issues.map((i) => ({
-        // Un campo que no existe se nombra a sí mismo; el resto, por su ruta.
+        // A field that does not exist names itself; the rest, by their path.
         field: i.code === "unrecognized_keys" ? String(i.keys[0]) : String(i.path[0] ?? "body"),
         code: "invalid",
       })),
@@ -637,7 +636,7 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
   if (propios.length >= MAX_SERVIDORES_POR_PERSONA) throw new ErrorHttp(409, "limit_reached");
   if (propios.some((p) => p.slug === datos.slug)) throw new ErrorHttp(409, "already_exists");
 
-  // Se comprueba ANTES de guardar: un dato mal escrito falla con el motivo, sin dejar nada a medias.
+  // Checked BEFORE saving: a mistyped value fails with the reason, leaving nothing half-done.
   try {
     await comprobarManifiesto(datos.urlAdmin, datos.tokenAdmin, srv.fetchMcp);
     if (datos.urlMcp !== undefined && datos.tokenMcp !== undefined) {
@@ -684,10 +683,10 @@ export async function servidorAnadir(req: Request, srv: Servidor): Promise<Respo
 }
 
 /**
- * `GET /servers/:sid/queue-summary`: los contadores de la cola de aprobación de ESTE servidor (pestaña «Bandeja»
- * de su página): pendientes de aprobación, en cola, publicadas, rechazadas, con error, en la papelera y cuándo es la
- * próxima publicación. Solo para servidores con cola (`404` si no la tienen); desconectado, `409 server_disconnected`;
- * si no responde, `502` genérico.
+ * `GET /servers/:sid/queue-summary`: the counters of THIS server's approval queue (its page's "Inbox" tab):
+ * pending approval, queued, published, rejected, with error, in the trash and when the next publication is.
+ * Only for servers with a queue (`404` if they have none); disconnected, `409 server_disconnected`;
+ * if it does not answer, generic `502`.
  */
 export async function servidorResumenCola(
   req: Request,
@@ -699,7 +698,7 @@ export async function servidorResumenCola(
   if (fila.tipo !== "approval-queue" && fila.tipo !== TIPO_MULTIUSO) throw noEncontrado();
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   if (fila.tipo === TIPO_MULTIUSO) {
-    // El multiuso no tiene estadísticas propias: se cuentan sus propuestas (sin papelera ni próxima fecha).
+    // The multipurpose server has no stats of its own: its proposals are counted (no trash or next date).
     try {
       const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
       const n = await new ColaMultiuso(cliente, perfil, idiomaDe(req)).resumen();
@@ -738,9 +737,9 @@ export async function servidorResumenCola(
 
 const Credenciales = z
   .object({
-    /** Nuevo `ADMIN_TOKEN` del servidor. */
+    /** New `ADMIN_TOKEN` for the server. */
     admin_token: z.string().min(1).max(300).optional(),
-    /** Nuevo `MCP_AUTH_TOKEN` (solo si el servidor tiene dirección MCP). */
+    /** New `MCP_AUTH_TOKEN` (only if the server has an MCP address). */
     mcp_token: z.string().min(1).max(300).optional(),
   })
   .strict()
@@ -749,10 +748,10 @@ const Credenciales = z
   });
 
 /**
- * `PUT /servers/:sid/credentials` `{ admin_token?, mcp_token? }`: ROTA las credenciales de un servidor de la
- * plataforma. Solo el titular, con 2FA y la contraseña confirmada hace menos de 5 minutos. Los nuevos tokens se
- * comprueban contra el servidor ANTES de guardarlos (si no valen, no se toca nada y se dice cuál falla); se guardan
- * cifrados, se cierra la conexión compartida del gateway para que use el nuevo y la respuesta NUNCA incluye tokens.
+ * `PUT /servers/:sid/credentials` `{ admin_token?, mcp_token? }`: ROTATES the credentials of a platform
+ * server. Owner only, with 2FA and the password confirmed less than 5 minutes ago. The new tokens are
+ * checked against the server BEFORE saving (if they are not valid, nothing is touched and it says which fails); they are stored
+ * encrypted, the gateway's shared connection is closed so it uses the new one, and the response NEVER includes tokens.
  */
 export async function servidorRotarCredenciales(
   req: Request,
@@ -772,7 +771,7 @@ export async function servidorRotarCredenciales(
   if (c.mcp_token !== undefined && !fila.urlMcp) {
     throw validacion([{ field: "mcp_token", code: "invalid" }]);
   }
-  // Los tokens vigentes que no se cambian sirven para comprobar que los dos siguen siendo distintos.
+  // The current tokens that are not changed serve to check that the two are still different.
   const adminFinal =
     c.admin_token ?? srv.boveda.descifrar(tokenAdminCifrado, contextoTokenAdmin(fila.id));
   const mcpFinal =

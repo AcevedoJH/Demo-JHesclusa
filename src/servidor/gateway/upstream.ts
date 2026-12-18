@@ -1,14 +1,14 @@
 /**
- * Conexiones del gateway HACIA los servidores MCP (el lado «cliente» del traductor, BE-7 paso 7.4).
+ * Gateway connections TOWARDS the MCP servers (the "client" side of the translator).
  *
- * Tu servidor MCP de Instagram habla el transporte SSE antiguo (`GET /sse` + `POST /messages`): una conexión
- * larga por cliente. Si el gateway abriera una por cada llamada de Claude Code, gastaría las sesiones del
- * servidor (`MAX_SSE_SESSIONS`) y sería lento. Por eso mantiene **UNA conexión compartida por servidor**:
- *  - se abre la primera vez que hace falta (y varias llamadas a la vez comparten esa misma apertura);
- *  - se reutiliza mientras viva; si el servidor la cierra o falla, se descarta y se vuelve a abrir;
- *  - se cierra sola tras un rato sin uso (`INACTIVO_MS`), para no dejar sesiones colgadas.
+ * Your Instagram MCP server speaks the older SSE transport (`GET /sse` + `POST /messages`): one long connection
+ * per client. If the gateway opened one for every Claude Code call, it would use up the server's sessions
+ * (`MAX_SSE_SESSIONS`) and be slow. That is why it keeps **ONE shared connection per server**:
+ *  - it is opened the first time it is needed (and several simultaneous calls share that same opening);
+ *  - it is reused while alive; if the server closes it or it fails, it is discarded and opened again;
+ *  - it closes itself after a while unused (`INACTIVO_MS`), so as not to leave sessions hanging.
  *
- * El token real del servidor (`MCP_AUTH_TOKEN`) solo sale de aquí hacia ESE servidor: nunca vuelve a Claude Code.
+ * The server's real token (`MCP_AUTH_TOKEN`) only leaves from here towards THAT server: it never goes back to Claude Code.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
@@ -18,24 +18,24 @@ import { sinCanalGet } from "../mcp/sondaExterna";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 
 export interface DestinoUpstream {
-  /** Id del servidor en la base de datos (clave de la conexión compartida). */
+  /** Server id in the database (key of the shared connection). */
   id: string;
-  /** Dirección INTERNA del MCP, p. ej. `http://recuperafit-instagram-mcp:3000`. */
+  /** INTERNAL address of the MCP, e.g. `http://recuperafit-instagram-mcp:3000`. */
   urlMcp: string;
-  /** `MCP_AUTH_TOKEN` ya descifrado. */
+  /** `MCP_AUTH_TOKEN`, already decrypted. */
   token: string;
   /**
-   * Solo servidores EXTERNOS: el `fetch` seguro (anti-SSRF, anclado a su host) por el que se habla con ellos.
-   * Si está, la conexión es Streamable HTTP; si no, el SSE antiguo de los servidores de la plataforma.
+   * EXTERNAL servers only: the secure `fetch` (anti-SSRF, anchored to its host) used to talk to them.
+   * If present, the connection is Streamable HTTP; if not, the older SSE of the platform's servers.
    */
   fetch?: typeof fetch;
 }
 
-/** Tiempo máximo para abrir la conexión (SSE + `initialize`). */
+/** Maximum time to open the connection (SSE + `initialize`). */
 export const TIEMPO_CONEXION_MS = 10_000;
-/** Tiempo máximo de una llamada a una herramienta (publicar en Instagram puede tardar). */
+/** Maximum time of a tool call (publishing to Instagram can take a while). */
 export const TIEMPO_LLAMADA_MS = 60_000;
-/** Sin uso durante este tiempo, la conexión se cierra. */
+/** Unused for this long, the connection is closed. */
 export const INACTIVO_MS = 5 * 60_000;
 
 interface Entrada {
@@ -45,9 +45,9 @@ interface Entrada {
 }
 
 /**
- * ¿El fallo ocurrió ANTES de que el servidor aceptara la petición (no se pudo ni enviar)? Entonces repetirla es
- * seguro: no llegó a ejecutarse. Un error de PROTOCOLO (`McpError`: respuesta del servidor, plazo agotado,
- * conexión cerrada con la petición ya enviada) NO es de este tipo: la herramienta pudo ejecutarse.
+ * Did the failure happen BEFORE the server accepted the request (it could not even be sent)? Then repeating it is
+ * safe: it never ran. A PROTOCOL error (`McpError`: server response, timeout,
+ * connection closed after the request was already sent) is NOT of this kind: the tool may have run.
  */
 function fallaAntesDeEnviar(e: unknown): boolean {
   return e instanceof Error && !(e instanceof McpError);
@@ -60,7 +60,7 @@ function esConexionCerrada(e: unknown): boolean {
 export class PoolUpstream {
   private conexiones = new Map<string, Entrada>();
 
-  /** Abre una conexión nueva (aparte para poder sustituirla en las pruebas). */
+  /** Opens a new connection (separate so it can be replaced in tests). */
   protected abrir(d: DestinoUpstream, alCerrarse: () => void): Entrada {
     const base = d.urlMcp.replace(/\/+$/, "");
     const cabeceras = { authorization: `Bearer ${d.token}` };
@@ -71,7 +71,7 @@ export class PoolUpstream {
         })
       : new SSEClientTransport(new URL(`${base}/sse`), {
           requestInit: { headers: cabeceras },
-          // El canal de eventos (`GET /sse`) también lleva el token.
+          // The event channel (`GET /sse`) also carries the token.
           eventSourceInit: {
             fetch: (url, init) =>
               fetch(url, {
@@ -85,8 +85,8 @@ export class PoolUpstream {
       { capabilities: {} },
     );
     cliente.onclose = alCerrarse;
-    // Cualquier error del transporte (el canal SSE se cortó, una respuesta ilegible…) deja la conexión en duda:
-    // se cierra para que la siguiente llamada abra una limpia (el SSE se reconectaría solo con otra sesión).
+    // Any transport error (the SSE channel was cut, an unreadable response…) leaves the connection in doubt:
+    // it is closed so the next call opens a clean one (SSE would reconnect by itself with another session).
     cliente.onerror = () => void cliente.close().catch(() => undefined);
     const promesa = cliente
       .connect(transporte, { timeout: TIEMPO_CONEXION_MS })
@@ -94,24 +94,24 @@ export class PoolUpstream {
     return { promesa, cerrar: () => cliente.close() };
   }
 
-  /** La conexión compartida del servidor (la abre si hace falta). */
+  /** The server's shared connection (opens it if needed). */
   private async cliente(d: DestinoUpstream): Promise<Client> {
     let entrada = this.conexiones.get(d.id);
     if (!entrada) {
       const nueva: Entrada = this.abrir(d, () => {
-        // Se cerró (por el servidor, por la red o por inactividad): la próxima llamada abre otra.
+        // It closed (by the server, the network or inactivity): the next call opens another.
         if (this.conexiones.get(d.id) === nueva) this.conexiones.delete(d.id);
         if (nueva.temporizador) clearTimeout(nueva.temporizador);
       });
       entrada = nueva;
       this.conexiones.set(d.id, nueva);
-      // Si ni siquiera llega a abrirse, no se queda en el mapa.
+      // If it does not even manage to open, it does not stay in the map.
       nueva.promesa.catch(() => {
         if (this.conexiones.get(d.id) === nueva) this.conexiones.delete(d.id);
       });
     }
     const c = await entrada.promesa;
-    // Cada uso reinicia el plazo de inactividad.
+    // Each use restarts the inactivity period.
     if (entrada.temporizador) clearTimeout(entrada.temporizador);
     entrada.temporizador = setTimeout(() => void this.descartar(d.id), INACTIVO_MS);
     entrada.temporizador.unref?.();
@@ -127,11 +127,11 @@ export class PoolUpstream {
   }
 
   /**
-   * Ejecuta `f` con la conexión del servidor. Si la conexión estaba rota, la descarta y repite UNA vez con otra
-   * nueva (un reinicio del MCP no debe notarlo quien llama), pero solo si es SEGURO repetir:
-   *  - `idempotente` (p. ej. listar herramientas): se repite también si la conexión se cerró a mitad;
-   *  - una acción que cambia cosas (publicar): solo si el fallo fue antes de enviarla; si pudo haberse ejecutado,
-   *    el error llega a quien llamó (mejor un aviso que una publicación duplicada).
+   * Runs `f` with the server's connection. If the connection was broken, it discards it and repeats ONCE with a new one
+   * (an MCP restart should not be noticed by the caller), but only if repeating is SAFE:
+   *  - `idempotente` (e.g. listing tools): it is also repeated if the connection closed halfway;
+   *  - an action that changes things (publishing): only if the failure came before sending it; if it may have run,
+   *    the error reaches the caller (better a warning than a duplicated post).
    */
   async usar<T>(
     d: DestinoUpstream,
@@ -151,17 +151,17 @@ export class PoolUpstream {
     }
   }
 
-  /** Cierra la conexión compartida de UN servidor (p. ej. cuando la persona lo desconecta). La siguiente llamada abriría otra. */
+  /** Closes the shared connection of ONE server (e.g. when the person disconnects it). The next call would open another. */
   async cerrarServidor(id: string): Promise<void> {
     await this.descartar(id);
   }
 
-  /** Cierra todas las conexiones (al parar el servidor y en las pruebas). */
+  /** Closes all the connections (when stopping the server and in tests). */
   async cerrarTodo(): Promise<void> {
     await Promise.all([...this.conexiones.keys()].map((id) => this.descartar(id)));
   }
 
-  /** Cuántas conexiones hay abiertas (para las pruebas y la observabilidad). */
+  /** How many connections are open (for tests and observability). */
   get abiertas(): number {
     return this.conexiones.size;
   }

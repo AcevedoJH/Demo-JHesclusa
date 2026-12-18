@@ -1,6 +1,6 @@
 /**
- * Correo con el código de un solo uso de la verificación en dos pasos POR CORREO (activarla y entrar).
- * El código va en el cuerpo (no en el asunto: los asuntos se ven en notificaciones y pantallas bloqueadas).
+ * Email with the one-time code of two-step verification BY EMAIL (to enable it and to sign in).
+ * The code goes in the body (not in the subject: subjects show in notifications and on lock screens).
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";

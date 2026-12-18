@@ -1,16 +1,16 @@
 /**
- * Verificación del correo (BE-12 a4):
- *   - `POST /auth/verify-email {token}`       público: consume el enlace del correo y marca `emailVerified`.
- *   - `POST /auth/verify-email/resend`        con sesión: manda otro enlace (espera de 10 min entre envíos).
+ * Email verification:
+ *   - `POST /auth/verify-email {token}`       public: consumes the link from the email and sets `emailVerified`.
+ *   - `POST /auth/verify-email/resend`        with session: sends another link (10-minute wait between sends).
  *
- * Se apoya en la tabla `verification` de la librería: `identifier = verificar-correo:<idCuenta>`, `value` = SHA-256
- * del token (el token solo existe en el correo). Un enlace nuevo invalida el anterior. Caduca a las 24 h.
+ * It relies on the library's `verification` table: `identifier = verificar-correo:<accountId>`, `value` = SHA-256
+ * of the token (the token only exists in the email). A new link invalidates the previous. It expires after 24 h.
  *
- * Decisión: NO se bloquea el inicio de sesión por no tener el correo verificado (sin proveedor de correo conectado
- * nadie podría entrar). La verificación queda registrada y `GET /me` la expone (`email_verified`) para que la interfaz
- * la pida y para que BE-13 pueda exigirla antes de dar permisos de delegado.
+ * Decision: sign-in is NOT blocked for lacking a verified email (with no email provider connected
+ * nobody could get in). Verification is recorded and `GET /me` exposes it (`email_verified`) so the interface
+ * asks for it and so it can be required before granting delegate permissions.
  *
- * Respuestas neutras: un token desconocido, caducado o ya gastado da el mismo `invalid_token`.
+ * Neutral responses: an unknown, expired or already spent token gives the same `invalid_token`.
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
@@ -35,7 +35,7 @@ const PREFIJO = "verificar-correo:";
 export const VALIDEZ_VERIFICACION_MS = 24 * 60 * 60_000;
 export const ESPERA_VERIFICACION_MS = 10 * 60_000;
 
-/** Crea un enlace nuevo (borrando los anteriores de esa cuenta) y lo manda por el enviador. Nunca lanza. */
+/** Creates a new link (deleting the account's previous ones) and sends it through the sender. Never throws. */
 export async function emitirVerificacion(
   srv: Servidor,
   idUsuario: string,
@@ -64,7 +64,7 @@ export async function emitirVerificacion(
       ),
     );
   } catch {
-    return { entregado: false }; // un fallo del proveedor no debe romper el registro
+    return { entregado: false }; // a provider failure must not break sign-up
   }
 }
 

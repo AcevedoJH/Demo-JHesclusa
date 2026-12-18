@@ -1,8 +1,8 @@
 /**
- * Control del titular sobre los servidores EXTERNOS de toda la plataforma (BE-6, paso 6.8): ver todos, desactivar
- * uno para todos y bloquear un dominio entero. Es la palanca de emergencia si un tercero se comporta mal: surte efecto
- * al instante (el gateway, la salud, «Explorar» y la reconfirmación lo respetan y se cierran las conexiones abiertas).
- * Solo el titular, con 2FA (lo exige `autorizar`).
+ * The owner's control over EXTERNAL servers across the whole platform: see all, disable
+ * one for everybody and block an entire domain. It is the emergency lever if a third party misbehaves: it takes effect
+ * immediately (the gateway, health, "Explore" and re-confirmation respect it and open connections are closed).
+ * Owner only, with 2FA (enforced by `autorizar`).
  */
 import { and, eq, like, or } from "drizzle-orm";
 import { z } from "zod";
@@ -14,7 +14,7 @@ import { autorizar } from "./manejadoresCola";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { ipDe, json, leerJson, sinContenido, type Parametros, type Servidor } from "./contexto";
 
-/** Dominio con al menos dos partes y una terminación de letras (así no cuela una IP ni un nombre interno suelto). */
+/** Domain with at least two parts and a letters-only ending (so an IP or a bare internal name does not slip through). */
 const DOMINIO = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const MAX_BLOQUEADOS = 500;
 
@@ -24,20 +24,20 @@ async function exigirTitular(req: Request, srv: Servidor) {
   return a;
 }
 
-/** Deja el dominio en su forma canónica (minúsculas, sin punto final) o lo rechaza. */
+/** Leaves the domain in canonical form (lowercase, no trailing dot) or rejects it. */
 export function normalizarDominio(entrada: string): string | null {
   const h = entrada.trim().toLowerCase().replace(/\.$/, "");
   return DOMINIO.test(h) ? h : null;
 }
 
-/** Los servidores externos cuyo `host` es el dominio o cuelga de él. */
+/** The external servers whose `host` is the domain or hangs under it. */
 const dependientesDe = (host: string) =>
   and(
     eq(servidoresMcp.origen, "external"),
     or(eq(servidoresMcp.host, host), like(servidoresMcp.host, `%.${host}`)),
   );
 
-/** `GET /admin/external-servers`: todos los servidores externos de todas las personas. */
+/** `GET /admin/external-servers`: all external servers of all people. */
 export async function externosListar(req: Request, srv: Servidor): Promise<Response> {
   await exigirTitular(req, srv);
   const filas = await srv.bd
@@ -89,7 +89,7 @@ async function cambiarDesactivado(
     .set({ desactivadoPorTitular: desactivar, version: f.version + 1 })
     .where(eq(servidoresMcp.id, f.id))
     .returning();
-  // Se cortan al instante las conexiones abiertas con ese servidor.
+  // Open connections to that server are cut at once.
   await poolDe(srv).cerrarServidor(f.id);
   await anotar(srv.bd, {
     actor: a.idUsuario,
@@ -102,10 +102,10 @@ async function cambiarDesactivado(
   return json({ id: nueva.id, disabled_by_owner: nueva.desactivadoPorTitular });
 }
 
-/** `POST /admin/external-servers/:sid/disable`: el servidor deja de servirse a todos (la persona puede quitarlo, no reactivarlo). */
+/** `POST /admin/external-servers/:sid/disable`: the server stops being served to everybody (the person can remove it, not re-enable it). */
 export const externoDesactivar = (req: Request, srv: Servidor, p: Parametros) =>
   cambiarDesactivado(req, srv, p, true);
-/** `POST /admin/external-servers/:sid/enable`: lo vuelve a permitir. */
+/** `POST /admin/external-servers/:sid/enable`: allows it again. */
 export const externoActivar = (req: Request, srv: Servidor, p: Parametros) =>
   cambiarDesactivado(req, srv, p, false);
 
@@ -124,7 +124,7 @@ export async function hostsListar(req: Request, srv: Servidor): Promise<Response
   });
 }
 
-/** `POST /admin/blocked-hosts` `{host, reason?}`: bloquea el dominio y todos los que cuelgan de él. */
+/** `POST /admin/blocked-hosts` `{host, reason?}`: blocks the domain and all those under it. */
 export async function hostBloquear(req: Request, srv: Servidor): Promise<Response> {
   const a = await exigirTitular(req, srv);
   const c = await leerJson(
@@ -139,7 +139,7 @@ export async function hostBloquear(req: Request, srv: Servidor): Promise<Respons
   await srv.bd
     .insert(hostsBloqueados)
     .values({ host, motivo: c.reason ?? "", bloqueadoPor: a.idUsuario });
-  // Se cortan las conexiones abiertas con los servidores de ese dominio.
+  // Open connections to the servers of that domain are cut.
   const afectados = await srv.bd
     .select({ id: servidoresMcp.id })
     .from(servidoresMcp)

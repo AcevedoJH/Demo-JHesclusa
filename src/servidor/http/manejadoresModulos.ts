@@ -1,13 +1,13 @@
 /**
- * Módulos de un servidor multiuso (F6 · 6.4, doc 37 §5): lo que la persona activa y configura en su servidor.
- *   - `GET    /servers/:sid/modules[?lang=es|en]`  catálogo de módulos (campos, herramientas) + lo ya configurado.
- *   - `PUT    /servers/:sid/modules/:mid`          `{ fields }`: activa o actualiza un módulo.
- *   - `DELETE /servers/:sid/modules/:mid`          desactiva el módulo y borra sus credenciales en el MCP.
+ * Modules of a multipurpose server: what the person activates and configures on their server.
+ *   - `GET    /servers/:sid/modules[?lang=es|en]`  module catalogue (fields, tools) + what is already configured.
+ *   - `PUT    /servers/:sid/modules/:mid`          `{ fields }`: activates or updates a module.
+ *   - `DELETE /servers/:sid/modules/:mid`          deactivates the module and deletes its credentials in the MCP.
  *
- * El panel es solo un CANAL: valida la forma, reenvía al MCP (que valida de verdad y cifra) y devuelve el resultado.
- * LOS SECRETOS NUNCA VUELVEN: de cada campo secreto solo se dice `stored: true`; para cambiarlo se envía uno nuevo
- * y para conservarlo simplemente no se envía. Ni el panel ni su log guardan los valores (la auditoría lleva los
- * NOMBRES de los campos tocados, nunca sus valores).
+ * The panel is only a CHANNEL: it validates the shape, forwards to the MCP (which really validates and encrypts) and returns the result.
+ * SECRETS NEVER COME BACK: of each secret field only `stored: true` is said; to change it a new one is sent
+ * and to keep it it is simply not sent. Neither the panel nor its log store the values (the audit trail carries the
+ * NAMES of the fields touched, never their values).
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -31,7 +31,7 @@ import { servidorDeLaPersona, validarCaducidadToken } from "./manejadoresServido
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
-/** El servidor multiuso de la persona, listo para hablar con su perfil del MCP; si no, 404 (o 409 si está desconectado). */
+/** The person's multipurpose server, ready to talk to their MCP profile; otherwise 404 (or 409 if disconnected). */
 async function servidorMultiuso(
   srv: Servidor,
   idUsuario: string,
@@ -43,7 +43,7 @@ async function servidorMultiuso(
   return { fila, ...(await clienteDeMultiuso(srv, fila)) };
 }
 
-/** Un módulo tal y como lo ve el navegador: esquema + configuración no secreta + qué secretos hay guardados. */
+/** A module as the browser sees it: schema + non-secret configuration + which secrets are stored. */
 function moduloAApi(
   m: ModuloCatalogo,
   activo:
@@ -66,7 +66,7 @@ function moduloAApi(
       allowed_host: c.allowed_host,
       group: c.group ?? null,
       action: c.action ?? null,
-      // Un secreto nunca lleva valor: solo si ya hay uno guardado.
+      // A secret never carries a value: only whether one is already stored.
       ...(c.secret
         ? { stored: activo?.secrets[c.name]?.stored === true }
         : { value: activo?.config[c.name] ?? null }),
@@ -86,14 +86,14 @@ export async function modulosListar(req: Request, srv: Servidor, p: Parametros):
   return json({ modules: catalogo.map((m) => moduloAApi(m, porId.get(m.id))) });
 }
 
-// Valores sencillos y pocos campos: lo demás lo valida el MCP con el esquema del módulo.
+// Simple values and few fields: the rest is validated by the MCP with the module's schema.
 const Guardar = z
   .object({
     fields: z.record(
       z.string().regex(/^[a-z][a-z0-9_]{0,40}$/),
       z.union([z.string().max(5000), z.number(), z.boolean()]),
     ),
-    /** Solo en el módulo de Instagram: caducidad del token (fecha de emisión, «válido por» y antelación del aviso). */
+    /** Only in the Instagram module: token expiry (issue date, "valid for" and warning lead time). */
     token_issued_on: z.string().nullable().optional(),
     token_valid_days: z.number().optional(),
     token_warning_days: z.number().nullable().optional(),
@@ -108,7 +108,7 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
   const cuerpo = await leerJson(req, Guardar);
   const idioma = idiomaDe(req);
   const modulo = p.mid ?? "";
-  // La caducidad se valida ANTES de tocar el MCP: un dato mal escrito no deja nada a medias.
+  // Expiry is validated BEFORE touching the MCP: a mistyped value leaves nothing half-done.
   const conCaducidad =
     cuerpo.token_issued_on !== undefined ||
     cuerpo.token_valid_days !== undefined ||
@@ -123,7 +123,7 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
     },
     fila,
   );
-  // 422 con el campo y el motivo (nunca el valor) si no es válido; 404 si el módulo no existe.
+  // 422 with the field and the reason (never the value) if invalid; 404 if the module does not exist.
   await cliente.guardarModulo(perfil, modulo, cuerpo.fields, idioma);
   const [catalogo, activos] = await Promise.all([
     cliente.catalogo(perfil, idioma),
@@ -136,7 +136,7 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
     if (typeof cuerpo.token_warning_days === "number")
       await activarAlertaToken(srv.bd, idUsuario, "instagram");
   }
-  // La sección del menú sigue al primer módulo: un servidor «otros» pasa a la categoría de su módulo.
+  // The menu section follows the first module: an "other" server moves to the category of its module.
   const categoria = CATEGORIA_POR_MODULO[modulo];
   if (categoria && fila.categoria === "otros" && categoria !== "otros") {
     await srv.bd.update(servidoresMcp).set({ categoria }).where(eq(servidoresMcp.id, fila.id));
@@ -146,7 +146,7 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
     propietario: idUsuario,
     accion: "servidor.modulo_guardar",
     servidor: fila.id,
-    // Solo los NOMBRES de los campos: nunca sus valores.
+    // Only the field NAMES: never their values.
     detalles: { modulo, campos: Object.keys(cuerpo.fields).sort() },
     ip: ipDe(req),
   });
@@ -158,7 +158,7 @@ export async function moduloGuardar(req: Request, srv: Servidor, p: Parametros):
   );
 }
 
-/** Ayuda de configuración de un campo (p. ej. «Detectar mi chat»). No guarda nada ni deja rastro del valor. */
+/** Configuration help for a field (e.g. "Detect my chat"). It stores nothing and leaves no trace of the value. */
 export async function moduloAccion(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);
   limitarLlamadasAlServidor(srv, idUsuario);
@@ -176,7 +176,7 @@ export async function moduloAccion(req: Request, srv: Servidor, p: Parametros): 
     propietario: idUsuario,
     accion: "servidor.modulo_accion",
     servidor: fila.id,
-    // Solo QUÉ se pidió: nunca los valores escritos (pueden ser un token).
+    // Only WHAT was requested: never the values typed (they may be a token).
     detalles: { modulo: p.mid ?? "", accion: p.aid ?? "" },
     ip: ipDe(req),
   });

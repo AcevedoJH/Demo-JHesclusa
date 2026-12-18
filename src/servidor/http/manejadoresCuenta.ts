@@ -1,14 +1,14 @@
 /**
- * Lo que una cuenta SUSPENDIDA o BLOQUEADA sí puede hacer (BE-16 b5; doc 11 §6 y §12): ver por qué y dar su versión.
+ * What a SUSPENDED or BLOCKED account can do: see why and give their side.
  *
- *  - `GET  /account/status`     el estado, el motivo que se le comunicó y sus declaraciones.
- *  - `POST /account/statement`  su declaración para la revisión humana (único canal escrito que le queda).
+ *  - `GET  /account/status`     the state, the reason communicated to them and their statements.
+ *  - `POST /account/statement`  their statement for the human review (the only written channel left to them).
  *
- * Usan la SESIÓN LIMITADA (`exigirSesionLimitada`): funcionan con la cuenta en cualquier estado. Todo lo demás de la
- * API exige cuenta activa (`exigirSesion`) y da `403 account_suspended`.
+ * They use the LIMITED SESSION (`exigirSesionLimitada`): they work with the account in any state. Everything else in the
+ * API requires an active account (`exigirSesion`) and gives `403 account_suspended`.
  *
- * Qué se le cuenta (DSA art. 17): categoría, la explicación que escribió el titular, que decidió UNA PERSONA y que puede
- * dar su versión. La NOTA INTERNA del titular no sale nunca de aquí.
+ * What they are told (DSA art. 17): category, the explanation the owner wrote, that a PERSON decided and that they can
+ * give their side. The owner's INTERNAL NOTE never leaves here.
  */
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -19,11 +19,11 @@ import { cadenaLimpia } from "../moderacion/texto";
 import { ErrorHttp, noEncontrado } from "./errores";
 import { exigirSesionLimitada, ipDe, json, leerJson, type Servidor } from "./contexto";
 
-/** Máximo de declaraciones por medida (evita que el canal se use para inundar al titular). */
+/** Maximum statements per measure (prevents the channel being used to flood the owner). */
 export const DECLARACIONES_MAX = 3;
 const Declaracion = z.object({ text: cadenaLimpia(z.string().trim().min(20).max(2000)) }).strict();
 
-/** La medida vigente: la última suspensión o bloqueo de la cuenta (la que motiva el estado actual). */
+/** The standing measure: the account's latest suspension or block (the one behind the current state). */
 async function medidaVigente(srv: Servidor, idCuenta: string) {
   const [m] = await srv.bd
     .select()
@@ -58,7 +58,7 @@ export async function cuentaEstado(req: Request, srv: Servidor): Promise<Respons
       category: m.categoria,
       explanation: m.explicacion,
       decided_at: m.creadaEn.toISOString(),
-      // Obligatorio decirlo (RGPD art. 22): la decisión no la toma una máquina.
+      // Mandatory to say so (GDPR art. 22): the decision is not taken by a machine.
       decided_by_person: true,
     },
     statements: dichas.map((d) => ({
@@ -76,7 +76,7 @@ export async function cuentaDeclaracion(req: Request, srv: Servidor): Promise<Re
   const s = await exigirSesionLimitada(req, srv);
   const { text } = await leerJson(req, Declaracion);
   const creada = await srv.bd.transaction(async (tx) => {
-    // La cuenta se bloquea mientras se cuenta: dos envíos a la vez no se saltan el máximo.
+    // The account is locked while counting: two sends at once do not skip the maximum.
     const [u] = await tx.select().from(user).where(eq(user.id, s.idUsuario)).for("update");
     if (!u) throw noEncontrado();
     if (u.estado === "active") throw new ErrorHttp(409, "not_suspended");
@@ -96,7 +96,7 @@ export async function cuentaDeclaracion(req: Request, srv: Servidor): Promise<Re
       .insert(declaracionesCuenta)
       .values({ cuenta: u.id, medida: m.id, texto: text })
       .returning();
-    // Solo metadatos: el texto está en su tabla, no en la auditoría.
+    // Metadata only: the text is in its table, not in the audit trail.
     await anotar(tx as unknown as Bd, {
       actor: u.id,
       propietario: u.id,

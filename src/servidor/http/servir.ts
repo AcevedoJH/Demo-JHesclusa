@@ -1,5 +1,5 @@
 /**
- * Une una ruta de la tabla `RUTAS` con el servidor ya arrancado. Los archivos `route.ts` de Next son:
+ * Joins a route of the `RUTAS` table to the already started server. Next's `route.ts` files are:
  *     export const POST = servir("POST /auth/login");
  */
 import { registrarError } from "../registro";
@@ -14,22 +14,22 @@ export function servir(clave: ClaveRuta) {
     req: Request,
     contexto?: { params?: Promise<Record<string, string>> },
   ): Promise<Response> => {
-    // Con «Cache Components», Next intenta PRERRENDERIZAR en la compilación los GET que no tocan datos de
-    // la petición. Esta API es siempre dinámica (cookies, base de datos): leer una cabecera de la
-    // petición lo deja claro desde el principio, y así no se arranca nada durante `next build`.
+    // With "Cache Components", Next tries to PRERENDER at build time the GETs that touch no request data.
+    // This API is always dynamic (cookies, database): reading a request header makes that
+    // clear from the start, so nothing is started during `next build`.
     req.headers.get("cookie");
     let srv;
     try {
       srv = await obtenerServidor();
     } catch (e) {
-      // Falta configuración o la base de datos no responde: se dice «error interno», sin detalles.
+      // Missing configuration or the database does not answer: "internal error" is said, without details.
       registrarError({
         mensaje: "arranque_fallido",
         error: e instanceof Error ? e.message : "desconocido",
       });
       return respuestaError(new ErrorHttp(500, "internal_error"), randomUUID());
     }
-    // Los parámetros de la ruta (`/servers/[sid]/posts/[id]`) los entrega Next como una promesa.
+    // The route parameters (`/servers/[sid]/posts/[id]`) are delivered by Next as a promise.
     const params = (await contexto?.params) ?? {};
     return manejar(req, srv, RUTAS[clave], params);
   };

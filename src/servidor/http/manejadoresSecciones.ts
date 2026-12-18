@@ -1,12 +1,11 @@
 /**
- * `GET /sections` (BE-8, ADR-029/030): las secciones de uso diario del menú. Una sección por categoría de
- * servidor y SOLO si la persona tiene en ella algún servidor conectado (nada de secciones vacías). Cada una trae
- * sus servidores (para el selector de arriba) y los contadores de pendientes: el de cada servidor con cola de
- * aprobación y la suma de la categoría.
+ * `GET /sections`: the menu's daily-use sections. One section per server category and ONLY if the person has some
+ * connected server in it (no empty sections). Each one brings its servers (for the selector at the top) and the pending counters: that of each server with an
+ * approval queue and the category's total.
  *
- * Un servidor desconectado (ADR-031), desactivado por el titular o de un dominio bloqueado no cuenta. El estado
- * sale de la base de datos (como `GET /servers`); el contador se pide al servidor de origen con las mismas
- * protecciones que el resto (límites y tiempos) y, si no responde, queda en `null` sin romper la respuesta.
+ * A server disconnected by the person, disabled by the owner or on a blocked domain does not count. The state
+ * comes from the database (like `GET /servers`); the counter is requested from the originating server with the same
+ * protections as the rest (limits and timeouts) and, if it does not answer, stays `null` without breaking the response.
  */
 import { eq } from "drizzle-orm";
 import { servidoresMcp } from "../bd/esquema";
@@ -18,7 +17,7 @@ import { exigirSesion, json, type Servidor } from "./contexto";
 
 type Fila = typeof servidoresMcp.$inferSelect;
 
-/** Publicaciones pendientes de aprobar en un servidor con cola; `null` si no se sabe (sin conexión o sin cola). */
+/** Publications pending approval on a server with a queue; `null` if unknown (offline or no queue). */
 async function pendientesDe(srv: Servidor, f: Fila): Promise<number | null> {
   if (f.tipo !== "approval-queue" || f.ultimoEstado !== "online") return null;
   try {
@@ -35,7 +34,7 @@ export async function seccionesListar(req: Request, srv: Servidor): Promise<Resp
     .select()
     .from(servidoresMcp)
     .where(eq(servidoresMcp.propietario, idUsuario));
-  // Solo se actualiza el estado de los conectados (un desconectado no se comprueba nunca).
+  // Only the state of the connected ones is updated (a disconnected one is never checked).
   const candidatos = await Promise.all(
     filas.filter((f) => f.conectado && !f.desactivadoPorTitular).map((f) => conEstadoAlDia(srv, f)),
   );

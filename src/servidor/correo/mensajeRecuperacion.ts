@@ -1,7 +1,7 @@
 /**
- * Correos de la recuperación de contraseña (doc 20 §3.3): el del enlace y el aviso de «tu contraseña ha cambiado».
- * Como el resto, llevan texto plano (con el enlace completo) y HTML con la marca (con un botón y sin enlace a la vista).
- * Nunca llevan la contraseña ni datos de la cuenta más allá del correo al que se escribe.
+ * Password recovery emails: the one with the link and the "your password has changed" notice.
+ * Like the rest, they carry plain text (with the full link) and branded HTML (with a button and no link in view).
+ * They never carry the password nor account data beyond the email they are written to.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
@@ -65,13 +65,13 @@ export function mensajeRecuperacion(
   };
 }
 
-/** Aviso tras el cambio: por si quien lo ha hecho no es la persona (entonces debe actuar cuanto antes). */
+/** Notice after the change: in case whoever did it is not the person (then they must act as soon as possible). */
 export function mensajeClaveCambiada(
   para: string,
   cuando: Date,
   idioma: "es" | "en",
   origen: string,
-  /** `true` si se cerraron todas las sesiones; `false` si la persona eligió mantenerlas abiertas. */
+  /** `true` if all sessions were closed; `false` if the person chose to keep them open. */
   sesionesCerradas: boolean,
 ): MensajeCorreo {
   const a = hastaTexto(cuando);

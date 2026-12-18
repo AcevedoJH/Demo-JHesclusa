@@ -1,9 +1,9 @@
 /**
- * Herramientas que anuncia un servidor MCP, para el explorador del panel (BE-5, paso 5.3). Se piden al servidor DE
- * VERDAD con el mismo cliente MCP (y la misma conexión compartida) que usa el gateway: no hay una lista aparte.
+ * Tools announced by an MCP server, for the panel's explorer. They are REALLY requested from the server with the same MCP
+ * client (and the same shared connection) the gateway uses: there is no separate list.
  *
- * Lo que dice un servidor es texto que escribe otro programa: se acota (número, nombre, descripción y esquema)
- * antes de mandarlo al navegador, que además lo muestra siempre como texto (nunca como HTML).
+ * What a server says is text written by another program: it is bounded (number, name, description and schema)
+ * before being sent to the browser, which in addition always shows it as text (never as HTML).
  */
 import type { Servidor } from "../http/contexto";
 import { destinoDeServidor, poolDe } from "./traductor";
@@ -23,7 +23,7 @@ export const MAX_PAGINAS = 5;
 export const MAX_DESCRIPCION = 2_000;
 export const MAX_ESQUEMA_CARACTERES = 50_000;
 
-/** Pide al servidor su lista de herramientas (sigue la paginación del protocolo, con tope) y la acota. */
+/** Asks the server for its tool list (follows the protocol's pagination, with a cap) and bounds it. */
 export async function anunciarHerramientas(
   srv: Pick<Servidor, "boveda" | "bd" | "fetchExterno">,
   fila: FilaServidor & { urlMcp: string | null },
@@ -44,7 +44,7 @@ export async function anunciarHerramientas(
       salida.push({
         name: h.name.slice(0, 120),
         description: (h.description ?? "").slice(0, MAX_DESCRIPCION),
-        // Un esquema enorme no se manda entero: se sustituye por uno vacío antes que saturar el navegador.
+        // A huge schema is not sent whole: it is replaced by an empty one rather than overwhelm the browser.
         input_schema:
           JSON.stringify(esquema ?? {}).length <= MAX_ESQUEMA_CARACTERES ? (esquema ?? {}) : {},
       });

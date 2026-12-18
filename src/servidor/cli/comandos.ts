@@ -1,7 +1,7 @@
 /**
- * Los comandos de administración, como funciones PURAS respecto a su entorno (reciben la base de datos,
- * la bóveda y cómo pedir un secreto), para poder probarlos con PGlite sin tocar nada real.
- * El archivo `scripts/sembrar.ts` solo los conecta con la base de datos y el teclado de verdad.
+ * The administration commands, as PURE functions with respect to their environment (they receive the database,
+ * the vault and how to ask for a secret), so they can be tested with PGlite without touching anything real.
+ * The file `scripts/sembrar.ts` only connects them with the real database and keyboard.
  */
 import { and, eq } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -34,19 +34,19 @@ import { exigir, texto, type Argumentos } from "./argumentos";
 export interface EntornoCli {
   bd: Bd;
   boveda: Boveda;
-  /** Pide un secreto: de un fichero (`--clave-file`) o, si no se dio, por teclado sin mostrarlo. */
+  /** Asks for a secret: from a file (`--clave-file`) or, if none was given, from the keyboard without showing it. */
   secreto(etiqueta: string, ficheroOpcional: string | undefined): Promise<string>;
-  /** Crea la librería de acceso con las altas ABIERTAS (solo para sembrar al titular). */
+  /** Creates the sign-in library with sign-ups OPEN (only to seed the owner). */
   authConAltas(): Auth;
-  /** Escribe una línea para quien ejecuta el script. */
+  /** Writes a line for whoever runs the script. */
   decir(linea: string): void;
-  /** Clave de sellado de las declaraciones (derivada de `BETTER_AUTH_SECRET`); solo la usa `verificar-declaraciones`. */
+  /** Key sealing the declarations (derived from `BETTER_AUTH_SECRET`); only `verificar-declaraciones` uses it. */
   claveSello?: Buffer;
-  /** `fetch` para comprobar el MCP (se sustituye en las pruebas). */
+  /** `fetch` to check the MCP (replaced in tests). */
   fetchMcp?: typeof fetch;
 }
 
-/** `titular --correo … --nombre … [--clave-file …]`: crea la cuenta del titular (una sola vez). */
+/** `titular --correo … --nombre … [--clave-file …]`: creates the owner's account (only once). */
 export async function comandoTitular(e: EntornoCli, a: Argumentos): Promise<void> {
   const correo = exigir(a, "correo");
   const nombre = exigir(a, "nombre");
@@ -63,11 +63,11 @@ export async function comandoTitular(e: EntornoCli, a: Argumentos): Promise<void
 }
 
 /**
- * `token-instagram [--slug …] [--emitido AAAA-MM-DD]`: la caducidad del token de Instagram (~60 días).
- *  - Sin `--emitido`: muestra, para cada servidor con cola de aprobación, la fecha de emisión anotada y los
- *    días que quedan; avisa si NO hay fecha (sin ella el panel no puede avisar de la caducidad).
- *  - Con `--emitido`: anota (o corrige) la fecha en la que se emitió/renovó el token. No hace falta ningún
- *    secreto: solo cambia esa fecha. Con varios servidores hay que indicar `--slug`.
+ * `token-instagram [--slug …] [--emitido YYYY-MM-DD]`: the Instagram token's expiry (~60 days).
+ *  - Without `--emitido`: shows, for each server with an approval queue, the recorded issue date and the
+ *    days left; warns if there is NO date (without it the panel cannot warn about expiry).
+ *  - With `--emitido`: records (or corrects) the date on which the token was issued/renewed. No secret is
+ *    needed: only that date changes. With several servers `--slug` must be given.
  */
 export async function comandoTokenInstagram(e: EntornoCli, a: Argumentos): Promise<void> {
   const slug = texto(a, "slug");
@@ -115,7 +115,7 @@ export async function comandoTokenInstagram(e: EntornoCli, a: Argumentos): Promi
   );
 }
 
-/** Líneas legibles con el estado que el MCP dice de su token de administración y de lo que tiene en vuelo. */
+/** Readable lines with the state the MCP reports about its administration token and what it has in flight. */
 function describirEstadoMcp(est: EstadoMcp): string[] {
   const t = est.admin_token;
   const l: string[] = [];
@@ -139,14 +139,14 @@ function describirEstadoMcp(est: EstadoMcp): string[] {
 }
 
 /**
- * `rotar-token-mcp [--estado] [--solo-fecha] [--rotado AAAA-MM-DD] [--clave-file …]
+ * `rotar-token-mcp [--estado] [--solo-fecha] [--rotado YYYY-MM-DD] [--clave-file …]
  *                  [--url-admin … --url-mcp …] [--sin-comprobar]`:
- * da de alta o ROTA el secreto maestro del MCP multiuso (su `ADMIN_TOKEN`), cada 30 días.
- *  - `--estado`: solo muestra la fecha anotada y lo que dice el MCP (incluidos los envíos en vuelo). No cambia nada.
- *  - `--solo-fecha --rotado …`: corrige la fecha anotada sin tocar el secreto (p. ej. para quitar el aviso «sin fecha»).
- *  - Sin esas opciones: pide el secreto NUEVO (por teclado o `--clave-file`), comprueba que el MCP ya lo acepta
- *    (por eso se pone antes como `ADMIN_TOKEN_NEXT` o `ADMIN_TOKEN`) y solo entonces lo guarda cifrado.
- *    Si el servicio aún no existe hacen falta `--url-admin` y `--url-mcp`.
+ * registers or ROTATES the multipurpose MCP's master secret (its `ADMIN_TOKEN`), every 30 days.
+ *  - `--estado`: only shows the recorded date and what the MCP says (including in-flight sends). It changes nothing.
+ *  - `--solo-fecha --rotado …`: corrects the recorded date without touching the secret (e.g. to remove the "no date" notice).
+ *  - Without those options: asks for the NEW secret (by keyboard or `--clave-file`), checks that the MCP already accepts it
+ *    (so it is first set as `ADMIN_TOKEN_NEXT` or `ADMIN_TOKEN`) and only then stores it encrypted.
+ *    If the service does not exist yet, `--url-admin` and `--url-mcp` are needed.
  */
 export async function comandoRotarTokenMcp(e: EntornoCli, a: Argumentos): Promise<void> {
   const fila = await obtenerServicioMcp(e.bd, SLUG_MULTIUSO);
@@ -195,7 +195,7 @@ export async function comandoRotarTokenMcp(e: EntornoCli, a: Argumentos): Promis
   if (rotado !== undefined && Date.parse(`${rotado}T00:00:00Z`) > Date.now() + 86_400_000)
     throw new Error("La fecha no puede ser futura.");
 
-  // Antes de guardar: el MCP debe aceptar ya el secreto nuevo. Si no, el panel se quedaría sin acceso.
+  // Before saving: the MCP must already accept the new secret. Otherwise the panel would be left without access.
   let estado: EstadoMcp | null = null;
   if (a.opciones["sin-comprobar"] !== true) {
     try {
@@ -229,15 +229,15 @@ export async function comandoRotarTokenMcp(e: EntornoCli, a: Argumentos): Promis
 }
 
 /**
- * `restablecer-clave --correo … [--clave-file …] [--quitar-2fa]`: EMERGENCIA, cuando el titular ha perdido
- * la contraseña. Solo se puede ejecutar con acceso al servidor (dentro del contenedor del panel), que ya es
- * el nivel de control más alto: no abre ninguna puerta nueva. Solo vale para el TITULAR (el resto de personas
- * usarán la recuperación por correo, doc 20).
- *  - Guarda el hash argon2id de la nueva contraseña (mínimo 12 caracteres; se pide dos veces).
- *  - Cierra TODAS las sesiones abiertas del titular.
- *  - Con `--quitar-2fa` desactiva también el 2FA (para quien perdió el móvil y los códigos de recuperación):
- *    el panel le exigirá activarlo de nuevo al entrar. Sin esa opción el 2FA se conserva.
- *  - Queda en la auditoría (sin contraseñas). No dice si el correo existe más de lo necesario.
+ * `restablecer-clave --correo … [--clave-file …] [--quitar-2fa]`: EMERGENCY, when the owner has lost
+ * the password. It can only be run with access to the server (inside the panel's container), which is already
+ * the highest level of control: it opens no new door. It only works for the OWNER (other people
+ * use email recovery).
+ *  - Stores the argon2id hash of the new password (minimum 12 characters; asked for twice).
+ *  - Closes ALL the owner's open sessions.
+ *  - With `--quitar-2fa` it also disables 2FA (for someone who lost the phone and the recovery codes):
+ *    the panel will require enabling it again on sign-in. Without that option 2FA is kept.
+ *  - It is left in the audit trail (without passwords). It does not reveal whether the email exists beyond what is necessary.
  */
 export async function comandoRestablecerClave(e: EntornoCli, a: Argumentos): Promise<void> {
   const correo = exigir(a, "correo").trim().toLowerCase();
@@ -298,11 +298,11 @@ export async function comandoRestablecerClave(e: EntornoCli, a: Argumentos): Pro
 
 /**
  * `servidor --nombre … --slug … --url-admin … [--token-file …] [--url-mcp … [--mcp-token-file …]]
- *           [--token-emitido AAAA-MM-DD] [--sin-comprobar]`:
- * da de alta (o actualiza) un servidor MCP con cola de aprobación del titular. Antes de guardar, comprueba que
- * el servidor responde con ese token y que dice ser de tipo `approval-queue` (salvo `--sin-comprobar`).
- * `--url-mcp` (la dirección interna del propio MCP, la de los agentes) y su `MCP_AUTH_TOKEN` son los que usa
- * el GATEWAY; se comprueba que el MCP está vivo y que acepta ese token.
+ *           [--token-emitido YYYY-MM-DD] [--sin-comprobar]`:
+ * registers (or updates) one of the owner's MCP servers with an approval queue. Before saving, it checks that the
+ * server responds with that token and says it is of type `approval-queue` (unless `--sin-comprobar`).
+ * `--url-mcp` (the MCP's own internal address, the agents' one) and its `MCP_AUTH_TOKEN` are what the
+ * GATEWAY uses; it is checked that the MCP is alive and accepts that token.
  */
 export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<void> {
   const nombre = exigir(a, "nombre");
@@ -312,13 +312,13 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   if (!titular) throw new Error("Todavía no hay titular: ejecuta primero el comando «titular»");
   const urlMcp = texto(a, "url-mcp");
   const tokenAdmin = await e.secreto("ADMIN_TOKEN del servidor MCP", texto(a, "token-file"));
-  // El token del MCP solo se pide si se da su dirección (sin gateway no hace falta).
+  // The MCP's token is only asked for if its address is given (without a gateway it is not needed).
   const tokenMcp =
     urlMcp !== undefined
       ? await e.secreto("MCP_AUTH_TOKEN del servidor MCP", texto(a, "mcp-token-file"))
       : undefined;
 
-  // Mismas reglas que al guardar, ANTES de llamar a nadie: así un dato mal escrito falla con un mensaje claro.
+  // Same rules as when saving, BEFORE calling anybody: so a mistyped value fails with a clear message.
   const datos = {
     propietario: titular.id,
     nombre,
@@ -364,7 +364,7 @@ export async function comandoServidor(e: EntornoCli, a: Argumentos): Promise<voi
   );
 }
 
-/** Comprueba el endpoint MCP del servidor (el de los agentes) ANTES de guardarlo (`mcp/comprobacionAlta.ts`). */
+/** Checks the server's MCP endpoint (the agents' one) BEFORE saving it (`mcp/comprobacionAlta.ts`). */
 async function comprobarEndpoint(e: EntornoCli, urlMcp: string, tokenMcp: string): Promise<void> {
   try {
     await comprobarEndpointMcp(urlMcp, tokenMcp, e.fetchMcp);
@@ -379,8 +379,8 @@ async function comprobarEndpoint(e: EntornoCli, urlMcp: string, tokenMcp: string
 }
 
 /**
- * `verificar-declaraciones [--correo <correo>]`: recorre el registro sellado de declaraciones de confianza y comprueba
- * que ninguna fila falta, se ha cambiado o se ha reordenado (doc 12 §4). Sale con error si encuentra algo.
+ * `verificar-declaraciones [--correo <email>]`: walks the sealed register of trust declarations and checks
+ * that no row is missing, changed or reordered. It exits with an error if it finds anything.
  */
 export async function comandoVerificarDeclaraciones(e: EntornoCli, a: Argumentos): Promise<void> {
   if (!e.claveSello) throw new Error("Falta la clave de sellado (BETTER_AUTH_SECRET)");

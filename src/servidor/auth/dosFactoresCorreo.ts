@@ -1,12 +1,12 @@
 /**
- * Verificación en dos pasos POR CORREO (doc 20, 2026-12-14): código de 6 dígitos, 10 minutos, un solo uso.
+ * Two-step verification BY EMAIL: 6-digit code, 10 minutes, single use.
  *
- * Es un segundo factor MÁS DÉBIL que la aplicación autenticadora (quien controla el buzón recupera la contraseña
- * y recibe también el código), por eso:
- *  - solo para cuentas de usuario normal (`rol = user`); titular y delegados exigen la aplicación,
- *  - NO vale para las acciones sensibles (servidores externos, tokens de gateway): ahí se exige el factor FUERTE,
- *  - el código no se manda a quien tiene aplicación autenticadora (para que el correo no sea una puerta trasera).
- * Aquí viven la comprobación de «factor fuerte» y el envío del código (la librería llama a `enviarCodigo`).
+ * It is a WEAKER second factor than the authenticator app (whoever controls the mailbox can reset the password
+ * and receives the code too), so:
+ *  - only for ordinary user accounts (`rol = user`); the owner and delegated admins require the app,
+ *  - it is NOT valid for sensitive actions (external servers, gateway tokens): those require the STRONG factor,
+ *  - the code is not sent to anyone who has an authenticator app (so email is not a back door).
+ * This module holds the "strong factor" check and the sending of the code (the library calls `enviarCodigo`).
  */
 import { and, eq, ne } from "drizzle-orm";
 import { twoFactor, user } from "../bd/esquema";
@@ -17,13 +17,13 @@ import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 
 export const MINUTOS_CODIGO_CORREO = 10;
 
-/** ¿Tiene la persona una aplicación autenticadora YA confirmada? (el factor fuerte: TOTP) */
+/** Does the person already have a CONFIRMED authenticator app? (the strong factor: TOTP) */
 export async function tieneDosFactoresFuertes(bd: Bd, idUsuario: string): Promise<boolean> {
   const filas = await bd
     .select({ id: twoFactor.id })
     .from(twoFactor)
     .innerJoin(user, eq(user.id, twoFactor.userId))
-    // Hace falta además que el 2FA esté activado en la cuenta (una clave suelta, sin activar, no cuenta).
+    // The account must also have 2FA switched on (a loose key that was never activated does not count).
     .where(
       and(
         eq(twoFactor.userId, idUsuario),
@@ -34,7 +34,7 @@ export async function tieneDosFactoresFuertes(bd: Bd, idUsuario: string): Promis
   return filas.length > 0;
 }
 
-/** Método del segundo factor de la persona, para mostrarlo: aplicación, correo o ninguno. */
+/** The person's second-factor method, for display: app, email or none. */
 export async function metodoDosFactores(
   bd: Bd,
   idUsuario: string,
@@ -51,8 +51,8 @@ export interface DestinoCodigo {
 }
 
 /**
- * Lo que hace la librería cuando hay que mandar un código. No se envía (y el código queda inservible) si la persona
- * tiene aplicación autenticadora o no es un usuario normal.
+ * What the library does when a code has to be sent. It is not sent (and the code becomes useless) if the person
+ * has an authenticator app or is not an ordinary user.
  */
 export async function enviarCodigoDosFactores(
   d: DestinoCodigo,

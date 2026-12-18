@@ -1,19 +1,19 @@
 /**
- * Correo de recuperación OPCIONAL (decisión del titular, 2026-12-11; doc 20 §3.3):
- *   - `PUT /me/recovery-email {email}`                con sesión (SIN contraseña): lo guarda y manda un enlace de
- *                                                      confirmación a ESE correo. Hasta confirmarlo no se usa.
- *   - `POST /auth/recovery-email/confirm {token}`     público: lo confirma desde el propio correo.
- *   - `DELETE /me/recovery-email`                     con sesión (SIN contraseña): lo quita.
+ * OPTIONAL recovery email:
+ *   - `PUT /me/recovery-email {email}`                with session (WITHOUT password): stores it and sends a
+ *                                                      confirmation link to THAT email. Until confirmed it is not used.
+ *   - `POST /auth/recovery-email/confirm {token}`     public: confirms it from the email itself.
+ *   - `DELETE /me/recovery-email`                     with session (WITHOUT password): removes it.
  *
- * Reglas:
- *   - Puede ser IGUAL al de acceso (muchas personas solo tienen uno): es su responsabilidad y no se le avisa de nada.
- *     Si coincide con el de acceso y este ya está verificado, queda confirmado al instante (ya se demostró).
- *   - NO pide contraseña (decisión del titular, 2026-12-12: no es un ajuste de alta seguridad y la persona ya está
- *     dentro de su cuenta; la doble confirmación al cambiarlo/quitarlo está en la pantalla). 1 petición cada 5 minutos.
- *   - Enlace de un solo uso, 24 h, guardado solo como SHA-256 (tabla `verification`, `identifier` =
- *     `confirmar-recuperacion:<idCuenta>`). Token malo, caducado o gastado: el mismo `invalid_token`.
- *   - NO se manda ningún correo de aviso por poner, confirmar, cambiar o quitar (no llenar el buzón ni gastar cuota).
- *     Todo queda en la auditoría de la cuenta.
+ * Rules:
+ *   - It may be EQUAL to the sign-in one (many people only have one): that is their responsibility and they are told nothing.
+ *     If it matches the sign-in one and that is already verified, it is confirmed at once (already proven).
+ *   - It does NOT ask for a password (it is not a high-security setting and the person is already
+ *     inside their account; the double confirmation when changing/removing it is on the screen). 1 request every 5 minutes.
+ *   - Single-use link, 24 h, stored only as SHA-256 (`verification` table, `identifier` =
+ *     `confirmar-recuperacion:<accountId>`). Bad, expired or spent token: the same `invalid_token`.
+ *   - NO notice email is sent for setting, confirming, changing or removing (do not fill the mailbox or spend quota).
+ *     Everything is recorded in the account audit trail.
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
@@ -61,7 +61,7 @@ export async function correoRecuperacionPoner(req: Request, srv: Servidor): Prom
     if (espera > 0) throw demasiadasPeticiones(Math.ceil(espera / 1000));
   }
 
-  // Igual al de acceso y ese ya verificado: no hace falta otro enlace.
+  // Equal to the sign-in one and that already verified: another link is not needed.
   if (correo === u.email.toLowerCase() && u.emailVerified) {
     await srv.bd.transaction(async (tx) => {
       await tx
@@ -111,7 +111,7 @@ export async function correoRecuperacionPoner(req: Request, srv: Servidor): Prom
       ),
     );
   } catch {
-    // Si el correo no sale, la persona puede volver a pedirlo pasados 5 minutos.
+    // If the email does not go out, the person can ask again after 5 minutes.
   }
   return sinContenido();
 }

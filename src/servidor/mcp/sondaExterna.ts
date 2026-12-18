@@ -1,8 +1,8 @@
 /**
- * Sonda de un servidor MCP EXTERNO (BE-6, paso 6.4): se conecta por Streamable HTTP, pide su lista de
- * herramientas y la devuelve ya validada y con su huella. TODO lo que dice el servidor se trata como no
- * confiable: nombres con formato estricto, tope de cantidad y de tamaño; nada se interpreta ni se ejecuta.
- * La salida de red va por el cliente seguro (anti-SSRF), anclado al host registrado.
+ * Probe of an EXTERNAL MCP server: it connects over Streamable HTTP, asks for its tool list
+ * and returns it already validated and with its fingerprint. EVERYTHING the server says is treated as untrusted:
+ * names with strict format, caps on count and size; nothing is interpreted or executed.
+ * Network egress goes through the secure client (anti-SSRF), anchored to the registered host.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import {
@@ -42,9 +42,9 @@ export class ErrorSonda extends Error {
 }
 
 /**
- * El SDK abre, tras conectar, un canal `GET` para notificaciones del servidor. El panel no lo necesita (cada
- * petición es independiente y no hay nada que escuchar) y un canal abierto de forma indefinida chocaría con los
- * límites de inactividad: se contesta `405` en local, que el protocolo entiende como «este servidor no lo ofrece».
+ * After connecting, the SDK opens a `GET` channel for server notifications. The panel does not need it (each
+ * request is independent and there is nothing to listen to) and a channel left open indefinitely would clash with the
+ * inactivity limits: `405` is answered locally, which the protocol understands as "this server does not offer it".
  */
 export function sinCanalGet(f: typeof fetch): typeof fetch {
   return (entrada, init) =>
@@ -53,7 +53,7 @@ export function sinCanalGet(f: typeof fetch): typeof fetch {
       : f(entrada, init);
 }
 
-/** El `fetch` con el que se habla con un servidor externo: el de las pruebas si lo hay; si no, el cliente seguro anclado a su host. */
+/** The `fetch` used to talk to an external server: the tests' one if there is one; otherwise the secure client anchored to its host. */
 export function fetchDeExterno(
   srv: Pick<Servidor, "bd" | "fetchExterno">,
   host: string,
@@ -65,9 +65,9 @@ export function fetchDeExterno(
 }
 
 /**
- * Lo que un servidor externo anuncia en CADA `tools/list` se acota antes de pasárselo al agente: solo nombres con
- * formato válido y sin repetir, un máximo de herramientas, descripciones y esquemas con tope. (El control de fondo
- * contra cambios es la huella + reconfirmación; esto evita que una respuesta desmedida o malformada llegue al agente.)
+ * What an external server announces in EVERY `tools/list` is bounded before passing it to the agent: only names with
+ * valid format and no repeats, a maximum of tools, descriptions and schemas with a cap. (The underlying control
+ * against changes is the fingerprint + re-confirmation; this prevents an oversized or malformed response from reaching the agent.)
  */
 export function acotarListaExterna<
   T extends { name: string; description?: string; inputSchema: unknown },
@@ -92,7 +92,7 @@ export interface ResultadoSonda {
   versionServidor: string | null;
 }
 
-/** La forma normalizada de una herramienta (la misma en el alta, la salud y el gateway: así las huellas coinciden). */
+/** The normalised shape of a tool (the same at registration, health and gateway: so fingerprints match). */
 export function aHerramientaExterna(h: Record<string, unknown>): HerramientaExterna {
   return {
     name: String(h.name),
@@ -101,7 +101,7 @@ export function aHerramientaExterna(h: Record<string, unknown>): HerramientaExte
   };
 }
 
-/** Valida y normaliza la lista que anuncia un servidor externo (función pura, probada aparte). */
+/** Validates and normalises the list an external server announces (pure function, tested separately). */
 export function validarHerramientas(
   crudas: ReadonlyArray<Record<string, unknown>>,
 ): HerramientaExterna[] {
@@ -173,7 +173,7 @@ function traducir(e: unknown): ErrorSonda {
   if (e instanceof ErrorSonda) return e;
   const destino = buscarDestino(e);
   if (destino) return new ErrorSonda("unreachable", destino);
-  // Respondió 200 pero con otro tipo de contenido (una página web, por ejemplo): no es un servidor MCP.
+  // It answered 200 but with another content type (a web page, for instance): it is not an MCP server.
   if (e instanceof Error && /unexpected content type/i.test(e.message))
     return new ErrorSonda("not_mcp");
   if (e instanceof StreamableHTTPError) {
@@ -182,14 +182,14 @@ function traducir(e: unknown): ErrorSonda {
       return new ErrorSonda("not_mcp");
     return new ErrorSonda("unreachable");
   }
-  // El SDK lanza errores de protocolo (McpError, JSON inválido…) cuando responde algo que no es MCP.
+  // The SDK throws protocol errors (McpError, invalid JSON…) when it receives something that is not MCP.
   const nombre = e instanceof Error ? e.name : "";
   if (nombre === "McpError" || nombre === "SyntaxError" || /ZodError/.test(nombre))
     return new ErrorSonda("not_mcp");
   return new ErrorSonda("unreachable");
 }
 
-/** El error de destino (anti-SSRF) puede venir envuelto por el SDK: se busca en la cadena de causas. */
+/** The destination error (anti-SSRF) may come wrapped by the SDK: it is searched for in the chain of causes. */
 function buscarDestino(e: unknown): ErrorDestino | undefined {
   for (let actual: unknown = e, n = 0; actual && n < 5; n++) {
     if (actual instanceof ErrorDestino) return actual;

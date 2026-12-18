@@ -1,12 +1,12 @@
 /**
- * Retención de los formularios públicos (BE-17; plazo decidido por el titular el 2026-12-14, doc 10 §17.7):
- *  - mensajes de contacto: 12 meses desde que se RECIBEN;
- *  - denuncias YA RESUELTAS O RECHAZADAS: 12 meses desde la DECISIÓN (no desde la recepción: así no se pierde la
- *    constancia de la decisión motivada, DSA art. 16.5, justo después de tomarla).
- * No se purgan solas las denuncias abiertas (recibida o en revisión; para esas hay un aviso a los 90 días, ver
- * `avisoDenunciasSinResolver.ts`) ni las de abuso sexual infantil (pueden requerir conservación para las
- * autoridades: se decide a mano, doc 44). Los 12 meses son criterio nuestro, a confirmar en la revisión
- * profesional (R18/R34).
+ * Retention of the public forms (the period was decided by the owner):
+ *  - contact messages: 12 months from when they are RECEIVED;
+ *  - reports ALREADY RESOLVED OR REJECTED: 12 months from the DECISION (not from receipt: so the record of the
+ *    reasoned decision, DSA art. 16.5, is not lost right after it is taken).
+ * Open reports are not purged on their own (received or under review; for those there is a notice at 90 days, see
+ * `avisoDenunciasSinResolver.ts`) nor are those about child sexual abuse (they may require retention for the
+ * authorities: that is decided by hand). The 12 months are our own criterion, to be confirmed in the professional
+ * review.
  */
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -29,10 +29,10 @@ export async function purgarFormulariosAntiguos(
     .delete(denuncias)
     .where(
       and(
-        // Desde la decisión; si por algún motivo no constara la fecha, desde la recepción.
+        // From the decision; if for some reason the date is not recorded, from receipt.
         lte(sql`coalesce(${denuncias.decididaEn}, ${denuncias.recibidaEn})`, limite),
         inArray(denuncias.estado, ["resolved", "rejected"]),
-        // Un aviso de abuso sexual infantil no se borra solo.
+        // A child sexual abuse report is not deleted by itself.
         eq(denuncias.abusoInfantil, false),
       ),
     )

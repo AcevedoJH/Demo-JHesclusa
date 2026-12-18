@@ -1,13 +1,13 @@
 /**
- * Buzón de avisos (BE-9 v2, ADR-032): tres rutas. La lógica está en `servidor/avisos/servicio.ts`; aquí solo se
- * atienden las peticiones. Todo es de la persona de la sesión: el aviso de otra persona da `404`.
+ * Notice inbox: three routes. The logic is in `servidor/avisos/servicio.ts`; here the requests are only
+ * handled. Everything belongs to the signed-in person: another person's notice gives `404`.
  *
- * Resumen en lenguaje llano (qué pregunta, qué contesta, por qué existe):
- *   - `GET /notices`            «¿qué avisos tengo?» → la lista de avisos activos (lo más grave primero) y cuántos
- *                                no he visto. Antes de contestar se PONE AL DÍA: crea los nuevos y cierra los que
- *                                ya no se cumplen, así que la lista nunca está desfasada.
- *   - `POST /notices/seen`      «ya he abierto el buzón» → marca todos como vistos (el numerito rojo se apaga).
- *   - `POST /notices/:id/dismiss` «este ya lo sé» → lo oculta mientras la condición siga activa.
+ * Plain-language summary (what it asks, what it answers, why it exists):
+ *   - `GET /notices`            "what notices do I have?" → the list of active notices (most serious first) and how many
+ *                                I have not seen. Before answering it is BROUGHT UP TO DATE: it creates the new ones and closes those
+ *                                no longer true, so the list is never stale.
+ *   - `POST /notices/seen`      "I have opened the inbox" → marks all as seen (the red badge goes off).
+ *   - `POST /notices/:id/dismiss` "I already know this one" → hides it while the condition stays active.
  */
 import { z } from "zod";
 import {
@@ -27,7 +27,7 @@ const Id = z.string().uuid();
 export async function avisosListar(req: Request, srv: Servidor): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);
   const cambios = await sincronizar(srv.bd, idUsuario, await leerCondiciones(srv, idUsuario));
-  // Lo que cambió al ponerse al día se reparte también a las OTRAS pestañas de la persona (tiempo real).
+  // What changed when bringing up to date is also distributed to the person's OTHER tabs (real time).
   srv.avisos.emitir(idUsuario, cambios);
   const filas = await listarVisibles(srv.bd, idUsuario);
   return json({
@@ -36,13 +36,13 @@ export async function avisosListar(req: Request, srv: Servidor): Promise<Respons
   });
 }
 
-/** `POST /notices/seen` → `{ marked: n }` (cuántos pasaron de «sin ver» a «vistos»). */
+/** `POST /notices/seen` → `{ marked: n }` (how many went from "unseen" to "seen"). */
 export async function avisosMarcarVistos(req: Request, srv: Servidor): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);
   return json({ marked: await marcarVistos(srv.bd, idUsuario) });
 }
 
-/** `POST /notices/:id/dismiss` → `204`-equivalente `{ dismissed: true }`; `404` si no existe o no es suyo. */
+/** `POST /notices/:id/dismiss` → `204`-equivalent `{ dismissed: true }`; `404` if it does not exist or is not theirs. */
 export async function avisoDescartar(
   req: Request,
   srv: Servidor,

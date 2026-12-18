@@ -1,33 +1,33 @@
 /**
- * CLOUDFLARE ACCESS EN EL BACKEND (ADR-025, BE-13): defensa en profundidad para la administración.
+ * CLOUDFLARE ACCESS IN THE BACKEND: defence in depth for administration.
  *
- * Cloudflare Access va DELANTE de `/admin/*` y `/api/v1/admin/*`: solo deja pasar a quien se identifica con su
- * proveedor (Google…) y 2FA, y añade a cada petición permitida la cabecera `Cf-Access-Jwt-Assertion`, un JWT firmado
- * por Cloudflare. Aquí se COMPRUEBA ese JWT: así, aunque alguien alcanzara el origen sin pasar por Access (un error
- * de configuración, un túnel mal puesto), la API de administración responde 403 igualmente.
+ * Cloudflare Access sits IN FRONT of `/admin/*` and `/api/v1/admin/*`: it only lets through whoever identifies with
+ * their provider (Google…) and 2FA, and adds to every allowed request the `Cf-Access-Jwt-Assertion` header, a JWT signed
+ * by Cloudflare. Here that JWT is CHECKED: so even if someone reached the origin without going through Access (a
+ * configuration mistake, a badly set tunnel), the administration API answers 403 anyway.
  *
- * Se comprueba (ver `verificarJwtAccess`): formato, algoritmo RS256, FIRMA con las claves públicas de TU equipo,
- * emisor (`iss` = tu equipo), audiencia (`aud` = la AUD tag de ESTA aplicación Access) y caducidad. Ante cualquier
- * duda se rechaza («falla cerrado»). Es la misma lógica que ya usa el Worker guardián (G7), adaptada a Node.
+ * What is checked (see `verificarJwtAccess`): format, RS256 algorithm, SIGNATURE with the public keys of YOUR team,
+ * issuer (`iss` = your team), audience (`aud` = the AUD tag of THIS Access application) and expiry. At any
+ * doubt it rejects ("fails closed"). It is the same logic the guardian Worker already uses, adapted to Node.
  *
- * Tres modos (`ACCESS_MODO`):
- *   - `off` (por defecto): no se comprueba nada. Sirve para desplegar ANTES de tener Access configurado.
- *   - `observar`: se comprueba y se REGISTRA (aviso en los logs) si faltara o fuera inválido, pero NO se bloquea.
- *     Úsalo unos días para confirmar que Access envía el JWT a TODAS las rutas de administración sin dejarte fuera.
- *   - `on`: se EXIGE; sin JWT válido, 403 `forbidden`.
- * Con `observar` u `on` hacen falta `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD` (se valida al arrancar).
+ * Three modes (`ACCESS_MODO`):
+ *   - `off` (default): nothing is checked. Lets you deploy BEFORE Access is configured.
+ *   - `observar`: it is checked and a warning is LOGGED if it is missing or invalid, but nothing is blocked.
+ *     Use it for a few days to confirm that Access sends the JWT to ALL administration routes without locking you out.
+ *   - `on`: it is REQUIRED; without a valid JWT, 403 `forbidden`.
+ * With `observar` or `on`, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are needed (validated at startup).
  */
 import { ErrorHttp } from "../http/errores";
 import { registrarAviso } from "../registro";
 
-/** Una clave pública RSA en formato JWK, como la publica Cloudflare en `/cdn-cgi/access/certs`. */
+/** An RSA public key in JWK format, as Cloudflare publishes it at `/cdn-cgi/access/certs`. */
 export interface ClaveJwk {
   kid: string;
   kty: string;
   n: string;
   e: string;
 }
-/** `forzar = true` pide una descarga fresca (llegó un `kid` desconocido: Cloudflare rota sus claves). */
+/** `forzar = true` asks for a fresh download (an unknown `kid` arrived: Cloudflare rotates its keys). */
 export type ObtenerClaves = (forzar: boolean) => Promise<ClaveJwk[]>;
 
 export interface ConfigAccess {
@@ -35,12 +35,12 @@ export interface ConfigAccess {
   aud: string;
 }
 
-/** Forma válida del dominio de equipo y de la AUD tag (se usan también al validar la configuración). */
+/** Valid shape of the team domain and of the AUD tag (also used when validating the configuration). */
 export const EQUIPO_ACCESS_VALIDO = /^[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/;
 export const AUD_ACCESS_VALIDA = /^[0-9a-f]{64}$/;
 
 const MAX_JWT = 8 * 1024;
-/** Margen (segundos) para `exp` y `nbf`: tolera pequeños desajustes de reloj. */
+/** Margin (seconds) for `exp` and `nbf`: tolerates small clock differences. */
 const MARGEN = 30;
 
 function deBase64Url(s: string): Uint8Array<ArrayBuffer> {
@@ -52,7 +52,7 @@ function jsonDeBase64Url(s: string): Record<string, unknown> {
   return v as Record<string, unknown>;
 }
 
-/** `true` SOLO si todo es correcto; ante cualquier duda, `false`. Nunca lanza. */
+/** `true` ONLY if everything is correct; at any doubt, `false`. Never throws. */
 export async function verificarJwtAccess(
   jwt: string | null,
   cfg: ConfigAccess,
@@ -91,7 +91,7 @@ export async function verificarJwtAccess(
     );
     if (!firmaValida) return false;
 
-    // Contenido: solo se mira DESPUÉS de comprobar la firma.
+    // Content: only looked at AFTER the signature has been checked.
     const c = jsonDeBase64Url(contenidoB64);
     if (c["iss"] !== `https://${cfg.equipo}`) return false;
     const aud = c["aud"];
@@ -107,7 +107,7 @@ export async function verificarJwtAccess(
   }
 }
 
-/* ------------------------------ claves públicas de Access ------------------------------ */
+/* ------------------------------ Access public keys ------------------------------ */
 
 const VIGENCIA_MS = 60 * 60 * 1000;
 const MIN_ENTRE_DESCARGAS_MS = 60 * 1000;
@@ -139,8 +139,8 @@ function aClaves(json: unknown): ClaveJwk[] {
 }
 
 /**
- * Descarga (y recuerda 1 h) las claves públicas de Access. Nunca más de una descarga por minuto, para que nadie nos
- * haga bombardear a Cloudflare con JWT inventados. Si falla, se usa lo que hubiera; sin claves, se rechaza todo.
+ * Downloads (and remembers for 1 h) Access's public keys. Never more than one download per minute, so nobody can make
+ * us bombard Cloudflare with made-up JWTs. If it fails, whatever there was is used; with no keys, everything is rejected.
  */
 export function clavesDeAccess(
   equipo: string,
@@ -167,19 +167,19 @@ export function clavesDeAccess(
           }
         }
       } catch {
-        /* se conserva lo que hubiera */
+        /* whatever there was is kept */
       }
     }
     return m.claves;
   };
 }
 
-/** Solo para pruebas. */
+/** For tests only. */
 export function olvidarClavesAccess(): void {
   memorias.clear();
 }
 
-/* ------------------------------ el control en las rutas de administración ------------------------------ */
+/* ------------------------------ the check on the administration routes ------------------------------ */
 
 export interface AjustesAccess {
   ACCESS_MODO?: "off" | "observar" | "on" | undefined;
@@ -187,13 +187,13 @@ export interface AjustesAccess {
   ACCESS_AUD?: string | undefined;
 }
 
-/** ¿Es una ruta de la API de administración? */
+/** Is it an administration API route? */
 export const esRutaAdmin = (req: Request): boolean =>
   new URL(req.url).pathname.startsWith("/api/v1/admin/");
 
 /**
- * Comprueba el JWT de Access en las peticiones de administración. Lanza 403 si el modo es `on` y no es válido.
- * `obtenerClaves` se puede inyectar (pruebas); si no, se descargan las del equipo.
+ * Checks the Access JWT on administration requests. Throws 403 if the mode is `on` and it is not valid.
+ * `obtenerClaves` can be injected (tests); otherwise the team's keys are downloaded.
  */
 export async function exigirAccessAdmin(
   req: Request,
@@ -216,7 +216,7 @@ export async function exigirAccessAdmin(
     ));
   if (ok) return;
   if (modo === "observar") {
-    // Solo se avisa: así se ve en los logs si Access llega a todas las rutas ANTES de pasar a `on`.
+    // Only a warning: this way the logs show whether Access reaches every route BEFORE switching to `on`.
     registrarAviso({
       mensaje: "access_jwt_no_valido_observado",
       ruta: new URL(req.url).pathname,

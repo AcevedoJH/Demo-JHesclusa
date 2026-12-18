@@ -1,18 +1,18 @@
 /**
- * Cambio de la dirección de correo (BE-2, doc 20 §3.4):
- *   - `PATCH /me {email, password}`                    con sesión y contraseña: pide el cambio; enlace al correo NUEVO.
- *   - `POST /auth/email-change/confirm {token}`        público: confirma desde el correo nuevo; el cambio ya vale y se
- *                                                      avisa al correo ANTIGUO con un enlace para revertirlo (7 días).
- *   - `POST /auth/email-change/revert {token}`         público: revierte durante 7 días; cierra TODAS las sesiones.
+ * Changing the email address:
+ *   - `PATCH /me {email, password}`                    with session and password: requests the change; link to the NEW email.
+ *   - `POST /auth/email-change/confirm {token}`        public: confirms from the new email; the change is already valid and the
+ *                                                      OLD email is notified with a link to revert it (7 days).
+ *   - `POST /auth/email-change/revert {token}`         public: reverts within 7 days; closes ALL sessions.
  *
- * Garantías:
- *   - Reautenticación con la contraseña (con el mismo límite de fallos progresivo que el resto) y 1 petición cada 5 min.
- *   - Un enlace nuevo invalida el anterior. De los enlaces solo se guarda su SHA-256. Todo token malo, caducado o ya
- *     gastado da el mismo `invalid_token`.
- *   - NO se revela si la dirección nueva ya tiene cuenta o está bloqueada: la respuesta es la misma, pero no se manda nada.
- *   - Al confirmar, la dirección queda marcada como verificada (la persona acaba de demostrar que la controla).
- *   - Al revertir se vuelve a la dirección antigua y se cierran todas las sesiones: quien lo revierte sospecha que alguien
- *     entró; el correo le recuerda cambiar la contraseña.
+ * Guarantees:
+ *   - Re-authentication with the password (with the same progressive failure limit as the rest) and 1 request every 5 min.
+ *   - A new link invalidates the previous one. Only the SHA-256 of the links is stored. Any bad, expired or already
+ *     spent token gives the same `invalid_token`.
+ *   - It does NOT reveal whether the new address already has an account or is blocked: the response is the same, but nothing is sent.
+ *   - On confirming, the address is marked as verified (the person has just shown they control it).
+ *   - On reverting, the old address comes back and all sessions are closed: whoever reverts suspects somebody
+ *     got in; the email reminds them to change the password.
  */
 import { and, eq, lt, or, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -65,7 +65,7 @@ export async function cambioCorreoPedir(req: Request, srv: Servidor): Promise<Re
     if (espera > 0) throw demasiadasPeticiones(Math.ceil(espera / 1000));
   }
 
-  // ¿Ya existe una cuenta con esa dirección o está bloqueada? No se dice: simplemente no se manda nada.
+  // Is there already an account with that address, or is it blocked? It is not said: nothing is simply sent.
   const [ocupada] = await srv.bd.select({ id: user.id }).from(user).where(eq(user.email, nuevo));
   const [bloqueada] = await srv.bd
     .select({ h: correosBloqueados.huella })
@@ -76,8 +76,8 @@ export async function cambioCorreoPedir(req: Request, srv: Servidor): Promise<Re
   const token = generarToken();
   const caduca = new Date(Date.now() + VALIDEZ_CONFIRMACION_MS);
   await srv.bd.transaction(async (tx) => {
-    // Solo una petición abierta por cuenta: la nueva sustituye a la anterior. Un cambio ya confirmado (que se puede
-    // revertir) NO se toca.
+    // Only one open request per account: the new one replaces the previous. An already confirmed change (which can be
+    // reverted) is NOT touched.
     await tx
       .delete(cambiosCorreo)
       .where(and(eq(cambiosCorreo.userId, u.id), eq(cambiosCorreo.estado, "pending")));
@@ -107,14 +107,14 @@ export async function cambioCorreoPedir(req: Request, srv: Servidor): Promise<Re
       ),
     );
   } catch {
-    // Si el correo no sale, la persona puede volver a pedirlo pasados 5 minutos.
+    // If the email does not go out, the person can ask again after 5 minutes.
   }
   return sinContenido();
 }
 
 const SoloToken = z.object({ token: z.string().min(20).max(100) }).strict();
 
-/** Cuenta el fallo contra la IP y responde el error neutro de siempre. */
+/** Counts the failure against the IP and answers the usual neutral error. */
 function enlaceNoValido(srv: Servidor, ip: string, clave: string): never {
   srv.limitador.registrarFallo(ip, clave);
   throw new ErrorHttp(422, "invalid_token");
@@ -183,7 +183,7 @@ export async function cambioCorreoConfirmar(req: Request, srv: Servidor): Promis
       ),
     );
   } catch {
-    // El cambio ya está hecho; el aviso es un extra.
+    // The change is already done; the notice is an extra.
   }
   return sinContenido();
 }
@@ -208,7 +208,7 @@ export async function cambioCorreoRevertir(req: Request, srv: Servidor): Promise
     if (f) await srv.bd.delete(cambiosCorreo).where(eq(cambiosCorreo.id, f.id));
     return enlaceNoValido(srv, ip, clave);
   }
-  // Si en estos días otra persona se ha quedado con la dirección antigua, no se puede devolver.
+  // If in these days someone else took the old address, it cannot be given back.
   const [ocupada] = await srv.bd
     .select({ id: user.id })
     .from(user)
@@ -241,12 +241,12 @@ export async function cambioCorreoRevertir(req: Request, srv: Servidor): Promise
       ),
     );
   } catch {
-    // Ya está revertido; el aviso es un extra.
+    // It is already reverted; the notice is an extra.
   }
   return sinContenido();
 }
 
-/** Tarea diaria: borra las peticiones sin confirmar caducadas y los cambios cuyo plazo de reversión ya pasó. */
+/** Daily task: deletes expired unconfirmed requests and the changes whose reversal period has passed. */
 export async function limpiarCambiosCorreo(srv: Pick<Servidor, "bd">): Promise<void> {
   const ahora = new Date();
   await srv.bd

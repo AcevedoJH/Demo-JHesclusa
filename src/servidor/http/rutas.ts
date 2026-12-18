@@ -1,6 +1,6 @@
 /**
- * Tabla de rutas de la API (relativas a `/api/v1`). Una sola fuente: los archivos de `src/app/api/`
- * y las pruebas usan esta misma tabla, así no puede haber una ruta sin probar ni al revés.
+ * Table of API routes (relative to `/api/v1`). A single source: the files in `src/app/api/`
+ * and the tests use this same table, so there cannot be an untested route, nor the other way round.
  */
 import * as m from "./manejadores";
 import * as cuenta from "./manejadoresCuenta";
@@ -123,7 +123,7 @@ export const RUTAS = {
   "POST /admin/invitations/:id/regenerate-code": invitaciones.invitacionRegenerarCodigo,
   "DELETE /admin/invitations/:id": invitaciones.invitacionRevocar,
   "DELETE /admin/invitations/:id/permanent": invitaciones.invitacionBorrar,
-  // BE-16 bis: SOLO el titular (no hay permiso delegable que lo abra).
+  // OWNER ONLY (there is no delegable permission that opens it).
   "POST /admin/blocked-emails/unblock": correosBloqueados.correoDesbloquear,
   "GET /admin/external-servers": control.externosListar,
   "POST /admin/external-servers/:sid/disable": control.externoDesactivar,
