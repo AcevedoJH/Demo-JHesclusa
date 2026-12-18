@@ -1,7 +1,6 @@
 /**
- * Huella de la lista de herramientas de un servidor externo (BE-6, paso 6.4; la usa también la
- * reconfirmación del 6.6). Cubre nombre, descripción y esquema de entrada de CADA herramienta: si el
- * servidor cambia cualquiera de ellos, la huella cambia. Es independiente del orden en que las anuncie.
+ * Fingerprint of an external server's tool list (also used by the re-confirmation). It covers name, description and input schema of EACH tool: if the
+ * server changes any of them, the fingerprint changes. It does not depend on the order in which they are announced.
  */
 import { createHash } from "node:crypto";
 
@@ -11,7 +10,7 @@ export interface HerramientaExterna {
   inputSchema?: unknown;
 }
 
-/** JSON con las claves de los objetos ordenadas (forma estable). */
+/** JSON with the objects' keys sorted (stable form). */
 function estable(valor: unknown): string {
   if (Array.isArray(valor)) return `[${valor.map(estable).join(",")}]`;
   if (valor !== null && typeof valor === "object") {
@@ -33,7 +32,7 @@ export function huellaHerramientas(herramientas: readonly HerramientaExterna[]):
     .digest("hex");
 }
 
-/** Huella de UNA herramienta (su descripción y su esquema; el nombre es la clave). */
+/** Fingerprint of ONE tool (its description and schema; the name is the key). */
 function huellaUna(h: HerramientaExterna): string {
   return createHash("sha256")
     .update(estable([h.description ?? "", h.inputSchema ?? null]), "utf8")
@@ -42,7 +41,7 @@ function huellaUna(h: HerramientaExterna): string {
 
 export type Aceptadas = Array<{ n: string; h: string }>;
 
-/** Lo que se guarda al firmar: nombre y huella de cada herramienta, ordenadas por nombre. */
+/** What is stored when signing: name and fingerprint of each tool, sorted by name. */
 export function aceptadasDe(herramientas: readonly HerramientaExterna[]): Aceptadas {
   return herramientas
     .map((h) => ({ n: h.name, h: huellaUna(h) }))
@@ -50,15 +49,15 @@ export function aceptadasDe(herramientas: readonly HerramientaExterna[]): Acepta
 }
 
 export interface Diferencias {
-  /** Herramientas que antes no estaban. */
+  /** Tools that were not there before. */
   anadidas: string[];
-  /** Las que estaban y ya no. */
+  /** Those that were there and no longer are. */
   quitadas: string[];
-  /** Las que siguen, pero con otra descripción o esquema. */
+  /** Those that remain, but with another description or schema. */
   modificadas: string[];
 }
 
-/** Compara lo aceptado con lo que anuncia ahora el servidor. `aceptadas = null` (alta antigua): todo cuenta como añadido. */
+/** Compares what was accepted with what the server announces now. `aceptadas = null` (old registration): everything counts as added. */
 export function comparar(
   aceptadas: Aceptadas | null,
   vivas: readonly HerramientaExterna[],

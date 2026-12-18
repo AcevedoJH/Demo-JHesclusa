@@ -1,9 +1,9 @@
 /**
- * Alta de un servidor MCP con cola de aprobación (hito 1: lo hace quien administra el servidor con un
- * script; la pantalla «Añadir servidor» llega en el hito 2). El `ADMIN_TOKEN` se guarda CIFRADO.
+ * Registration of an MCP server with an approval queue (done by whoever administers the server with a
+ * script; the "Add server" screen came later). The `ADMIN_TOKEN` is stored ENCRYPTED.
  *
- * Es seguro repetirlo: si el servidor ya existe (mismo propietario y `slug`), se ACTUALIZA su dirección y
- * su token (así se rota el token sin tocar la base de datos a mano).
+ * It is safe to repeat: if the server already exists (same owner and `slug`), its address and
+ * token are UPDATED (that is how the token is rotated without touching the database by hand).
  */
 import { fechaEmisionValida } from "./tokenExterno";
 import { randomUUID } from "node:crypto";
@@ -16,24 +16,24 @@ import type { Boveda } from "../secretos/boveda";
 export interface DatosServidorCola {
   propietario: string;
   nombre: string;
-  /** Identificador corto y estable: letras minúsculas, números y guiones. */
+  /** Short, stable identifier: lowercase letters, digits and hyphens. */
   slug: string;
-  /** Dirección INTERNA de la API de administración, p. ej. `http://mcp-instagram:3001`. */
+  /** INTERNAL address of the administration API, e.g. `http://mcp-instagram:3001`. */
   urlAdmin: string;
-  /** El `ADMIN_TOKEN` del servidor (mín. 32 caracteres, doc 05). */
+  /** The server's `ADMIN_TOKEN` (min. 32 characters). */
   tokenAdmin: string;
-  /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
+  /** Date (YYYY-MM-DD) on which the Instagram token was issued, if known. */
   tokenExternoEmitidoEn?: string;
   /**
-   * Dirección INTERNA del propio servidor MCP (la de los agentes), p. ej. `http://mcp-instagram:3000`: la
-   * necesita el gateway. Va siempre acompañada de `tokenMcp`.
+   * INTERNAL address of the MCP server itself (the agents' one), e.g. `http://mcp-instagram:3000`: the
+   * gateway needs it. It always comes with `tokenMcp`.
    */
   urlMcp?: string;
-  /** El `MCP_AUTH_TOKEN` del servidor (mín. 32 caracteres). */
+  /** The server's `MCP_AUTH_TOKEN` (min. 32 characters). */
   tokenMcp?: string;
 }
 
-/** Comprueba que una dirección interna es http(s) y no lleva usuario ni contraseña dentro. */
+/** Checks that an internal address is http(s) and carries no user or password inside. */
 export function validarUrlInterna(valor: string, nombre: string): void {
   let url: URL;
   try {
@@ -54,7 +54,7 @@ export function validarDatosServidorCola(d: DatosServidorCola): void {
   if (d.tokenAdmin.length < 32)
     throw new Error("El ADMIN_TOKEN debe tener al menos 32 caracteres (doc 05)");
   validarUrlInterna(d.urlAdmin, "urlAdmin");
-  // La dirección del MCP y su token van juntos o no va ninguno (con uno solo, el gateway no podría llamar).
+  // The MCP address and its token go together or neither does (with only one, the gateway could not call).
   if ((d.urlMcp === undefined) !== (d.tokenMcp === undefined)) {
     throw new Error("urlMcp y tokenMcp van juntos: da los dos o ninguno");
   }
@@ -84,10 +84,10 @@ export async function registrarServidorCola(
   const valores = {
     nombre: d.nombre,
     urlAdmin: d.urlAdmin,
-    // El contexto incluye el id de la fila: el valor cifrado no se puede copiar a otro servidor.
+    // The context includes the row's id: the encrypted value cannot be copied to another server.
     tokenAdminCifrado: boveda.cifrar(d.tokenAdmin, contextoTokenAdmin(id)),
     tokenExternoEmitidoEn: d.tokenExternoEmitidoEn ?? existente?.tokenExternoEmitidoEn ?? null,
-    // Si no se dan, se CONSERVAN los que ya había (repetir el alta solo para rotar el ADMIN_TOKEN no los borra).
+    // If they are not given, the existing ones are KEPT (repeating the registration just to rotate the ADMIN_TOKEN does not erase them).
     urlMcp: d.urlMcp ?? existente?.urlMcp ?? null,
     tokenMcpCifrado:
       d.tokenMcp !== undefined

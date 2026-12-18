@@ -1,19 +1,19 @@
 /**
- * ALERTAS DE «SERVIDOR CAÍDO» POR CORREO (doc 32; ADR-046). Una pasada tras cada comprobación de salud (cada 5 min).
- * Hay DOS avisos distintos, con umbrales y marcas distintos:
+ * "SERVER DOWN" EMAIL ALERTS. One pass after each health check (every 5 min).
+ * There are TWO different notices, with different thresholds and marks:
  *
- *   A. A LA PERSONA (a los 60 min seguidos «sin conexión», `MINUTOS_ANTES_DE_AVISAR`; 12 comprobaciones fallidas): correo a
- *      su dueño con las comprobaciones que puede hacer. Vale para CUALQUIER servidor suyo, también los de terceros, y solo
- *      si tiene activada la casilla de Preferencias. 60 min es la tolerancia con la que el planificador todavía publica lo
- *      pendiente: una caída más corta se arregla sola y avisar sería una falsa alarma (y gastar cuota del Worker de avisos).
- *      Solo se anota `aviso_caida_en` si el correo se ENTREGA (si no, se reintenta). Si el servidor vuelve y se había
- *      avisado → un correo de «ha vuelto» (una sola vez) y se borra la marca.
- *   B. AL TITULAR (a los 30 min, `MINUTOS_ANTES_DE_AVISAR_TITULAR`): solo para servidores de la PLATAFORMA (nunca los de
- *      terceros). Un correo con el recuento (sin nombres ni personas) y la marca propia `aviso_caida_titular_en`, que se
- *      borra cuando el servidor vuelve. Es independiente de la casilla de las personas y de que se les haya avisado.
+ *   A. TO THE PERSON (after 60 straight minutes "offline", `MINUTOS_ANTES_DE_AVISAR`; 12 failed checks): an email to
+ *      its owner with the checks they can do. It applies to ANY server of theirs, third-party ones too, and only
+ *      if they have the Preferences checkbox on. 60 min is the tolerance with which the scheduler still publishes what was
+ *      pending: a shorter outage fixes itself and warning would be a false alarm (and would spend the notice Worker's quota).
+ *      `aviso_caida_en` is only recorded if the email is DELIVERED (otherwise it is retried). If the server comes back and
+ *      a warning had been sent → a "it is back" email (only once) and the mark is cleared.
+ *   B. TO THE OWNER (after 30 min, `MINUTOS_ANTES_DE_AVISAR_TITULAR`): only for PLATFORM servers (never third-party
+ *      ones). One email with the count (no names or people) and its own mark `aviso_caida_titular_en`, which is
+ *      cleared when the server comes back. It is independent of people's checkbox and of whether they were warned.
  *
- * Límite por pasada (`MAX_CORREOS_POR_PASADA`): si cae todo, no se agota la cuota diaria del Worker de avisos; el
- * resto sigue en la pasada siguiente. Los servidores que la persona desconectó o el titular desactivó no se avisan.
+ * Cap per pass (`MAX_CORREOS_POR_PASADA`): if everything goes down, the notice Worker's daily quota is not used up; the
+ * rest continues on the next pass. Servers the person disconnected or the owner disabled are not warned about.
  */
 import { and, eq, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -25,13 +25,13 @@ import type { Servidor } from "../http/contexto";
 import { registrarError } from "../registro";
 
 /**
- * Tiempo seguido sin conexión antes de avisar al dueño (12 comprobaciones de 5 min). Es la misma tolerancia con la que el
- * planificador todavía publica lo que quedó pendiente: si el servidor vuelve antes, no se pierde nada y avisar sería una
- * falsa alarma (cambio del 2026-12-16; antes 30). Es para CUALQUIER servidor de la persona, también los de terceros. El
- * titular recibe aparte el aviso del vigilante externo (latido, 30 min) y aquí solo un recuento de los de la plataforma.
+ * Continuous time offline before warning the owner (12 checks of 5 min). It is the same tolerance with which the
+ * scheduler still publishes what was left pending: if the server comes back sooner, nothing is lost and warning would be a
+ * false alarm. It applies to ANY server of the person, third-party ones too. The
+ * owner separately receives the external watchdog's notice (heartbeat, 30 min) and here only a count of the platform's.
  */
 export const MINUTOS_ANTES_DE_AVISAR = 60;
-/** Tiempo seguido sin conexión antes de avisar AL TITULAR de un servidor de la plataforma (6 comprobaciones). */
+/** Continuous time offline before warning THE OWNER about a platform server (6 checks). */
 export const MINUTOS_ANTES_DE_AVISAR_TITULAR = 30;
 export const MAX_CORREOS_POR_PASADA = 10;
 
@@ -49,7 +49,7 @@ export async function avisarServidoresCaidos(
   const r: ResultadoAlertaCaida = { caidas: 0, recuperados: 0, sinEntregar: 0 };
   let correos = 0;
 
-  // 1. Caídas que ya llevan el tiempo y no se avisaron.
+  // 1. Outages that have reached the time and were not warned about.
   const limite = new Date(ahora.getTime() - MINUTOS_ANTES_DE_AVISAR * 60_000);
   const caidas = await bd
     .select({
@@ -75,9 +75,9 @@ export async function avisarServidoresCaidos(
     )
     .orderBy(servidoresMcp.caidoDesde);
   for (const c of caidas) {
-    if (c.estado !== "active") continue; // cuenta suspendida o de baja: no se le escribe
-    // La persona apagó este correo (Preferencias → Avisos): se da la caída por «ya avisada» sin enviar nada,
-    // para no volver a mirarla cada 5 minutos (y para que tampoco salga el «ha vuelto»: ver más abajo).
+    if (c.estado !== "active") continue; // suspended or deleted account: it is not written to
+    // The person switched this email off (Preferences → Notices): the outage is taken as "already warned" without sending anything,
+    // so it is not looked at again every 5 minutes (and so the "it is back" email does not appear either: see below).
     if (!avisarCaidaDe(await leerPreferencias(bd, c.propietario), c.id)) {
       await bd
         .update(servidoresMcp)
@@ -109,7 +109,7 @@ export async function avisarServidoresCaidos(
       r.sinEntregar++;
       continue;
     }
-    // Se anota solo si SIGUE caído y sin aviso (en medio pudo volver).
+    // Only recorded if it is STILL down and unwarned (it may have come back in between).
     const marcado = await bd
       .update(servidoresMcp)
       .set({ avisoCaidaEn: ahora })
@@ -132,8 +132,8 @@ export async function avisarServidoresCaidos(
     }
   }
 
-  // 2. Servidores de la PLATAFORMA con ≥ 30 min de caída aún sin avisar al titular: UN correo con el recuento.
-  //    Sin nombres ni datos de personas; los de terceros no entran nunca.
+  // 2. PLATFORM servers with ≥ 30 min of outage not yet warned to the owner: ONE email with the count.
+  //    No names or personal data; third-party ones never count.
   const limiteTitular = new Date(ahora.getTime() - MINUTOS_ANTES_DE_AVISAR_TITULAR * 60_000);
   const plataforma = await bd
     .select({ id: servidoresMcp.id })
@@ -167,7 +167,7 @@ export async function avisarServidoresCaidos(
             texto: `${n} servidor(es) de la plataforma llevan más de ${MINUTOS_ANTES_DE_AVISAR_TITULAR} minutos sin responder. Revisa el servidor. A las personas se les avisa por correo cuando pasa una hora.\n\n${srv.origenPanel}`,
           })
         ).entregado;
-        // Solo se anota si el correo se entregó (si no, se reintenta en la pasada siguiente).
+        // Only recorded if the email was delivered (otherwise it is retried on the next pass).
         if (entregado)
           await bd
             .update(servidoresMcp)
@@ -188,7 +188,7 @@ export async function avisarServidoresCaidos(
     }
   }
 
-  // 3. Recuperados: se había avisado y vuelve a responder → un correo y se borra la marca.
+  // 3. Recovered: a warning had been sent and it responds again → one email and the mark is cleared.
   const vueltos = await bd
     .select({
       id: servidoresMcp.id,
@@ -208,7 +208,7 @@ export async function avisarServidoresCaidos(
     )
     .limit(MAX_CORREOS_POR_PASADA);
   for (const v of vueltos) {
-    // Se borra la marca ANTES: aunque el correo falle no se reintenta (un «ha vuelto» tardío no sirve).
+    // The mark is cleared FIRST: even if the email fails it is not retried (a late "it is back" is useless).
     const borrado = await bd
       .update(servidoresMcp)
       .set({ avisoCaidaEn: null })

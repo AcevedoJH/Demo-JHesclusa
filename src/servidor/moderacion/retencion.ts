@@ -1,18 +1,18 @@
 /**
- * RETENCIÓN DEL HISTORIAL DE MEDIDAS (BE-14, doc 11 §12.4 y doc 10). Dos piezas:
+ * RETENTION OF THE HISTORY OF MEASURES. Two pieces:
  *
- * 1. `purgarHistorialAntiguo`: tarea periódica que borra el historial de una cuenta a los **12 meses del LEVANTAMIENTO**
- *    de la sanción (la última medida es una reactivación de hace más de 12 meses). Decisión del titular (2026-12-08):
- *    contar desde que se levanta, no desde que se impone. Por eso:
- *      - Un bloqueo (o un borrado) NO se levanta nunca: su historial no se purga solo.
- *      - Una suspensión sin levantar tampoco: mientras siga suspendida no cuenta nada.
- *      - Si la persona vuelve a ser penalizada, la última medida ya no es una reactivación y el plazo se reinicia.
- *      - Con avisos todavía vigentes (caducan a los 12 meses del último) tampoco se purga.
- *    Se borran juntos: las medidas, sus huellas de IP, las señales de evasión que nacieron de ellas y las declaraciones
- *    que la persona escribió con esa cuenta suspendida (datos personales, ya sin razón de conservarse).
- * 2. `conservarMedida`/`soltarMedida`: el titular marca una medida como evidencia (posible delito, requerimiento…) y
- *    con ELLA se conserva todo el historial de esa cuenta, sin límite, hasta que él lo suelte. El motivo sale de una
- *    lista cerrada; solo «otro» obliga a escribir una nota.
+ * 1. `purgarHistorialAntiguo`: periodic task that deletes an account's history **12 months after the penalty was
+ *    LIFTED** (the last measure is a reactivation from more than 12 months ago). Owner's decision:
+ *    count from when it is lifted, not from when it is imposed. Therefore:
+ *      - A block (or a deletion) is NEVER lifted: its history is not purged on its own.
+ *      - A suspension that has not been lifted does not count either: while it remains suspended nothing counts.
+ *      - If the person is penalised again, the last measure is no longer a reactivation and the period restarts.
+ *      - With warnings still in force (they expire 12 months after the last one) nothing is purged either.
+ *    They are deleted together: the measures, their IP fingerprints, the evasion signals that were born from them and the statements
+ *    the person wrote with that suspended account (personal data, now with no reason to be kept).
+ * 2. `conservarMedida`/`soltarMedida`: the owner marks a measure as evidence (possible crime, legal request…) and
+ *    WITH IT the account's whole history is kept, without limit, until they release it. The reason comes from a closed
+ *    list; only "other" requires writing a note.
  */
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -26,10 +26,10 @@ import {
 import type { Servidor } from "../http/contexto";
 import { avisosVigentes } from "./transiciones";
 
-/** Meses que se conserva el historial desde que se levantó la sanción. */
+/** Months the history is kept after the penalty was lifted. */
 export const MESES_RETENCION_HISTORIAL = 12;
 
-/** Motivos predefinidos para conservar una medida (lista cerrada; `other` pide una nota). */
+/** Predefined reasons to keep a measure (closed list; `other` asks for a note). */
 export const MOTIVOS_CONSERVACION = [
   "possible_crime",
   "legal_request",
@@ -40,9 +40,9 @@ export const MOTIVOS_CONSERVACION = [
 export type MotivoConservacion = (typeof MOTIVOS_CONSERVACION)[number];
 
 export interface ResultadoPurgaHistorial {
-  /** Cuentas cuyo historial se borró en esta pasada. */
+  /** Accounts whose history was deleted in this pass. */
   cuentas: number;
-  /** Medidas borradas en total. */
+  /** Measures deleted in total. */
   medidas: number;
 }
 
@@ -54,7 +54,7 @@ export async function purgarHistorialAntiguo(
   limite.setUTCMonth(limite.getUTCMonth() - MESES_RETENCION_HISTORIAL);
   const r: ResultadoPurgaHistorial = { cuentas: 0, medidas: 0 };
 
-  // Cuentas con alguna reactivación de hace más de 12 meses: candidatas (se comprueba cada una después).
+  // Accounts with some reactivation from more than 12 months ago: candidates (each one is checked afterwards).
   const candidatas = await srv.bd
     .selectDistinct({ cuenta: medidasCuenta.cuenta })
     .from(medidasCuenta)
@@ -62,7 +62,7 @@ export async function purgarHistorialAntiguo(
 
   for (const { cuenta } of candidatas) {
     await srv.bd.transaction(async (tx) => {
-      // Bloquea la fila de la persona si existe (como las demás medidas) para no cruzarse con una medida nueva.
+      // Locks the person's row if it exists (like the other measures) so as not to collide with a new measure.
       const [persona] = await tx
         .select({ estado: user.estado, avisosN: user.avisosN, ultimo: user.ultimoAvisoEn })
         .from(user)
@@ -74,7 +74,7 @@ export async function purgarHistorialAntiguo(
         .where(eq(medidasCuenta.cuenta, cuenta))
         .orderBy(desc(medidasCuenta.creadaEn), desc(medidasCuenta.id));
       const ultima = historial[0];
-      // Solo si la sanción está LEVANTADA hace más de 12 meses y nada la reabrió ni la protege.
+      // Only if the penalty was LIFTED more than 12 months ago and nothing reopened or protects it.
       if (!ultima || ultima.tipo !== "reactivate" || ultima.creadaEn > limite) return;
       if (historial.some((m) => m.conservarMotivo !== null)) return;
       if (persona) {
@@ -82,7 +82,7 @@ export async function purgarHistorialAntiguo(
         if (avisosVigentes(persona.avisosN, persona.ultimo, ahora) > 0) return;
       }
       const ids = historial.map((m) => m.id);
-      // El historial es de solo añadir: la base de datos solo deja borrar con este interruptor (migración 0015).
+      // The history is append-only: the database only allows deleting with this switch (migration 0015).
       await tx.execute(sql`select set_config('jah.retencion', 'on', true)`);
       await tx.delete(declaracionesCuenta).where(inArray(declaracionesCuenta.medida, ids));
       await tx.delete(senalesEvasion).where(inArray(senalesEvasion.medida, ids));
@@ -93,7 +93,7 @@ export async function purgarHistorialAntiguo(
     });
   }
   if (r.cuentas > 0) {
-    // Solo recuentos: nada que identifique a nadie.
+    // Counts only: nothing that identifies anybody.
     await anotar(srv.bd, {
       actor: "sistema",
       accion: "moderacion.purgar_historial",
@@ -103,7 +103,7 @@ export async function purgarHistorialAntiguo(
   return r;
 }
 
-/** Marca una medida como evidencia que se conserva. Devuelve `false` si la medida no existe. */
+/** Marks a measure as evidence to keep. Returns `false` if the measure does not exist. */
 export async function conservarMedida(
   srv: Servidor,
   idMedida: string,
@@ -111,7 +111,7 @@ export async function conservarMedida(
   motivo: MotivoConservacion,
   nota: string | null,
 ): Promise<boolean> {
-  // Interruptor local (migración 0023): solo deja cambiar las columnas `conservar_*` del historial.
+  // Local switch (migration 0023): it only lets the `conservar_*` columns of the history be changed.
   const f = await srv.bd.transaction(async (tx) => {
     await tx.execute(sql`select set_config('jah.conservar', 'on', true)`);
     return tx
@@ -134,7 +134,7 @@ export async function conservarMedida(
   return true;
 }
 
-/** Quita la marca de conservación (el historial vuelve a seguir el plazo normal). */
+/** Removes the keep mark (the history goes back to following the normal period). */
 export async function soltarMedida(
   srv: Servidor,
   idMedida: string,

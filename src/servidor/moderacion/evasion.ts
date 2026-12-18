@@ -1,14 +1,14 @@
 /**
- * Detección de EVASIÓN de una penalización por IP (BE-12 a5, doc 11 §12.4). Dos mitades:
+ * Detection of EVASION of a penalty by IP. Two halves:
  *
- *  1. `guardarHuellasDePenalizacion`: al suspender, bloquear o borrar una cuenta se guardan las huellas de las IP de
- *     sus accesos de los últimos 90 días (sesiones y auditoría), ligadas a la medida.
- *  2. `comprobarEvasion`: cuando una cuenta se registra (y en sus primeros accesos) se compara su IP con esas huellas.
- *     Si coincide, se anota una SEÑAL para que el titular la revise.
+ *  1. `guardarHuellasDePenalizacion`: when an account is suspended, blocked or deleted, the fingerprints of the IPs of
+ *     its sign-ins of the last 90 days (sessions and audit trail) are stored, tied to the measure.
+ *  2. `comprobarEvasion`: when an account registers (and on its first sign-ins) its IP is compared with those fingerprints.
+ *     If it matches, a SIGNAL is recorded for the owner to review.
  *
- * NUNCA bloquea ni limita nada: con IP compartidas (familia, oficina, datos móviles, VPN) un bloqueo automático
- * castigaría a inocentes (RGPD art. 22). Y nunca falla hacia fuera: un error aquí no debe impedir un registro, un
- * acceso ni una medida.
+ * It NEVER blocks or limits anything: with shared IPs (family, office, mobile data, VPN) an automatic block
+ * would punish innocent people (GDPR art. 22). And it never fails outwards: an error here must not prevent a registration, a
+ * sign-in or a measure.
  */
 import { and, eq, gte, isNotNull, ne, or, sql } from "drizzle-orm";
 import {
@@ -22,9 +22,9 @@ import type { Bd } from "../bd/tipos";
 import { huellasDeIp } from "./huellaIp";
 
 const DIA_MS = 24 * 60 * 60_000;
-/** Cuánto hacia atrás se miran los accesos de una cuenta al penalizarla. */
+/** How far back an account's sign-ins are looked at when penalising it. */
 export const VENTANA_ACCESOS_DIAS = 90;
-/** Una cuenta se vigila en sus primeros accesos solo durante sus primeros días de vida. */
+/** An account is watched on its first sign-ins only during its first days of life. */
 export const DIAS_DE_VIGILANCIA = 7;
 
 export async function guardarHuellasDePenalizacion(
@@ -44,7 +44,7 @@ export async function guardarHuellasDePenalizacion(
   const deAuditoria = await bd
     .selectDistinct({ ip: auditoria.ip })
     .from(auditoria)
-    // Solo lo que HIZO ella (su IP). Las medidas del titular sobre la cuenta llevan la IP del titular.
+    // Only what SHE did (her IP). The owner's measures on the account carry the owner's IP.
     .where(and(isNotNull(auditoria.ip), gte(auditoria.cuando, desde), eq(auditoria.actor, cuenta)));
   const vistas = new Map<string, { exacta: string; red: string }>();
   for (const { ip } of [...deSesiones, ...deAuditoria]) {
@@ -67,8 +67,8 @@ export async function guardarHuellasDePenalizacion(
 }
 
 /**
- * Compara la IP de `cuenta` con las huellas de cuentas penalizadas (que no sean ella misma) y anota una señal por
- * cada medida que coincida (la más fuerte gana). Devuelve cuántas señales hay ahora para esa cuenta nueva.
+ * Compares the IP of `cuenta` with the fingerprints of penalised accounts (other than itself) and records one signal for
+ * each measure that matches (the strongest wins). Returns how many signals there are now for that new account.
  */
 export async function comprobarEvasion(
   bd: Bd,
@@ -101,7 +101,7 @@ export async function comprobarEvasion(
         .values({ cuenta, medida: c.medida, nivel, motivo })
         .onConflictDoUpdate({
           target: [senalesEvasion.cuenta, senalesEvasion.medida],
-          // Solo se SUBE de nivel (de red a exacta), nunca se rebaja; y una señal revisada no se reabre.
+          // The level only goes UP (from network to exact), never down; and a reviewed signal is not reopened.
           set: {
             nivel: sql`case when ${nivel} = 'exact' then 'exact' else ${senalesEvasion.nivel} end`,
           },
@@ -109,6 +109,6 @@ export async function comprobarEvasion(
     }
     return coincidencias.length;
   } catch {
-    return 0; // la detección es un apoyo: jamás debe romper el flujo principal
+    return 0; // detection is a support: it must never break the main flow
   }
 }

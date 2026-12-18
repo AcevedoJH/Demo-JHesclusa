@@ -1,15 +1,15 @@
 /**
- * Comprobaciones de un servidor ANTES de guardarlo (las usan el comando `servidor` y el alta desde el panel):
- *  - su API de administración responde con ese token y dice ser de tipo `approval-queue` (manifiesto);
- *  - su endpoint MCP (el de los agentes) está vivo y acepta su token.
- * Los motivos son códigos estables; cada llamador los traduce a su mensaje.
+ * Checks on a server BEFORE saving it (used by the `servidor` command and by registration from the panel):
+ *  - its administration API responds with that token and says it is of type `approval-queue` (manifest);
+ *  - its MCP endpoint (the agents' one) is alive and accepts its token.
+ * The reasons are stable codes; each caller translates them into its own message.
  */
 import { z } from "zod";
 
 export type MotivoComprobacion =
-  | "unreachable" //        no responde (o la dirección no existe)
-  | "token_rejected" //     responde, pero rechaza el token
-  | "not_approval_queue" // no declara la capacidad de cola de aprobación
+  | "unreachable" //        not responding (or the address does not exist)
+  | "token_rejected" //     responds, but rejects the token
+  | "not_approval_queue" // does not declare the approval-queue capability
   | "endpoint_unreachable"
   | "endpoint_token_rejected"
   | "endpoint_status";
@@ -17,7 +17,7 @@ export type MotivoComprobacion =
 export class ErrorComprobacion extends Error {
   constructor(
     public readonly motivo: MotivoComprobacion,
-    /** Texto para personas, p. ej. «/healthz respondió 500». */
+    /** Text for people, e.g. "/healthz answered 500". */
     public readonly detalle: string,
   ) {
     super(motivo);
@@ -39,9 +39,9 @@ const EsquemaManifiestoAlta = z.object({
 });
 
 /**
- * La API de administración responde con ese token y es de tipo `approval-queue`. Se pregunta directamente (sin pasar
- * por el cliente de la cola, que esconde un token rechazado detrás de un error genérico) para poder decir si el
- * problema es la dirección o el token.
+ * The administration API responds with that token and is of type `approval-queue`. It is asked directly (without going
+ * through the queue client, which hides a rejected token behind a generic error) so it can say whether the
+ * problem is the address or the token.
  */
 export async function comprobarManifiesto(
   urlAdmin: string,
@@ -82,8 +82,8 @@ export async function comprobarManifiesto(
 }
 
 /**
- * El endpoint MCP está vivo (`GET /healthz`, sin autenticación) y acepta el token (`GET /sse`). Se cierra la
- * conexión en cuanto llegan las cabeceras: no se queda ninguna sesión abierta.
+ * The MCP endpoint is alive (`GET /healthz`, unauthenticated) and accepts the token (`GET /sse`). The
+ * connection is closed as soon as the headers arrive: no session is left open.
  */
 export async function comprobarEndpointMcp(
   urlMcp: string,

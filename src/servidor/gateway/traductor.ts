@@ -1,13 +1,13 @@
 /**
- * El TRADUCTOR del gateway (BE-7 paso 7.4): Claude Code habla «Streamable HTTP» (una petición HTTP por mensaje,
- * la que usa `claude mcp add --transport http`) y tu servidor MCP habla el SSE antiguo. Aquí el panel es a la vez:
- *   - un servidor MCP para Claude Code (lado Streamable HTTP, SIN sesión: cada petición es independiente), y
- *   - un cliente MCP para tu servidor (lado SSE, con una conexión compartida; ver `upstream.ts`).
- * Entre ambos reenvía dos cosas: «¿qué herramientas hay?» (`tools/list`) y «ejecuta esta» (`tools/call`).
+ * The gateway's TRANSLATOR: Claude Code speaks "Streamable HTTP" (one HTTP request per message,
+ * the one used by `claude mcp add --transport http`) and your MCP server speaks the older SSE. Here the panel is both:
+ *   - an MCP server for Claude Code (Streamable HTTP side, SESSIONLESS: each request is independent), and
+ *   - an MCP client for your server (SSE side, with a shared connection; see `upstream.ts`).
+ * Between the two it forwards two things: "what tools are there?" (`tools/list`) and "run this one" (`tools/call`).
  *
- * Qué NO hace (todavía): permisos por herramienta, registro de Actividad y límite de peticiones (paso 7.5).
- * Lo que devuelve un servidor de la plataforma se pasa tal cual (es del propio titular). Un servidor EXTERNO (BE-6)
- * se alcanza por Streamable HTTP a través del cliente seguro anti-SSRF y lo que anuncia se acota (no es de fiar).
+ * What it does NOT do: per-tool permissions, Activity logging and the request limit live in neighbouring modules.
+ * What a platform server returns is passed through as it is (it is the owner's own). An EXTERNAL server
+ * is reached over Streamable HTTP through the secure anti-SSRF client and what it announces is bounded (it is not trusted).
  */
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -27,10 +27,10 @@ import type { ContextoGateway } from "./autenticar";
 import { filtrarHerramientas, herramientaPermitida } from "./permisos";
 import { PoolUpstream, TIEMPO_LLAMADA_MS, type DestinoUpstream } from "./upstream";
 
-/** Tamaño máximo de una petición al gateway (los mensajes MCP son pequeños; un medio no viaja por aquí). */
+/** Maximum size of a request to the gateway (MCP messages are small; media does not travel through here). */
 export const MAX_CUERPO_BYTES = 1_000_000;
 
-/** Un grupo de conexiones por servidor de la aplicación (se crea la primera vez que se usa). */
+/** One connection pool per application server (created the first time it is used). */
 const pools = new WeakMap<Servidor, PoolUpstream>();
 export function poolDe(srv: Servidor): PoolUpstream {
   let p = pools.get(srv);
@@ -41,12 +41,12 @@ export function poolDe(srv: Servidor): PoolUpstream {
   return p;
 }
 
-/** Dirección y token del MCP de este servidor, o `503` si el servidor no los tiene (alta anterior al gateway). */
+/** Address and token of this server's MCP, or `503` if the server does not have them (registered before the gateway existed). */
 function destinoDe(srv: Servidor, ctx: ContextoGateway): DestinoUpstream {
   return destinoDeServidor(srv, ctx.servidor);
 }
 
-/** Lo mismo a partir de la fila del servidor (lo usa también el explorador de herramientas del panel). */
+/** The same, from the server's row (also used by the panel's tool explorer). */
 export function destinoDeServidor(
   srv: Pick<Servidor, "boveda" | "bd" | "fetchExterno">,
   servidor: ContextoGateway["servidor"],
@@ -58,20 +58,20 @@ export function destinoDeServidor(
     urlMcp: servidor.urlMcp,
     token: srv.boveda.descifrar(servidor.tokenMcpCifrado, contextoTokenMcp(servidor.id)),
   };
-  // El MCP multiuso (servicio propio de la plataforma, red interna) habla Streamable HTTP en `/mcp`, no el SSE
-  // antiguo de los servidores de Instagram: se le pasa el `fetch` normal para que el pool use ese transporte.
+  // The multipurpose MCP (the platform's own service, internal network) speaks Streamable HTTP at `/mcp`, not the older
+  // SSE of the Instagram servers: it is handed the normal `fetch` so the pool uses that transport.
   if (servidor.tipo === "multipurpose")
     return { ...base, fetch: srv.fetchExterno ?? globalThis.fetch };
   if (servidor.origen !== "external") return base;
-  // Un servidor EXTERNO se alcanza SOLO por el cliente seguro: DNS verificado en cada conexión, sin redirecciones,
-  // límites de tiempo y tamaño, y el token solo viaja a SU host.
+  // An EXTERNAL server is reached ONLY through the secure client: DNS verified on every connection, no redirects,
+  // time and size limits, and the token only travels to ITS host.
   if (!servidor.host) throw new ErrorHttp(503, "server_not_configured");
   return { ...base, fetch: fetchDeExterno(srv, servidor.host) };
 }
 
 /**
- * Convierte lo que falle al hablar con el servidor en un error MCP que Claude Code entiende, SIN detalles
- * internos (ni direcciones, ni tokens). Si el servidor respondió con un error de protocolo, se respeta.
+ * Turns whatever fails when talking to the server into an MCP error Claude Code understands, WITHOUT internal
+ * details (no addresses, no tokens). If the server answered with a protocol error, it is respected.
  */
 function aErrorMcp(e: unknown): McpError {
   if (e instanceof McpError && e.code !== ErrorCode.ConnectionClosed) return e;
@@ -79,8 +79,8 @@ function aErrorMcp(e: unknown): McpError {
 }
 
 /**
- * El «servidor MCP» que ve Claude Code: reenvía herramientas al servidor de verdad, aplicando los permisos por
- * herramienta del servidor y anotando la actividad (solo metadatos: nunca argumentos ni respuestas).
+ * The "MCP server" Claude Code sees: it forwards tools to the real server, applying the server's per-tool
+ * permissions and recording the activity (metadata only: never arguments nor responses).
  */
 function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGateway): Server {
   const pool = poolDe(srv);
@@ -103,7 +103,7 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
         idempotente: true,
       });
       await anotar({ accion: "tools/list", resultado: "ok", duracionMs: Date.now() - t0 });
-      // Un externo que YA no anuncia lo que la persona firmó no llega al agente: se marca y se pide reconfirmar.
+      // An external server that NO longer announces what the person signed does not reach the agent: it is flagged and re-confirmation is requested.
       if (ctx.servidor.origen === "external" && !req.params?.cursor && !r.nextCursor) {
         const cambio = await marcarSiCambio(
           srv.bd,
@@ -122,7 +122,7 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
           );
         }
       }
-      // Lo que no está permitido ni se ve. De un servidor externo, además, se acota lo que anuncia (no es de fiar).
+      // What is not allowed is not even visible. For an external server, what it announces is also bounded (it is not trusted).
       const anunciadas = ctx.servidor.origen === "external" ? acotarListaExterna(r.tools) : r.tools;
       return { ...r, tools: filtrarHerramientas(politica, anunciadas) };
     } catch (e) {
@@ -139,7 +139,7 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const nombre = req.params.name;
     const herramienta = nombre.slice(0, 120);
-    // Permisos por herramienta: una no permitida NO llega al servidor.
+    // Per-tool permissions: a tool that is not allowed does NOT reach the server.
     if (!herramientaPermitida(politica, nombre)) {
       await anotar({
         accion: "tools/call",
@@ -159,7 +159,7 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
         (c) => c.callTool(req.params, undefined, { timeout: TIEMPO_LLAMADA_MS }),
         { idempotente: false },
       );
-      // Un error DE LA HERRAMIENTA (isError) también cuenta como «error» en la actividad.
+      // An error OF THE TOOL (isError) also counts as an "error" in the activity.
       await anotar({
         accion: "tools/call",
         herramienta,
@@ -183,21 +183,21 @@ function crearServidorMcp(srv: Servidor, d: DestinoUpstream, ctx: ContextoGatewa
   return server;
 }
 
-/** Atiende una petición ya AUTENTICADA del gateway. */
+/** Handles an already AUTHENTICATED gateway request. */
 export async function atenderMcp(
   req: Request,
   srv: Servidor,
   ctx: ContextoGateway,
 ): Promise<Response> {
-  // El gateway no ofrece flujo de eventos ni sesiones (cada mensaje es una petición POST): para GET y DELETE, el
-  // protocolo manda contestar 405 (así Claude Code no se queda reintentando un canal que no existe).
+  // The gateway offers no event stream nor sessions (each message is a POST request): for GET and DELETE the
+  // protocol says to answer 405 (so Claude Code does not keep retrying a channel that does not exist).
   if (req.method !== "POST") throw new ErrorHttp(405, "method_not_allowed");
   const destino = destinoDe(srv, ctx);
   const largo = Number(req.headers.get("content-length") ?? "0");
   if (largo > MAX_CUERPO_BYTES) throw new ErrorHttp(413, "payload_too_large");
 
   const server = crearServidorMcp(srv, destino, ctx);
-  // Sin sesión (cada petición es independiente) y respuesta en JSON (no hay flujo que mantener abierto).
+  // Sessionless (each request is independent) and JSON responses (there is no stream to keep open).
   const transporte = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

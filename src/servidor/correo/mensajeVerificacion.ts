@@ -1,6 +1,6 @@
 /**
- * Correo de verificación de la dirección (BE-12 a4): breve, con un botón y sin datos de más. Lleva dos versiones:
- * texto plano (con el enlace completo) y HTML con la marca (con un botón en lugar del enlace a la vista).
+ * Address verification email: short, with a button and no extra data. It comes in two versions:
+ * plain text (with the full link) and branded HTML (with a button instead of the link in view).
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
@@ -10,7 +10,7 @@ export function mensajeVerificacion(
   enlace: string,
   caduca: Date,
   idioma: "es" | "en",
-  /** Dirección base del panel (para el logo y los enlaces legales del HTML). */
+  /** Base address of the panel (for the logo and the HTML's legal links). */
   origen: string,
 ): MensajeCorreo {
   const hasta = caduca.toISOString().slice(0, 16).replace("T", " ") + " UTC";

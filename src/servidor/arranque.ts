@@ -1,9 +1,9 @@
 /**
- * Arranque del servidor: crea UNA vez (y reutiliza) la configuración, la conexión a PostgreSQL, las
- * migraciones y el módulo de acceso. Las rutas de la API lo piden con `obtenerServidor()`.
+ * Server startup: creates ONCE (and reuses) the configuration, the PostgreSQL connection, the
+ * migrations and the sign-in module. The API routes request it with `obtenerServidor()`.
  *
- * Si falta algo (configuración, secreto, base de datos), falla con un error claro en el PRIMER
- * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
+ * If anything is missing (configuration, secret, database), it fails with a clear error on the FIRST
+ * access; on the next attempt it tries again (in case it has been fixed).
  */
 import { registrarAviso } from "./registro";
 import { EnviadorBuzonDemo } from "./demo/buzon";
@@ -37,14 +37,14 @@ import { avisarServidoresCaidos } from "./mcp/alertaCaida";
 import { avisarFallosDePublicacion } from "./mcp/alertaFallos";
 import { comprobarTodos, programarPeriodica, VALIDEZ_ESTADO_MS } from "./mcp/salud";
 
-// El servidor arrancado se guarda en `globalThis`: así es UNO solo por proceso aunque Next empaquete cada
-// ruta por separado o recargue módulos en desarrollo (dos conexiones a la base de datos, dos bóvedas… no).
+// The started server is kept in `globalThis`: so there is only ONE per process even if Next bundles each
+// route separately or reloads modules in development (two database connections, two vaults… no).
 const global = globalThis as { __jahServidor?: Promise<Servidor> | null };
 
 /**
- * Correo real si hay Worker de avisos configurado (`AVISOS_WORKER_URL` + secreto de firma); si no, el panel sigue
- * funcionando SIN enviar correos (invitaciones: enlace a mano para el titular). Si la URL está puesta pero falta el
- * secreto, arrancar falla con un error claro: es una configuración a medias.
+ * Real email if a notice Worker is configured (`AVISOS_WORKER_URL` + signing secret); otherwise the panel keeps
+ * working WITHOUT sending emails (invitations: a link by hand for the owner). If the URL is set but the
+ * secret is missing, startup fails with a clear error: it is a half-done configuration.
  */
 async function crearEnviador(
   config: Awaited<ReturnType<typeof iniciarBase>>["config"],
@@ -61,9 +61,9 @@ async function crearEnviador(
 }
 
 /**
- * Claves de firma del Worker de formularios (doc 43 §7). Opcionales: sin `FORMS_SIGNING_SECRET` el punto de entrada
- * interno queda cerrado (503). `FORMS_SIGNING_SECRET_NEXT` solo existe durante una rotación. Un secreto corto
- * (< 32 caracteres) es una configuración mala: impide arrancar.
+ * Signing keys of the Forms Worker. Optional: without `FORMS_SIGNING_SECRET` the internal entry point
+ * stays closed (503). `FORMS_SIGNING_SECRET_NEXT` only exists during a rotation. A short secret
+ * (< 32 characters) is a bad configuration: it prevents startup.
  */
 async function crearFirmaFormularios(
   proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
@@ -84,8 +84,8 @@ async function crearFirmaFormularios(
 }
 
 /**
- * Proveedores de acceso (Google, Microsoft, GitHub). Cada uno se activa solo si están sus DOS valores; sin ninguno, el
- * acceso social queda apagado y los botones del login avisan. Nunca se escriben en el registro de actividad.
+ * Sign-in providers (Google, Microsoft, GitHub). Each one is activated only if BOTH its values are present; with none, social
+ * sign-in stays off and the login buttons say so. They are never written to the activity log.
  */
 async function crearSocial(
   proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
@@ -121,7 +121,7 @@ async function crear(): Promise<Servidor> {
       bd,
       secreto,
       urlBase: config.APP_URL,
-      // El envío del código por correo usa el enviador real, que se crea justo debajo (por eso se pide al usarlo).
+      // Sending the code by email uses the real sender, which is created right below (that is why it is requested on use).
       enviarCodigo: (persona, codigo) =>
         enviarCodigoDosFactores(
           { bd, correo: () => servidor.correo, origen: new URL(config.APP_URL).origin },
@@ -130,14 +130,14 @@ async function crear(): Promise<Servidor> {
         ),
     }),
     limitador: new Limitador(),
-    // El token CSRF se firma con una clave DERIVADA: así no se reutiliza el secreto de sesiones tal cual.
+    // The CSRF token is signed with a DERIVED key: so the session secret is not reused as-is.
     secretoCsrf: createHmac("sha256", secreto).update("jah:csrf:v1").digest("base64url"),
     claveSello: claveSello(secreto),
     origenPanel: new URL(config.APP_URL).origin,
     // The demo runs over plain http on localhost: no `Secure` / `__Host-` cookies there.
     produccion: config.NODE_ENV === "production" && !esModoDemo(),
     boveda,
-    // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
+    // The concentrator asks for each server's client when needed (already with the decrypted token).
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
     avisos: new EmisorAvisos(),
     correo: await crearEnviador(config, proveedor),
@@ -153,37 +153,37 @@ async function crear(): Promise<Servidor> {
       carpetaDatos: carpetaDatosDemo(),
     });
   }
-  // Aviso al arrancar si la administración no exige el JWT de Access (doc 06: debería estar en `on` en producción).
+  // Warning at startup if administration does not require the Access JWT (it should be `on` in production).
   if (servidor.produccion && config.ACCESS_MODO !== "on") {
     registrarAviso({ mensaje: "access_admin_sin_exigir", modo: config.ACCESS_MODO ?? "off" });
   }
-  // Salud de los servidores MCP: se comprueban solos cada 5 minutos (la primera, a los 15 segundos de arrancar).
-  // Se arranca aquí porque este módulo solo se usa con el panel en marcha (nunca durante `next build` ni en las pruebas).
+  // Health of the MCP servers: they are checked by themselves every 5 minutes (the first, 15 seconds after startup).
+  // It is started here because this module is only used with the panel running (never during `next build` nor in tests).
   programarPeriodica(() => comprobarTodos(servidor), VALIDEZ_ESTADO_MS, 15_000);
-  // Correo de «tu servidor lleva 60 min caído» (y de «ha vuelto»): justo después de cada ronda de comprobaciones.
+  // Email "your server has been down 60 min" (and "it is back"): right after each round of checks.
   programarPeriodica(() => avisarServidoresCaidos(servidor), VALIDEZ_ESTADO_MS, 45_000);
-  // Correo cuando una publicación o un envío FALLA (según la preferencia de cada persona).
+  // Email when a publication or a send FAILS (according to each person's preference).
   programarPeriodica(() => avisarFallosDePublicacion(servidor), 5 * 60_000, 55_000);
-  // Avisos en tiempo real (BE-9): cada minuto se revisan las condiciones de quien tiene la conexión abierta.
+  // Real-time notices: every minute the conditions of whoever has the connection open are reviewed.
   programarPeriodica(() => sincronizarSuscritos(servidor), 60_000, 20_000);
-  // Bajas pedidas por las personas (BE-14 b2): cada hora se purgan las que ya cumplieron los 14 días de gracia.
+  // Deletions requested by people: every hour the ones that have completed their 14 days of grace are purged.
   programarPeriodica(() => purgarBajasVencidas(servidor), 60 * 60_000, 40_000);
-  // Historial de medidas: a los 12 meses de levantada la sanción (una vez al día basta).
+  // History of measures: 12 months after the penalty was lifted (once a day is enough).
   programarPeriodica(() => purgarHistorialAntiguo(servidor), 24 * 60 * 60_000, 50_000);
   programarPeriodica(() => purgarFormulariosAntiguos(servidor), 24 * 60 * 60_000, 60_000);
-  // Denuncias abiertas desde hace 90 días: aviso al titular, una sola vez por denuncia (doc 10 §17.7).
+  // Reports open for 90 days: notice to the owner, only once per report.
   programarPeriodica(() => avisarDenunciasSinResolver(servidor), 24 * 60 * 60_000, 65_000);
-  // Inactividad de 12 meses (doc 20 §3.8b): aviso a los 11 meses y baja a los 12, una pasada al día.
+  // 12-month inactivity: notice at 11 months and deletion at 12, one pass a day.
   programarPeriodica(() => revisarInactividad(servidor), 24 * 60 * 60_000, 70_000);
   programarPeriodica(() => limpiarCambiosCorreo(servidor), 24 * 60 * 60_000, 80_000);
-  // Permisos de administración delegada que caducan en ≤ 7 días: aviso al titular (BE-13, una vez por concesión).
+  // Delegated-administration permissions that expire in ≤ 7 days: notice to the owner (once per grant).
   programarPeriodica(() => avisarCaducidades(servidor), 24 * 60 * 60_000, 90_000);
   return servidor;
 }
 
 export function obtenerServidor(): Promise<Servidor> {
   global.__jahServidor ??= crear().catch((e) => {
-    global.__jahServidor = null; // se podrá volver a intentar
+    global.__jahServidor = null; // it can be tried again
     throw e;
   });
   return global.__jahServidor;

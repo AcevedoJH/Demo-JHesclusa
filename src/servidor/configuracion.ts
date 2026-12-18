@@ -1,30 +1,30 @@
 /**
- * Configuración NO secreta del servidor, leída de variables de entorno y validada con Zod.
+ * NON-secret server configuration, read from environment variables and validated with Zod.
  *
- * Los SECRETOS (claves, tokens) no pasan por aquí: se piden siempre al `ProveedorSecretos`
- * (ver `secretos/proveedor.ts`), para poder cambiar de dónde salen sin tocar el resto del código.
+ * SECRETS (keys, tokens) do not go through here: they are always requested from the `ProveedorSecretos`
+ * (see `secretos/proveedor.ts`), so where they come from can change without touching the rest of the code.
  *
- * Regla de la carpeta (ADR-022): este archivo no importa nada de Next.js.
+ * Rule of the folder: this file imports nothing from Next.js.
  */
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 const Esquema = z.object({
-  /** Cadena de conexión de PostgreSQL, p. ej. postgres://usuario:clave@host:5432/base. */
+  /** PostgreSQL connection string, e.g. postgres://user:password@host:5432/database. */
   DATABASE_URL: z.string().min(1, "Falta DATABASE_URL"),
-  /** Dirección pública del panel (se usa para cookies, enlaces y orígenes permitidos). */
+  /** Public address of the panel (used for cookies, links and allowed origins). */
   APP_URL: z.url().default("http://localhost:3000"),
-  /** Entorno de ejecución. En producción se exigen más cosas (ver `leerConfiguracion`). */
+  /** Runtime environment. In production more things are required (see `leerConfiguracion`). */
   /**
-   * Dirección del Worker de avisos (doc 39). Si no se define, el panel NO envía correos (`EnviadorSinProveedor`).
-   * Si se define, hace falta también el secreto `AVISOS_SIGNING_SECRET`.
+   * Address of the notice Worker. If not defined, the panel does NOT send emails (`EnviadorSinProveedor`).
+   * If defined, the `AVISOS_SIGNING_SECRET` secret is also needed.
    */
   AVISOS_WORKER_URL: z.url().optional(),
-  /** `current` normalmente; `next` solo durante una rotación del secreto de firma (doc 39 §4). */
+  /** `current` normally; `next` only during a rotation of the signing secret. */
   AVISOS_SIGNING_KEY_ID: z.enum(["current", "next"]).optional(),
   /**
-   * Cloudflare Access en la administración (ADR-025): `off` (por defecto), `observar` (comprueba y solo avisa en los
-   * logs) u `on` (exige el JWT: sin él, 403). Con `observar`/`on` hacen falta el dominio de equipo y la AUD tag.
+   * Cloudflare Access on administration: `off` (default), `observar` (checks and only warns in the
+   * logs) or `on` (requires the JWT: without it, 403). With `observar`/`on` the team domain and the AUD tag are needed.
    */
   ACCESS_MODO: z.enum(["off", "observar", "on"]).optional(),
   ACCESS_TEAM_DOMAIN: z
@@ -41,14 +41,14 @@ const Esquema = z.object({
 export type Configuracion = z.infer<typeof Esquema>;
 
 /**
- * Lee y valida la configuración. Si algo falta o no tiene sentido, lanza un error CLARO al arrancar
- * (mejor fallar al empezar que a mitad de una petición).
+ * Reads and validates the configuration. If anything is missing or makes no sense, it throws a CLEAR error at startup
+ * (better to fail at the start than halfway through a request).
  */
 export function leerConfiguracion(
   env: Record<string, string | undefined> = process.env,
 ): Configuracion {
-  // La cadena de conexión lleva la contraseña de la base de datos: en producción se entrega como «secreto
-  // de Docker» (un fichero) con `DATABASE_URL_FILE`, para que no aparezca en `docker inspect` ni en el entorno.
+  // The connection string carries the database password: in production it is delivered as a "Docker secret"
+  // (a file) with `DATABASE_URL_FILE`, so it does not appear in `docker inspect` nor in the environment.
   let entorno = env;
   if (!env.DATABASE_URL && env.DATABASE_URL_FILE) {
     let url: string;
@@ -59,7 +59,7 @@ export function leerConfiguracion(
     }
     entorno = { ...env, DATABASE_URL: url };
   }
-  // Docker Compose pasa las variables sin valor como cadena vacía: aquí significan «no definida».
+  // Docker Compose passes variables without a value as an empty string: here they mean "not defined".
   entorno = Object.fromEntries(
     Object.entries(entorno).filter(([k, v]) => !(k.startsWith("ACCESS_") && v === "")),
   );
@@ -68,7 +68,7 @@ export function leerConfiguracion(
     const problemas = r.error.issues.map((i) => `${i.path.join(".") || "(raíz)"}: ${i.message}`);
     throw new Error(`Configuración no válida: ${problemas.join("; ")}`);
   }
-  // Con Access activo (o en observación) hacen falta sus dos datos: una errata no debe dejar la protección a medias.
+  // With Access on (or observing) both its values are needed: a typo must not leave the protection half-done.
   if (
     (r.data.ACCESS_MODO === "on" || r.data.ACCESS_MODO === "observar") &&
     (!r.data.ACCESS_TEAM_DOMAIN || !r.data.ACCESS_AUD)
@@ -77,7 +77,7 @@ export function leerConfiguracion(
       "Configuración no válida: con ACCESS_MODO=on|observar hacen falta ACCESS_TEAM_DOMAIN y ACCESS_AUD",
     );
   }
-  // En producción la dirección pública debe ser HTTPS (las cookies seguras lo exigen).
+  // In production the public address must be HTTPS (secure cookies require it).
   // (Exception: the local demo, which only runs on localhost and is checked in `demo/modo.ts`.)
   if (
     r.data.NODE_ENV === "production" &&

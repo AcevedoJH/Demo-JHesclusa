@@ -1,18 +1,18 @@
 /**
- * Registro por invitación (BE-12 a3, doc 23 §2.2):
- *   - `POST /auth/invitation/validate`  `{ token }` → `{ email }`: para enseñar el formulario con el correo fijado.
- *   - `POST /auth/register`             crea la cuenta si TODO cuadra (token + código + correo + edad + términos).
+ * Sign-up by invitation:
+ *   - `POST /auth/invitation/validate`  `{ token }` → `{ email }`: to show the form with the email fixed.
+ *   - `POST /auth/register`             creates the account if EVERYTHING fits (token + code + email + age + terms).
  *
- * Reglas que se cumplen aquí:
- *  - TODO O NADA: el token y el código se comprueban y la invitación se consume en la MISMA transacción que crea la
- *    cuenta. Si algo falla, no queda nada a medias.
- *  - SIN ENUMERAR: token desconocido, caducado, usado, revocado, correo que no coincide, correo ya registrado o
- *    bloqueado y tope de la beta dan el MISMO error neutro `invalid_invitation`. Solo el código erróneo añade
- *    `attempts_left` (para avisar), y la 5.ª vez la invitación se BLOQUEA (`invitation_locked`).
- *  - MENORES: quien declara ser menor de 18 recibe `underage` y NO se guarda nada (ni cuenta ni constancia ni intento).
- *  - Los fallos cuentan contra la IP (mismo limitador que el acceso).
- *  - La cuenta nace con el correo SIN verificar y con rol `user`; los permisos de un delegado entran en vigor al
- *    activar el 2FA (a4).
+ * Rules enforced here:
+ *  - ALL OR NOTHING: the token and the code are checked and the invitation is consumed in the SAME transaction that creates the
+ *    account. If anything fails, nothing is left half-done.
+ *  - NO ENUMERATION: unknown, expired, used or revoked token, email that does not match, email already registered or
+ *    blocked and beta cap give the SAME neutral error `invalid_invitation`. Only a wrong code adds
+ *    `attempts_left` (to warn), and on the 5th time the invitation is BLOCKED (`invitation_locked`).
+ *  - MINORS: whoever declares being under 18 receives `underage` and NOTHING is stored (no account, no record, no attempt).
+ *  - Failures count against the IP (same limiter as sign-in).
+ *  - The account is born with the email UNVERIFIED and with role `user`; a delegate's permissions take effect when
+ *    2FA is activated.
  */
 import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
@@ -45,15 +45,15 @@ import { emitirVerificacion } from "./manejadoresVerificacionCorreo";
 import { leerCookie } from "./csrf";
 import { COOKIE_PRUEBA } from "./manejadoresSocial";
 
-/** Fallos de código antes de bloquear la invitación (doc 23, I3). */
+/** Code failures before blocking the invitation. */
 export const MAX_INTENTOS_CODIGO = 5;
-/** Versión de la política de privacidad vigente (borrador hasta la revisión legal, como los términos). */
+/** Version of the current privacy policy (a draft until the legal review, like the terms). */
 export const VERSION_PRIVACIDAD = VERSION_TERMINOS;
 
 /**
- * El limitador tiene dos contadores: por CUENTA (bloqueo progresivo cada 5 fallos) y por IP (20 fallos en 15 min).
- * Aquí solo interesa el de IP (la invitación ya se bloquea sola a los 5 fallos de código), así que se le pasa una
- * «cuenta» ficticia y única: nunca se acumula sobre ella.
+ * The limiter has two counters: per ACCOUNT (progressive block every 5 failures) and per IP (20 failures in 15 min).
+ * Only the IP one matters here (the invitation already blocks itself at 5 code failures), so it is given a
+ * fictitious, unique "account": nothing ever accumulates on it.
  */
 const sinCuenta = () => `sin-cuenta:${randomUUID()}`;
 
@@ -61,7 +61,7 @@ const invalida = () => new ErrorHttp(422, "invalid_invitation");
 
 const Token = z.string().min(20).max(100);
 
-/** `POST /auth/invitation/validate`: ¿vale este enlace? Responde el correo fijado, o el error neutro. */
+/** `POST /auth/invitation/validate`: is this link valid? Answers the fixed email, or the neutral error. */
 export async function invitacionValidar(req: Request, srv: Servidor): Promise<Response> {
   const { token } = await leerJson(req, z.object({ token: Token }).strict());
   const ip = ipDe(req);
@@ -76,7 +76,7 @@ export async function invitacionValidar(req: Request, srv: Servidor): Promise<Re
     })
     .from(invitaciones)
     .where(eq(invitaciones.tokenHash, hashToken(token)));
-  // Bloqueada, caducada, usada o revocada: exactamente lo mismo que si no existiera.
+  // Blocked, expired, used or revoked: exactly the same as if it did not exist.
   if (!f || f.estado !== "pending" || f.caducaEn.getTime() <= Date.now() || !f.email) {
     srv.limitador.registrarFallo(ip, sinCuenta());
     throw invalida();
@@ -93,11 +93,11 @@ const Registro = z
     birth_date: z.string(),
     age_declaration: z.literal(true),
     terms_accepted: z.literal(true),
-    /** Nombre de usuario (visible). Si no llega, la parte local del correo. */
+    /** User name (visible). If it does not arrive, the local part of the email. */
     username: NombreUsuario.optional(),
-    /** Nombre completo real, solo para moderación (doc 10): obligatorio. */
+    /** Real full name, only for moderation: mandatory. */
     full_name: NombreCompleto,
-    /** Declaración firmada: el correo y el nombre completo son verdaderos y propios. */
+    /** Signed declaration: the email and full name are true and their own. */
     identity_declaration: z.literal(true),
   })
   .strict();
@@ -114,7 +114,7 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   const espera = srv.limitador.bloqueo(ip, sinCuenta());
   if (espera !== null) throw demasiadasPeticiones(espera);
 
-  // 1. Edad. Es lo primero y no toca la base de datos: a un menor no se le guarda NADA.
+  // 1. Age. It comes first and does not touch the database: nothing is stored about a minor.
   const hoy = new Date();
   const nacimiento = fechaNacimientoValida(c.birth_date, hoy);
   if (!nacimiento) throw validacion([{ field: "birth_date", code: "invalid_date" }]);
@@ -123,9 +123,9 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   const correo = normalizarCorreo(c.email);
   const huella = huellaCorreo(srv.claveSello, correo);
 
-  // Registro «con Google/Microsoft/GitHub» (BE-15): la cookie firmada que dejó el retorno del proveedor demuestra que
-  // esa persona controla ese correo. Solo cuenta si el correo del formulario es EL MISMO que probó el proveedor; si no,
-  // se registra como siempre (sin vincular). La invitación, el código, la edad y los términos se exigen igual.
+  // Sign-up "with Google/Microsoft/GitHub": the signed cookie left by the provider's return proves that
+  // this person controls that email. It only counts if the form's email is THE SAME one the provider proved; if not,
+  // it registers as usual (without linking). The invitation, the code, the age and the terms are required just the same.
   const prueba = abrir<PruebaIdentidad>(
     srv.claveSello,
     "identidad",
@@ -134,7 +134,7 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   const social =
     prueba && prueba.correo !== null && normalizarCorreo(prueba.correo) === correo ? prueba : null;
 
-  // 2. Todo o nada: la invitación se bloquea (FOR UPDATE), se comprueba y se consume junto a la creación de la cuenta.
+  // 2. All or nothing: the invitation is locked (FOR UPDATE), checked and consumed together with the creation of the account.
   const resultado = await srv.bd.transaction(async (tx): Promise<Resultado> => {
     const [f] = await tx
       .select()
@@ -148,10 +148,10 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
       await tx.update(invitaciones).set({ estado: "expired" }).where(eq(invitaciones.id, f.id));
       return { tipo: "invalida" };
     }
-    // El correo está fijado por la invitación: otro correo no sirve (y no gasta intentos de código).
+    // The email is fixed by the invitation: another email does not work (and does not spend code attempts).
     if (f.email === null || normalizarCorreo(f.email) !== correo) return { tipo: "invalida" };
 
-    // El código, en tiempo constante. Un fallo gasta un intento; el 5.º bloquea la invitación.
+    // The code, in constant time. A failure spends an attempt; the 5th blocks the invitation.
     if (!huellasIguales(f.codigoHmac, hmacCodigo(srv.claveSello, f.id, c.invitation_code))) {
       const intentos = f.intentos + 1;
       const bloquea = intentos >= MAX_INTENTOS_CODIGO;
@@ -170,7 +170,7 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
         : { tipo: "codigo_erroneo", intentosRestantes: MAX_INTENTOS_CODIGO - intentos };
     }
 
-    // Código correcto. Aún así, no se registra un correo que ya tiene cuenta, está bloqueado o si se llenó la beta.
+    // Correct code. Even so, an email that already has an account, is blocked, or if the beta is full, is not registered.
     const [yaCuenta] = await tx.select({ id: user.id }).from(user).where(eq(user.email, correo));
     if (yaCuenta) return { tipo: "invalida" };
     const [bloqueado] = await tx
@@ -181,12 +181,12 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
     const [activos] = await tx.select({ n: count() }).from(user).where(eq(user.estado, "active"));
     if ((activos?.n ?? 0) >= MAX_USUARIOS_ACTIVOS) return { tipo: "invalida" };
 
-    // Esa cuenta del proveedor ya está en otra cuenta de JHesclusa: respuesta neutra, como los demás rechazos.
+    // That provider account is already on another JHesclusa account: neutral response, like the other rejections.
     if (social && (await buscarVinculo(tx as unknown as typeof srv.bd, social.p, social.id)))
       return { tipo: "invalida" };
 
-    // Cuenta nueva: rol `user`, correo SIN verificar (a4; verificado si lo garantiza el proveedor), contraseña con argon2id. La creamos nosotros (no la
-    // librería) para que toda la operación sea UNA transacción.
+    // New account: role `user`, email UNVERIFIED (verified if the provider guarantees it), password with argon2id. We create it ourselves (not the
+    // library) so the whole operation is ONE transaction.
     const idUsuario = randomUUID();
     const clave = await hashContrasena(c.password);
     await tx.insert(user).values({
@@ -224,9 +224,9 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
       .update(invitaciones)
       .set({ estado: "used", usadaPor: idUsuario, usadaEn: new Date() })
       .where(and(eq(invitaciones.id, f.id), eq(invitaciones.estado, "pending")));
-    // Invitación de ADMINISTRADOR (BE-13): la concesión se crea ya, pero NO se puede usar hasta que la persona active
-    // el 2FA (`exigirPermiso` lo comprueba en cada petición): así «entra en vigor al activar el 2FA» sin enganchar
-    // nada en la librería de acceso. Si la caducidad ya pasó, no se crea.
+    // ADMINISTRATOR invitation: the grant is created now, but it CANNOT be used until the person activates
+    // 2FA (`exigirPermiso` checks it on every request): so it "takes effect on activating 2FA" without hooking
+    // anything into the sign-in library. If the expiry has already passed, it is not created.
     const permisosInv = f.permisosAdmin.filter(esPermisoAdmin);
     if (
       f.rol === "admin" &&
@@ -264,14 +264,14 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
   });
 
   if (resultado.tipo === "ok") {
-    // Mejor esfuerzo: sin proveedor de correo no se entrega, y la persona puede pedirlo de nuevo con sesión.
-    // Señal (nunca bloqueo) si viene de la IP o la red de una cuenta penalizada.
+    // Best effort: without an email provider it is not delivered, and the person can ask again with a session.
+    // Signal (never a block) if it comes from the IP or network of a penalised account.
     await comprobarEvasion(srv.bd, srv.claveSello, resultado.idUsuario, ip, "register");
-    // Si el proveedor ya garantizó el correo, no hace falta mandar el enlace de verificación.
+    // If the provider already guaranteed the email, there is no need to send the verification link.
     if (social?.verificado !== true)
       await emitirVerificacion(srv, resultado.idUsuario, correo, idiomaDe(req));
     const h = new Headers();
-    // La prueba del proveedor se gasta: no sirve para un segundo registro.
+    // The provider's proof is spent: it does not serve for a second sign-up.
     if (social)
       h.append(
         "set-cookie",

@@ -1,15 +1,15 @@
 /**
- * Correo de AVISO DE MEDIDA (suspender, bloquear, reactivar): la persona se entera aunque no entre al panel
- * (DSA art. 17: motivo, categoría, que decide una persona y cómo reclamar; doc 11 §6).
+ * MEASURE NOTICE email (suspend, block, reactivate): the person finds out even if they do not enter the panel
+ * (DSA art. 17: reason, category, that a person decides and how to appeal).
  *
- * Función PURA: recibe lo que ya se guardó y devuelve asunto y texto. No envía nada: quien la llama lo pasa por
- * `EnviadorCorreo`, sea cual sea el proveedor (hoy ninguno; mañana el Worker de avisos del panel).
- *  - Si la persona eligió idioma de notificaciones, sale solo en ese; si no, bilingüe (español e inglés en el mismo mensaje).
- *  - Reutiliza los textos de la pantalla de «cuenta suspendida» (`susBodyMan1/3`, `susManual`…): un solo sitio para
- *    cada frase, así el correo y la pantalla no pueden contradecirse.
- *  - Lleva la explicación que escribió el titular PARA la persona; JAMÁS la nota interna.
- *  - Sin enlaces con token: solo la dirección del panel para iniciar sesión.
- *  - Borrar la cuenta no genera correo (ya no hay a quién reclamar ni cuenta a la que entrar).
+ * PURE function: it receives what was already stored and returns subject and text. It sends nothing: the caller passes it through
+ * `EnviadorCorreo`, whatever the provider.
+ *  - If the person chose a notification language, it goes only in that one; otherwise, bilingual (Spanish and English in the same message).
+ *  - It reuses the texts of the "suspended account" screen (`susBodyMan1/3`, `susManual`…): one place for
+ *    each sentence, so the email and the screen cannot contradict each other.
+ *  - It carries the explanation the owner wrote FOR the person; NEVER the internal note.
+ *  - No links with a token: only the panel's address to sign in.
+ *  - Deleting the account generates no email (there is nobody left to appeal to and no account to sign in to).
  */
 import { CATEGORIAS_MODERACION, claveDeCategoria } from "@/lib/categoriasModeracion";
 import { en } from "@/i18n/en";
@@ -18,11 +18,11 @@ import { es } from "@/i18n/es";
 export interface DatosAvisoMedida {
   tipo: "suspend" | "block" | "reactivate";
   categoria: string | null;
-  /** Lo que escribió el titular para la persona. */
+  /** What the owner wrote for the person. */
   explicacion: string | null;
-  /** Avisos vigentes tras la medida (0–3). */
+  /** Warnings in force after the measure (0–3). */
   avisosN: number;
-  /** Dirección base del panel (sin barra final). */
+  /** Base address of the panel (no trailing slash). */
   urlPanel: string;
 }
 
@@ -79,7 +79,7 @@ function parte(idioma: "es" | "en", d: DatosAvisoMedida): string {
   return lineas.join("\n\n");
 }
 
-/** Sin idioma elegido (`null`) sale bilingüe; con idioma elegido, solo en ese. */
+/** With no language chosen (`null`) it goes bilingual; with a chosen language, only in that one. */
 export function componerAvisoMedida(
   d: DatosAvisoMedida,
   idioma: "es" | "en" | null = null,

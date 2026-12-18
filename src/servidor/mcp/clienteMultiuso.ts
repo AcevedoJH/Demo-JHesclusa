@@ -1,17 +1,17 @@
 /**
- * Cliente de la API de administración del MCP MULTIUSO (puerta :3001, contrato del doc 37). Es el ÚNICO sitio del
- * panel que habla con ese servicio. Convive con `ClienteCola` (que habla el contrato del doc 05 con el MCP de
- * RecuperaFit y no se toca).
+ * Client of the administration API of the MULTIPURPOSE MCP (port :3001). It is the ONLY place in the
+ * panel that talks to that service. It coexists with `ClienteCola` (which speaks the approval-queue contract with the
+ * Instagram MCP and is left untouched).
  *
- * Reglas (iguales que las de `ClienteCola`, más las propias de este contrato):
- *  - El secreto maestro NUNCA viaja: cada petición lleva el token DERIVADO de su ámbito (`tokenDerivado.ts`).
- *  - Por servidor (perfil): cabecera `X-Profile-Id` y token derivado de ese perfil. El alta y el estado usan el de
- *    servicio. Un id con forma inválida se rechaza aquí, antes de salir.
- *  - `Accept-Language` se reenvía para que los textos del catálogo lleguen en el idioma de la persona.
- *  - Todo lo que llega se VALIDA con Zod antes de pasarlo al navegador. Los secretos no se devuelven nunca: el MCP
- *    solo dice «guardado» (`stored`), y el cliente tampoco acepta otra cosa.
- *  - Los errores se traducen a los códigos del panel. Un fallo de red, un token mal puesto o una respuesta rara son
- *    `502 upstream_error` SIN detalles. Un 429 es «espera N s», NUNCA «token inválido».
+ * Rules (same as `ClienteCola`, plus this contract's own):
+ *  - The master secret NEVER travels: each request carries the token DERIVED for its scope (`tokenDerivado.ts`).
+ *  - Per server (profile): `X-Profile-Id` header and the token derived for that profile. Registration and status use the
+ *    service one. An id with an invalid shape is rejected here, before leaving.
+ *  - `Accept-Language` is forwarded so the catalogue's texts arrive in the person's language.
+ *  - Everything that arrives is VALIDATED with Zod before passing it to the browser. Secrets are never returned: the MCP
+ *    only says "stored" (`stored`), and the client accepts nothing else either.
+ *  - Errors are translated into the panel's codes. A network failure, a wrongly set token or a strange response are
+ *    `502 upstream_error` WITHOUT details. A 429 is "wait N s", NEVER "invalid token".
  */
 import { registrarError } from "../registro";
 import { z } from "zod";
@@ -20,9 +20,9 @@ import { EsquemaListaTrabajos, EsquemaTrabajoMultiuso } from "./trabajosMultiuso
 import { AMBITO_SERVICIO, FORMATO_PERFIL_MCP, derivarTokenAdmin } from "./tokenDerivado";
 
 export interface DestinoMultiuso {
-  /** Dirección interna de la puerta de administración, p. ej. `http://multipurpose-mcp:3001` (sin barra final). */
+  /** Internal address of the administration door, e.g. `http://multipurpose-mcp:3001` (no trailing slash). */
   urlBase: string;
-  /** Secreto maestro (`ADMIN_TOKEN` del MCP), descifrado un instante antes de usarlo. No se envía nunca tal cual. */
+  /** Master secret (the MCP's `ADMIN_TOKEN`), decrypted an instant before use. It is never sent as-is. */
   secretoMaestro: string;
 }
 
@@ -31,7 +31,7 @@ export type Idioma = "es" | "en";
 const ESPERA_MS = 10_000;
 const FORMATO_MODULO = /^[a-z][a-z0-9_]{1,30}$/;
 
-/* ------------------------------- Esquemas ------------------------------- */
+/* ------------------------------- Schemas ------------------------------- */
 
 const EsquemaCampo = z.object({
   name: z.string(),
@@ -41,7 +41,7 @@ const EsquemaCampo = z.object({
   max: z.number().int().nullable(),
   label: z.string(),
   allowed_host: z.string().nullable(),
-  // Opcionales: un MCP anterior no los manda (entonces el campo no tiene grupo ni ayuda).
+  // Optional: an older MCP does not send them (then the field has no group nor help).
   group: z.object({ id: z.string(), label: z.string() }).nullable().optional(),
   action: z.object({ id: z.string(), label: z.string() }).nullable().optional(),
 });
@@ -58,7 +58,7 @@ const EsquemaModuloCatalogo = z.object({
 });
 export type ModuloCatalogo = z.infer<typeof EsquemaModuloCatalogo>;
 
-/** Un módulo activado: la configuración NO secreta y, de cada secreto, solo que está guardado. */
+/** An enabled module: the NON-secret configuration and, for each secret, only that it is stored. */
 const EsquemaModuloActivo = z.object({
   id: z.string(),
   config: z.record(z.string(), z.unknown()),
@@ -89,15 +89,15 @@ const EsquemaAlta = z.object({
   token: z.string().min(1),
 });
 
-/* ------------------------------- Errores -------------------------------- */
+/* ------------------------------- Errors -------------------------------- */
 
-/** Traduce una respuesta de error del MCP multiuso (`{ error: { code, params, message } }`) a un error del panel. */
+/** Translates a multipurpose MCP error response (`{ error: { code, params, message } }`) into a panel error. */
 export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
   let cuerpo: { error?: { code?: unknown; params?: Record<string, unknown> } } = {};
   try {
     cuerpo = (await r.json()) as typeof cuerpo;
   } catch {
-    /* sin cuerpo JSON: se decide solo por el estado */
+    /* no JSON body: decided by the status alone */
   }
   const codigo = typeof cuerpo.error?.code === "string" ? cuerpo.error.code : "";
   const params = cuerpo.error?.params ?? {};
@@ -105,7 +105,7 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
     case 404:
       return noEncontrado();
     case 409:
-      // `not_editable`, `invalid_state`, `module_not_enabled`, `queue_full`: la persona ve el motivo estable.
+      // `not_editable`, `invalid_state`, `module_not_enabled`, `queue_full`: the person sees the stable reason.
       return new ErrorHttp(409, codigo === "not_editable" ? "not_editable" : "conflict");
     case 412: {
       const actual = Number(params["current"]);
@@ -114,9 +114,9 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
       });
     }
     case 422: {
-      // Al aprobar, el MCP vuelve a mirar el archivo: si ya no vale, error propio (como en la cola de RecuperaFit).
+      // When approving, the MCP looks at the file again: if it is no longer valid, a specific error (as in the Instagram queue).
       if (codigo === "media_rejected") return new ErrorHttp(422, "media_not_accepted");
-      // Configuración de módulo no válida: se dice QUÉ campo y por qué, nunca el valor.
+      // Invalid module configuration: it says WHICH field and why, never the value.
       const campo = typeof params["field"] === "string" ? params["field"] : "body";
       const problema = typeof params["problem"] === "string" ? params["problem"] : "invalid";
       return validacion([{ field: campo, code: problema }]);
@@ -125,14 +125,14 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
     case 413:
       return validacion([{ field: "body", code: "invalid" }]);
     case 429: {
-      // Demasiadas peticiones (o demasiados fallos de entrada): hay que ESPERAR, no es un token inválido.
+      // Too many requests (or too many input failures): one must WAIT, it is not an invalid token.
       const espera = Number(r.headers.get("retry-after") ?? params["retry_after"]);
       return new ErrorHttp(429, "rate_limited", {
         retryAfter: Number.isFinite(espera) && espera > 0 ? espera : 5,
       });
     }
     default:
-      // 401/403 (token mal puesto), 5xx…: algo falla en la conexión, no en la persona.
+      // 401/403 (wrongly set token), 5xx…: something is wrong with the connection, not with the person.
       registrarError({
         mensaje: "mcp_multiuso_respuesta_inesperada",
         estado: r.status,
@@ -142,12 +142,12 @@ export async function traducirErrorMultiuso(r: Response): Promise<ErrorHttp> {
   }
 }
 
-/* ------------------------------- Cliente -------------------------------- */
+/* ------------------------------- Client -------------------------------- */
 
 export class ClienteMultiuso {
   constructor(
     private readonly destino: DestinoMultiuso,
-    /** Inyectable para las pruebas. */
+    /** Injectable for tests. */
     private readonly peticionar: typeof fetch = fetch,
   ) {}
 
@@ -155,14 +155,14 @@ export class ClienteMultiuso {
     metodo: string,
     ruta: string,
     opciones: {
-      /** Ámbito del token: el id del servidor, o `service`. */
+      /** Scope of the token: the server's id, or `service`. */
       ambito: string;
-      /** Si la ruta es «de un servidor», su id va también en `X-Profile-Id`. */
+      /** If the route is "of a server", its id also goes in `X-Profile-Id`. */
       perfil?: string;
       cuerpo?: unknown;
       idioma?: Idioma;
       espera?: number;
-      /** Versión que la persona está viendo (`If-Match`): si ya cambió, el MCP responde 412. */
+      /** Version the person is looking at (`If-Match`): if it already changed, the MCP answers 412. */
       version?: number;
       consulta?: Record<string, string | undefined>;
     },
@@ -186,7 +186,7 @@ export class ClienteMultiuso {
         signal: AbortSignal.timeout(opciones.espera ?? ESPERA_MS),
       });
     } catch (e) {
-      // Sin conexión, tiempo agotado… Solo el tipo de fallo: nunca la URL ni el token.
+      // No connection, timeout… Only the kind of failure: never the URL nor the token.
       registrarError({
         mensaje: "mcp_multiuso_sin_conexion",
         error: e instanceof Error ? e.name : "desconocido",
@@ -206,7 +206,7 @@ export class ClienteMultiuso {
     }
   }
 
-  /** Un id de servidor con forma inválida ni sale: el MCP daría el mismo 404 que uno inexistente. */
+  /** A server id with an invalid shape does not even leave: the MCP would give the same 404 as for a non-existent one. */
   private perfil(id: string): string {
     if (!FORMATO_PERFIL_MCP.test(id)) throw noEncontrado();
     return id;
@@ -217,9 +217,9 @@ export class ClienteMultiuso {
     return id;
   }
 
-  /* ---- Servicio (token de ámbito `service`) ---- */
+  /* ---- Service (token of scope `service`) ---- */
 
-  /** Estado del servicio: días del token de administración, rotación a medias y envíos en vuelo. Sin secretos. */
+  /** Service status: days of the administration token, half-done rotation and in-flight sends. No secrets. */
   async estado() {
     return this.leer(
       await this.enviar("GET", "/status", { ambito: AMBITO_SERVICIO }),
@@ -228,8 +228,8 @@ export class ClienteMultiuso {
   }
 
   /**
-   * Da de alta un servidor (perfil). Devuelve su id y el token del AGENTE, que solo existe en esta respuesta: quien
-   * llama debe guardarlo cifrado para el gateway y no mostrarlo.
+   * Registers a server (profile). Returns its id and the AGENT's token, which only exists in this response: the
+   * caller must store it encrypted for the gateway and not show it.
    */
   async crearPerfil() {
     const a = await this.leer(
@@ -239,9 +239,9 @@ export class ClienteMultiuso {
     return { profileId: a.profile_id, tokenAgente: a.token };
   }
 
-  /* ---- De un servidor (token derivado de su id) ---- */
+  /* ---- Of a server (token derived from its id) ---- */
 
-  /** Da de baja el servidor y borra todo lo suyo en el MCP. */
+  /** Removes the server and deletes everything of its in the MCP. */
   async borrarPerfil(id: string): Promise<void> {
     const p = this.perfil(id);
     const r = await this.enviar("DELETE", `/profiles/${p}`, { ambito: p });
@@ -249,7 +249,7 @@ export class ClienteMultiuso {
   }
 
   /**
-   * Pausa de moderación: el MCP deja de aceptar el token del agente y de mover sus colas (nada se borra). Idempotente.
+   * Moderation pause: the MCP stops accepting the agent's token and moving its queues (nothing is deleted). Idempotent.
    */
   async pausarPerfil(id: string): Promise<void> {
     const p = this.perfil(id);
@@ -257,14 +257,14 @@ export class ClienteMultiuso {
     await r.body?.cancel();
   }
 
-  /** Levanta la pausa. Idempotente. */
+  /** Lifts the pause. Idempotent. */
   async reanudarPerfil(id: string): Promise<void> {
     const p = this.perfil(id);
     const r = await this.enviar("POST", `/profiles/${p}/resume`, { ambito: p });
     await r.body?.cancel();
   }
 
-  /** Emite un token de agente nuevo (el anterior deja de valer). */
+  /** Issues a new agent token (the previous one stops being valid). */
   async rotarTokenAgente(id: string) {
     const p = this.perfil(id);
     const a = await this.leer(
@@ -274,14 +274,14 @@ export class ClienteMultiuso {
     return { profileId: a.profile_id, tokenAgente: a.token };
   }
 
-  /** Catálogo de módulos con sus campos, en el idioma de la persona y con lo que ya tiene activado. */
+  /** Catalogue of modules with their fields, in the person's language and with what they already have enabled. */
   async catalogo(id: string, idioma: Idioma) {
     const p = this.perfil(id);
     const r = await this.enviar("GET", "/modules", { ambito: p, perfil: p, idioma });
     return (await this.leer(r, z.object({ modules: z.array(EsquemaModuloCatalogo) }))).modules;
   }
 
-  /** Lo que el servidor tiene activado. Los secretos solo aparecen como «guardado». */
+  /** What the server has enabled. Secrets only appear as "stored". */
   async modulosActivos(id: string) {
     const p = this.perfil(id);
     const r = await this.enviar("GET", "/profile/modules", { ambito: p, perfil: p });
@@ -289,8 +289,8 @@ export class ClienteMultiuso {
   }
 
   /**
-   * Activa o actualiza un módulo. `campos` = `{ campo: valor }`. Un secreto que no se envía se CONSERVA (el MCP
-   * lo permite si ya estaba guardado); uno que se envía lo reemplaza.
+   * Enables or updates a module. `campos` = `{ field: value }`. A secret that is not sent is KEPT (the MCP
+   * allows it if it was already stored); one that is sent replaces it.
    */
   async guardarModulo(
     id: string,
@@ -310,8 +310,8 @@ export class ClienteMultiuso {
   }
 
   /**
-   * Ayuda de configuración de un módulo (p. ej. «detectar mi chat de Telegram»): el MCP ejecuta la acción con lo escrito
-   * en el formulario y devuelve un resultado. No guarda nada. Los errores de validación llegan como `validacion`.
+   * Configuration help for a module (e.g. "detect my Telegram chat"): the MCP runs the action with what is typed
+   * in the form and returns a result. It stores nothing. Validation errors arrive as `validacion`.
    */
   async ejecutarAccion(
     id: string,
@@ -332,9 +332,9 @@ export class ClienteMultiuso {
     return (await this.leer(r, z.object({ result: z.record(z.string(), z.string()) }))).result;
   }
 
-  /* ---- Cola de propuestas (módulos con aprobación): Instagram, webhook y correo ---- */
+  /* ---- Proposal queue (modules with approval): Instagram, webhook and email ---- */
 
-  /** Las propuestas de todos los módulos del servidor (o de uno), las más recientes primero. */
+  /** The proposals of all the server's modules (or of one), most recent first. */
   async trabajos(
     id: string,
     filtro: { estado?: string; modulo?: string; limite?: number },
@@ -364,7 +364,7 @@ export class ClienteMultiuso {
     return this.leer(r, EsquemaTrabajoMultiuso);
   }
 
-  /** Solo Instagram y solo mientras espera aprobación (un webhook o un correo no se editan: 409 `not_editable`). */
+  /** Instagram only and only while awaiting approval (a webhook or an email is not edited: 409 `not_editable`). */
   async editarTrabajo(
     id: string,
     job: string,
@@ -415,7 +415,7 @@ export class ClienteMultiuso {
     return this.leer(r, EsquemaTrabajoMultiuso);
   }
 
-  /** Desactiva el módulo y borra sus credenciales en el MCP. */
+  /** Disables the module and deletes its credentials in the MCP. */
   async quitarModulo(id: string, modulo: string): Promise<void> {
     const p = this.perfil(id);
     const r = await this.enviar("DELETE", `/profile/modules/${this.modulo(modulo)}`, {

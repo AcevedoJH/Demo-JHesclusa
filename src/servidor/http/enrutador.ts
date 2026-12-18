@@ -1,6 +1,6 @@
 /**
- * Envoltorio común de todas las rutas de la API: identificador de petición, errores en formato
- * estándar y cabeceras de seguridad. Los archivos de `src/app/api/` solo llaman a `manejar`.
+ * Common wrapper of every API route: request identifier, errors in the standard
+ * format and security headers. The files in `src/app/api/` only call `manejar`.
  */
 import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
@@ -18,9 +18,9 @@ export async function manejar(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id")?.slice(0, 64) || randomUUID();
   try {
-    // CSRF y origen para todo lo que modifica, ANTES de mirar nada más.
+    // CSRF and origin for everything that modifies data, BEFORE looking at anything else.
     exigirMutacion(req, srv);
-    // Cloudflare Access (ADR-025): en la API de administración se exige el JWT que Access añade (según ACCESS_MODO).
+    // Cloudflare Access: on the administration API the JWT that Access adds is required (depending on ACCESS_MODO).
     await exigirAccessAdmin(req, srv.config, srv.clavesAccess);
     const r = await manejador(req, srv, params);
     r.headers.set("x-request-id", requestId);
@@ -28,7 +28,7 @@ export async function manejar(
     return r;
   } catch (e) {
     if (e instanceof ErrorHttp) return respuestaError(e, requestId);
-    // Error inesperado: se registra SIN datos de la persona y se contesta algo genérico.
+    // Unexpected error: it is logged WITHOUT the person's data and a generic answer is returned.
     registrarError({
       request_id: requestId,
       error: e instanceof Error ? e.name : "desconocido",

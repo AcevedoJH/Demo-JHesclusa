@@ -1,8 +1,8 @@
 /**
- * Cancela la baja programada de una cuenta (BE-14). Se usa en dos sitios:
- *  - al iniciar sesión con éxito (también tras el segundo factor): volver a entrar equivale a arrepentirse;
- *  - en `POST /me/cancel-deletion` (botón explícito).
- * Devuelve `true` si había una baja pendiente y se canceló. Idempotente.
+ * Cancels an account's scheduled deletion. Used in two places:
+ *  - on a successful sign-in (also after the second factor): signing in again amounts to changing one's mind;
+ *  - in `POST /me/cancel-deletion` (explicit button).
+ * Returns `true` if there was a pending deletion and it was cancelled. Idempotent.
  */
 import { and, eq, isNotNull } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -16,7 +16,7 @@ export async function cancelarBajaPendiente(
 ): Promise<boolean> {
   const r = await srv.bd
     .update(user)
-    // Si la baja venía de la inactividad, también se borra el aviso: el reloj de los 12 meses empieza de nuevo.
+    // If the deletion came from inactivity, the notice is also erased: the 12-month clock starts again.
     .set({ bajaProgramadaEn: null, avisoInactividadEn: null })
     .where(and(eq(user.id, idUsuario), isNotNull(user.bajaProgramadaEn)))
     .returning({ id: user.id });

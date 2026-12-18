@@ -1,24 +1,24 @@
 /**
- * Permisos de administrador delegado (BE-13, doc 20 §3.10).
+ * Delegated administrator permissions.
  *
- * Qué hace cada función, en pocas palabras:
- *  - `permisosVigentes`: lo que puede hacer una persona AHORA (se llama en cada petición `/admin/*`; nada se
- *    guarda en la sesión, así que revocar o caducar surte efecto al instante).
- *  - `concederPermisos`: da (o cambia) los permisos; para cambiarlos revoca la concesión vigente y crea otra,
- *    porque la tabla es de solo añadir.
- *  - `revocarPermisos`: quita todo lo vigente a una persona.
- * Las reglas de negocio (2FA, titular intocable, fecha futura) las aplica quien llama (la ruta); aquí solo se
- * guarda y se lee, con la base de datos como última barrera (restricciones y disparador de la migración 0028).
+ * What each function does, in a few words:
+ *  - `permisosVigentes`: what a person can do NOW (called on every `/admin/*` request; nothing is
+ *    kept in the session, so revoking or expiring takes effect at once).
+ *  - `concederPermisos`: grants (or changes) the permissions; to change them it revokes the current grant and creates another,
+ *    because the table is append-only.
+ *  - `revocarPermisos`: removes everything in force from a person.
+ * The business rules (2FA, untouchable owner, future date) are applied by the caller (the route); here things are
+ * only stored and read, with the database as the last barrier (constraints and trigger of migration 0028).
  */
 import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { adminGrants } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
 /**
- * Permisos por ÁREA y NIVEL (18/12/2026): en cada área, un nivel «bajo» (solo ver / solo invitar) y uno «alto»
- * (gestionar). «Gestionar» incluye el nivel bajo (`expandirPermisos`). Lo que NUNCA se delega, en ningún nivel:
- * bloquear y borrar cuentas, cambiar roles de administrador, ver datos de evasión (IP y huellas) y tocar a otros
- * administradores o al titular. Eso es solo del titular.
+ * Permissions by AREA and LEVEL: in each area, a "low" level (view only / invite only) and a "high" one
+ * (manage). "Manage" includes the low level (`expandirPermisos`). What is NEVER delegated, at any level:
+ * blocking and deleting accounts, changing admin roles, seeing evasion data (IP and fingerprints) and touching other
+ * admins or the owner. That is the owner's alone.
  */
 export const PERMISOS_ADMIN = [
   "users_view",
@@ -33,14 +33,14 @@ export type PermisoAdmin = (typeof PERMISOS_ADMIN)[number];
 export const esPermisoAdmin = (x: unknown): x is PermisoAdmin =>
   typeof x === "string" && (PERMISOS_ADMIN as readonly string[]).includes(x);
 
-/** Cada nivel alto implica el bajo de su área. */
+/** Each high level implies the low one of its area. */
 const IMPLICA: Partial<Record<PermisoAdmin, PermisoAdmin>> = {
   users_manage: "users_view",
   moderation_manage: "moderation_view",
   invitations_manage: "invitations_send",
 };
 
-/** Añade lo implícito («gestionar» ⇒ el nivel bajo), sin repetidos y en el orden canónico. */
+/** Adds what is implicit ("manage" ⇒ the low level), without duplicates and in canonical order. */
 export function expandirPermisos(permisos: readonly string[]): PermisoAdmin[] {
   const set = new Set<PermisoAdmin>();
   for (const p of permisos) {
@@ -54,14 +54,14 @@ export function expandirPermisos(permisos: readonly string[]): PermisoAdmin[] {
 
 type Fila = typeof adminGrants.$inferSelect;
 
-/** Condición SQL de «vigente»: no revocada y (sin caducidad o caducidad futura). */
+/** SQL condition for "in force": not revoked and (no expiry or a future expiry). */
 const vigente = (ahora: Date) =>
   and(
     isNull(adminGrants.revocadaEn),
     or(isNull(adminGrants.caducaEn), gt(adminGrants.caducaEn, ahora)),
   );
 
-/** Concesiones vigentes de una persona (normalmente una, pero se admiten varias por si algún día se solapan). */
+/** A person's current grants (normally one, but several are allowed in case they ever overlap). */
 export async function concesionesVigentes(
   bd: Bd,
   userId: string,
@@ -74,7 +74,7 @@ export async function concesionesVigentes(
     .orderBy(desc(adminGrants.concedidaEn));
 }
 
-/** Unión de los permisos vigentes de la persona (vacío si no es delegada, si caducó o si se le revocó). */
+/** Union of the person's permissions in force (empty if they are not a delegate, if it expired or was revoked). */
 export async function permisosVigentes(
   bd: Bd,
   userId: string,
@@ -89,14 +89,14 @@ export async function permisosVigentes(
 export interface EntradaConcesion {
   userId: string;
   permisos: PermisoAdmin[];
-  /** Quien concede (id del titular). */
+  /** Who grants (the owner's id). */
   por: string;
   caducaEn: Date | null;
   nota?: string | null;
   ahora?: Date;
 }
 
-/** Revoca todo lo vigente de la persona; devuelve cuántas concesiones cerró. */
+/** Revokes everything in force for the person; returns how many grants it closed. */
 export async function revocarPermisos(
   bd: Bd,
   userId: string,
@@ -112,8 +112,8 @@ export async function revocarPermisos(
 }
 
 /**
- * Da permisos a una persona: cierra lo vigente y crea la nueva concesión. Llamar DENTRO de una transacción
- * (con la fila de la persona bloqueada) para que no queden dos concesiones a medias.
+ * Gives a person permissions: closes what is in force and creates the new grant. Call INSIDE a transaction
+ * (with the person's row locked) so that no two half-finished grants are left.
  */
 export async function concederPermisos(bd: Bd, e: EntradaConcesion): Promise<Fila> {
   const ahora = e.ahora ?? new Date();
@@ -135,11 +135,11 @@ export async function concederPermisos(bd: Bd, e: EntradaConcesion): Promise<Fil
 
 export interface ResumenPermisos {
   permisos: PermisoAdmin[];
-  /** La caducidad más lejana entre las concesiones vigentes (nula si alguna no caduca). */
+  /** The furthest expiry among the grants in force (null if any of them does not expire). */
   caducaEn: Date | null;
 }
 
-/** Permisos vigentes de varias personas de una vez (listados): `id → resumen`; quien no es delegada no aparece. */
+/** Permissions in force for several people at once (lists): `id → summary`; whoever is not a delegate does not appear. */
 export async function resumenesVigentes(
   bd: Bd,
   ids: string[],

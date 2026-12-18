@@ -1,5 +1,5 @@
 /**
- * Guarda la clave de datos envuelta (ver `secretos/boveda.ts`) en la tabla `claves_datos`.
+ * Stores the wrapped data key (see `secretos/boveda.ts`) in the `claves_datos` table.
  */
 import { eq } from "drizzle-orm";
 import type { AlmacenClaveDatos } from "../secretos/boveda";
@@ -15,12 +15,12 @@ export function almacenClaveDatosBd(bd: Bd): AlmacenClaveDatos {
       return filas[0]?.claveEnvuelta ?? null;
     },
     async guardarSiNoExiste(envuelta) {
-      // «ON CONFLICT DO NOTHING»: si otro proceso se adelantó, no se pisa su clave…
+      // "ON CONFLICT DO NOTHING": if another process got there first, its key is not overwritten…
       await bd
         .insert(clavesDatos)
         .values({ id: ID, claveEnvuelta: envuelta })
         .onConflictDoNothing();
-      // …y se devuelve la que haya quedado guardada (la de quien llegó primero).
+      // …and whichever one ended up stored is returned (that of whoever came first).
       const filas = await bd.select().from(clavesDatos).where(eq(clavesDatos.id, ID));
       return filas[0]!.claveEnvuelta;
     },

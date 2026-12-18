@@ -1,11 +1,10 @@
 /**
- * Usuarios de la plataforma, vistos por el TITULAR (BE-16 b2; el resto de BE-13 —roles, delegados— llegará después).
- * Sirve para que la sección «Medidas» (doc 11 §12) encuentre a la persona: listado con buscador y ficha con su
- * historial de medidas.
+ * Platform users, as seen by the OWNER. It lets the "Measures" section find the person: list with search and a profile with their
+ * measures history.
  *
- * PRIVACIDAD (doc 11, texto de la maqueta «usrPrivacy»): el titular ve QUIÉN es la persona, su rol, su estado de
- * cuenta y cuándo se conectó por última vez. NO ve lo que hace en la plataforma ni sus servidores, y nunca sale
- * ninguna credencial, hash de contraseña ni dato de sesión.
+ * PRIVACY: the owner sees WHO the person is, their role, their account state and when they last
+ * connected. They do NOT see what they do on the platform nor their servers, and no credential, password hash
+ * or session data ever comes out.
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -31,24 +30,24 @@ import {
   type Servidor,
 } from "./contexto";
 
-/** Solo el titular (y con 2FA, lo exige `autorizar`): un delegado NO puede (datos de evasión, por ejemplo). */
+/** Owner only (and with 2FA, enforced by `autorizar`): a delegate can NOT (evasion data, for example). */
 async function exigirTitular(req: Request, srv: Servidor) {
   const a = await autorizar(req, srv);
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
   return a;
 }
 
-/** Titular o delegado con `users_view` (ver la lista y la ficha) o `users_manage` (que incluye lo anterior). */
+/** Owner or delegate with `users_view` (see the list and profile) or `users_manage` (which includes the former). */
 const exigirVerUsuarios = (req: Request, srv: Servidor) =>
   exigirPermiso(req, srv, "users_view", "users_manage");
-/** Titular o delegado con `users_manage`: ver el registro de actividad y, en otras rutas, suspender y reiniciar el 2FA. */
+/** Owner or delegate with `users_manage`: see the activity log and, on other routes, suspend and reset 2FA. */
 const exigirGestionarUsuarios = (req: Request, srv: Servidor) =>
   exigirPermiso(req, srv, "users_manage");
 
 /**
- * ¿Es la cuenta de otro administrador (o la del titular)? Un delegado NUNCA actúa sobre ellas, ni siquiera con
- * `users_manage`: solo el titular puede tocar a los administradores. Se mira el rol guardado Y las concesiones
- * vigentes (un delegado con permisos vigentes lo es aunque su fila diga `user`).
+ * Is it another administrator's account (or the owner's)? A delegate NEVER acts on them, not even with
+ * `users_manage`: only the owner can touch administrators. Both the stored role AND the standing grants are checked
+ * (a delegate with standing permissions is one even if their row says `user`).
  */
 export async function esCuentaDeAdministracion(
   bd: Parameters<typeof permisosVigentes>[0],
@@ -64,10 +63,10 @@ const Consulta = z.object({
   cursor: z.string().max(500).optional(),
 });
 
-/** Quita tildes y pasa a minúsculas, para que «maria» encuentre «María» (la base de datos hace lo mismo abajo). */
+/** Strips accents and lowercases, so that "maria" finds "María" (the database does the same below). */
 export const sinTildes = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** La misma normalización, pero hecha por PostgreSQL sobre la columna (sin la extensión `unaccent`). */
+/** The same normalisation, but done by PostgreSQL on the column (without the `unaccent` extension). */
 const normalizada = (columna: unknown) =>
   sql`translate(lower(${columna}), 'áàäâéèëêíìïîóòöôúùüûñ', 'aaaaeeeeiiiioooouuuun')`;
 
@@ -83,16 +82,16 @@ function leerCursor(valor: string): { nombre: string; id: string } {
 const escribirCursor = (nombre: string, id: string) =>
   Buffer.from(JSON.stringify({ n: nombre, i: id })).toString("base64url");
 
-/** Última vez que la persona estuvo conectada: la sesión más reciente (puede no existir: nunca entró o las cerraron). */
-// OJO: nombres escritos a mano y calificados. Drizzle, en un `select` de una sola tabla, escribe las columnas SIN
-// tabla («"id"»), y dentro del subselect eso apuntaría a `session.id` en lugar de `user.id`.
+/** Last time the person was connected: the most recent session (may not exist: never signed in or sessions were closed). */
+// CAREFUL: names written by hand and qualified. Drizzle, in a single-table `select`, writes the columns WITHOUT
+// a table ("id"), and inside the subselect that would point to `session.id` instead of `user.id`.
 const ultimaConexion = sql<
   Date | string | null
 >`(select max(s."updated_at") from "session" s where s."user_id" = "user"."id")`;
 
 /**
- * ¿Tiene la persona una aplicación autenticadora YA confirmada? (el factor fuerte). Con el 2FA activado: sí = aplicación,
- * no = código por correo (misma regla que `metodoDosFactores`; aquí en SQL para no hacer una consulta por fila).
+ * Does the person have an authenticator app ALREADY confirmed? (the strong factor). With 2FA enabled: yes = app,
+ * no = email code (same rule as `metodoDosFactores`; here in SQL to avoid one query per row).
  */
 const aplicacionConfirmada = sql<boolean>`exists (select 1 from "two_factor" tf where tf."user_id" = "user"."id" and tf."verified" is not false)`;
 
@@ -116,29 +115,29 @@ export const resumen = (
 ) => ({
   id: u.id,
   name: u.name,
-  // Nombre real: solo lo ve el titular (listado de administración) y solo sirve para moderar (doc 10).
+  // Real name: only the owner sees it (administration list) and it only serves for moderation.
   full_name: u.nombreCompleto ?? null,
   email: u.email,
-  // `admin` = delegado con algún permiso VIGENTE (BE-13); si caducó o se revocó, vuelve a verse como `user`.
+  // `admin` = delegate with some STANDING permission; if it expired or was revoked, they are shown as `user` again.
   role: admin && admin.permisos.length > 0 ? "admin" : u.rol,
   status: u.estado,
   warnings: u.avisosN,
   two_factor_enabled: u.twoFactorEnabled === true,
-  // Método del segundo factor (solo para que el titular lo distinga): `totp` = aplicación, `email` = código por correo.
+  // Second factor method (only so the owner can tell): `totp` = app, `email` = email code.
   two_factor_method: u.twoFactorEnabled === true ? (u.appConfirmada ? "totp" : "email") : null,
   joined_at: u.createdAt.toISOString(),
   last_seen_at: u.ultima ? new Date(u.ultima).toISOString() : null,
-  // Señales de posible evasión SIN revisar (BE-12 a5): solo un aviso para el titular, nunca una medida.
+  // Possible evasion signals NOT reviewed: only a notice for the owner, never a measure.
   pending_evasion_signals: Number(u.senales),
-  // Permisos de administración delegada VIGENTES (BE-13): vacío si no es delegada o si caducaron/se revocaron.
+  // STANDING delegated-administration permissions: empty if not a delegate or if they expired/were revoked.
   permissions: admin?.permisos ?? [],
-  // Momento exacto (ISO, con hora) en que caducan; `null` = no caducan o no es delegada.
+  // Exact moment (ISO, with time) they expire; `null` = they do not expire or not a delegate.
   role_expires_at: admin?.caducaEn ? admin.caducaEn.toISOString() : null,
 });
 
 /**
- * Lo que NO ve un delegado de una persona: su nombre real (solo sirve para moderar y lo decide el titular) y el
- * aviso de señales de evasión. El titular lo ve todo.
+ * What a delegate does NOT see of a person: their real name (it only serves moderation and the owner decides) and the
+ * evasion-signals notice. The owner sees everything.
  */
 export function paraQuien<T extends { full_name: string | null; pending_evasion_signals: number }>(
   rol: string,
@@ -164,8 +163,8 @@ export const columnas = {
 };
 
 /**
- * `GET /admin/users?q=&limit=&cursor=`: personas con cuenta, por orden alfabético, con buscador por nombre o correo
- * (sin distinguir mayúsculas ni tildes). Paginación por cursor: estable aunque entren o salgan cuentas mientras se pagina.
+ * `GET /admin/users?q=&limit=&cursor=`: people with an account, in alphabetical order, with search by name or email
+ * (ignoring case and accents). Cursor pagination: stable even if accounts come or go while paging.
  */
 export async function usuariosListar(req: Request, srv: Servidor): Promise<Response> {
   const a = await exigirVerUsuarios(req, srv);
@@ -182,11 +181,11 @@ export async function usuariosListar(req: Request, srv: Servidor): Promise<Respo
     .from(user)
     .where(
       and(
-        // `strpos` busca un trozo de texto LITERAL: los comodines (%, _) de una búsqueda no significan nada especial.
+        // `strpos` looks for a LITERAL piece of text: wildcards (%, _) in a search mean nothing special.
         buscado
           ? sql`(strpos(${normalizada(user.name)}, ${buscado}) > 0 or strpos(${normalizada(user.email)}, ${buscado}) > 0)`
           : undefined,
-        // Comparación de «fila» (nombre, id) para continuar justo donde acabó la página anterior.
+        // "Row" comparison (name, id) to continue exactly where the previous page ended.
         cursor ? sql`(${orden}, ${user.id}) > (${cursor.nombre}, ${cursor.id})` : undefined,
       ),
     )
@@ -205,7 +204,7 @@ export async function usuariosListar(req: Request, srv: Servidor): Promise<Respo
   });
 }
 
-/** `GET /admin/users/:id`: la ficha de una persona con su historial de medidas (lo más reciente primero). */
+/** `GET /admin/users/:id`: a person's profile with their measures history (most recent first). */
 export async function usuarioObtener(
   req: Request,
   srv: Servidor,
@@ -229,7 +228,7 @@ export async function usuarioObtener(
     .where(eq(declaracionesCuenta.cuenta, id))
     .orderBy(desc(declaracionesCuenta.creadaEn))
     .limit(50);
-  // Las señales de evasión (coincidencias de IP) son SOLO del titular: un delegado no las ve ni sabe que existen.
+  // Evasion signals (IP matches) are the owner's ONLY: a delegate neither sees them nor knows they exist.
   const senales = !esTitular
     ? []
     : await srv.bd
@@ -243,9 +242,9 @@ export async function usuarioObtener(
         .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
         .where(eq(senalesEvasion.cuenta, id))
         .orderBy(desc(senalesEvasion.creadaEn));
-  // Contexto para decidir si una señal es real o un falso positivo (BE-12 a6). SOLO datos que ya existen: nada
-  // nuevo se guarda ni se muestra la IP. `invited_by_me`: true = la invitaste tú; false = otra persona; null = no
-  // hay invitación (cuenta creada por otra vía).
+  // Context to decide whether a signal is real or a false positive. ONLY existing data: nothing
+  // new is stored and the IP is not shown. `invited_by_me`: true = you invited them; false = another person; null = there is no
+  // invitation (account created another way).
   let invitadaPorMi: boolean | null = null;
   if (senales.length > 0) {
     const [inv] = await srv.bd
@@ -258,18 +257,18 @@ export async function usuarioObtener(
   const permisos = await resumenesVigentes(srv.bd, [u.id]);
   return json({
     ...paraQuien(a.rol, resumen(u, permisos.get(u.id))),
-    // ¿Puede ESTA persona (titular o delegado) suspender, reactivar o reiniciar el 2FA de esta cuenta? Un delegado
-    // no puede con otros administradores ni con el titular. Solo para que la pantalla no ofrezca lo que el servidor
-    // rechazaría (la comprobación real se repite en cada acción).
+    // Can THIS person (owner or delegate) suspend, reactivate or reset 2FA on this account? A delegate
+    // cannot with other administrators nor the owner. Only so the screen does not offer what the server would
+    // reject (the real check is repeated on each action).
     manageable: esTitular || !(await esCuentaDeAdministracion(srv.bd, { id: u.id, rol: u.rol })),
-    // Aviso de inactividad (12 meses) entregado: fecha en que se envió, o null si no hay.
+    // Inactivity notice (12 months) delivered: date it was sent, or null if none.
     inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
-    // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
+    // IP matches with penalised accounts: a lead to REVIEW, not proof (shared IPs, VPNs…).
     evasion_context:
       senales.length > 0
         ? {
-            // Cuántas cuentas penalizadas DISTINTAS coinciden: varias suele indicar una red compartida (oficina,
-            // datos móviles, VPN), no una persona concreta.
+            // How many DIFFERENT penalised accounts match: several usually indicates a shared network (office,
+            // mobile data, VPN), not a specific person.
             distinct_sources: new Set(senales.map((x) => x.origen)).size,
             invited_by_me: invitadaPorMi,
           }
@@ -281,19 +280,19 @@ export async function usuarioObtener(
       measure_id: s.medida,
       measure_type: tipo,
       source_account_id: origen,
-      // Horas entre la medida de la cuenta penalizada y el alta de ESTA cuenta (negativo = ya existía antes).
+      // Hours between the penalised account's measure and THIS account's sign-up (negative = it already existed before).
       hours_after_measure: Math.round((u.createdAt.getTime() - medidaEn.getTime()) / 3_600_000),
       created_at: s.creadaEn.toISOString(),
       reviewed_at: s.revisadaEn ? s.revisadaEn.toISOString() : null,
     })),
-    // Lo que la persona escribió desde su cuenta suspendida o bloqueada (para la revisión humana).
+    // What the person wrote from their suspended or blocked account (for the human review).
     statements: declaraciones.map((d) => ({
       id: d.id,
       measure_id: d.medida,
       text: d.texto,
       created_at: d.creadaEn.toISOString(),
     })),
-    // La interfaz no muestra botones de medida sobre uno mismo (y el servidor tampoco las acepta, b4).
+    // The interface shows no measure buttons on oneself (and the server does not accept them either).
     is_self: u.id === a.idUsuario,
     measures: historial.map((m) => ({
       id: m.id,
@@ -305,7 +304,7 @@ export async function usuarioObtener(
       to_status: m.estadoNuevo,
       warnings: m.avisosN,
       created_at: m.creadaEn.toISOString(),
-      // Evidencia que no se purga a los 12 meses (null si no está marcada).
+      // Evidence that is not purged at 12 months (null if not marked).
       retention: m.conservarMotivo
         ? {
             reason: m.conservarMotivo,
@@ -317,7 +316,7 @@ export async function usuarioObtener(
   });
 }
 
-/** `POST /admin/evasion-signals/:id/review`: el titular marca la señal como revisada (no cambia nada más). */
+/** `POST /admin/evasion-signals/:id/review`: the owner marks the signal as reviewed (nothing else changes). */
 export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
   exigirMutacion(req, srv);
   const a = await exigirTitular(req, srv);
@@ -329,7 +328,7 @@ export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): 
     .where(and(eq(senalesEvasion.id, id), sql`${senalesEvasion.revisadaEn} is null`))
     .returning({ cuenta: senalesEvasion.cuenta });
   if (!f) {
-    // ¿No existe, o ya estaba revisada? Lo segundo es un 409 para no confundir al titular.
+    // Does it not exist, or was it already reviewed? The latter is a 409 so as not to confuse the owner.
     const [existe] = await srv.bd
       .select({ id: senalesEvasion.id })
       .from(senalesEvasion)
@@ -348,11 +347,11 @@ export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): 
 }
 
 /**
- * `GET /admin/users/:id/activity` — registro de actividad de UNA cuenta, para el titular (decisión 2026-12-12) y para un
- * delegado con `users_manage` (18/12/2026; sin IP y solo de cuentas normales):
- * sirve para resolver dudas o peticiones de la persona y para investigar (intentos fallidos, cambios, etc.). La
- * persona NO ve este registro (ni siquiera en «Descargar mis datos»). Cada consulta queda anotada
- * (`titular.ver_registro`). Sin contenidos ni secretos: es la auditoría (acción, fecha, IP, referencia).
+ * `GET /admin/users/:id/activity` — activity log of ONE account, for the owner and for a
+ * delegate with `users_manage` (without IP and only for regular accounts):
+ * it serves to resolve the person's doubts or requests and to investigate (failed attempts, changes, etc.). The
+ * person does NOT see this log (not even in "Download my data"). Each query is recorded
+ * (`titular.ver_registro`). No contents or secrets: it is the audit trail (action, date, IP, reference).
  */
 export async function usuarioRegistro(
   req: Request,
@@ -365,7 +364,7 @@ export async function usuarioRegistro(
   if (id.length < 1 || id.length > 200) throw noEncontrado();
   const [u] = await srv.bd.select({ id: user.id, rol: user.rol }).from(user).where(eq(user.id, id));
   if (!u) throw noEncontrado();
-  // Un delegado no ve el registro de otros administradores ni del titular.
+  // A delegate does not see the log of other administrators or of the owner.
   if (!esTitular && (await esCuentaDeAdministracion(srv.bd, u)))
     throw new ErrorHttp(403, "forbidden");
   const filas = await srv.bd
@@ -385,7 +384,7 @@ export async function usuarioRegistro(
       id: f.id,
       at: f.cuando.toISOString(),
       action: f.accion,
-      // Quién lo hizo, sin exponer ids ajenos: la propia persona, tú (el titular), el sistema u otra persona/desconocida.
+      // Who did it, without exposing other people's ids: the person themself, you (the owner), the system or another/unknown person.
       actor:
         f.actor === id
           ? "self"
@@ -396,7 +395,7 @@ export async function usuarioRegistro(
               : f.actor === "desconocido"
                 ? "unknown"
                 : "other",
-      // La IP es un dato sensible: solo la ve el titular.
+      // The IP is sensitive data: only the owner sees it.
       ip: esTitular ? f.ip : null,
       server: f.servidor,
       reference: f.referencia,

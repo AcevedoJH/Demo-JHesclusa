@@ -1,23 +1,23 @@
 /**
- * Huella (hash) de un correo para la lista de correos bloqueados y el historial de medidas (doc 11 §7).
+ * Fingerprint (hash) of an email for the blocked-emails list and the history of measures.
  *
- * ¿Por qué un HMAC con clave y no un SHA-256 a secas? Un correo es fácil de adivinar: con un hash simple, quien
- * robase la base de datos podría probar millones de correos conocidos y reconocer a quién bloqueamos. Con una clave
- * secreta (que NO está en la base de datos) esa prueba es imposible. La clave se deriva de la del sello del
- * servicio con una «etiqueta de dominio», para que no sirva para nada más y nada más la use por casualidad.
+ * Why a keyed HMAC and not a plain SHA-256? An email is easy to guess: with a simple hash, whoever
+ * stole the database could try millions of known emails and recognise whom we blocked. With a secret
+ * key (which is NOT in the database) that attempt is impossible. The key is derived from the service's seal key
+ * with a "domain tag", so it is good for nothing else and nothing else uses it by chance.
  */
 import { createHmac } from "node:crypto";
 
-/** Deja el correo en su forma canónica: sin espacios y en minúsculas (así «Ana@X.com» y «ana@x.com» son lo mismo). */
+/** Leaves the email in its canonical form: no spaces and lowercase (so "Ana@X.com" and "ana@x.com" are the same). */
 export const normalizarCorreo = (correo: string): string => correo.trim().toLowerCase();
 
 /**
- * Forma canónica PARA LA HUELLA: además de minúsculas, colapsa los alias que apuntan a la misma bandeja, para que
- * quien fue bloqueado no vuelva a registrarse con `ana+2@x.com` o `a.na@gmail.com` (evasión básica, doc 11 §12.4):
- *  - `+etiqueta` se quita en cualquier dominio (lo admiten casi todos los proveedores);
- *  - los puntos de la parte local se ignoran SOLO en Gmail (en otros dominios sí distinguen);
- *  - `googlemail.com` y `gmail.com` son lo mismo.
- * Solo se usa para la huella: la confirmación del correo al bloquear o borrar sigue comparando el correo tal cual.
+ * Canonical form FOR THE FINGERPRINT: besides lowercase, it collapses the aliases pointing to the same inbox, so that
+ * someone who was blocked cannot register again with `ana+2@x.com` or `a.na@gmail.com` (basic evasion):
+ *  - `+tag` is removed on any domain (almost every provider supports it);
+ *  - dots in the local part are ignored ONLY on Gmail (other domains do distinguish them);
+ *  - `googlemail.com` and `gmail.com` are the same.
+ * It is only used for the fingerprint: the email confirmation when blocking or deleting still compares the email as typed.
  */
 export function canonicoParaHuella(correo: string): string {
   const limpio = normalizarCorreo(correo);

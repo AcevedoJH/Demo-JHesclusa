@@ -1,12 +1,12 @@
 /**
- * La puerta del gateway MCP (`/mcp/<slug>`): pone el envoltorio común (identificador de petición, errores en
- * formato estándar, cabeceras de seguridad) y llama a la autenticación.
+ * The door of the MCP gateway (`/mcp/<slug>`): puts on the common wrapper (request identifier, errors in the
+ * standard format, security headers) and calls authentication.
  *
- * Primero AUTENTICA y autoriza (`autenticar.ts`), aplica el límite de peticiones por token (`limite.ts`); después, el traductor (`traductor.ts`, paso 7.4) convierte lo
- * que dice Claude Code (Streamable HTTP) en lo que entiende el servidor MCP (SSE) y devuelve su respuesta.
+ * First it AUTHENTICATES and authorises (`autenticar.ts`) and applies the per-token request limit (`limite.ts`); then the translator (`traductor.ts`) converts what
+ * Claude Code says (Streamable HTTP) into what the MCP server understands (SSE) and returns its response.
  *
- * A diferencia de la API del panel (`/api/v1`), aquí NO hay cookies, ni CSRF, ni comprobación de `Origin`:
- * quien llama es un programa (Claude Code) con un token en la cabecera `Authorization`.
+ * Unlike the panel API (`/api/v1`), there are NO cookies, no CSRF and no `Origin` check here:
+ * the caller is a program (Claude Code) with a token in the `Authorization` header.
  */
 import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
@@ -17,7 +17,7 @@ import { autenticarGateway } from "./autenticar";
 import { LimitadorGateway, MAX_PETICIONES_EXTERNOS_POR_PERSONA_Y_MINUTO } from "./limite";
 import { atenderMcp } from "./traductor";
 
-/** Un limitador por servidor de la aplicación (en memoria). Las pruebas lo sustituyen con `fijarLimitador`. */
+/** One limiter per application server (in memory). Tests replace it with `fijarLimitador`. */
 const limitadores = new WeakMap<Servidor, LimitadorGateway>();
 function limitadorDe(srv: Servidor): LimitadorGateway {
   let l = limitadores.get(srv);
@@ -27,7 +27,7 @@ function limitadorDe(srv: Servidor): LimitadorGateway {
   }
   return l;
 }
-/** Limitador por PERSONA para las llamadas a servidores externos (BE-6, 6.9). */
+/** Limiter PER PERSON for calls to external servers. */
 const limitadoresExternos = new WeakMap<Servidor, LimitadorGateway>();
 function limitadorExternosDe(srv: Servidor): LimitadorGateway {
   let l = limitadoresExternos.get(srv);
@@ -49,8 +49,8 @@ export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Pr
   let r: Response;
   try {
     const ctx = await autenticarGateway(req, srv, slug);
-    // Límite de peticiones por token (T8): pasada la cuota, `429` con `Retry-After`, sin tocar el servidor MCP.
-    // Además, si es un servidor EXTERNO, tope por persona (suma de todos sus tokens y servidores externos).
+    // Per-token request limit: once the quota is exceeded, `429` with `Retry-After`, without touching the MCP server.
+    // In addition, for an EXTERNAL server, a per-person cap (the sum of all their tokens and external servers).
     let cupo = limitadorDe(srv).intentar(ctx.token.id);
     if (cupo.permitido && ctx.servidor.origen === "external") {
       cupo = limitadorExternosDe(srv).intentar(ctx.token.propietario);
@@ -77,7 +77,7 @@ export async function pasarelaMcp(req: Request, srv: Servidor, slug: string): Pr
       r = respuestaError(new ErrorHttp(500, "internal_error"), requestId);
     } else {
       r = respuestaError(e, requestId);
-      // Sin OAuth: el cliente solo debe saber que hace falta un token «Bearer».
+      // No OAuth: the client only has to know that a "Bearer" token is needed.
       if (e.status === 401) r.headers.set("www-authenticate", 'Bearer realm="hesclusa"');
       if (e.status === 405) r.headers.set("allow", "POST");
     }

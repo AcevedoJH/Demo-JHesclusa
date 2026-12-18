@@ -1,16 +1,16 @@
 /**
- * Los TRABAJOS (propuestas de los agentes) del MCP multiuso tal como los entrega su puerta de administración
- * (`GET /jobs`, doc 37 §2), y su traducción a la forma que ya usa el panel para las publicaciones.
+ * The JOBS (agents' proposals) of the multipurpose MCP as its administration door delivers them
+ * (`GET /jobs`), and their translation to the shape the panel already uses for publications.
  *
- * El MCP multiuso sirve tres módulos con vistas distintas, todas con `module`, `id`, `status` y `version`:
- *   - `instagram`: plana (`media_type`, `media_url`, `caption`…). El panel la conoce anidada (`request`), igual que
- *     la del MCP de RecuperaFit; aquí se traduce para que la bandeja de Instagram funcione sin cambios.
- *   - `webhook`: `event`, `payload` y `result.http_status`. NUNCA la dirección ni el secreto de firma.
- *   - `email`: `to`, `subject`, `text`, `recipients_count`, `content_erased` (el contenido se borra al rechazar o
- *     caducar y a los 30 días: entonces vienen a `null`) y `result.http_status`. NUNCA la clave del proveedor.
+ * The multipurpose MCP serves three modules with different views, all with `module`, `id`, `status` and `version`:
+ *   - `instagram`: flat (`media_type`, `media_url`, `caption`…). The panel knows it nested (`request`), like
+ *     that of the Instagram MCP; here it is translated so the Instagram inbox works unchanged.
+ *   - `webhook`: `event`, `payload` and `result.http_status`. NEVER the address nor the signing secret.
+ *   - `email`: `to`, `subject`, `text`, `recipients_count`, `content_erased` (the content is erased on rejection or
+ *     expiry and after 30 days: then they come as `null`) and `result.http_status`. NEVER the provider's key.
  *
- * Todo lo que llega se VALIDA con Zod: una vista con un campo de más se tolera (el MCP puede crecer), pero una a la
- * que le falta algo, o con un secreto donde no debe, no pasa.
+ * Everything that arrives is VALIDATED with Zod: a view with an extra field is tolerated (the MCP may grow), but one
+ * that is missing something, or with a secret where there should be none, does not pass.
  */
 import { z } from "zod";
 
@@ -30,7 +30,7 @@ const Comun = {
   updated_at: z.string(),
   approved_at: z.string().nullable().optional(),
   published_at: z.string().nullable().optional(),
-  /** Código estable del motivo (`ig_auth`, `missed_window`, `rejected_by_user`…) y su frase ya traducida. */
+  /** Stable code of the reason (`ig_auth`, `missed_window`, `rejected_by_user`…) and its already-translated phrase. */
   reason_code: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
 };
@@ -85,16 +85,16 @@ export const EsquemaListaTrabajos = z.object({
   next_cursor: z.string().nullable(),
 });
 
-/** Quita las claves a `undefined`/`null` que el navegador no necesita. */
+/** Removes the keys that are `undefined`/`null` that the browser does not need. */
 const sinVacios = <T extends Record<string, unknown>>(o: T) =>
   Object.fromEntries(
     Object.entries(o).filter(([, v]) => v !== undefined && v !== null),
   ) as Partial<T>;
 
 /**
- * La forma que entrega el panel al navegador. Instagram se TRADUCE a la de las demás publicaciones del panel
- * (`request` anidado, `rejection_reason`, `error`); webhook y correo van tal cual (con `module`), porque su vista
- * es otra y la bandeja los pinta con su propio detalle.
+ * The shape the panel delivers to the browser. Instagram is TRANSLATED to that of the panel's other publications
+ * (nested `request`, `rejection_reason`, `error`); webhook and email go as they are (with `module`), because their view
+ * is different and the inbox paints them with their own detail.
  */
 export function trabajoAPanel(j: TrabajoMultiuso): Record<string, unknown> {
   if (j.module !== "instagram") return { ...j };
@@ -106,7 +106,7 @@ export function trabajoAPanel(j: TrabajoMultiuso): Record<string, unknown> {
     created_at: j.created_at,
     updated_at: j.updated_at,
     publish_at: j.publish_at ?? j.created_at,
-    // El MCP multiuso no dice quién propuso (solo hay un agente por servidor): se muestra como «agent».
+    // The multipurpose MCP does not say who proposed (there is only one agent per server): it is shown as "agent".
     created_by: "agent",
     request: sinVacios({
       media_type: j.media_type,

@@ -1,13 +1,13 @@
 /**
- * Control de acceso de las rutas `/admin/*` (BE-13, doc 20 §3.10): titular, o delegado con el permiso VIGENTE.
+ * Access control of the `/admin/*` routes: the owner, or a delegate with the STANDING permission.
  *
- * Se comprueba en CADA petición contra `admin_grants` (no se guarda en la sesión): al revocar o caducar un
- * permiso, la persona lo pierde en su siguiente clic. Un delegado necesita además el 2FA activado.
- * Sin permiso, `403 forbidden` (sin decir qué permiso faltaba ni si existe la ruta).
+ * It is checked on EVERY request against `admin_grants` (it is not stored in the session): when a permission is revoked or
+ * expires, the person loses it on their next click. A delegate also needs 2FA enabled.
+ * Without permission, `403 forbidden` (without saying which permission was missing nor whether the route exists).
  *
- * Niveles (18/12/2026): cada permiso es de un ÁREA y un NIVEL (`users_manage`, `moderation_view`…); «gestionar»
- * incluye el nivel bajo porque `permisosVigentes` ya devuelve lo implícito. Las acciones que son SOLO del
- * titular (bloquear, borrar, cambiar roles, datos de evasión) no pasan por aquí: usan `exigirTitular`.
+ * Levels: each permission belongs to an AREA and a LEVEL (`users_manage`, `moderation_view`…); "manage"
+ * includes the lower level because `permisosVigentes` already returns what is implied. Actions that are the owner's ONLY
+ * (block, delete, change roles, evasion data) do not go through here: they use `exigirTitular`.
  */
 import { permisosVigentes, PERMISOS_ADMIN, type PermisoAdmin } from "../admin/permisos";
 import { ErrorHttp } from "./errores";
@@ -16,7 +16,7 @@ import type { Servidor } from "./contexto";
 
 export type AutorizadoAdmin = Autorizado & { permisos: readonly PermisoAdmin[] };
 
-/** Titular (todos los permisos) o delegado con alguno de `permisos` vigente y 2FA; si no, `403`. */
+/** Owner (all permissions) or delegate with any of `permisos` standing and 2FA; otherwise `403`. */
 export async function exigirPermiso(
   req: Request,
   srv: Servidor,

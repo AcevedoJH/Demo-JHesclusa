@@ -1,14 +1,13 @@
 /**
- * Configuración de Better Auth (ADR-006), aislada en este módulo: el resto del servidor NO importa
- * `better-auth` directamente, así se podría cambiar de librería tocando solo `src/servidor/auth/`
- * (doc 20 §5.2).
+ * Better Auth configuration, isolated in this module: the rest of the server does NOT import
+ * `better-auth` directly, so the library could be replaced by touching only `src/servidor/auth/`.
  *
- * Decisiones (doc 20 y doc 06):
- *  - El registro está CERRADO (`disableSignUp`): las cuentas las crea el script de siembra (titular) y,
- *    en el hito 3, el flujo de invitaciones.
- *  - Contraseñas con argon2id y mínimo de 12 caracteres.
- *  - Segundo factor TOTP (cualquier aplicación autenticadora) con 10 códigos de recuperación.
- *  - Sesiones de 7 días que se renuevan al usarlas; la cookie es HttpOnly y, en producción, Secure.
+ * Decisions:
+ *  - Registration is CLOSED (`disableSignUp`): accounts are created by the seeding script (the owner) and
+ *    by the invitations flow.
+ *  - Passwords use argon2id with a minimum of 12 characters.
+ *  - TOTP second factor (any authenticator app) with 10 recovery codes.
+ *  - Sessions last 7 days and are renewed on use; the cookie is HttpOnly and, in production, Secure.
  */
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -23,13 +22,13 @@ const SIETE_DIAS = 60 * 60 * 24 * 7;
 
 export interface OpcionesAuth {
   bd: Bd;
-  /** `BETTER_AUTH_SECRET`: firma las cookies y cifra el secreto del 2FA. Lo da el ProveedorSecretos. */
+  /** `BETTER_AUTH_SECRET`: signs the cookies and encrypts the 2FA secret. Given by the ProveedorSecretos. */
   secreto: string;
-  /** Dirección pública del panel (APP_URL). */
+  /** Public address of the panel (APP_URL). */
   urlBase: string;
-  /** Permite crear cuentas con `signUpEmail`: SOLO para el script de siembra y las pruebas. */
+  /** Allows creating accounts with `signUpEmail`: ONLY for the seeding script and the tests. */
   permitirAltas?: boolean;
-  /** Envía el código de la verificación en dos pasos por correo. Sin él, esa opción no existe. */
+  /** Sends the two-step verification code by email. Without it, that option does not exist. */
   enviarCodigo?: (persona: { id: string; email: string }, codigo: string) => Promise<void>;
 }
 
@@ -46,7 +45,7 @@ export function crearAuth({
     secret: secreto,
     database: drizzleAdapter(bd, {
       provider: "pg",
-      // El adaptador busca las tablas por estos nombres (los de la librería).
+      // The adapter looks the tables up by these names (the library's own).
       schema: {
         user: esquema.user,
         session: esquema.session,
@@ -67,7 +66,7 @@ export function crearAuth({
     },
     user: {
       additionalFields: {
-        // El rol lo decide el servidor (siembra o concesión del titular), nunca el cliente.
+        // The role is decided by the server (seeding or a grant by the owner), never by the client.
         rol: { type: "string", required: false, defaultValue: "user", input: false },
       },
     },
@@ -75,8 +74,8 @@ export function crearAuth({
     databaseHooks: {
       session: {
         create: {
-          // Iniciar sesión cuenta como actividad (inactividad de 12 meses, doc 20 §3.8b). Se anota en la propia
-          // cuenta porque las sesiones se borran al cerrarlas o caducar. Un fallo aquí NUNCA debe impedir entrar.
+          // Signing in counts as activity (12-month inactivity rule). It is recorded on the account itself because
+          // sessions are deleted when closed or expired. A failure here must NEVER prevent signing in.
           after: async (sesion) => {
             try {
               await bd
@@ -84,14 +83,14 @@ export function crearAuth({
                 .set({ ultimoAccesoEn: new Date() })
                 .where(eq(esquema.user.id, sesion.userId));
             } catch {
-              /* la tarea diaria lo corrige con la sesión más reciente */
+              /* the daily job fixes it using the most recent session */
             }
           },
         },
       },
     },
     advanced: {
-      // En producción las cookies solo viajan por HTTPS.
+      // In production, cookies only travel over HTTPS.
       useSecureCookies: produccion,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: produccion },
     },
@@ -103,7 +102,7 @@ export function crearAuth({
         ...(enviarCodigo
           ? {
               otpOptions: {
-                // 6 dígitos, 10 minutos, guardado SOLO como huella y 5 intentos por código.
+                // 6 digits, 10 minutes, stored ONLY as a hash and 5 attempts per code.
                 digits: 6,
                 period: 10,
                 storeOTP: "hashed" as const,

@@ -1,10 +1,10 @@
 /**
- * Correos del cambio de dirección de correo (doc 20 §3.4). Tres mensajes:
- *   - `mensajeConfirmarCorreoNuevo`: al correo NUEVO, con el enlace para confirmar (24 h).
- *   - `mensajeCorreoCambiado`: al correo ANTIGUO, cuando el cambio ya vale: avisa y da un enlace para REVERTIRLO (7 días).
- *   - `mensajeCambioRevertido`: al correo ANTIGUO, cuando alguien lo ha revertido.
- * Todos con texto plano (enlace completo) y HTML con la marca (botón, sin enlace a la vista). Sin contraseñas ni más
- * datos de la cuenta que las direcciones implicadas.
+ * Emails for the email-address change. Three messages:
+ *   - `mensajeConfirmarCorreoNuevo`: to the NEW email, with the link to confirm (24 h).
+ *   - `mensajeCorreoCambiado`: to the OLD email, when the change is already in force: warns and gives a link to REVERT it (7 days).
+ *   - `mensajeCambioRevertido`: to the OLD email, when someone has reverted it.
+ * All with plain text (full link) and branded HTML (button, no link in view). No passwords nor more
+ * account data than the addresses involved.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";
@@ -71,7 +71,7 @@ export function mensajeConfirmarCorreoNuevo(
   };
 }
 
-/** Aviso al correo antiguo: el cambio ya está hecho y se puede deshacer durante 7 días. */
+/** Notice to the old email: the change is done and can be undone for 7 days. */
 export function mensajeCorreoCambiado(
   para: string,
   enlaceRevertir: string,
@@ -83,7 +83,7 @@ export function mensajeCorreoCambiado(
   if (idioma === "en")
     return {
       para,
-      tipo: "password_reset", // aviso de seguridad de la cuenta (la lista de tipos es cerrada)
+      tipo: "password_reset", // account security notice (the list of kinds is closed)
       idioma: "en",
       asunto: "The email of your JHesclusa account has changed",
       texto: [
@@ -108,7 +108,7 @@ export function mensajeCorreoCambiado(
     };
   return {
     para,
-    tipo: "password_reset", // aviso de seguridad de la cuenta (la lista de tipos es cerrada)
+    tipo: "password_reset", // account security notice (the list of kinds is closed)
     idioma: "es",
     asunto: "El correo de tu cuenta de JHesclusa ha cambiado",
     texto: [

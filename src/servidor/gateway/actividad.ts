@@ -1,8 +1,8 @@
 /**
- * Registro de ACTIVIDAD del gateway (BE-7, paso 7.5): qué hizo el agente. Solo metadatos (ver la tabla en
- * `bd/esquema.ts`): nunca argumentos ni respuestas de las herramientas.
- *  - Registrar NUNCA puede romper una llamada: si falla, se anota un error genérico (sin datos) y se sigue.
- *  - Se conserva `RETENCION_DIAS` días: cada cierto tiempo, al registrar, se borra lo anterior.
+ * Gateway ACTIVITY log: what the agent did. Metadata only (see the table in
+ * `bd/esquema.ts`): never arguments nor tool responses.
+ *  - Logging can NEVER break a call: if it fails, a generic error is noted (no data) and execution continues.
+ *  - It is kept `RETENCION_DIAS` days: every so often, when logging, anything older is deleted.
  */
 import { registrarError } from "../registro";
 import { lt } from "drizzle-orm";
@@ -10,7 +10,7 @@ import { actividadGateway } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
 export const RETENCION_DIAS = 90;
-/** Cada cuánto se ejecuta como máximo la limpieza de actividad antigua. */
+/** How often at most the cleanup of old activity runs. */
 const CADA_PURGA_MS = 6 * 3_600_000;
 
 export type ResultadoActividad = "ok" | "error" | "denegado" | "limitado";
@@ -19,7 +19,7 @@ export interface EntradaActividad {
   propietario: string;
   servidor: string;
   token: string;
-  /** `acceso`: la petición ni siquiera llegó a una acción (p. ej. el servidor está desconectado). */
+  /** `acceso` (access): the request did not even reach an action (e.g. the server is disconnected). */
   accion: "tools/list" | "tools/call" | "limitado" | "acceso";
   herramienta?: string;
   resultado: ResultadoActividad;
@@ -57,7 +57,7 @@ export async function registrarActividad(
       await purgarActividad(bd, ahora);
     }
   } catch {
-    // Sin detalles: el error podría contener datos de la petición.
+    // No details: the error could contain request data.
     registrarError({ mensaje: "actividad_gateway_no_registrada" });
   }
 }

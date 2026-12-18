@@ -1,17 +1,17 @@
 /**
- * Tiempo real del buzón de avisos (BE-9 v2, ADR-032).
+ * Real time of the notice inbox.
  *
- * El navegador ya tiene abierta UNA conexión de tiempo real (`GET /events`, SSE) para la bandeja. Los avisos
- * viajan por ELLA (así una pestaña no abre una conexión más). Este «emisor» es el repartidor: guarda quién está
- * escuchando y le entrega solo SUS avisos.
+ * The browser already has ONE real-time connection open (`GET /events`, SSE) for the inbox. The notices
+ * travel through IT (so a tab does not open one more connection). This "emitter" is the dispatcher: it keeps who is
+ * listening and delivers only THEIR notices.
  *
- * Tres eventos, todos con un JSON pequeño y sin datos internos:
- *   - `notice.created`  {notice}      apareció un aviso nuevo.
- *   - `notice.updated`  {notice}      cambió su gravedad o sus datos (p. ej. quedan menos días).
- *   - `notice.resolved` {id, key}     la condición dejó de cumplirse: el aviso desaparece.
+ * Three events, all with a small JSON and no internal data:
+ *   - `notice.created`  {notice}      a new notice appeared.
+ *   - `notice.updated`  {notice}      its severity or data changed (e.g. fewer days left).
+ *   - `notice.resolved` {id, key}     the condition stopped holding: the notice disappears.
  *
- * Y una tarea periódica (`sincronizarSuscritos`) revisa las condiciones de quien está conectado, de modo que el
- * aviso aparece o se resuelve solo, sin que la persona tenga que recargar.
+ * And a periodic task (`sincronizarSuscritos`) checks the conditions of whoever is connected, so that the
+ * notice appears or resolves by itself, without the person having to reload.
  */
 import { registrarError } from "../registro";
 import { aRegistroAviso, leerCondiciones, sincronizar, type CambiosAvisos } from "./servicio";
@@ -19,14 +19,14 @@ import type { Servidor } from "../http/contexto";
 
 export interface EventoAviso {
   nombre: "notice.created" | "notice.updated" | "notice.resolved";
-  /** JSON ya serializado. */
+  /** Already-serialised JSON. */
   datos: string;
 }
 
 export class EmisorAvisos {
   private oyentes = new Map<string, Set<(e: EventoAviso) => void>>();
 
-  /** Empieza a entregar a `oyente` los avisos de la persona. Devuelve la función que deja de hacerlo. */
+  /** Starts delivering to `oyente` the person's notices. Returns the function that stops doing so. */
   suscribir(idPersona: string, oyente: (e: EventoAviso) => void): () => void {
     const conjunto = this.oyentes.get(idPersona) ?? new Set();
     conjunto.add(oyente);
@@ -37,12 +37,12 @@ export class EmisorAvisos {
     };
   }
 
-  /** Personas que tienen ahora mismo el tiempo real abierto (a las demás no hace falta revisarlas). */
+  /** People who have real time open right now (the others do not need checking). */
   personasSuscritas(): string[] {
     return [...this.oyentes.keys()];
   }
 
-  /** Entrega los cambios de una sincronización a las pestañas de la persona. */
+  /** Delivers the changes of a synchronisation to the person's tabs. */
   emitir(idPersona: string, c: CambiosAvisos): void {
     const destino = this.oyentes.get(idPersona);
     if (!destino) return;
@@ -65,8 +65,8 @@ export class EmisorAvisos {
 }
 
 /**
- * Tarea periódica: pone al día los avisos de quien tiene el tiempo real abierto y emite lo que cambió. Un fallo con
- * una persona no impide revisar a las demás (y no se registra nada que pueda llevar datos).
+ * Periodic task: brings up to date the notices of whoever has real time open and emits what changed. A failure with
+ * one person does not prevent checking the others (and nothing that could carry data is logged).
  */
 export async function sincronizarSuscritos(srv: Servidor): Promise<number> {
   let revisadas = 0;

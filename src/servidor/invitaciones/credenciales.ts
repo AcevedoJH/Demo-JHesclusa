@@ -1,27 +1,27 @@
 /**
- * Las dos piezas de una invitación (doc 23 §2.1) y cómo se guardan:
+ * The two pieces of an invitation and how they are stored:
  *
- *  - ENLACE: un token aleatorio de 256 bits. Va por correo. En la base de datos solo se guarda su HASH (SHA-256):
- *    el token ya es aleatorio y largo, así que un hash simple basta (no se puede adivinar ni probar).
- *  - CÓDIGO: `JAH-XXXX-XXXX` (8 caracteres de un alfabeto sin confusiones, ~39 bits). Lo ve el titular UNA vez y lo
- *    entrega por OTRO canal. Es corto y por eso adivinable por fuerza bruta si se filtra la base de datos: se guarda
- *    como un HMAC con clave (que no está en la base de datos) y atado a la invitación; además, 5 fallos la bloquean.
+ *  - LINK: a random 256-bit token. It goes by email. Only its HASH (SHA-256) is stored in the database:
+ *    the token is already random and long, so a simple hash is enough (it cannot be guessed or tried).
+ *  - CODE: `JAH-XXXX-XXXX` (8 characters from an alphabet without look-alikes, ~39 bits). The owner sees it ONCE and
+ *    hands it over through ANOTHER channel. It is short and therefore guessable by brute force if the database leaks: it is stored
+ *    as a keyed HMAC (the key is not in the database) tied to the invitation; in addition, 5 failures lock it.
  *
- * Funciones puras: no tocan la base de datos (así se prueban con facilidad).
+ * Pure functions: they do not touch the database (so they are easy to test).
  */
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
-/** 31 caracteres sin 0/O ni 1/I/L, para que se pueda dictar por teléfono sin confusiones (~5 bits cada uno). */
+/** 31 characters without 0/O nor 1/I/L, so it can be dictated over the phone without confusion (~5 bits each). */
 const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** Token del enlace: 256 bits en base64url (sin `+`, `/` ni `=`, apto para una URL). */
+/** Link token: 256 bits in base64url (no `+`, `/` or `=`, suitable for a URL). */
 export const generarToken = (): string => randomBytes(32).toString("base64url");
 
-/** Hash del token (lo único que se guarda). */
+/** Hash of the token (the only thing stored). */
 export const hashToken = (token: string): string =>
   createHash("sha256").update("jah:invitacion-token:v1:").update(token).digest("hex");
 
-/** Código legible `JAH-XXXX-XXXX`, con aleatoriedad criptográfica (`randomInt` no tiene sesgo de módulo). */
+/** Readable code `JAH-XXXX-XXXX`, with cryptographic randomness (`randomInt` has no modulo bias). */
 export function generarCodigo(): string {
   const trozo = () =>
     Array.from({ length: 4 }, () => ALFABETO[randomInt(ALFABETO.length)]).join("");
@@ -29,15 +29,15 @@ export function generarCodigo(): string {
 }
 
 /**
- * Forma canónica de lo que escribe la persona: mayúsculas y sin espacios ni guiones, y sin el prefijo `JAH`.
- * Así «jah-abcd-efgh», «JAH ABCD EFGH» y «abcdefgh» son el mismo código.
+ * Canonical form of what the person types: uppercase and without spaces or hyphens, and without the `JAH` prefix.
+ * This way "jah-abcd-efgh", "JAH ABCD EFGH" and "abcdefgh" are the same code.
  */
 export function normalizarCodigo(texto: string): string {
   const limpio = texto.toUpperCase().replace(/[\s-]+/g, "");
   return limpio.startsWith("JAH") ? limpio.slice(3) : limpio;
 }
 
-/** HMAC del código, atado a SU invitación (copiarlo a otra fila no serviría). */
+/** HMAC of the code, tied to ITS invitation (copying it to another row would not work). */
 export function hmacCodigo(claveSello: Buffer, idInvitacion: string, codigo: string): string {
   return createHmac("sha256", claveSello)
     .update(`jah:invitacion-codigo:v1:${idInvitacion}:`)
@@ -45,7 +45,7 @@ export function hmacCodigo(claveSello: Buffer, idInvitacion: string, codigo: str
     .digest("hex");
 }
 
-/** Comparación en tiempo constante de dos huellas hexadecimales (no revela en qué posición difieren). */
+/** Constant-time comparison of two hexadecimal fingerprints (it does not reveal at which position they differ). */
 export function huellasIguales(a: string, b: string): boolean {
   const x = Buffer.from(a, "hex");
   const y = Buffer.from(b, "hex");

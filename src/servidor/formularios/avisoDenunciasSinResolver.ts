@@ -1,11 +1,11 @@
 /**
- * Aviso al TITULAR de que una denuncia lleva 90 días abierta (recibida o en revisión) sin decisión (doc 10 §17.7):
- * una denuncia no debería quedar abierta indefinidamente (DSA art. 16: tratarla con diligencia) y, mientras está
- * abierta, la purga automática no la toca. Una pasada al día.
+ * Notice to the OWNER that a report has been open for 90 days (received or under review) with no decision:
+ * a report should not stay open indefinitely (DSA art. 16: handle it diligently) and, while it is
+ * open, the automatic purge does not touch it. One pass a day.
  *
- * Una sola vez por denuncia: «ya avisado» se apunta en la auditoría (`denuncia.aviso_sin_resolver`, referencia = id) y
- * solo si el correo SALIÓ; si no hay proveedor o falla, se reintenta en la siguiente pasada. El correo lleva SOLO la
- * referencia (`DEN-XXXXXX`) y los días: nada del contenido ni de quien denuncia (también vale para abuso infantil).
+ * Only once per report: "already warned" is recorded in the audit trail (`denuncia.aviso_sin_resolver`, reference = id) and
+ * only if the email WENT OUT; if there is no provider or it fails, it is retried on the next pass. The email carries ONLY the
+ * reference (`DEN-XXXXXX`) and the days: nothing of the content nor of the reporter (this also applies to child abuse).
  */
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";

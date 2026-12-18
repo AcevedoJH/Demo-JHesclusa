@@ -1,19 +1,19 @@
 /**
- * Correo de invitación (doc 23 §2.3, «Correo del enlace»): neutro, SIN el código (va por otro canal), con enlaces a
- * los Términos y a la Privacidad y la recomendación de ignorarlo si no se esperaba. Dos versiones: texto plano (con el
- * enlace completo) y HTML con la marca (un botón «Crear mi cuenta» en vez del enlace largo a la vista).
+ * Invitation email: neutral, WITHOUT the code (it goes through another channel), with links to
+ * the Terms and the Privacy policy and the advice to ignore it if it was not expected. Two versions: plain text (with the
+ * full link) and branded HTML (a "Create my account" button instead of the long link in view).
  *
- * Lleva el NOMBRE de quien invita («Javier te ha invitado…»): da confianza (se ve que es una persona conocida y no un
- * correo anónimo) y es seguro porque solo invita el titular o quien él autoriza. Solo el nombre que esa persona tiene
- * en su cuenta, nunca su correo. Si no se conoce (cuenta borrada), se usa la redacción neutra de siempre.
+ * It carries the NAME of whoever invites ("Javier has invited you…"): it builds trust (it shows a known person and not an
+ * anonymous email) and it is safe because only the owner, or whoever they authorise, invites. Only the name that person has
+ * in their account, never their email. If it is not known (deleted account), the usual neutral wording is used.
  */
 import type { MensajeCorreo } from "../correo/enviador";
 import { correoHtml } from "../correo/plantillaHtml";
 
 /**
- * Deja un nombre listo para ir en un asunto, un texto o un HTML: sin caracteres de control ni de dirección de texto
- * (pueden disfrazar o romper el mensaje), sin los signos `< > " = :` (el Worker de avisos los vigila dentro del HTML),
- * con los espacios normalizados y como mucho 60 caracteres. Devuelve `null` si no queda nada utilizable.
+ * Leaves a name ready to go in a subject, a text or an HTML: without control or text-direction characters
+ * (they can disguise or break the message), without the signs `< > " = :` (the notice Worker watches them inside HTML),
+ * with normalised spaces and at most 60 characters. Returns `null` if nothing usable is left.
  */
 export function nombreParaCorreo(nombre: string | null | undefined): string | null {
   if (!nombre) return null;
@@ -32,7 +32,7 @@ export function mensajeInvitacion(
   origen: string,
   caduca: Date,
   idioma: "es" | "en",
-  /** Nombre de quien invita (de su cuenta). Se limpia aquí; `null` = redacción neutra. */
+  /** Name of whoever invites (from their account). It is cleaned here; `null` = neutral wording. */
   invitador: string | null = null,
 ): MensajeCorreo {
   const fecha = caduca.toISOString().slice(0, 10);

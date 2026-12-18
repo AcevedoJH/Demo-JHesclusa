@@ -1,27 +1,27 @@
 /**
- * Cifrado autenticado AES-256-GCM (ADR-010). Funciones puras: reciben la clave por parámetro.
+ * AES-256-GCM authenticated encryption. Pure functions: the key is passed in as a parameter.
  *
- * Formato del texto cifrado: `v1.<iv>.<datos>.<etiqueta>` (cada parte en base64url).
- *  - `iv`: 12 bytes ALEATORIOS distintos en cada cifrado (nunca se reutilizan con la misma clave).
- *  - `etiqueta` (tag): 16 bytes que garantizan que nadie ha modificado el texto cifrado.
- *  - `v1`: versión del formato, para poder cambiarlo en el futuro sin romper lo guardado.
+ * Ciphertext format: `v1.<iv>.<data>.<tag>` (each part in base64url).
+ *  - `iv`: 12 RANDOM bytes, different for every encryption (never reused with the same key).
+ *  - `tag`: 16 bytes that guarantee nobody has modified the ciphertext.
+ *  - `v1`: format version, so the format can change in the future without breaking what is stored.
  *
- * `contexto` (datos asociados, «AAD»): un texto que NO se guarda cifrado pero SÍ debe coincidir al
- * descifrar. Sirve para atar un valor a su sitio (p. ej. `servidor:ID`): si alguien copia el valor
- * cifrado de una fila a otra, el descifrado falla.
+ * `contexto` (associated data, "AAD"): a text that is NOT stored encrypted but MUST match when
+ * decrypting. It binds a value to its place (e.g. `servidor:ID`): if someone copies the encrypted
+ * value from one row to another, decryption fails.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const LONGITUD_CLAVE = 32; // AES-256
-const LONGITUD_IV = 12; // el tamaño recomendado para GCM
+const LONGITUD_IV = 12; // the size recommended for GCM
 const VERSION = "v1";
 
-/** Genera una clave aleatoria de 32 bytes (criptográficamente segura). */
+/** Generates a random 32-byte key (cryptographically secure). */
 export function generarClave(): Buffer {
   return randomBytes(LONGITUD_CLAVE);
 }
 
-/** Convierte una clave en base64 (como se guarda en el entorno) en bytes, comprobando su longitud. */
+/** Converts a base64 key (as stored in the environment) into bytes, checking its length. */
 export function claveDesdeBase64(base64: string): Buffer {
   const clave = Buffer.from(base64, "base64");
   if (clave.length !== LONGITUD_CLAVE) {
@@ -56,7 +56,7 @@ export function descifrar(clave: Buffer, cifrado: string, contexto = ""): string
   try {
     return Buffer.concat([descifrador.update(datos), descifrador.final()]).toString("utf8");
   } catch {
-    // Mensaje genérico a propósito: no revelar si falló la clave, el contexto o la integridad.
+    // Generic message on purpose: do not reveal whether the key, the context or the integrity check failed.
     throw new Error("No se pudo descifrar (clave, contexto o datos no válidos)");
   }
 }

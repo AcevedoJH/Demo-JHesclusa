@@ -1,33 +1,33 @@
 /**
- * Protección CSRF (doc 06, doc 30 §2). Dos defensas a la vez:
+ * CSRF protection. Two defences at once:
  *
- *  1. TOKEN «doble envío» firmado: `GET /csrf` pone una cookie aleatoria y devuelve un token que es
- *     la HMAC de ese valor con un secreto del servidor. Las peticiones que modifican (POST/PUT/PATCH/
- *     DELETE) deben enviar el token en `X-CSRF-Token`. Una web de otro dominio no puede leer la cookie
- *     ni calcular el token.
- *  2. COMPROBACIÓN DE ORIGEN: si la petición trae `Origin`, debe ser el del panel. Si no lo trae, el
- *     navegador debe haber marcado la petición como del mismo sitio (`Sec-Fetch-Site`).
+ *  1. Signed "double-submit" TOKEN: `GET /csrf` sets a random cookie and returns a token that is
+ *     the HMAC of that value with a server secret. Requests that modify data (POST/PUT/PATCH/
+ *     DELETE) must send the token in `X-CSRF-Token`. A web page from another domain can neither read the cookie
+ *     nor compute the token.
+ *  2. ORIGIN CHECK: if the request carries `Origin`, it must be the panel's. If it does not, the
+ *     browser must have marked the request as same-site (`Sec-Fetch-Site`).
  *
- * Además, la cookie de sesión es `SameSite=Lax`, que ya frena la mayoría de ataques.
+ * On top of that, the session cookie is `SameSite=Lax`, which already stops most attacks.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export function nombreCookieCsrf(produccion: boolean): string {
-  // El prefijo __Host- obliga al navegador a aceptarla solo por HTTPS y sin dominio (más seguro).
+  // The __Host- prefix forces the browser to accept it only over HTTPS and without a domain (more secure).
   return produccion ? "__Host-jah-csrf" : "jah-csrf";
 }
 
-/** Valor nuevo para la cookie CSRF. */
+/** New value for the CSRF cookie. */
 export function nuevoValorCsrf(): string {
   return randomBytes(32).toString("base64url");
 }
 
-/** El token que se entrega al cliente para un valor de cookie dado. */
+/** The token handed to the client for a given cookie value. */
 export function tokenCsrf(secreto: string, valorCookie: string): string {
   return createHmac("sha256", secreto).update(`csrf:${valorCookie}`).digest("base64url");
 }
 
-/** Lee una cookie concreta de la cabecera `Cookie`. */
+/** Reads a specific cookie from the `Cookie` header. */
 export function leerCookie(cabeceraCookie: string | null, nombre: string): string | null {
   if (!cabeceraCookie) return null;
   for (const trozo of cabeceraCookie.split(";")) {
@@ -37,7 +37,7 @@ export function leerCookie(cabeceraCookie: string | null, nombre: string): strin
   return null;
 }
 
-/** Comparación en tiempo constante (no revela cuántos caracteres coinciden). */
+/** Constant-time comparison (does not reveal how many characters match). */
 function iguales(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -53,12 +53,12 @@ export function tokenCsrfValido(
   return iguales(tokenCsrf(secreto, valorCookie), tokenRecibido);
 }
 
-/** ¿La petición viene del propio panel? (`origenPermitido` = `new URL(APP_URL).origin`). */
+/** Does the request come from the panel itself? (`origenPermitido` = `new URL(APP_URL).origin`). */
 export function origenValido(req: Request, origenPermitido: string): boolean {
   const origen = req.headers.get("origin");
   if (origen) return origen === origenPermitido;
   const sitio = req.headers.get("sec-fetch-site");
-  // Sin Origin: se acepta solo si el navegador dice que es del mismo sitio (o una navegación directa).
+  // No Origin: accepted only if the browser says it is same-site (or a direct navigation).
   return sitio === "same-origin" || sitio === "none";
 }
 

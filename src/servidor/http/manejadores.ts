@@ -1,7 +1,7 @@
 /**
- * Manejadores de la API de acceso y cuenta (`/api/v1`, doc 30 §3 y §8). Cada uno recibe la petición
- * (Web `Request`) y el contexto del servidor y devuelve una `Response`. No importan Next.js (ADR-022):
- * los archivos de `src/app/api/` son envoltorios de una línea.
+ * Handlers of the sign-in and account API (`/api/v1`). Each one receives the request
+ * (Web `Request`) and the server context and returns a `Response`. They import nothing from Next.js:
+ * the files in `src/app/api/` are one-line wrappers.
  */
 import { z } from "zod";
 import { guardarAjustes, obtenerAjustes, ErrorAjustesNoValidos } from "../ajustes/servicio";
@@ -33,24 +33,24 @@ import {
 import { nombreCookieCsrf, nuevoValorCsrf, leerCookie, tokenCsrf } from "./csrf";
 import { ErrorHttp, demasiadasPeticiones, noEncontrado, prohibido, validacion } from "./errores";
 
-/** Respuesta del servidor de acceso cuando algo sale mal → nuestro error. */
+/** Response of the sign-in server when something goes wrong → our error. */
 async function errorDeLibreria(r: Response, porDefecto: ErrorHttp): Promise<ErrorHttp> {
   await r.body?.cancel();
   return porDefecto;
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* CSRF                                                                                       */
+/* CSRF */
 /* ------------------------------------------------------------------------------------------ */
 
-/** `GET /csrf`: entrega el token y, si hace falta, pone la cookie aleatoria con la que se firma. */
+/** `GET /csrf`: delivers the token and, if needed, sets the random cookie it is signed with. */
 export async function csrf(req: Request, srv: Servidor): Promise<Response> {
   const nombre = nombreCookieCsrf(srv.produccion);
   let valor = leerCookie(req.headers.get("cookie"), nombre);
   const cabeceras = new Headers();
   if (!valor) {
     valor = nuevoValorCsrf();
-    // HttpOnly: el JavaScript de la página no la lee; solo viaja con las peticiones.
+    // HttpOnly: the page's JavaScript cannot read it; it only travels with requests.
     cabeceras.append(
       "set-cookie",
       `${nombre}=${valor}; Path=/; HttpOnly; SameSite=Lax${srv.produccion ? "; Secure" : ""}`,
@@ -60,16 +60,16 @@ export async function csrf(req: Request, srv: Servidor): Promise<Response> {
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Acceso                                                                                     */
+/* Sign-in */
 /* ------------------------------------------------------------------------------------------ */
 
 const Credenciales = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) });
 
 /**
- * `POST /auth/login`. Sin 2FA activado: abre sesión y devuelve el perfil. Con 2FA: NO abre sesión;
- * responde `{ two_factor_required: true }` y la interfaz pide el código (`/auth/login/2fa`).
+ * `POST /auth/login`. Without 2FA enabled: opens a session and returns the profile. With 2FA: does NOT open a session;
+ * it answers `{ two_factor_required: true }` and the interface asks for the code (`/auth/login/2fa`).
  */
-/** En los primeros días de una cuenta se compara su IP con las de cuentas penalizadas (solo señal, doc 11 §12.4). */
+/** In an account's first days its IP is compared with those of penalised accounts (signal only). */
 export async function vigilarPrimerosAccesos(
   srv: Servidor,
   idUsuario: string,
@@ -83,7 +83,7 @@ export async function vigilarPrimerosAccesos(
     await comprobarEvasion(srv.bd, srv.claveSello, idUsuario, ip, "login");
 }
 
-/** Aviso de dispositivo nuevo: pone la cookie del navegador (si hace falta) y, si procede, manda el correo. */
+/** New-device notice: sets the browser cookie (if needed) and, where appropriate, sends the email. */
 export async function marcarDispositivo(
   srv: Servidor,
   req: Request,
@@ -98,7 +98,7 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
   const { email, password } = await leerJson(req, Credenciales);
   const ip = ipDe(req);
 
-  // Antes de comprobar nada: ¿esta cuenta o esta IP están bloqueadas por demasiados fallos?
+  // Before checking anything: is this account or this IP blocked because of too many failures?
   const espera = srv.limitador.bloqueo(ip, email);
   if (espera !== null)
     throw demasiadasPeticiones(
@@ -115,8 +115,8 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
     await r.body?.cancel();
     const bloqueo = srv.limitador.registrarFallo(ip, email);
     if (bloqueo !== null) avisarIntentosFallidos(srv, email, bloqueo, idiomaDe(req));
-    // Si el correo escrito es de una cuenta, el fallo se apunta en SU historial (id, nunca el texto escrito: quien
-    // se equivoca puede haber tecleado una contraseña o el correo de otra persona). Si no existe, solo la IP.
+    // If the email typed belongs to an account, the failure is recorded in ITS history (id, never the typed text: whoever
+    // makes a mistake may have typed a password or somebody else's email). If it does not exist, only the IP.
     const [cuenta] = await srv.bd
       .select({ id: user.id })
       .from(user)
@@ -127,10 +127,10 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
       accion: "acceso.login_fallido",
       ip,
     });
-    // El fallo que bloquea la cuenta ya dice cuánto hay que esperar (si no, la persona no sabría que está bloqueada
-    // hasta el intento siguiente). No revela nada: el bloqueo se lleva por correo escrito, exista o no la cuenta.
+    // The failure that blocks the account already says how long to wait (otherwise the person would not know they are blocked
+    // until the next attempt). It reveals nothing: the block is kept per typed email, whether or not the account exists.
     if (bloqueo !== null) throw demasiadasPeticiones(bloqueo, srv.limitador.fallos(email));
-    // Mismo error si el correo no existe o la contraseña es incorrecta (no revela cuál de los dos).
+    // Same error whether the email does not exist or the password is wrong (it does not reveal which one).
     throw new ErrorHttp(401, "invalid_credentials");
   }
   const cuerpo = (await r.json()) as {
@@ -140,7 +140,7 @@ export async function login(req: Request, srv: Servidor): Promise<Response> {
   };
   const cabeceras = cookiesDe(r);
   if (cuerpo.twoFactorRedirect) {
-    // Qué segundo factor tiene (para que la pantalla ofrezca «enviar código al correo» o pida el de la aplicación).
+    // Which second factor they have (so the screen offers "send code by email" or asks for the app's code).
     const [cuenta] = await srv.bd
       .select({ id: user.id })
       .from(user)
@@ -167,11 +167,11 @@ const CodigoDosFactores = z.union([
   z.object({ recovery_code: z.string().min(4).max(32) }),
 ]);
 
-/** `POST /auth/login/2fa`: segundo paso del acceso con el código de la app o un código de recuperación. */
+/** `POST /auth/login/2fa`: second step of sign-in with the app's code or a recovery code. */
 export async function loginDosFactores(req: Request, srv: Servidor): Promise<Response> {
   const cuerpo = await leerJson(req, CodigoDosFactores);
   const ip = ipDe(req);
-  // Los intentos de código fallidos cuentan contra la IP (la propia librería además bloquea la cuenta).
+  // Failed code attempts count against the IP (the library itself also blocks the account).
   const espera = srv.limitador.bloqueo(ip, "2fa:" + ip);
   if (espera !== null) throw demasiadasPeticiones(espera);
 
@@ -210,21 +210,21 @@ export async function loginDosFactores(req: Request, srv: Servidor): Promise<Res
   return json(perfil, 200, cabeceras);
 }
 
-/** `POST /auth/logout`: cierra esta sesión (y borra la cookie). */
+/** `POST /auth/logout`: closes this session (and deletes the cookie). */
 export async function logout(req: Request, srv: Servidor): Promise<Response> {
   const r = await srv.auth.api.signOut({ headers: req.headers, asResponse: true });
   await r.body?.cancel();
   return sinContenido(cookiesDe(r));
 }
 
-/** `GET /me`: el perfil de la persona con sesión (`401` si nadie ha entrado). */
+/** `GET /me`: the profile of the signed-in person (`401` if nobody has signed in). */
 export async function yo(req: Request, srv: Servidor): Promise<Response> {
-  // `?probe=1` es la pregunta «¿hay sesión?» que hace la interfaz al cargar cualquier página: sin sesión responde
-  // `200 null` en vez de `401`, para que un visitante anónimo no vea un error rojo en la consola del navegador.
+  // `?probe=1` is the question "is there a session?" the interface asks when loading any page: without a session it answers
+  // `200 null` instead of `401`, so an anonymous visitor does not see a red error in the browser console.
   const sondeo = new URL(req.url).searchParams.get("probe") === "1";
   let s;
   try {
-    s = await exigirSesionLimitada(req, srv); // también con la cuenta suspendida: la interfaz necesita saber quién es
+    s = await exigirSesionLimitada(req, srv); // also with the account suspended: the interface needs to know who it is
   } catch (err) {
     if (sondeo && err instanceof ErrorHttp && err.status === 401) return json(null);
     throw err;
@@ -238,12 +238,12 @@ export async function yo(req: Request, srv: Servidor): Promise<Response> {
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Seguridad de la cuenta                                                                     */
+/* Account security */
 /* ------------------------------------------------------------------------------------------ */
 
 const SoloClave = z.object({ password: z.string().min(1).max(128) });
 
-/** `POST /auth/2fa/start {password}`: reautentica y devuelve el secreto para la app autenticadora. */
+/** `POST /auth/2fa/start {password}`: re-authenticates and returns the secret for the authenticator app. */
 export async function dosFactoresIniciar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const { password } = await leerJson(req, SoloClave);
@@ -255,7 +255,7 @@ export async function dosFactoresIniciar(req: Request, srv: Servidor): Promise<R
     return json({ secret: secreto, otpauth_uri: inicio.totpURI });
   } catch (e) {
     if (e instanceof ErrorHttp) throw e;
-    // Contraseña incorrecta o 2FA ya activado.
+    // Wrong password or 2FA already enabled.
     const ya = (await srv.bd.select().from(user).where(eq(user.id, s.idUsuario)))[0]
       ?.twoFactorEnabled;
     throw ya ? new ErrorHttp(409, "conflict") : new ErrorHttp(403, "invalid_password");
@@ -264,7 +264,7 @@ export async function dosFactoresIniciar(req: Request, srv: Servidor): Promise<R
 
 const Codigo6 = z.object({ code: z.string().regex(/^\d{6}$/) });
 
-/** `POST /auth/2fa/confirm {code}`: confirma con un código y entrega los códigos de recuperación UNA vez. */
+/** `POST /auth/2fa/confirm {code}`: confirms with a code and hands over the recovery codes ONCE. */
 export async function dosFactoresConfirmar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const { code } = await leerJson(req, Codigo6);
@@ -275,7 +275,7 @@ export async function dosFactoresConfirmar(req: Request, srv: Servidor): Promise
   });
   if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(422, "invalid_code"));
   const cabeceras = cookiesDe(r);
-  // Los códigos de recuperación se guardan cifrados: aquí se leen para mostrarlos esta única vez.
+  // Recovery codes are stored encrypted: they are read here to show them this one time.
   const { backupCodes } = await srv.auth.api.viewBackupCodes({ body: { userId: s.idUsuario } });
   await anotar(srv.bd, {
     actor: s.idUsuario,
@@ -287,16 +287,16 @@ export async function dosFactoresConfirmar(req: Request, srv: Servidor): Promise
 }
 
 /**
- * `POST /auth/login/2fa/email/send`: manda el código al correo durante el acceso (segundo paso). Solo existe para
- * quien eligió el correo como segundo factor: a quien tiene aplicación autenticadora no se le envía nada (el envío
- * se descarta en `dosFactoresCorreo.ts`), pero la respuesta es igual para no revelarlo.
+ * `POST /auth/login/2fa/email/send`: sends the code by email during sign-in (second step). It only exists for
+ * whoever chose email as their second factor: someone with an authenticator app is sent nothing (the send
+ * is discarded in `dosFactoresCorreo.ts`), but the response is the same so as not to reveal it.
  */
 export async function loginCodigoCorreo(req: Request, srv: Servidor): Promise<Response> {
   const ip = ipDe(req);
   const clave = "2fa-correo:" + ip;
   const espera = srv.limitador.bloqueo(ip, clave);
   if (espera !== null) throw demasiadasPeticiones(espera);
-  // Cada envío cuenta como un intento: tras 5 seguidos hay que esperar (evita llenar el buzón de otra persona).
+  // Each send counts as an attempt: after 5 in a row they must wait (avoids filling somebody else's mailbox).
   srv.limitador.registrarFallo(ip, clave);
   const r = await srv.auth.api.sendTwoFactorOTP({ headers: req.headers, asResponse: true });
   if (!r.ok) throw await errorDeLibreria(r, new ErrorHttp(401, "unauthenticated"));
@@ -305,15 +305,15 @@ export async function loginCodigoCorreo(req: Request, srv: Servidor): Promise<Re
 }
 
 /**
- * `POST /auth/2fa/email/start {password}`: empieza a activar el 2FA por correo (solo usuarios normales). Reconfirma
- * la contraseña, quita cualquier intento a medias de aplicación y manda el primer código.
+ * `POST /auth/2fa/email/start {password}`: starts enabling 2FA by email (regular users only). Re-confirms the
+ * password, removes any half-done app attempt and sends the first code.
  */
 export async function dosFactoresCorreoIniciar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const { password } = await leerJson(req, SoloClave);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
-  // Titular y delegados deben usar la aplicación autenticadora (factor fuerte).
+  // The owner and delegates must use the authenticator app (strong factor).
   if ((persona.rol as Rol) !== "user") throw prohibido("two_factor_required");
   if (persona.twoFactorEnabled) throw new ErrorHttp(409, "conflict");
   const ip = ipDe(req);
@@ -333,7 +333,7 @@ export async function dosFactoresCorreoIniciar(req: Request, srv: Servidor): Pro
   return sinContenido();
 }
 
-/** `POST /auth/2fa/email/confirm {code}`: con el código recibido queda activado el 2FA por correo. */
+/** `POST /auth/2fa/email/confirm {code}`: with the code received, 2FA by email becomes enabled. */
 export async function dosFactoresCorreoConfirmar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const { code } = await leerJson(req, Codigo6);
@@ -356,7 +356,7 @@ export async function dosFactoresCorreoConfirmar(req: Request, srv: Servidor): P
   return json({ method: "email" }, 200, cabeceras);
 }
 
-/** `POST /auth/2fa/disable {password}`: lo desactiva (nunca a quien administra: es obligatorio). */
+/** `POST /auth/2fa/disable {password}`: disables it (never for whoever administers: it is mandatory). */
 export async function dosFactoresDesactivar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const { password } = await leerJson(req, SoloClave);
@@ -382,21 +382,20 @@ const CambioClave = z.object({
   current_password: z.string().min(1).max(128),
   new_password: z.string().min(LONGITUD_MINIMA_CONTRASENA).max(128),
   /**
-   * Decisión de la persona (doc 20 §3.6). Por defecto, `false`: se cierran TODAS las sesiones, también la de este
-   * dispositivo, y hay que volver a entrar con la contraseña nueva. Con `true` (casilla «Mantener abiertas mis
-   * sesiones») no se cierra ninguna.
+   * The person's decision. By default, `false`: ALL sessions are closed, also this device's, and they must sign in
+   * again with the new password. With `true` (checkbox "Keep my sessions open") none is closed.
    */
   keep_sessions: z.boolean().default(false),
   /**
-   * Alternativa más fina (punto 11, 2026-12-16): `all` (cierra todas, también esta), `others` (cierra las demás y esta
-   * sigue abierta) o `none` (mantiene todas). Si falta, manda `keep_sessions` (`true` = `none`, `false` = `all`).
+   * Finer alternative: `all` (closes all, this one too), `others` (closes the rest and this one stays open) or `none`
+   * (keeps all). If missing, `keep_sessions` is used (`true` = `none`, `false` = `all`).
    */
   close_sessions: z.enum(["all", "others", "none"]).optional(),
 });
 
 /**
- * `POST /auth/password/change`: cambia la contraseña. Por defecto CIERRA TODAS las sesiones (también esta) y la persona
- * vuelve a entrar con la nueva; con `keep_sessions: true` las mantiene todas abiertas (doc 20 §3.6).
+ * `POST /auth/password/change`: changes the password. By default it CLOSES ALL sessions (this one too) and the person
+ * signs in again with the new one; with `keep_sessions: true` it keeps them all open.
  */
 export async function cambiarClave(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
@@ -427,10 +426,10 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
           : "password.cambiar",
     ip: ipDe(req),
   });
-  // `none` y `others`: esta sesión sigue abierta (la librería ya renovó su cookie en `r`).
+  // `none` and `others`: this session stays open (the library already renewed its cookie in `r`).
   if (modo !== "all") return sinContenido(cookiesDe(r));
-  // Se cierra también ESTA sesión: la librería acaba de abrir una nueva para este dispositivo (cookie en `r`); se usa
-  // esa misma cookie para cerrarla con las vías normales y se borra cualquier resto, de modo que no queda ninguna.
+  // THIS session is closed too: the library has just opened a new one for this device (cookie in `r`); that same cookie
+  // is used to close it through the normal routes and any leftover is deleted, so none remains.
   const cookieNueva = r.headers
     .getSetCookie()
     .map((c) => c.split(";")[0])
@@ -444,14 +443,14 @@ export async function cambiarClave(req: Request, srv: Servidor): Promise<Respons
 }
 
 /**
- * `POST /auth/reauth {password}`: la persona vuelve a escribir su contraseña y, durante 5 minutos, esta sesión
- * cuenta como «recién confirmada» para las acciones delicadas (alta de servidores). Los fallos cuentan contra la
- * cuenta y la IP (mismo límite progresivo que el acceso). Responde `204`; contraseña incorrecta, `403 reauth_failed`.
+ * `POST /auth/reauth {password}`: the person types their password again and, for 5 minutes, this session
+ * counts as "freshly confirmed" for sensitive actions (adding servers). Failures count against the
+ * account and the IP (same progressive limit as sign-in). Answers `204`; wrong password, `403 reauth_failed`.
  */
 /**
- * Comprueba la contraseña de una cuenta (la de acceso, argon2id). Los fallos cuentan contra la cuenta (`limite`) y la
- * IP con el mismo límite progresivo que el acceso; contraseña incorrecta → `403 reauth_failed`. Lo usan la
- * reautenticación y la baja de la cuenta.
+ * Checks an account's password (the sign-in one, argon2id). Failures count against the account (`limite`) and the
+ * IP with the same progressive limit as sign-in; wrong password → `403 reauth_failed`. Used by
+ * re-authentication and by account deletion.
  */
 export async function exigirClaveDeCuenta(
   srv: Servidor,
@@ -495,7 +494,7 @@ export async function reautenticar(req: Request, srv: Servidor): Promise<Respons
   return sinContenido();
 }
 
-/** `POST /auth/logout-others`: cierra todas las sesiones menos esta. */
+/** `POST /auth/logout-others`: closes all sessions but this one. */
 export async function cerrarOtrasSesiones(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const r = await srv.auth.api.revokeOtherSessions({ headers: req.headers, asResponse: true });
@@ -510,10 +509,10 @@ export async function cerrarOtrasSesiones(req: Request, srv: Servidor): Promise<
 }
 
 /**
- * `DELETE /me/sessions/:id`: cierra UNA sesión concreta de la lista de «Mi cuenta» (p. ej. el móvil que se perdió).
- * Reglas: solo se pueden cerrar sesiones PROPIAS (si el id es de otra persona, o no existe, la respuesta es la misma
- * `404`, para no revelar qué ids existen) y la sesión actual no (para salir de esta está `POST /auth/logout`;
- * `409 current_session`). No pide contraseña: es una acción que solo reduce acceso. Respuesta `204`.
+ * `DELETE /me/sessions/:id`: closes ONE specific session from the "My account" list (e.g. a lost phone).
+ * Rules: only the person's OWN sessions can be closed (if the id belongs to someone else, or does not exist, the answer is the same
+ * `404`, so as not to reveal which ids exist) and not the current session (to leave this one there is `POST /auth/logout`;
+ * `409 current_session`). It asks for no password: it is an action that only reduces access. Answers `204`.
  */
 export async function cerrarSesion(
   req: Request,
@@ -538,7 +537,7 @@ export async function cerrarSesion(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Ajustes                                                                                    */
+/* Settings */
 /* ------------------------------------------------------------------------------------------ */
 
 /** `GET /me/settings`. */
@@ -611,9 +610,9 @@ const CambiosAjustes = z.object({
 });
 
 /**
- * `POST /me/activity` (204): el navegador avisa de que la PERSONA está usando el panel (teclado, ratón, toque). Es lo
- * único que renueva el reloj de «cerrar la sesión por inactividad»: las peticiones automáticas (avisos, estado de
- * servidores…) no cuentan, o la sesión no se cerraría nunca.
+ * `POST /me/activity` (204): the browser reports that the PERSON is using the panel (keyboard, mouse, touch). It is the
+ * only thing that renews the "sign out after inactivity" clock: automatic requests (notices, server status…)
+ * do not count, or the session would never close.
  */
 export async function actividadRegistrar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
@@ -624,13 +623,13 @@ export async function actividadRegistrar(req: Request, srv: Servidor): Promise<R
   return sinContenido();
 }
 
-/** `PUT /me/settings`: solo se envía lo que cambia. */
+/** `PUT /me/settings`: only what changes is sent. */
 export async function ajustesGuardar(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
   const cambios = await leerJson(req, CambiosAjustes);
   try {
     const r = await guardarAjustes(srv.bd, s.idUsuario, cambios);
-    // Pausa general: se iguala YA con el MCP multiuso (si no contesta, el reconciliador periódico lo reintenta).
+    // General pause: synchronised NOW with the multipurpose MCP (if it does not answer, the periodic reconciler retries).
     if (cambios.preferences?.pause !== undefined) {
       try {
         await conciliarPausaPersona(srv, s.idUsuario);

@@ -1,9 +1,9 @@
 /**
- * Abre una sesión SIN contraseña (acceso con un proveedor), con la misma cookie que el acceso normal.
+ * Opens a session WITHOUT a password (sign-in with a provider), with the same cookie as the normal sign-in.
  *
- * Better Auth solo crea sesiones desde sus propios formularios (correo + contraseña). Aquí se usa su adaptador interno
- * para crear la fila de sesión y se firma la cookie con el mismo secreto y los mismos atributos que usa él, así
- * `getSession` la reconoce igual que a cualquier otra.
+ * Better Auth only creates sessions from its own forms (email + password). Here its internal adapter is used
+ * to create the session row and the cookie is signed with the same secret and the same attributes it uses,
+ * so `getSession` recognises it like any other.
  */
 import { serializeSignedCookie } from "better-call";
 import { ipDe, type Servidor } from "../../http/contexto";

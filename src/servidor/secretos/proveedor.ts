@@ -1,20 +1,20 @@
 /**
- * Interfaz `ProveedorSecretos` (doc 24 §11): TODO secreto del servidor se pide a través de ella.
+ * `ProveedorSecretos` interface: EVERY server secret is requested through it.
  *
- * Por qué existe: hoy los secretos salen de variables de entorno o de ficheros de Docker; mañana
- * (hito 2) la clave maestra vendrá del guardián (un Worker de Cloudflare). Si el resto del código
- * pidiera `process.env.LO_QUE_SEA` directamente, cambiar de origen obligaría a tocar todo.
- * Con esta interfaz, solo se cambia la clase que se entrega al arrancar.
+ * Why it exists: today secrets come from environment variables or Docker files; tomorrow the master key
+ * will come from a remote guardian (a Cloudflare Worker). If the rest of the code asked for
+ * `process.env.WHATEVER` directly, changing the source would mean touching everything.
+ * With this interface, only the class handed over at startup changes.
  */
 
-/** Nombres de secretos que existen. Añadir uno nuevo exige añadirlo aquí (y al inventario del doc 24 §5). */
+/** Names of the secrets that exist. Adding a new one requires adding it here (and to the secrets inventory). */
 export type NombreSecreto =
   | "ENCRYPTION_KEY"
   | "BETTER_AUTH_SECRET"
   | "AVISOS_SIGNING_SECRET"
   | "FORMS_SIGNING_SECRET"
   | "FORMS_SIGNING_SECRET_NEXT"
-  // Acceso con proveedores (BE-15, doc 20 §3.2 ter): opcionales; un proveedor sin sus dos valores queda desactivado.
+  // Sign-in with providers: optional; a provider without both of its values stays disabled.
   | "OAUTH_GOOGLE_CLIENT_ID"
   | "OAUTH_GOOGLE_CLIENT_SECRET"
   | "OAUTH_MICROSOFT_CLIENT_ID"
@@ -23,13 +23,13 @@ export type NombreSecreto =
   | "OAUTH_GITHUB_CLIENT_SECRET";
 
 export interface ProveedorSecretos {
-  /** Devuelve el valor del secreto, o lanza `ErrorSecretoNoEncontrado` si no existe. */
+  /** Returns the secret's value, or throws `ErrorSecretoNoEncontrado` if it does not exist. */
   obtener(nombre: NombreSecreto): Promise<string>;
 }
 
 export class ErrorSecretoNoEncontrado extends Error {
   constructor(public readonly nombre: NombreSecreto) {
-    // El mensaje dice QUÉ falta, nunca su valor.
+    // The message says WHAT is missing, never its value.
     super(`No se encontró el secreto ${nombre}`);
     this.name = "ErrorSecretoNoEncontrado";
   }

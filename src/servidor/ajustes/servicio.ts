@@ -1,6 +1,6 @@
 /**
- * Ajustes de la persona (`GET/PUT /api/v1/me/settings`, doc 30): plazo de la papelera y qué acciones
- * piden segunda confirmación. Forma de la respuesta = la que valida el frontend (`EsquemaAjustes`).
+ * The person's settings (`GET/PUT /api/v1/me/settings`): trash period and which actions
+ * ask for a second confirmation. Response shape = the one the frontend validates (`EsquemaAjustes`).
  */
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
@@ -13,14 +13,14 @@ import {
   type PreferenciasApi,
 } from "./preferencias";
 
-/** Plazos de la papelera aprobados por el titular (2026-11-29). No hay «nunca» (RGPD art. 5.1.e). */
+/** Trash periods approved by the owner. There is no "never" (GDPR art. 5.1.e). */
 export const DIAS_PAPELERA_PERMITIDOS = [7, 14, 30, 60, 90] as const;
 export const DIAS_PAPELERA_POR_DEFECTO = 30;
 
-/** Acciones cuya confirmación se puede desactivar. Las irreversibles NO están: siempre piden confirmar. */
+/** Actions whose confirmation can be switched off. Irreversible ones are NOT here: they always ask for confirmation. */
 const CONFIRMACIONES = ["revoke_token", "revoke_invitation", "trash", "disconnect_server"] as const;
 type ClaveConfirmacion = (typeof CONFIRMACIONES)[number];
-/** Nombre en la API → clave guardada en la base de datos. */
+/** Name in the API → key stored in the database. */
 const CLAVE_BD: Record<ClaveConfirmacion, string> = {
   revoke_token: "revocarToken",
   revoke_invitation: "revocarInvitacion",
@@ -31,13 +31,13 @@ const CLAVE_BD: Record<ClaveConfirmacion, string> = {
 export interface AjustesApi {
   trash_retention_days: number;
   confirmations: Record<ClaveConfirmacion, boolean>;
-  /** Idioma de los correos; `null` = sin elegir. */
+  /** Language of the emails; `null` = not chosen. */
   notification_language: "es" | "en" | null;
-  /** Preferencias por temas (avisos…), ver `preferencias.ts`. */
+  /** Preferences by topic (notices…), see `preferencias.ts`. */
   preferences: PreferenciasApi;
 }
 
-/** Lo que se acepta al guardar: solo lo que cambia. */
+/** What is accepted when saving: only what changes. */
 export interface CambiosAjustesApi {
   trash_retention_days?: number;
   confirmations?: Partial<Record<ClaveConfirmacion, boolean>>;
@@ -45,7 +45,7 @@ export interface CambiosAjustesApi {
   preferences?: CambiosPreferenciasApi;
 }
 
-/** Error de validación: la ruta lo convierte en `422 validation_failed`. */
+/** Validation error: the route turns it into `422 validation_failed`. */
 export class ErrorAjustesNoValidos extends Error {
   constructor(public readonly campo: string) {
     super(`Ajuste no válido: ${campo}`);
@@ -61,7 +61,7 @@ async function leer(bd: Bd, idUsuario: string): Promise<AjustesApi> {
     notification_language: idioma === "es" || idioma === "en" ? idioma : null,
     preferences: normalizarPreferencias(fila?.preferencias),
     trash_retention_days: fila?.diasPapelera ?? DIAS_PAPELERA_POR_DEFECTO,
-    // Lo que no esté guardado vale «pedir confirmación» (el lado seguro).
+    // Whatever is not stored means "ask for confirmation" (the safe side).
     confirmations: {
       revoke_token: guardadas[CLAVE_BD.revoke_token] ?? true,
       revoke_invitation: guardadas[CLAVE_BD.revoke_invitation] ?? true,
@@ -89,7 +89,7 @@ export async function guardarAjustes(
     throw new ErrorAjustesNoValidos("notification_language");
   const confirmaciones = cambios.confirmations ?? {};
   for (const [clave, valor] of Object.entries(confirmaciones)) {
-    // Una clave desconocida (p. ej. una acción irreversible) o un valor que no es verdadero/falso se rechaza.
+    // An unknown key (e.g. an irreversible action) or a value that is not true/false is rejected.
     if (!(CONFIRMACIONES as readonly string[]).includes(clave) || typeof valor !== "boolean") {
       throw new ErrorAjustesNoValidos(`confirmations.${clave}`);
     }

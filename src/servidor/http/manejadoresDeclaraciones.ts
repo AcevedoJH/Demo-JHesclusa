@@ -1,7 +1,7 @@
 /**
- * «Mis declaraciones» (BE-6, paso 6.7): lo que la persona firmó al añadir o reconfirmar servidores externos.
- * Solo lectura y solo las SUYAS. El registro no se borra nunca (aunque quite el servidor: queda `revoked_at`),
- * y la exportación incluye el sello de cada fila y si su cadena está intacta, para poder demostrarlo.
+ * "My declarations": what the person signed when adding or re-confirming external servers.
+ * Read-only and only THEIR OWN. The record is never deleted (even if they remove the server: `revoked_at` remains),
+ * and the export includes each row's seal and whether its chain is intact, so it can be proven.
  */
 import { desc, eq } from "drizzle-orm";
 import { declaracionesConfianza } from "../bd/esquema";
@@ -10,16 +10,16 @@ import { verificarCadena, type FilaDeclaracion } from "../confianza/sello";
 import { exigirSesion, json, type Servidor } from "./contexto";
 import type { Idioma } from "@/lib/preferencias";
 
-/** Tope de seguridad: nadie llega a esto (hay un máximo de externos por persona), pero la consulta queda acotada. */
+/** Safety cap: nobody reaches this (there is a maximum of external servers per person), but the query stays bounded. */
 const MAX_FILAS = 1000;
 
-/** Versión y idioma de `texto_version` (`<versión>/<idioma>`). */
+/** Version and language of `texto_version` (`<version>/<language>`). */
 function partesTexto(textoVersion: string): { version: string; idioma: Idioma } | null {
   const [version, idioma] = textoVersion.split("/");
   return version && (idioma === "es" || idioma === "en") ? { version, idioma } : null;
 }
 
-/** Lo que se enseña en la lista (sin IP, agente ni sellos: eso va en la exportación). */
+/** What is shown in the list (without IP, agent or seals: those go in the export). */
 function declaracionAApi(f: FilaDeclaracion) {
   return {
     id: f.id,
@@ -46,7 +46,7 @@ async function filasDe(srv: Servidor, usuario: string): Promise<FilaDeclaracion[
     .limit(MAX_FILAS);
 }
 
-/** `GET /trust-declarations`: mis declaraciones, de la más reciente a la más antigua (con las revocadas). */
+/** `GET /trust-declarations`: my declarations, newest to oldest (including revoked ones). */
 export async function declaracionesListar(req: Request, srv: Servidor): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);
   const filas = await filasDe(srv, idUsuario);
@@ -54,9 +54,9 @@ export async function declaracionesListar(req: Request, srv: Servidor): Promise<
 }
 
 /**
- * `GET /trust-declarations/export`: todo el registro propio, con el texto exacto que se aceptó, la IP y el
- * agente que se guardaron, el sello de cada fila y el resultado de comprobar la cadena. Es un derecho de acceso
- * (RGPD art. 15) y a la vez la prueba de la declaración.
+ * `GET /trust-declarations/export`: the person's whole record, with the exact text accepted, the IP and
+ * agent stored, each row's seal and the result of checking the chain. It is a right of access
+ * (GDPR art. 15) and at the same time the proof of the declaration.
  */
 export async function declaracionesExportar(req: Request, srv: Servidor): Promise<Response> {
   const { idUsuario } = await exigirSesion(req, srv);

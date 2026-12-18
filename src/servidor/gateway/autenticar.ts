@@ -1,15 +1,15 @@
 /**
- * Autenticación del GATEWAY MCP (`/mcp/<slug>`, doc 02 y ADR-011): comprueba que quien llama trae un token de
- * gateway válido y que ese token da acceso al servidor pedido.
+ * Authentication of the MCP GATEWAY (`/mcp/<slug>`): checks that the caller brings a valid gateway token and that
+ * this token gives access to the requested server.
  *
- * Reglas:
- *  - Solo vale `Authorization: Bearer jhes_…`. NUNCA la cookie de sesión del panel (y, al revés, un token de
- *    gateway no sirve en la API del panel): son dos credenciales distintas para dos usos distintos.
- *  - Un token desconocido, mal formado o REVOCADO recibe EXACTAMENTE la misma respuesta (`401`): quien lo
- *    prueba no averigua si alguna vez existió.
- *  - El servidor se busca entre los de LA PERSONA dueña del token: un `slug` de otra persona da `404`.
- *  - Si el token no incluye ese servidor en su alcance: `403 token_scope`.
- *  - «Último uso» se actualiza como mucho una vez por minuto (evita una escritura por cada llamada).
+ * Rules:
+ *  - Only `Authorization: Bearer jhes_…` is valid. NEVER the panel's session cookie (and, the other way round, a gateway
+ *    token is no use on the panel API): they are two different credentials for two different uses.
+ *  - An unknown, malformed or REVOKED token gets EXACTLY the same response (`401`): whoever
+ *    tries it cannot find out whether it ever existed.
+ *  - The server is looked up among those of the PERSON who owns the token: a `slug` of another person gives `404`.
+ *  - If the token does not include that server in its scope: `403 token_scope`.
+ *  - "Last use" is updated at most once a minute (avoids a write per call).
  */
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { servidoresMcp, tokensGateway, user } from "../bd/esquema";
@@ -27,10 +27,10 @@ export interface ContextoGateway {
   servidor: FilaServidor;
 }
 
-/** Última vez que se anotó un acceso denegado de cada tipo, por token y servidor. */
+/** Last time a denied access of each kind was recorded, per token and server. */
 const ultimoAvisoDenegado = new Map<string, number>();
 
-/** Anota en Actividad un acceso denegado, como mucho una vez por minuto, token, servidor y motivo (un agente que insiste no llena la tabla). */
+/** Records a denied access in Activity, at most once per minute, token, server and reason (an agent that insists does not fill the table). */
 async function anotarAccesoDenegado(
   srv: Servidor,
   token: FilaToken,
@@ -51,13 +51,13 @@ async function anotarAccesoDenegado(
   });
 }
 
-/** Cada cuánto como máximo se escribe el «último uso» de un token. */
+/** How often at most a token's "last use" is written. */
 export const REFRESCO_ULTIMO_USO_MS = 60_000;
 
-/** Largo exacto de un token válido: prefijo + 43 caracteres (32 bytes en base64url). */
+/** Exact length of a valid token: prefix + 43 characters (32 bytes in base64url). */
 const LARGO_TOKEN = PREFIJO_TOKEN.length + 43;
 
-/** El token de `Authorization: Bearer …`, o `null` si falta o no tiene la forma de un token nuestro. */
+/** The token from `Authorization: Bearer …`, or `null` if it is missing or does not have the shape of one of ours. */
 function tokenDe(req: Request): string | null {
   const m = /^Bearer ([A-Za-z0-9_-]+)$/i.exec(req.headers.get("authorization")?.trim() ?? "");
   const valor = m?.[1];
@@ -78,12 +78,12 @@ export async function autenticarGateway(
     .select()
     .from(tokensGateway)
     .where(eq(tokensGateway.huella, huellaDe(valor)));
-  // Revocado o CADUCADO: misma respuesta que un token desconocido.
+  // Revoked or EXPIRED: same response as an unknown token.
   if (!token || token.revocadoEn) throw noAutenticado();
   if (token.expiraEn && token.expiraEn.getTime() <= ahora()) throw noAutenticado();
 
-  // Cuenta SUSPENDIDA por moderación (BE-6, 6.8): sus tokens no sirven a ningún servidor (los externos son de
-  // terceros y no se les sigue enviando nada en nombre de una cuenta suspendida). Misma respuesta para todos.
+  // Account SUSPENDED by moderation: its tokens serve no server (external ones belong to
+  // third parties and nothing more is sent on behalf of a suspended account). Same response for everybody.
   const [persona] = await srv.bd
     .select({ suspendidoEn: user.suspendidoEn })
     .from(user)
@@ -101,8 +101,8 @@ export async function autenticarGateway(
     throw new ErrorHttp(403, "token_scope");
   }
 
-  // Servidor EXTERNO desactivado por el titular para todos, o en un dominio bloqueado (BE-6, 6.8): el agente no lo
-  // usa aunque la persona lo tenga conectado y firmado. Se anota en Actividad (con el mismo control de frecuencia).
+  // EXTERNAL server disabled by the owner for everybody, or on a blocked domain: the agent does not
+  // use it even if the person has it connected and signed. It is recorded in Activity (with the same rate control).
   if (servidor.origen === "external") {
     const bloqueado = servidor.desactivadoPorTitular
       ? "server_disabled"
@@ -115,22 +115,22 @@ export async function autenticarGateway(
     }
   }
 
-  // Servidor DESCONECTADO por la persona (ADR-031): el agente no puede usarlo (sus tokens siguen vivos y vuelven a
-  // servir al reconectarlo). Se anota en Actividad, como mucho una vez por minuto y token (un agente que insiste
-  // no llena la tabla).
+  // Server DISCONNECTED by the person: the agent cannot use it (its tokens stay alive and serve again
+  // when reconnected). It is recorded in Activity, at most once per minute and token (an agent that insists
+  // does not fill the table).
   if (!servidor.conectado) {
     await anotarAccesoDenegado(srv, token, servidor, "server_disconnected", ahora());
     throw new ErrorHttp(503, "server_disconnected");
   }
 
-  // Servidor EXTERNO que cambió sus herramientas desde que la persona firmó: no se usa hasta que lo reconfirme
-  // (BE-6, 6.6). Se anota en Actividad (con el mismo control de frecuencia).
+  // EXTERNAL server that changed its tools since the person signed: it is not used until they re-confirm.
+  // It is recorded in Activity (with the same rate control).
   if (servidor.origen === "external" && servidor.requiereReconfirmacion) {
     await anotarAccesoDenegado(srv, token, servidor, "reconfirmation_required", ahora());
     throw new ErrorHttp(403, "reconfirmation_required");
   }
 
-  // Último uso: solo si nunca se usó o hace más de un minuto (un UPDATE condicional, sin leer antes).
+  // Last use: only if it was never used or more than a minute ago (a conditional UPDATE, with no read first).
   const t = ahora();
   await srv.bd
     .update(tokensGateway)

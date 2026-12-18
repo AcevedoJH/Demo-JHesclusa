@@ -1,6 +1,6 @@
 /**
- * Perfil de la persona con sesión (`GET /api/v1/me` y respuesta del login). Doc 30 §3 «Perfil».
- * Forma de la respuesta = lo que valida el frontend (`EsquemaYo`): campos en `snake_case`.
+ * Profile of the signed-in person (`GET /api/v1/me` and the login response).
+ * Response shape = what the frontend validates (`EsquemaYo`): fields in `snake_case`.
  */
 import { metodoDosFactores } from "./dosFactoresCorreo";
 import { and, desc, eq, gt } from "drizzle-orm";
@@ -13,35 +13,35 @@ export type Permiso = PermisoAdmin;
 
 export interface Perfil {
   email: string;
-  /** Nombre de usuario (el visible). */
+  /** User name (the visible one). */
   name: string;
-  /** Nombre completo real (solo moderación) y fecha en que declaró que es verdadero; avatar prediseñado. */
+  /** Real full name (moderation only) and the date on which they declared it true; preset avatar. */
   full_name: string | null;
   full_name_declared_on: string;
   avatar: string | null;
   role: Rol;
   permissions: Permiso[];
-  /** Momento exacto (ISO) en que caducan los permisos delegados; `null` = no caducan o no es delegado. */
+  /** Exact moment (ISO) when the delegated permissions expire; `null` = they do not expire or the person is not a delegate. */
   permissions_expire_at: string | null;
   pending_email: string | null;
-  /** Correo de recuperación opcional y si ya está confirmado con su enlace (doc 20 §3.3). */
+  /** Optional recovery email and whether it has been confirmed through its link. */
   recovery_email: string | null;
   recovery_email_verified: boolean;
-  /** ¿Ha confirmado el correo con el enlace que se le mandó? (BE-12 a4) */
+  /** Has the person confirmed the email through the link that was sent? */
   email_verified: boolean;
-  /** Fecha (AAAA-MM-DD) de la declaración de mayoría de edad; vacío si no hay (el titular no la hace). */
+  /** Date (YYYY-MM-DD) of the declaration of being of age; empty if there is none (the owner does not make one). */
   age_declared_on: string;
   two_factor_enabled: boolean;
-  /** Cómo la tiene: aplicación autenticadora (`totp`, factor fuerte) o código por correo (`email`). */
+  /** How they have it: authenticator app (`totp`, strong factor) or email code (`email`). */
   two_factor_method: "totp" | "email" | null;
   passkeys: { id: string; name: string; created_on: string }[];
   sessions: { id: string; device: string; last_activity_at: string; current: boolean }[];
   deletion_scheduled_for: string | null;
-  /** Por qué hay baja programada: la pidió la persona o la programó el sistema por inactividad (12 meses). */
+  /** Why a deletion is scheduled: the person asked for it, or the system scheduled it for inactivity (12 months). */
   deletion_reason: "user" | "inactivity" | null;
 }
 
-/** Nombre legible del dispositivo a partir del `User-Agent` (sin librerías: lo justo para reconocerlo). */
+/** Readable device name from the `User-Agent` (no libraries: just enough to recognise it). */
 export function nombreDeDispositivo(userAgent: string | null): string {
   if (!userAgent) return "Dispositivo desconocido";
   const navegador = /Edg\//.test(userAgent)
@@ -70,9 +70,9 @@ export function nombreDeDispositivo(userAgent: string | null): string {
 }
 
 /**
- * Permisos de administración vigentes: el titular tiene todos; un usuario normal con concesión VIGENTE en
- * `admin_grants` (BE-13) tiene los suyos y se muestra como `admin`; sin concesión (o caducada), ninguno y `user`.
- * Solo sirve para decidir qué se MUESTRA: el servidor lo vuelve a comprobar en cada petición.
+ * Current administration permissions: the owner has all of them; an ordinary user with a CURRENT grant in
+ * `admin_grants` has theirs and is shown as `admin`; without a grant (or an expired one), none and `user`.
+ * It only decides what is SHOWN: the server checks it again on every request.
  */
 export async function permisosDe(
   bd: Bd,
@@ -85,7 +85,7 @@ export async function permisosDe(
   return { rol: "admin", permisos: r.permisos, caducaEn: r.caducaEn };
 }
 
-/** `tokenSesionActual`: el token de la sesión de esta petición, para marcar cuál es «este dispositivo». */
+/** `tokenSesionActual`: the token of this request's session, to mark which one is "this device". */
 export async function obtenerPerfil(
   bd: Bd,
   idUsuario: string,

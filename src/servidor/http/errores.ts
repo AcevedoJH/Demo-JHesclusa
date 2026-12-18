@@ -1,28 +1,28 @@
 /**
- * Errores de la API en formato RFC 9457 («problem details»), doc 15 §5 y doc 30 §4.
- * La interfaz decide qué mostrar por el `code` (estable) y NUNCA enseña el texto del servidor.
+ * API errors in RFC 9457 format ("problem details").
+ * The interface decides what to show from the (stable) `code` and NEVER shows the server's text.
  */
 
 export interface ExtrasError {
-  /** Errores por campo en un `validation_failed`. */
+  /** Per-field errors in a `validation_failed`. */
   errors?: { field: string; code: string }[];
-  /** Segundos que debe esperar el cliente (se envía también como cabecera `Retry-After`). */
+  /** Seconds the client must wait (also sent as the `Retry-After` header). */
   retryAfter?: number;
   attemptsLeft?: number;
-  /** En un 429 de acceso: cuántos intentos fallidos seguidos lleva la cuenta (la interfaz lo dice junto a la cuenta atrás). */
+  /** On a sign-in 429: how many failed attempts in a row the account has (the interface shows it next to the countdown). */
   failedAttempts?: number;
-  /** Versión actual en un `412 version_conflict` (el cliente recarga y avisa). */
+  /** Current version in a `412 version_conflict` (the client reloads and warns). */
   currentVersion?: number;
-  /** En un `409 limit_reached`: qué tope se alcanzó (`pending_invitations`, `active_users`, `resends`…). */
+  /** In a `409 limit_reached`: which cap was reached (`pending_invitations`, `active_users`, `resends`…). */
   limit?: string;
   /**
-   * En un `409 email_blocked` y SOLO para el titular (BE-16 bis): por qué y desde cuándo está bloqueado el correo.
-   * Es la «detección»: si viene, la pantalla de invitar ofrece levantar el bloqueo; si no viene, no hay botón.
+   * In a `409 email_blocked` and ONLY for the owner: why and since when the email is blocked.
+   * It is the "detection": if it comes, the invite screen offers lifting the block; if it does not, there is no button.
    */
   blocked?: { category: string; since: string };
 }
 
-/** Un error «esperado» que se contesta al cliente con su estado HTTP y su `code`. */
+/** An "expected" error answered to the client with its HTTP status and its `code`. */
 export class ErrorHttp extends Error {
   constructor(
     public readonly status: number,
@@ -34,7 +34,7 @@ export class ErrorHttp extends Error {
   }
 }
 
-/** Atajos con el estado correcto para los errores más habituales. */
+/** Shortcuts with the right status for the most common errors. */
 export const noAutenticado = () => new ErrorHttp(401, "unauthenticated");
 export const prohibido = (code = "forbidden") => new ErrorHttp(403, code);
 export const noEncontrado = () => new ErrorHttp(404, "not_found");
@@ -64,7 +64,7 @@ const TITULOS: Record<number, string> = {
   503: "Servicio no disponible",
 };
 
-/** Construye la respuesta de error (`application/problem+json`). */
+/** Builds the error response (`application/problem+json`). */
 export function respuestaError(error: ErrorHttp, requestId: string): Response {
   const cuerpo: Record<string, unknown> = {
     type: "about:blank",

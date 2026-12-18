@@ -1,9 +1,9 @@
 /**
- * Tablas de la base de datos del panel (PostgreSQL, Drizzle). Doc 04 §B.
- * Hito 1: solo lo imprescindible; se amplía con cada hito (cada cambio = una migración nueva).
+ * Tables of the panel's database (PostgreSQL, Drizzle).
+ * Only what is essential at first; it grows with each milestone (each change = a new migration).
  *
- * Regla del doc 04 §C: todas las tablas con datos de usuario llevan `propietario` (owner_id), y la
- * auditoría es de SOLO AÑADIR (una migración la protege con un disparador: no se puede editar ni borrar).
+ * Rule: every table with user data carries `propietario` (owner_id), and the audit trail is
+ * APPEND-ONLY (a migration protects it with a trigger: it cannot be edited or deleted).
  */
 import { sql } from "drizzle-orm";
 import {
@@ -20,8 +20,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * La clave de datos del cifrado de sobre, YA ENVUELTA con la clave maestra (ver `secretos/boveda.ts`).
- * Hay una sola fila (`id = 'principal'`).
+ * The envelope-encryption data key, ALREADY WRAPPED with the master key (see `secretos/boveda.ts`).
+ * There is a single row (`id = 'principal'`).
  */
 export const clavesDatos = pgTable("claves_datos", {
   id: text("id").primaryKey(),
@@ -30,48 +30,48 @@ export const clavesDatos = pgTable("claves_datos", {
 });
 
 /**
- * Auditoría de acciones humanas (quién, qué, cuándo, desde dónde). Doc 04 §B y doc 06.
- * NO guarda contenido (captions, medios): solo metadatos y referencias.
+ * Audit trail of human actions (who, what, when, from where).
+ * It does NOT store content (captions, media): only metadata and references.
  */
 export const auditoria = pgTable("auditoria", {
   id: uuid("id").primaryKey().defaultRandom(),
   cuando: timestamp("cuando", { withTimezone: true }).notNull().defaultNow(),
-  /** A quién pertenece el dato afectado (id de usuario), si procede. */
+  /** Whom the affected data belongs to (user id), if applicable. */
   propietario: text("propietario"),
-  /** Quién hizo la acción (id de usuario o `sistema`). */
+  /** Who did the action (user id or `sistema`). */
   actor: text("actor").notNull(),
-  /** Qué se hizo, en forma de código estable: `publicacion.aprobar`, `token.revocar`… */
+  /** What was done, as a stable code: `publicacion.aprobar`, `token.revocar`… */
   accion: text("accion").notNull(),
-  /** Servidor MCP afectado (id), si procede. */
+  /** Affected MCP server (id), if applicable. */
   servidor: text("servidor"),
-  /** Referencia del elemento afectado (p. ej. id de la publicación en el MCP). */
+  /** Reference of the affected item (e.g. the post's id in the MCP). */
   referencia: text("referencia"),
-  /** Detalles NO sensibles (campo editado, versión…). Nunca secretos ni contenido. */
+  /** NON-sensitive details (edited field, version…). Never secrets or content. */
   detalles: jsonb("detalles").$type<Record<string, unknown>>(),
   ip: text("ip"),
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Cuentas y sesiones — tablas que usa Better Auth (ADR-006)                                  */
+/* Accounts and sessions: tables used by Better Auth */
 /* ------------------------------------------------------------------------------------------ */
-/* OJO: los NOMBRES DE LAS PROPIEDADES (name, email, emailVerified…) los exige la librería y no se  */
-/* pueden cambiar; los nombres de las columnas SQL (entre comillas) sí son nuestros.               */
+/* NOTE: the PROPERTY NAMES (name, email, emailVerified…) are required by the library and cannot */
+/* be changed; the SQL column names (in quotes) are our own. */
 
-/** Una persona con cuenta. En el hito 1 solo existe el titular (creado por script). */
+/** A person with an account. At first only the owner exists (created by a script). */
 export const user = pgTable(
   "user",
   {
     id: text("id").primaryKey(),
-    /** Nombre de usuario: el que se ve en el panel. NO es el nombre real (ver `nombreCompleto`). */
+    /** User name: the one shown in the panel. It is NOT the real name (see `nombreCompleto`). */
     name: text("name").notNull(),
     /**
-     * Nombre completo real, SOLO para moderación y requerimientos legales (doc 10/18/19): no se muestra a nadie salvo
-     * al titular al gestionar la cuenta. Lo declara la persona como verdadero al registrarse (`nombreDeclaradoEn`).
-     * `null` en las cuentas anteriores a esta columna: se les pide completarlo en su perfil.
+     * Real full name, ONLY for moderation and legal requests: it is shown to nobody except
+     * the owner when managing the account. The person declares it true when registering (`nombreDeclaradoEn`).
+     * `null` on accounts created before this column: they are asked to complete it in their profile.
      */
     nombreCompleto: text("nombre_completo"),
     nombreDeclaradoEn: timestamp("nombre_declarado_en", { withTimezone: true }),
-    /** Avatar prediseñado elegido (id de `lib/avatares.ts`); `null` = iniciales. No se suben fotos. */
+    /** Chosen preset avatar (id from `lib/avatares.ts`); `null` = initials. Photos cannot be uploaded. */
     avatar: text("avatar"),
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
@@ -81,45 +81,44 @@ export const user = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
-    /** ¿Tiene activada la verificación en dos pasos? (lo gestiona el plugin de 2FA). */
+    /** Is two-step verification switched on? (managed by the 2FA plugin). */
     twoFactorEnabled: boolean("two_factor_enabled").default(false),
-    /** Rol: `owner` (titular, único), `admin` (delegado, se concede en `admin_grants`) o `user`. Doc 20 §3.10. */
+    /** Role: `owner` (the single owner), `admin` (delegate, granted in `admin_grants`) or `user`. */
     rol: text("rol").notNull().default("user"),
     /**
-     * Cuenta suspendida por moderación (BE-16 la fijará). Con una fecha, el gateway deja de servir a sus tokens
-     * (BE-6, 6.8: una cuenta suspendida no llama a servidores de terceros). `null` = en vigor.
+     * Account suspended by moderation. With a date, the gateway stops serving its tokens
+     * (a suspended account does not call third-party servers). `null` = in force.
      */
     suspendidoEn: timestamp("suspendido_en", { withTimezone: true }),
     /**
-     * Estado de la cuenta (doc 11 §5.4 y §12; BE-16): `active` → `suspended` (indefinida, hasta que el titular la
-     * levante) → `active` o `blocked`. Es la fuente de verdad; `suspendido_en` es la FECHA desde la que no está
-     * activa y el gateway ya la respeta. Una restricción de la base de datos obliga a que vayan siempre a la par.
+     * Account state: `active` → `suspended` (indefinite, until the owner lifts it)
+     * → `active` or `blocked`. It is the source of truth; `suspendido_en` is the DATE since which it has not been
+     * active and the gateway already honours it. A database constraint forces them to always go together.
      */
     estado: text("estado").notNull().default("active"),
-    /** Avisos vigentes (0–3, doc 11 §5.4). Cada aviso caduca a los 12 meses del último: ver `ultimoAvisoEn`. */
+    /** Current warnings (0–3). Each warning expires 12 months after the last one: see `ultimoAvisoEn`. */
     avisosN: integer("avisos_n").notNull().default(0),
     ultimoAvisoEn: timestamp("ultimo_aviso_en", { withTimezone: true }),
     /**
-     * Baja pedida por la propia persona (BE-14 b1, doc 20 §3.8): fecha en que se purgará la cuenta si no la cancela
-     * (14 días de gracia). `null` = sin baja pedida. Una suspensión o un bloqueo la cancelan.
+     * Deletion requested by the person themselves: date on which the account will be purged unless they cancel
+     * (14-day grace period). `null` = no deletion requested. A suspension or a block cancels it.
      */
     bajaProgramadaEn: timestamp("baja_programada_en", { withTimezone: true }),
     /**
-     * Última actividad de la persona (inactividad de 12 meses, doc 20 §3.8b): se actualiza al iniciar sesión y una
-     * vez al día se pone al día con su sesión o su token de gateway más recientes. NO es la «última conexión» que
-     * ve el titular (esa sale de la sesión más reciente): esta sobrevive aunque se cierren las sesiones.
+     * The person's last activity (12-month inactivity rule): updated on sign-in and, once a day, brought up to date with their most
+     * recent session or gateway token. It is NOT the "last connection" the owner sees (that comes from the most recent
+     * session): this one survives even if sessions are closed.
      */
     ultimoAccesoEn: timestamp("ultimo_acceso_en", { withTimezone: true }),
     /**
-     * Cuándo se le ENTREGÓ el aviso de inactividad (a los 11 meses). Solo se rellena si el correo se entregó de
-     * verdad: sin aviso entregado nunca se programa una baja por inactividad. Se borra si la persona vuelve.
+     * When the inactivity notice was DELIVERED (at 11 months). Only filled in if the email was really delivered:
+     * without a delivered notice a deletion for inactivity is never scheduled. It is cleared if the person comes back.
      */
     avisoInactividadEn: timestamp("aviso_inactividad_en", { withTimezone: true }),
     /**
-     * Correo de recuperación OPCIONAL (decisión del titular, 2026-12-11; doc 20 §3.3). Sirve para recuperar la
-     * contraseña: el enlace va al correo que la persona escribe y una COPIA al otro de los dos. Hasta que se confirma
-     * con un enlace (`correoRecuperacionVerificado`) NO se usa. Puede coincidir con el de acceso (responsabilidad de
-     * la persona, sin aviso).
+     * OPTIONAL recovery email (owner's decision). It is used to recover the password: the link goes to the email
+     * the person types and a COPY to the other of the two. Until it is confirmed with a link (`correoRecuperacionVerificado`)
+     * it is NOT used. It may be the same as the sign-in email (the person's responsibility, no warning).
      */
     correoRecuperacion: text("correo_recuperacion"),
     correoRecuperacionVerificado: boolean("correo_recuperacion_verificado")
@@ -129,17 +128,17 @@ export const user = pgTable(
   (t) => [
     check("user_estado_valido", sql`${t.estado} in ('active', 'suspended', 'blocked')`),
     check("user_avisos_rango", sql`${t.avisosN} between 0 and 3`),
-    // Coherencia: «activa» ⇔ sin fecha de suspensión. Así el gateway (que mira la fecha) y la moderación (que
-    // mira el estado) nunca pueden discrepar, ni siquiera por un error de código.
+    // Coherence: "active" ⇔ no suspension date. This way the gateway (which looks at the date) and moderation (which
+    // looks at the state) can never disagree, not even through a code bug.
     check("user_estado_coherente", sql`(${t.estado} = 'active') = (${t.suspendidoEn} is null)`),
-    // El titular es ÚNICO (doc 20 §3.10): la propia base de datos impide que haya dos.
+    // The owner is UNIQUE: the database itself prevents there being two.
     uniqueIndex("un_solo_titular")
       .on(t.rol)
       .where(sql`${t.rol} = 'owner'`),
   ],
 );
 
-/** Sesiones abiertas (una por dispositivo). La cookie lleva el `token`. */
+/** Open sessions (one per device). The cookie carries the `token`. */
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -151,8 +150,8 @@ export const session = pgTable("session", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   /**
-   * Última vez que la PERSONA estuvo activa (no las peticiones automáticas): lo avisa el navegador con
-   * `POST /me/activity`. Solo cuenta si ha elegido cerrar la sesión por inactividad. `null` = aún sin anotar.
+   * Last time the PERSON was active (not automatic requests): reported by the browser with
+   * `POST /me/activity`. It only counts if they chose to sign out on inactivity. `null` = not recorded yet.
    */
   ultimaActividad: timestamp("ultima_actividad", { withTimezone: true }),
   userId: text("user_id")
@@ -160,7 +159,7 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-/** Formas de entrar de una persona: contraseña (hash argon2id) y, más adelante, proveedores (Google…). */
+/** A person's ways of signing in: password (argon2id hash) and, later, providers (Google…). */
 export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
@@ -174,7 +173,7 @@ export const account = pgTable("account", {
   accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
   refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
   scope: text("scope"),
-  /** Hash de la contraseña (argon2id). Nunca la contraseña en claro. */
+  /** Password hash (argon2id). Never the plain password. */
   password: text("password"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -182,7 +181,7 @@ export const account = pgTable("account", {
     .$onUpdate(() => new Date()),
 });
 
-/** Códigos de un solo uso de la propia librería (verificaciones temporales). */
+/** One-time codes of the library itself (temporary verifications). */
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
@@ -195,7 +194,7 @@ export const verification = pgTable("verification", {
     .$onUpdate(() => new Date()),
 });
 
-/** Segundo factor (TOTP) y códigos de recuperación. `secret` y `backupCodes` van CIFRADOS por la librería. */
+/** Second factor (TOTP) and recovery codes. `secret` and `backupCodes` are ENCRYPTED by the library. */
 export const twoFactor = pgTable("two_factor", {
   id: text("id").primaryKey(),
   secret: text("secret").notNull(),
@@ -209,24 +208,24 @@ export const twoFactor = pgTable("two_factor", {
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Ajustes de la persona (doc 30: GET/PUT /me/settings)                                       */
+/* Person's settings (GET/PUT /me/settings) */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Preferencias de cada persona: plazo de la papelera y qué acciones piden segunda confirmación. */
+/** Each person's preferences: trash period and which actions ask for a second confirmation. */
 export const ajustesUsuario = pgTable("ajustes_usuario", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  /** Días en la papelera antes del borrado automático (7, 14, 30, 60 o 90). */
+  /** Days in the trash before automatic deletion (7, 14, 30, 60 or 90). */
   diasPapelera: integer("dias_papelera").notNull().default(30),
-  /** `true` = pedir confirmación. Claves: revocarToken, revocarInvitacion, enviarAPapelera. */
+  /** `true` = ask for confirmation. Keys: revocarToken, revocarInvitacion, enviarAPapelera. */
   confirmaciones: jsonb("confirmaciones")
     .$type<Record<string, boolean>>()
     .notNull()
     .default({ revocarToken: true, revocarInvitacion: true, enviarAPapelera: true }),
-  /** Idioma de los correos que recibe la persona: «es», «en» o nada (sin elegir). */
+  /** Language of the emails the person receives: "es", "en" or nothing (not chosen). */
   idiomaNotificaciones: text("idioma_notificaciones"),
-  /** Preferencias nuevas por temas (avisos, hora…); las valida `servidor/ajustes/preferencias.ts`. */
+  /** New preferences by topic (notices, time…); validated by `servidor/ajustes/preferencias.ts`. */
   preferencias: jsonb("preferencias").$type<Record<string, unknown>>().notNull().default({}),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
     .notNull()
@@ -235,30 +234,30 @@ export const ajustesUsuario = pgTable("ajustes_usuario", {
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Servicios MCP de la plataforma (doc 36, F6 · 6.2b)                                         */
+/* Platform MCP services */
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * Un SERVICIO MCP compartido que opera el titular (hoy, el MCP multiuso). No es de nadie en concreto: NO lleva
- * `propietario`. Guarda UNA sola credencial de servicio para todos los servidores que vivan en él (decisión del
- * titular, «B con D»): el secreto maestro cifrado, del que el panel DERIVA un token distinto por servidor en cada
- * petición (`mcp/tokenDerivado.ts`). Rotar el token de administración es cambiar UN valor, aquí.
+ * A shared MCP SERVICE operated by the owner (today, the multipurpose MCP). It belongs to nobody in particular: it has NO
+ * `propietario`. It stores ONE service credential for all the servers that live in it: the encrypted master
+ * secret, from which the panel DERIVES a different token per server on each request
+ * (`mcp/tokenDerivado.ts`). Rotating the administration token means changing ONE value, here.
  */
 export const serviciosMcp = pgTable(
   "servicios_mcp",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Identificador corto y estable del servicio, p. ej. `multiuso`. */
+    /** Short, stable identifier of the service, e.g. `multiuso`. */
     slug: text("slug").notNull(),
-    /** Dirección INTERNA de la puerta de administración, p. ej. `http://multipurpose-mcp:3001`. Nunca sale al navegador. */
+    /** INTERNAL address of the administration door, e.g. `http://multipurpose-mcp:3001`. It never reaches the browser. */
     urlAdmin: text("url_admin").notNull(),
-    /** Dirección INTERNA de la puerta MCP (la de los agentes), p. ej. `http://multipurpose-mcp:3000`: la usa el gateway. */
+    /** INTERNAL address of the MCP door (the agents' one), e.g. `http://multipurpose-mcp:3000`: used by the gateway. */
     urlMcp: text("url_mcp").notNull(),
-    /** `ADMIN_TOKEN` del servicio (el secreto maestro), CIFRADO con la bóveda (el contexto lo ata a esta fila). */
+    /** The service's `ADMIN_TOKEN` (the master secret), ENCRYPTED with the vault (the context binds it to this row). */
     secretoMaestroCifrado: text("secreto_maestro_cifrado").notNull(),
-    /** Fecha (AAAA-MM-DD) en que se estableció el secreto actual: para avisar a los 30 días. `null` = sin anotar. */
+    /** Date (YYYY-MM-DD) on which the current secret was set: to warn after 30 days. `null` = not recorded. */
     rotadoEn: text("rotado_en"),
-    /** Sube con cada cambio (concurrencia optimista). */
+    /** Goes up with every change (optimistic concurrency). */
     version: integer("version").notNull().default(1),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
@@ -267,13 +266,13 @@ export const serviciosMcp = pgTable(
 );
 
 /* ------------------------------------------------------------------------------------------ */
-/* Servidores MCP (doc 04 §B)                                                                 */
+/* MCP servers */
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * Un servidor MCP de la persona. Hito 1: solo servidores de la plataforma con cola de aprobación
- * (`approval-queue`, contrato del doc 05). Los externos y la declaración de confianza llegan en el hito 2.
- * Siempre se consulta por `propietario`: nadie ve ni toca los servidores de otra persona.
+ * A person's MCP server. At first only platform servers with an approval queue
+ * (`approval-queue`). External servers and the trust declaration came later.
+ * It is always queried by `propietario`: nobody sees or touches another person's servers.
  */
 export const servidoresMcp = pgTable(
   "servidores_mcp",
@@ -284,95 +283,95 @@ export const servidoresMcp = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     nombre: text("nombre").notNull(),
     slug: text("slug").notNull(),
-    /** `platform` (lo opera el titular) o `external` (de un tercero; hito 2). */
+    /** `platform` (operated by the owner) or `external` (a third party's). */
     origen: text("origen").notNull().default("platform"),
-    /** `approval-queue` (tiene cola de aprobación) o `generic`. */
+    /** `approval-queue` (has an approval queue) or `generic`. */
     tipo: text("tipo").notNull().default("approval-queue"),
     transporte: text("transporte").notNull().default("sse"),
     /**
-     * Dirección INTERNA de la API de administración, p. ej. `http://mcp-instagram:3001`. Nunca sale al navegador.
-     * `null` en los servidores EXTERNOS (BE-6): no tienen API de administración.
+     * INTERNAL address of the administration API, e.g. `http://mcp-instagram:3001`. It never reaches the browser.
+     * `null` on EXTERNAL servers: they have no administration API.
      */
     urlAdmin: text("url_admin"),
-    /** `ADMIN_TOKEN` del servidor, CIFRADO con la bóveda (el contexto ata el valor a esta fila). `null` en los externos. */
+    /** The server's `ADMIN_TOKEN`, ENCRYPTED with the vault (the context binds the value to this row). `null` on external ones. */
     tokenAdminCifrado: text("token_admin_cifrado"),
     /**
-     * Dirección INTERNA del propio servidor MCP (la que usan los agentes), p. ej. `http://mcp-instagram:3000`.
-     * La usa el GATEWAY para reenviar las llamadas de Claude Code. Vacía en servidores anteriores al gateway.
+     * INTERNAL address of the MCP server itself (the one agents use), e.g. `http://mcp-instagram:3000`.
+     * Used by the GATEWAY to forward Claude Code's calls. Empty on servers that predate the gateway.
      */
     urlMcp: text("url_mcp"),
-    /** `MCP_AUTH_TOKEN` del servidor (el que acepta su endpoint MCP), CIFRADO. Va siempre junto a `urlMcp`. */
+    /** The server's `MCP_AUTH_TOKEN` (the one its MCP endpoint accepts), ENCRYPTED. Always goes together with `urlMcp`. */
     tokenMcpCifrado: text("token_mcp_cifrado"),
     /**
-     * Permisos por herramienta del GATEWAY: `null` = todas las herramientas del servidor; una lista = SOLO esas
-     * (las demás ni se ven ni se pueden llamar; una herramienta nueva del servidor queda bloqueada hasta que
-     * se añada); lista vacía = ninguna.
+     * GATEWAY per-tool permissions: `null` = every tool of the server; a list = ONLY those
+     * (the rest are neither visible nor callable; a new tool of the server stays blocked until it
+     * is added); an empty list = none.
      */
     herramientasPermitidas: text("herramientas_permitidas").array(),
     versionContrato: text("version_contrato").notNull().default("1"),
-    /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram (dura ~60 días): para avisar antes de que caduque. */
+    /** Date (YYYY-MM-DD) on which the Instagram token was issued (it lasts ~60 days): to warn before it expires. */
     tokenExternoEmitidoEn: text("token_externo_emitido_en"),
-    /** Cuántos días vale el token de Instagram desde que se emitió (Meta da ~60, pero la persona puede cambiarlo). */
+    /** How many days the Instagram token is valid from issue (Meta gives ~60, but the person can change it). */
     tokenExternoVigenciaDias: integer("token_externo_vigencia_dias").notNull().default(60),
-    /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+    /** How many days ahead it warns that it expires (3, 7, 14 or 30); `null` = no warning. */
     tokenExternoAvisoDias: integer("token_externo_aviso_dias"),
-    /** Categoría (ADR-029): `social`, `correo`, `calendario`, `notas`, `mensajeria` u `otros`. */
+    /** Category: `social`, `correo` (mail), `calendario` (calendar), `notas` (notes), `mensajeria` (messaging) or `otros` (other). */
     categoria: text("categoria").notNull().default("social"),
-    /** ADR-031: `false` = DESCONECTADO por la persona (temporal): el gateway lo rechaza y no se comprueba. No es lo mismo que «sin conexión». */
+    /** `false` = DISCONNECTED by the person (temporary): the gateway rejects it and it is not checked. Not the same as "offline". */
     conectado: boolean("conectado").notNull().default(true),
     desconectadoEn: timestamp("desconectado_en", { withTimezone: true }),
-    /** Resultado de la última comprobación de salud (`online` / `offline`) y cuándo se hizo; `null` si nunca se ha comprobado. */
+    /** Result of the last health check (`online` / `offline`) and when it was done; `null` if it was never checked. */
     ultimoEstado: text("ultimo_estado"),
     ultimaComprobacion: timestamp("ultima_comprobacion", { withTimezone: true }),
-    /** Desde cuándo está «sin conexión» de forma continua (`null` si está en línea). Lo pone la comprobación de salud. */
+    /** Since when it has been continuously "offline" (`null` if online). Set by the health check. */
     caidoDesde: timestamp("caido_desde", { withTimezone: true }),
-    /** Cuándo se ENTREGÓ el correo de «tu servidor está caído» de esta caída (`null` = aún no se avisó). Evita repetirlo. */
+    /** When the "your server is down" email for this outage was DELIVERED (`null` = not yet warned). Avoids repeating it. */
     avisoCaidaEn: timestamp("aviso_caida_en", { withTimezone: true }),
-    /** Cuándo se ENTREGÓ al titular el aviso de esta caída (solo servidores de la plataforma, a los 30 min). Aparte del de la persona. */
+    /** When the owner was DELIVERED the notice of this outage (platform servers only, at 30 min). Separate from the person's one. */
     avisoCaidaTitularEn: timestamp("aviso_caida_titular_en", { withTimezone: true }),
-    /** Herramientas que anunciaba en la última comprobación (`null` si no se conoce). */
+    /** Tools it announced at the last check (`null` if unknown). */
     herramientasN: integer("herramientas_n"),
-    /** Versión que dijo tener el servidor en su manifiesto (informativa). */
+    /** Version the server claimed in its manifest (informational). */
     versionServidor: text("version_servidor"),
-    /** Sube con cada edición: concurrencia optimista (`If-Match`). */
+    /** Goes up with every edit: optimistic concurrency (`If-Match`). */
     version: integer("version").notNull().default(1),
-    /** Solo externos (BE-6): host y dirección canónica a los que se confió (y a los que viaja el token). */
+    /** External only: host and canonical address that were trusted (and where the token travels). */
     host: text("host"),
     urlCanonica: text("url_canonica"),
-    /** Solo externos: huella SHA-256 de la lista de herramientas que se aceptó (nombre, descripción y esquema). */
+    /** External only: SHA-256 fingerprint of the tool list that was accepted (name, description and schema). */
     huellaHerramientas: text("huella_herramientas"),
     /**
-     * Solo externos: lo que se aceptó al firmar, herramienta a herramienta (`n` nombre, `h` huella de su descripción y
-     * esquema). Sirve para enseñar QUÉ cambió cuando el servidor pide reconfirmar (añadidas, quitadas, modificadas).
+     * External only: what was accepted when signing, tool by tool (`n` name, `h` fingerprint of its description and
+     * schema). Used to show WHAT changed when the server asks to be re-confirmed (added, removed, modified).
      */
     herramientasAceptadas: jsonb("herramientas_aceptadas").$type<Array<{ n: string; h: string }>>(),
-    /** Solo externos: cambió la huella o la URL desde la última declaración → el gateway lo rechaza hasta reconfirmar. */
+    /** External only: the fingerprint or the URL changed since the last declaration → the gateway rejects it until re-confirmed. */
     requiereReconfirmacion: boolean("requiere_reconfirmacion").notNull().default(false),
-    /** Solo externos: el titular lo desactivó para todos (BE-6, 6.8). Distinto de `conectado`, que decide la persona. */
+    /** External only: the owner disabled it for everybody. Different from `conectado`, which the person decides. */
     desactivadoPorTitular: boolean("desactivado_por_titular").notNull().default(false),
     /**
-     * Solo servidores MULTIUSO (`tipo = 'multipurpose'`, F6 · 6.2c): el servicio donde viven (`servicios_mcp`, que
-     * guarda la credencial de servicio) y el id de su PERFIL dentro del MCP. Un servidor del panel = un perfil del MCP.
-     * `restrict`: no se puede borrar un servicio con servidores vivos.
+     * MULTIPURPOSE servers only (`tipo = 'multipurpose'`): the service where they live (`servicios_mcp`, which
+     * holds the service credential) and the id of their PROFILE inside the MCP. One panel server = one MCP profile.
+     * `restrict`: a service with live servers cannot be deleted.
      */
     servicioId: uuid("servicio_id").references(() => serviciosMcp.id, { onDelete: "restrict" }),
     perfilMcp: text("perfil_mcp"),
     /**
-     * Solo multiuso (moderación): el MCP CONFIRMÓ que este perfil está pausado (cuenta suspendida o bloqueada) y desde
-     * cuándo. `null` = no pausado. El estado DESEADO sale del estado de la persona; esta columna es lo que el MCP
-     * confirmó, y el reconciliador (`moderacion/pausa.ts`) las iguala.
+     * Multipurpose only (moderation): the MCP CONFIRMED that this profile is paused (account suspended or blocked) and since
+     * when. `null` = not paused. The DESIRED state comes from the person's state; this column is what the MCP
+     * confirmed, and the reconciler (`moderacion/pausa.ts`) brings the two into line.
      */
     pausadoEn: timestamp("pausado_en", { withTimezone: true }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("servidores_mcp_propietario_slug").on(t.propietario, t.slug),
-    // El NOMBRE de un servidor multiuso es único por persona SIN distinguir mayúsculas (así «Tienda» y «tienda» no se
-    // confunden en el desplegable). Solo para los multiuso: no toca a los servidores que ya existían.
+    // The NAME of a multipurpose server is unique per person, CASE-INSENSITIVE (so "Shop" and "shop" are not
+    // confused in the dropdown). Only for multipurpose ones: it does not affect servers that already existed.
     uniqueIndex("servidores_mcp_multiuso_nombre")
       .on(t.propietario, sql`lower(${t.nombre})`)
       .where(sql`${t.tipo} = 'multipurpose'`),
-    // Un perfil del MCP pertenece a un solo servidor del panel.
+    // An MCP profile belongs to a single panel server.
     uniqueIndex("servidores_mcp_perfil_mcp")
       .on(t.servicioId, t.perfilMcp)
       .where(sql`${t.perfilMcp} is not null`),
@@ -380,17 +379,17 @@ export const servidoresMcp = pgTable(
 );
 
 /**
- * Declaraciones de confianza (doc 12 §4, BE-6). Tabla de SOLO AÑADIR: un disparador de la base impide
- * borrar y modificar; lo único que puede cambiar es `revocada_en` (una sola vez). NO tiene claves foráneas a
- * propósito: el registro debe sobrevivir al servidor y a la cuenta. Cada fila lleva un sello HMAC que
- * encadena con la anterior de la MISMA persona (`secuencia`, `sello_previo`): quitar o alterar una se nota.
+ * Trust declarations. APPEND-ONLY table: a database trigger prevents deleting and modifying; the only thing that can
+ * change is `revocada_en` (once). It deliberately has NO foreign keys: the record must outlive the server and the
+ * account. Each row carries an HMAC seal chained to the previous one of the SAME person (`secuencia`, `sello_previo`):
+ * removing or altering one is detectable.
  */
 export const declaracionesConfianza = pgTable(
   "declaraciones_confianza",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     usuario: text("usuario").notNull(),
-    /** Posición en la cadena de esa persona (1, 2, 3…). */
+    /** Position in that person's chain (1, 2, 3…). */
     secuencia: integer("secuencia").notNull(),
     servidorId: text("servidor_id").notNull(),
     servidorNombre: text("servidor_nombre").notNull(),
@@ -399,25 +398,25 @@ export const declaracionesConfianza = pgTable(
     textoVersion: text("texto_version").notNull(),
     textoSha256: text("texto_sha256").notNull(),
     terminosVersion: text("terminos_version").notNull(),
-    /** `password` o `passkey` (cómo se reautenticó). */
+    /** `password` or `passkey` (how they re-authenticated). */
     confirmadoCon: text("confirmado_con").notNull(),
     sesionId: text("sesion_id"),
     ip: text("ip"),
     userAgent: text("user_agent"),
     aceptadaEn: timestamp("aceptada_en", { withTimezone: true }).notNull().defaultNow(),
     huellaHerramientas: text("huella_herramientas"),
-    /** `alta` o `reconfirmacion`. */
+    /** `alta` (first registration) or `reconfirmacion` (re-confirmation). */
     motivo: text("motivo").notNull().default("alta"),
-    /** Cuándo se quitó el servidor. Único campo modificable, y solo de `null` a una fecha. */
+    /** When the server was removed. The only modifiable field, and only from `null` to a date. */
     revocadaEn: timestamp("revocada_en", { withTimezone: true }),
-    /** `record_hmac` de la fila anterior de esta persona (`""` en la primera). */
+    /** `record_hmac` of this person's previous row (`""` on the first). */
     selloPrevio: text("sello_previo").notNull(),
     recordHmac: text("record_hmac").notNull(),
   },
   (t) => [uniqueIndex("declaraciones_usuario_secuencia").on(t.usuario, t.secuencia)],
 );
 
-/** Hosts que el titular bloquea para todos (BE-6, 6.8): ni se pueden dar de alta ni se les llama. */
+/** Hosts the owner blocks for everybody: they can neither be registered nor called. */
 export const hostsBloqueados = pgTable("hosts_bloqueados", {
   host: text("host").primaryKey(),
   motivo: text("motivo").notNull().default(""),
@@ -426,8 +425,8 @@ export const hostsBloqueados = pgTable("hosts_bloqueados", {
 });
 
 /**
- * Tokens de gateway (doc 04, ADR-011): la credencial de Claude Code para llegar a los servidores a través del
- * panel. Se guarda SOLO la huella (SHA-256); el valor completo se enseña una vez al crearlo.
+ * Gateway tokens: the credential Claude Code uses to reach the servers through the panel.
+ * ONLY the fingerprint (SHA-256) is stored; the full value is shown once, when it is created.
  */
 export const tokensGateway = pgTable(
   "tokens_gateway",
@@ -437,23 +436,23 @@ export const tokensGateway = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     nombre: text("nombre").notNull(),
-    /** SHA-256 (hexadecimal) del token. Única: así se busca el token que llega en una petición. */
+    /** SHA-256 (hexadecimal) of the token. Unique: it is how the token arriving in a request is looked up. */
     huella: text("huella").notNull(),
-    /** `true` = da acceso a TODOS los servidores de la persona (también a los que cree después). */
+    /** `true` = gives access to ALL of the person's servers (including ones created later). */
     todos: boolean("todos").notNull().default(false),
-    /** Si `todos` es falso: los servidores concretos (ids) a los que da acceso. */
+    /** If `todos` is false: the specific servers (ids) it gives access to. */
     servidores: uuid("servidores")
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
-    /** `Idempotency-Key` de la petición que lo creó (si vino): un reintento no crea un segundo token. */
+    /** `Idempotency-Key` of the request that created it (if any): a retry does not create a second token. */
     claveIdempotencia: text("clave_idempotencia"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     ultimoUso: timestamp("ultimo_uso", { withTimezone: true }),
     revocadoEn: timestamp("revocado_en", { withTimezone: true }),
-    /** Cuándo caduca (el gateway lo rechaza desde ese momento); `null` = no caduca. */
+    /** When it expires (the gateway rejects it from then on); `null` = never expires. */
     expiraEn: timestamp("expira_en", { withTimezone: true }),
-    /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+    /** How many days ahead it warns of expiry (3, 7, 14 or 30); `null` = no warning. */
     avisoDias: integer("aviso_dias"),
   },
   (t) => [
@@ -463,10 +462,10 @@ export const tokensGateway = pgTable(
 );
 
 /**
- * Actividad del GATEWAY: qué hizo el agente (Claude Code) y con qué resultado. SOLO metadatos: qué petición, qué
- * herramienta, cuándo, cuánto tardó y cómo acabó; NUNCA los argumentos ni lo que devolvió la herramienta (pueden
- * llevar datos personales). Se conserva 90 días (doc 10 §4). `servidor` y `token` no son claves foráneas a
- * propósito: si se borra el servidor o se revoca el token, el historial se queda.
+ * GATEWAY activity: what the agent (Claude Code) did and with what result. METADATA ONLY: which request, which
+ * tool, when, how long it took and how it ended; NEVER the arguments or what the tool returned (they may
+ * carry personal data). Kept for 90 days. `servidor` and `token` are deliberately not foreign keys:
+ * if the server is deleted or the token revoked, the history stays.
  */
 export const actividadGateway = pgTable(
   "actividad_gateway",
@@ -478,27 +477,27 @@ export const actividadGateway = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     servidor: uuid("servidor").notNull(),
     token: uuid("token").notNull(),
-    /** `tools/list`, `tools/call` o `limitado` (se rechazó por exceso de peticiones). */
+    /** `tools/list`, `tools/call` or `limitado` (rejected for too many requests). */
     accion: text("accion").notNull(),
-    /** Nombre de la herramienta (solo en `tools/call`). */
+    /** Name of the tool (only in `tools/call`). */
     herramienta: text("herramienta"),
-    /** `ok`, `error` (falló el servidor o la herramienta), `denegado` (no permitida) o `limitado`. */
+    /** `ok`, `error` (the server or the tool failed), `denegado` (not allowed) or `limitado`. */
     resultado: text("resultado").notNull(),
     duracionMs: integer("duracion_ms"),
-    /** Código estable del error, si lo hubo (p. ej. `tool_error`, `-32603`). Nunca texto libre. */
+    /** Stable error code, if any (e.g. `tool_error`, `-32603`). Never free text. */
     codigo: text("codigo"),
   },
   (t) => [index("actividad_gateway_servidor_cuando").on(t.propietario, t.servidor, t.cuando, t.id)],
 );
 
 /**
- * BUZÓN DE AVISOS (BE-9 v2, ADR-032). Una fila por CONDICIÓN y persona (p. ej. «2FA sin activar»), no por cada vez
- * que se detecta: así no se duplica. La condición se resuelve SOLA al dejar de cumplirse (`resuelto_en`); si vuelve
- * a darse más tarde nace una fila nueva (la anterior queda como historial). El índice único parcial lo garantiza
- * en la propia base de datos: no puede haber dos filas ACTIVAS con la misma `clave` para la misma persona.
+ * NOTICE INBOX. One row per CONDITION and person (e.g. "2FA not enabled"), not each time it is detected: so it is
+ * not duplicated. The condition resolves ITSELF when it stops holding (`resuelto_en`); if it comes back later a new
+ * row is born (the previous one stays as history). The partial unique index guarantees it in the database itself:
+ * there cannot be two ACTIVE rows with the same `clave` for the same person.
  *
- * `datos` lleva solo lo imprescindible para redactar el texto (días que quedan, nombre del servidor…): NUNCA
- * secretos, tokens ni contenido de publicaciones.
+ * `datos` carries only what is needed to write the text (days left, server name…): NEVER
+ * secrets, tokens or post content.
  */
 export const avisos = pgTable(
   "avisos",
@@ -507,19 +506,19 @@ export const avisos = pgTable(
     propietario: text("propietario")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Identificador de la condición: `dos_factores`, `token_caducidad`, `token_sin_fecha`, `servidor_offline:<id>`. */
+    /** Identifier of the condition: `dos_factores`, `token_caducidad`, `token_sin_fecha`, `servidor_offline:<id>`. */
     clave: text("clave").notNull(),
-    /** Tipo estable para que la interfaz elija el texto: `two_factor_missing`, `instagram_token_expiring`… */
+    /** Stable type so the interface picks the text: `two_factor_missing`, `instagram_token_expiring`… */
     tipo: text("tipo").notNull(),
-    /** `info` | `warn` | `critical` (solo `critical` podrá ser franja). */
+    /** `info` | `warn` | `critical` (only `critical` can be a banner). */
     severidad: text("severidad").notNull(),
     datos: jsonb("datos").$type<Record<string, string | number>>().notNull().default({}),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
-    /** Cuándo abrió la persona el buzón con este aviso dentro (el numerito y el destello paran). */
+    /** When the person opened the inbox with this notice inside (the little counter and the flash stop). */
     vistoEn: timestamp("visto_en", { withTimezone: true }),
-    /** «Ya lo sé»: no vuelve a mostrarse mientras la condición siga activa. */
+    /** "I already know": it is not shown again while the condition remains active. */
     descartadoEn: timestamp("descartado_en", { withTimezone: true }),
-    /** La condición dejó de cumplirse. */
+    /** The condition stopped holding. */
     resueltoEn: timestamp("resuelto_en", { withTimezone: true }),
   },
   (t) => [
@@ -531,18 +530,18 @@ export const avisos = pgTable(
 );
 
 /* ------------------------------------------------------------------------------------------ */
-/* Moderación manual del titular (doc 11 §12, BE-16)                                          */
+/* Manual moderation by the owner */
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * Historial de medidas sobre cuentas: suspender, reactivar, bloquear, borrar. De SOLO AÑADIR (un disparador de
- * la migración 0015 lo impone, como en la auditoría). Es el respaldo legal (DSA art. 17, RGPD 22): qué se decidió,
- * cuándo, por quién, con qué categoría y qué explicación se dio a la persona.
+ * History of measures on accounts: suspend, reactivate, block, delete. APPEND-ONLY (a trigger in
+ * migration 0015 enforces it, as with the audit trail). It is the legal backing (DSA art. 17, GDPR 22): what was decided,
+ * when, by whom, with what category and what explanation was given to the person.
  *
- * `cuenta` NO es una clave foránea a propósito: al BORRAR la cuenta, esta fila debe sobrevivir (12 meses) como
- * prueba de la diligencia. Por eso guarda también la huella del correo, no el correo.
- * La EXPLICACIÓN es el texto que vio la persona (no contiene publicaciones ni datos de terceros);
- * la NOTA INTERNA es solo del titular y nunca se muestra a la persona.
+ * `cuenta` is deliberately NOT a foreign key: when the account is DELETED, this row must survive (12 months) as
+ * proof of diligence. That is why it also stores the email fingerprint, not the email.
+ * The EXPLANATION is the text the person saw (it contains no posts or third-party data);
+ * the INTERNAL NOTE is the owner's only and is never shown to the person.
  */
 export const medidasCuenta = pgTable(
   "medidas_cuenta",
@@ -552,20 +551,20 @@ export const medidasCuenta = pgTable(
     huellaCorreo: text("huella_correo").notNull(),
     /** `suspend` | `reactivate` | `block` | `delete`. */
     tipo: text("tipo").notNull(),
-    /** Categoría de la plantilla (`security`, `illegal`, `fraud`, `third_data`, `minor`, `other`, `spam`, `misuse`). Nula al reactivar. */
+    /** Template category (`security`, `illegal`, `fraud`, `third_data`, `minor`, `other`, `spam`, `misuse`). Null when reactivating. */
     categoria: text("categoria"),
     explicacion: text("explicacion"),
     notaInterna: text("nota_interna"),
     estadoAnterior: text("estado_anterior").notNull(),
     estadoNuevo: text("estado_nuevo"),
-    /** Avisos vigentes DESPUÉS de la medida (0–3). */
+    /** Warnings in force AFTER the measure (0–3). */
     avisosN: integer("avisos_n").notNull().default(0),
-    /** Quién la decidió: siempre el titular (id de usuario). Sin clave foránea, por lo mismo que `cuenta`. */
+    /** Who decided it: always the owner (user id). No foreign key, for the same reason as `cuenta`. */
     actor: text("actor").notNull(),
     creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
     /**
-     * CONSERVAR (BE-14, doc 11 §12.4): el titular marca la medida como evidencia que NO se purga a los 12 meses
-     * (posible delito, requerimiento…). Motivo de una lista cerrada; si es `other`, la nota es obligatoria.
+     * KEEP: the owner marks the measure as evidence that is NOT purged at 12 months
+     * (possible crime, legal request…). Reason from a closed list; if it is `other`, the note is mandatory.
      */
     conservarMotivo: text("conservar_motivo"),
     conservarNota: text("conservar_nota"),
@@ -590,11 +589,11 @@ export const medidasCuenta = pgTable(
 );
 
 /**
- * Permisos de administrador DELEGADO (BE-13, doc 20 §3.10). De solo añadir: cambiar permisos o caducidad = REVOCAR
- * la concesión vigente y crear otra; lo único que se puede modificar de una fila es rellenar `revocada_*` una vez
- * (disparador de la migración 0028). Vigente = no revocada y no caducada, y se evalúa en CADA petición.
- * El titular (`user.rol = 'owner'`) no aparece aquí: lo crea solo el script de siembra. Sin clave foránea, para que
- * el rastro sobreviva a la baja de la cuenta (como `medidas_cuenta`).
+ * DELEGATED administrator permissions. Append-only: changing permissions or expiry = REVOKING the current
+ * grant and creating another; the only thing that can be modified on a row is filling `revocada_*` once
+ * (trigger in migration 0028). In force = not revoked and not expired, and it is evaluated on EVERY request.
+ * The owner (`user.rol = 'owner'`) does not appear here: it is created only by the seeding script. No foreign key, so that
+ * the trail survives the account's deletion (like `medidas_cuenta`).
  */
 export const adminGrants = pgTable(
   "admin_grants",
@@ -602,18 +601,18 @@ export const adminGrants = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: text("user_id").notNull(),
     /**
-     * Permisos por ÁREA y NIVEL (mínimo privilegio, decisión A1; niveles desde el 18/12/2026, migración 0039):
+     * Permissions by AREA and LEVEL (least privilege; levels since migration 0039):
      * `users_view`/`users_manage`, `moderation_view`/`moderation_manage`, `invitations_send`/`invitations_manage`.
-     * «Gestionar» incluye el nivel de abajo, y así se guarda (siempre expandido).
+     * "Manage" includes the level below, and is stored that way (always expanded).
      */
     permisos: text("permisos").array().notNull(),
     concedidaPor: text("concedida_por").notNull(),
     concedidaEn: timestamp("concedida_en", { withTimezone: true }).notNull().defaultNow(),
-    /** Nula = sin caducidad. */
+    /** Null = does not expire. */
     caducaEn: timestamp("caduca_en", { withTimezone: true }),
     revocadaEn: timestamp("revocada_en", { withTimezone: true }),
     revocadaPor: text("revocada_por"),
-    /** Motivo o trabajo concreto (opcional, ≤ 200). */
+    /** Reason or specific job (optional, ≤ 200). */
     nota: text("nota"),
   },
   (t) => [
@@ -630,10 +629,10 @@ export const adminGrants = pgTable(
 );
 
 /**
- * Declaraciones de una persona con la cuenta suspendida o bloqueada (DSA art. 17: poder dar su versión; RGPD 22:
- * revisión humana). Es el único canal escrito que le queda. Cuelga de la medida que la motivó (`medida`) y se borra
- * con la cuenta (son datos personales: el borrado definitivo es BE-14). Como mucho 3 por medida (lo impone el
- * manejador dentro de una transacción con la cuenta bloqueada) y entre 20 y 2000 caracteres.
+ * Statements by a person whose account is suspended or blocked (DSA art. 17: the right to give their side; GDPR 22:
+ * human review). It is the only written channel they have left. It hangs from the measure that caused it (`medida`) and is deleted
+ * with the account (it is personal data). At most 3 per measure (enforced by the
+ * handler inside a transaction with the account locked) and between 20 and 2000 characters.
  */
 export const declaracionesCuenta = pgTable(
   "declaraciones_cuenta",
@@ -653,8 +652,8 @@ export const declaracionesCuenta = pgTable(
 );
 
 /**
- * Huellas (hash) de los correos de cuentas expulsadas por incumplimiento (doc 11 §7): evitan el re-registro
- * inmediato de quien fue bloqueado y borrado. NO se guarda el correo, solo su huella. Una sola fila por huella.
+ * Fingerprints (hashes) of the emails of accounts expelled for breaking the rules: they prevent the immediate
+ * re-registration of someone who was blocked and deleted. The email is NOT stored, only its fingerprint. One row per fingerprint.
  */
 export const correosBloqueados = pgTable("correos_bloqueados", {
   huella: text("huella").primaryKey(),
@@ -663,25 +662,25 @@ export const correosBloqueados = pgTable("correos_bloqueados", {
 });
 
 /* ------------------------------------------------------------------ */
-/* Invitaciones y registro (BE-12, doc 23)                              */
+/* Invitations and registration */
 /* ------------------------------------------------------------------ */
 
 /**
- * Invitación de la beta cerrada. Del enlace solo se guarda el HASH del token y del código solo un HMAC: nunca los
- * valores. El correo del invitado es un dato personal de alguien que aún no es usuario: se borra (`email` = null) a
- * los 30 días de usarse, caducar o revocarse (doc 23 §2.4). `estado`: `pending` → `used` | `expired` | `revoked` |
- * `locked` (5 intentos de código fallidos).
+ * Invitation of the closed beta. Only the HASH of the link's token and only an HMAC of the code are stored: never the
+ * values. The invitee's email is personal data of someone who is not yet a user: it is erased (`email` = null)
+ * 30 days after being used, expiring or being revoked. `estado`: `pending` → `used` | `expired` | `revoked` |
+ * `locked` (5 failed code attempts).
  */
 export const invitaciones = pgTable(
   "invitaciones",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email"),
-    /** Huella HMAC del correo (con alias colapsados): permite comprobar duplicados y bloqueos sin guardar el correo. */
+    /** HMAC fingerprint of the email (aliases collapsed): lets duplicates and blocks be checked without storing the email. */
     huellaCorreo: text("huella_correo").notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     codigoHmac: text("codigo_hmac").notNull(),
-    /** `user` o `admin` (delegado). Los permisos y su caducidad pasan a `admin_grants` al activar el 2FA. */
+    /** `user` or `admin` (delegate). Permissions and their expiry move to `admin_grants` when 2FA is activated. */
     rol: text("rol").notNull().default("user"),
     permisosAdmin: text("permisos_admin")
       .array()
@@ -692,9 +691,9 @@ export const invitaciones = pgTable(
     creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
     caducaEn: timestamp("caduca_en", { withTimezone: true }).notNull(),
     estado: text("estado").notNull().default("pending"),
-    /** Intentos de código fallidos (a 5 la invitación se bloquea). */
+    /** Failed code attempts (at 5 the invitation locks). */
     intentos: integer("intentos").notNull().default(0),
-    /** Veces que se ha enviado el enlace (el primero cuenta; máx. 3 REenvíos). */
+    /** Times the link has been sent (the first counts; max. 3 RE-sends). */
     envios: integer("envios").notNull().default(1),
     ultimoEnvioEn: timestamp("ultimo_envio_en", { withTimezone: true }).notNull().defaultNow(),
     usadaPor: text("usada_por"),
@@ -714,21 +713,21 @@ export const invitaciones = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Acceso con proveedores: Google, Microsoft y GitHub (BE-15, ADR-026)   */
+/* Sign-in with providers: Google, Microsoft and GitHub */
 /* ------------------------------------------------------------------ */
 
-/** Proveedores de acceso admitidos (los mismos que los botones del login). */
+/** Supported sign-in providers (the same as the login buttons). */
 export const PROVEEDORES_ACCESO = ["google", "microsoft", "github"] as const;
 export type ProveedorAcceso = (typeof PROVEEDORES_ACCESO)[number];
 
 /**
- * Cuenta de un proveedor VINCULADA a una cuenta de JHesclusa (doc 20 §3.2 bis). Guarda solo lo mínimo: el identificador
- * estable de la persona en el proveedor (`idExterno`: `sub` en Google y Microsoft, id numérico en GitHub), el correo que
- * el proveedor dio (para mostrárselo a la persona en «Mi cuenta» y detectar cambios) y si venía verificado. NUNCA
- * tokens (de acceso ni de refresco), ni imagen de perfil, ni nada más. Se borra con la cuenta (cascada) y al desvincular.
+ * Provider account LINKED to a JHesclusa account. It stores only the minimum: the person's stable identifier at
+ * the provider (`idExterno`: `sub` in Google and Microsoft, numeric id in GitHub), the email the provider gave
+ * (to show it to the person in "My account" and detect changes) and whether it came verified. NEVER
+ * tokens (access or refresh), profile picture, or anything else. It is deleted with the account (cascade) and when unlinked.
  *
- * Restricciones: un mismo cuenta-de-proveedor no puede estar en dos cuentas de JHesclusa (`proveedor` + `idExterno`
- * único) y una cuenta no vincula dos veces el mismo proveedor (`userId` + `proveedor` único).
+ * Constraints: the same provider account cannot be in two JHesclusa accounts (`proveedor` + `idExterno`
+ * unique) and an account does not link the same provider twice (`userId` + `proveedor` unique).
  */
 export const cuentasVinculadas = pgTable(
   "cuentas_vinculadas",
@@ -760,8 +759,8 @@ export const cuentasVinculadas = pgTable(
 );
 
 /**
- * Constancia de la autodeclaración de mayoría de edad (doc 11 §3). NUNCA documentos de identidad. A quien
- * declara ser menor NO se le guarda nada (ni esta fila ni la cuenta).
+ * Record of the declaration of being of age. NEVER identity documents. Nothing is stored
+ * for someone who declares being a minor (neither this row nor the account).
  */
 export const declaracionesEdad = pgTable("declaraciones_edad", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -773,13 +772,13 @@ export const declaracionesEdad = pgTable("declaraciones_edad", {
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Evasión de penalizaciones por IP (BE-12 a5, doc 11 §12.4)                                  */
+/* Penalty evasion by IP */
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * Huellas (HMAC, NUNCA la IP en claro) de las IP de los últimos accesos de una cuenta al ser penalizada (suspender,
- * bloquear o borrar): la exacta y la de su red (/24 en IPv4, /64 en IPv6). Cuelgan de la medida que las originó y
- * se purgan con ella (retención de 12 meses). Sin clave foránea, igual que `medidas_cuenta`: sobreviven al borrado.
+ * Fingerprints (HMAC, NEVER the plain IP) of the IPs of an account's latest sign-ins when it is penalised (suspended,
+ * blocked or deleted): the exact one and that of its network (/24 in IPv4, /64 in IPv6). They hang from the measure that originated them and
+ * are purged with it (12-month retention). No foreign key, like `medidas_cuenta`: they survive deletion.
  */
 export const huellasPenalizacion = pgTable(
   "huellas_penalizacion",
@@ -798,9 +797,9 @@ export const huellasPenalizacion = pgTable(
 );
 
 /**
- * SEÑAL para que el titular la revise: una cuenta (`cuenta`) se registró o entró desde una IP o red que coincide con
- * la de una cuenta penalizada (`medida`). NUNCA bloquea nada por sí sola. `nivel`: `exact` (misma IP) o `network`
- * (solo la misma red); `motivo`: en qué momento se detectó (`register` o `login`).
+ * SIGNAL for the owner to review: an account (`cuenta`) registered or signed in from an IP or network matching that of
+ * a penalised account (`medida`). It NEVER blocks anything by itself. `nivel`: `exact` (same IP) or `network`
+ * (only the same network); `motivo`: at which moment it was detected (`register` or `login`).
  */
 export const senalesEvasion = pgTable(
   "senales_evasion",
@@ -824,18 +823,18 @@ export const senalesEvasion = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Formularios públicos (BE-17, doc 11 §8)                              */
+/* Public forms */
 /* ------------------------------------------------------------------ */
 
 /**
- * Mensajes del formulario de contacto (público, con o sin cuenta). Sin clave foránea: quien escribe puede no tener
- * cuenta. NO se guarda la IP. Se conservan 12 meses (propuesta provisional del doc 10, pendiente de asesor).
+ * Messages from the contact form (public, with or without an account). No foreign key: the writer may not have an
+ * account. The IP is NOT stored. Kept for 12 months (provisional, pending legal advice).
  */
 export const mensajesContacto = pgTable(
   "contact_messages",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** `SOP-XXXXXX`: el acuse que recibe la persona para citarlo. */
+    /** `SOP-XXXXXX`: the receipt the person gets so they can quote it. */
     referencia: text("referencia").notNull().unique(),
     tipo: text("tipo").notNull(),
     asunto: text("asunto").notNull(),
@@ -852,9 +851,9 @@ export const mensajesContacto = pgTable(
 );
 
 /**
- * Denuncias de contenido ilícito (DSA art. 16): quien avisa puede no tener cuenta. Nombre y correo son obligatorios
- * salvo en abuso sexual infantil (art. 16.2.c). NO se guarda la IP. `estado` recorre recibida → en revisión →
- * resuelta o rechazada; las abiertas y las de abuso sexual infantil no se purgan solas (12 meses para el resto).
+ * Reports of illegal content (DSA art. 16): the reporter may not have an account. Name and email are mandatory
+ * except for child sexual abuse (art. 16.2.c). The IP is NOT stored. `estado` goes received → under review →
+ * resolved or rejected; open ones and those about child sexual abuse are not purged on their own (12 months for the rest).
  */
 export const denuncias = pgTable(
   "abuse_reports",
@@ -872,7 +871,7 @@ export const denuncias = pgTable(
     estado: text("estado").notNull().default("received"),
     recibidaEn: timestamp("recibida_en", { withTimezone: true }).notNull().defaultNow(),
     decididaEn: timestamp("decidida_en", { withTimezone: true }),
-    /** Decisión motivada que se comunica a quien avisó (DSA art. 16.5); obligatoria al resolver o rechazar. */
+    /** Reasoned decision communicated to the reporter (DSA art. 16.5); mandatory when resolving or rejecting. */
     decision: text("decision"),
   },
   (t) => [
@@ -894,15 +893,15 @@ export const denuncias = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Cambio de correo (BE-2, doc 20 §3.4)                                 */
+/* Email change */
 /* ------------------------------------------------------------------ */
 
 /**
- * Cambio de la dirección de correo de una cuenta, en dos tiempos:
- *   1. `pending`: la persona lo pidió (con su contraseña); se manda un enlace al correo NUEVO (vale 24 h).
- *   2. `confirmed`: abrió ese enlace; el cambio ya vale y se avisa al correo ANTIGUO con un enlace para REVERTIRLO
- *      durante 7 días (`revertirHasta`). Pasado ese plazo (o al revertir) la fila deja de servir y se borra.
- * De los enlaces solo se guarda el hash SHA-256. Las direcciones son datos personales: la fila vive lo mínimo.
+ * Change of an account's email address, in two steps:
+ *   1. `pending`: the person asked for it (with their password); a link is sent to the NEW email (valid 24 h).
+ *   2. `confirmed`: they opened that link; the change is already in force and the OLD email is warned with a link to REVERT it
+ *      for 7 days (`revertirHasta`). After that period (or on reverting) the row stops being used and is deleted.
+ * Only the SHA-256 hash of the links is stored. Addresses are personal data: the row lives as little as possible.
  */
 export const cambiosCorreo = pgTable(
   "cambios_correo",
@@ -917,10 +916,10 @@ export const cambiosCorreo = pgTable(
     tokenRevertirHash: text("token_revertir_hash").unique(),
     estado: text("estado").notNull().default("pending"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
-    /** Hasta cuándo vale el enlace de confirmación (24 h). */
+    /** Until when the confirmation link is valid (24 h). */
     caducaEn: timestamp("caduca_en", { withTimezone: true }).notNull(),
     confirmadoEn: timestamp("confirmado_en", { withTimezone: true }),
-    /** Hasta cuándo se puede revertir (7 días desde la confirmación). */
+    /** Until when it can be reverted (7 days from confirmation). */
     revertirHasta: timestamp("revertir_hasta", { withTimezone: true }),
   },
   (t) => [
@@ -930,9 +929,9 @@ export const cambiosCorreo = pgTable(
 );
 
 /**
- * Dispositivos desde los que la persona ha entrado (aviso de «dispositivo nuevo», BE-9/doc 20). Cada navegador lleva
- * una cookie larga y aleatoria; aquí solo se guarda su HUELLA (HMAC con clave) y un resumen corto del navegador
- * («Firefox en Linux»). NUNCA la IP ni el User-Agent entero. Máx. 20 por persona (se borran los más antiguos).
+ * Devices the person has signed in from ("new device" notice). Each browser carries a long random
+ * cookie; only its FINGERPRINT (keyed HMAC) and a short browser summary are stored here
+ * ("Firefox on Linux"). NEVER the IP nor the full User-Agent. Max. 20 per person (the oldest are deleted).
  */
 export const dispositivos = pgTable(
   "dispositivos",

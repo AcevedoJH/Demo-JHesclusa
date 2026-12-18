@@ -1,7 +1,7 @@
 /**
- * Arranque COMÚN de lo que necesitan tanto el servidor web como los scripts de administración
- * (siembra del titular y de servidores): configuración, conexión a PostgreSQL con las migraciones al
- * día y la bóveda de cifrado lista. Así los dos usan exactamente lo mismo.
+ * COMMON startup of what both the web server and the administration scripts need
+ * (seeding of the owner and of servers): configuration, PostgreSQL connection with the migrations up
+ * to date and the encryption vault ready. This way both use exactly the same thing.
  */
 import { almacenClaveDatosBd } from "./bd/almacenClaveDatos";
 import { conectar } from "./bd/conexion";
@@ -23,7 +23,7 @@ export interface Base {
   proveedor: ProveedorSecretosEntorno;
   bd: Bd;
   boveda: Boveda;
-  /** Cierra las conexiones a la base de datos (los scripts lo llaman al terminar). */
+  /** Closes the database connections (scripts call it when they finish). */
   cerrar: () => Promise<void>;
 }
 
@@ -38,7 +38,7 @@ export async function iniciarBase(
   const { bd, migrar, cerrar } = demo ? await conectarBdDemo(env) : conectar(config.DATABASE_URL);
   try {
     await migrar();
-    // Bóveda: carga (o crea la primera vez) la clave de datos y la mantiene solo en memoria.
+    // Vault: loads (or creates the first time) the data key and keeps it in memory only.
     const boveda = new Boveda(proveedor, almacenClaveDatosBd(bd));
     await boveda.iniciar();
     return { config, proveedor, bd, boveda, cerrar };

@@ -1,8 +1,8 @@
 /**
- * Reconfirmación de un servidor externo (BE-6, paso 6.6). Lo que la persona firmó fue ESA lista de herramientas
- * (nombre, descripción y esquema) en ESA dirección. Si el servidor la cambia, deja de ser lo que se firmó: se marca
- * `requiere_reconfirmacion` y el gateway lo rechaza hasta que la persona lea lo que cambió y firme otra vez.
- * Una descripción cambiada es justo cómo se cuela una instrucción maliciosa al agente: por eso cuenta como cambio.
+ * Re-confirmation of an external server. What the person signed was THAT list of tools
+ * (name, description and schema) at THAT address. If the server changes it, it is no longer what was signed: it is marked
+ * `requiere_reconfirmacion` and the gateway rejects it until the person reads what changed and signs again.
+ * A changed description is exactly how a malicious instruction slips to the agent: that is why it counts as a change.
  */
 import { and, eq } from "drizzle-orm";
 import { anotar } from "../auditoria";
@@ -13,8 +13,8 @@ import { comparar, huellaHerramientas, type Diferencias, type HerramientaExterna
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
 /**
- * Compara lo que anuncia AHORA el servidor con lo firmado. Si cambió, lo deja marcado (una sola vez, con su
- * entrada en la auditoría) y devuelve las diferencias; si no, `null`. Seguro de repetir y de llamar en paralelo.
+ * Compares what the server announces NOW with what was signed. If it changed, it marks it (only once, with its
+ * audit entry) and returns the differences; otherwise `null`. Safe to repeat and to call in parallel.
  */
 export async function marcarSiCambio(
   bd: Bd,
@@ -33,7 +33,7 @@ export async function marcarSiCambio(
   if (fila.huellaHerramientas === huellaHerramientas(vivas)) return null;
   const dif = comparar(fila.herramientasAceptadas, vivas);
   if (!fila.requiereReconfirmacion) {
-    // Solo UNA petición gana la marca (las demás ven 0 filas): la auditoría no se duplica.
+    // Only ONE request wins the mark (the others see 0 rows): the audit entry is not duplicated.
     const marcadas = await bd
       .update(servidoresMcp)
       .set({ requiereReconfirmacion: true })

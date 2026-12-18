@@ -1,46 +1,46 @@
 /**
- * Acceso con proveedores (BE-15, ADR-026, doc 20 §3.2 bis y §3.2 ter): tipos comunes.
+ * Sign-in with providers: common types.
  *
- * Idea: cada proveedor (Google, Microsoft, GitHub) sabe hacer solo DOS cosas, y las dos están detrás de esta interfaz
- * para poder sustituirlo por uno simulado en las pruebas (sin red, sin claves):
- *   1. construir la dirección a la que se manda al navegador para que la persona se identifique allí, y
- *   2. cambiar el «código» que devuelve el proveedor por la identidad de la persona.
- * Todo lo demás (a quién se deja entrar, qué se vincula, qué se guarda) lo decide NUESTRO código, en `cuentas.ts`.
+ * Idea: each provider (Google, Microsoft, GitHub) knows how to do only TWO things, and both sit behind this interface
+ * so it can be replaced by a simulated one in the tests (no network, no keys):
+ *   1. build the address the browser is sent to so the person identifies themselves there, and
+ *   2. exchange the "code" the provider returns for the person's identity.
+ * Everything else (who is allowed in, what is linked, what is stored) is decided by OUR code, in `cuentas.ts`.
  */
 import type { ProveedorAcceso } from "../../bd/esquema";
 
 export type { ProveedorAcceso };
 
 /**
- * Lo único que se recibe de un proveedor (minimización, doc 10): identificador estable, nombre y correo. Los *tokens*
- * del proveedor se usan en memoria para pedir estos datos y se DESCARTAN: nunca se guardan ni se registran.
+ * The only thing received from a provider (data minimisation): stable identifier, name and email. The provider's
+ * *tokens* are used in memory to request this data and are DISCARDED: never stored or logged.
  */
 export interface IdentidadExterna {
   proveedor: ProveedorAcceso;
-  /** Identificador estable de la persona en el proveedor (`sub` en Google y Microsoft, id numérico en GitHub). */
+  /** Stable identifier of the person at the provider (`sub` in Google and Microsoft, numeric id in GitHub). */
   idExterno: string;
-  /** Correo que da el proveedor, ya en minúsculas, o `null` si no lo da. */
+  /** Email the provider gives, already lowercase, or `null` if it gives none. */
   correo: string | null;
   /**
-   * ¿El proveedor garantiza que el correo es de esa persona? Google (`email_verified`) y GitHub (correo marcado como
-   * verificado) sí. Microsoft NO lo garantiza (fallo «nOAuth»): para él es siempre `false`.
+   * Does the provider guarantee the email belongs to that person? Google (`email_verified`) and GitHub (email marked as
+   * verified) do. Microsoft does NOT (the "nOAuth" flaw): for it this is always `false`.
    */
   correoVerificado: boolean;
   nombre: string | null;
 }
 
 export interface ParametrosAutorizacion {
-  /** Dirección de retorno registrada en la consola del proveedor (doc 20 §3.2 ter). */
+  /** Return address registered in the provider's console. */
   redirectUri: string;
-  /** Valor aleatorio que el proveedor nos devuelve tal cual: demuestra que el retorno es de ESTA petición. */
+  /** Random value the provider returns to us unchanged: it proves the return belongs to THIS request. */
   state: string;
-  /** PKCE: huella (S256) del secreto que solo conoce este servidor hasta el intercambio. */
+  /** PKCE: fingerprint (S256) of the secret that only this server knows until the exchange. */
   codeChallenge: string;
 }
 
 export interface ParametrosIntercambio {
   codigo: string;
-  /** PKCE: el secreto cuya huella se envió al empezar. */
+  /** PKCE: the secret whose fingerprint was sent at the start. */
   codeVerifier: string;
   redirectUri: string;
 }
@@ -48,11 +48,11 @@ export interface ParametrosIntercambio {
 export interface ProveedorOAuth {
   readonly id: ProveedorAcceso;
   urlAutorizacion(p: ParametrosAutorizacion): string;
-  /** Cambia el código por la identidad. Lanza `ErrorProveedor` si el proveedor lo rechaza o la respuesta no sirve. */
+  /** Exchanges the code for the identity. Throws `ErrorProveedor` if the provider rejects it or the response is unusable. */
   identidad(p: ParametrosIntercambio): Promise<IdentidadExterna>;
 }
 
-/** El proveedor no respondió o rechazó el código. Nunca lleva datos del proveedor en el mensaje (puede acabar en logs). */
+/** The provider did not respond or rejected the code. It never carries provider data in the message (it may end up in logs). */
 export class ErrorProveedor extends Error {
   constructor(motivo: string) {
     super(motivo);
@@ -60,13 +60,13 @@ export class ErrorProveedor extends Error {
   }
 }
 
-/** Qué proveedores están activos en este servidor (los que tienen sus dos secretos configurados). */
+/** Which providers are active on this server (the ones with both secrets configured). */
 export interface RegistroProveedores {
   obtener(id: string): ProveedorOAuth | null;
   activos(): ProveedorAcceso[];
 }
 
-/** Registro vacío: sin proveedores configurados todo el acceso social queda apagado (los botones avisan). */
+/** Empty registry: with no providers configured all social sign-in is switched off (the buttons say so). */
 export const SIN_PROVEEDORES: RegistroProveedores = {
   obtener: () => null,
   activos: () => [],

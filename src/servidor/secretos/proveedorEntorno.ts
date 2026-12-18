@@ -1,12 +1,12 @@
 /**
- * Proveedor de secretos «local» (el de la Fase 2, doc 24 §11): los lee del entorno del proceso.
+ * "Local" secrets provider: reads them from the process environment.
  *
- * Dos formas, por este orden:
- *  1. `NOMBRE_FILE=/ruta/al/fichero`: se lee el contenido del fichero (patrón de los «secretos de
- *     Docker»: el valor nunca aparece en `docker inspect` ni en la lista de variables).
- *  2. `NOMBRE=valor`: variable de entorno normal (cómodo en desarrollo).
+ * Two forms, in this order:
+ *  1. `NAME_FILE=/path/to/file`: the file's content is read (the "Docker secrets" pattern: the value never
+ *     appears in `docker inspect` nor in the list of variables).
+ *  2. `NAME=value`: a normal environment variable (handy in development).
  *
- * En producción se recomienda la forma 1 con ficheros de permisos 600 (doc 06, doc 08).
+ * In production, form 1 is recommended, with files of permissions 600.
  */
 import { readFile } from "node:fs/promises";
 import { ErrorSecretoNoEncontrado, type NombreSecreto, type ProveedorSecretos } from "./proveedor";
@@ -17,7 +17,7 @@ export class ProveedorSecretosEntorno implements ProveedorSecretos {
   async obtener(nombre: NombreSecreto): Promise<string> {
     const ruta = this.env[`${nombre}_FILE`];
     if (ruta) {
-      // Se quitan los saltos de línea del final que suelen añadir los editores.
+      // Trailing line breaks, which editors often add, are removed.
       const valor = (await readFile(ruta, "utf8")).replace(/[\r\n]+$/, "");
       if (valor !== "") return valor;
     }

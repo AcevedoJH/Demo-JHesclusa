@@ -1,11 +1,11 @@
 /**
- * Idioma de los correos que recibe una persona (2026-12-11). UNA sola función decide, y todos los correos la usan:
+ * Language of the emails a person receives. ONE single function decides, and all emails use it:
  *
- *   1. Si la persona eligió idioma en «Mi cuenta → Ajustes», ese.
- *   2. Si no eligió y lo pide desde la pantalla, el idioma que ve en ese momento (`respaldo`).
- *   3. Si no hay pantalla de por medio (avisos del sistema), `respaldo` es el castellano.
+ *   1. If the person chose a language in "My account → Settings", that one.
+ *   2. If they did not choose and it is requested from a screen, the language they see at that moment (`respaldo`).
+ *   3. If there is no screen in between (system notices), `respaldo` is Spanish.
  *
- * Las personas sin cuenta (p. ej. una invitación) no tienen ajuste: se usa el `respaldo` tal cual.
+ * People without an account (e.g. an invitation) have no setting: `respaldo` is used as it is.
  */
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
@@ -13,7 +13,7 @@ import type { Bd } from "../bd/tipos";
 
 export type Idioma = "es" | "en";
 
-/** Preferencia guardada, o `null` si no eligió (o no hay cuenta). */
+/** Stored preference, or `null` if they did not choose (or there is no account). */
 export async function idiomaElegido(
   bd: Bd,
   idUsuario: string | null | undefined,

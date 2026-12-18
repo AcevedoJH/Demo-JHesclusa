@@ -1,16 +1,16 @@
 /**
- * Manejadores de la bandeja de aprobación y de la lista de servidores (`/api/v1/servers…`, doc 30 §3).
+ * Handlers of the approval inbox and the server list (`/api/v1/servers…`).
  *
- * El panel hace de INTERMEDIARIO («proxy con seguridad») entre el navegador y la API de administración
- * de cada servidor MCP con cola (doc 05). Lo que añade el panel:
- *  - AUTORIZACIÓN: solo se ven y se tocan los servidores de la persona (404 si no es suyo, igual que si
- *    no existiera: no se revela qué ids existen).
- *  - 2FA obligatorio para quien administra (titular y delegados): sin él, `403 two_factor_missing`.
- *  - El `ADMIN_TOKEN` del servidor se guarda cifrado y NUNCA sale al navegador.
- *  - El `actor` de cada acción lo pone el panel (el correo de la persona con sesión), nunca el navegador.
- *  - AUDITORÍA de cada acción (solo metadatos, sin el contenido de las publicaciones).
- *  - Cada publicación sale con `server_id` y `server_name`: la bandeja es UNIFICADA y lista para
- *    varios servidores (ADR-028).
+ * The panel acts as an INTERMEDIARY ("proxy with security") between the browser and the administration API
+ * of each MCP server with a queue. What the panel adds:
+ *  - AUTHORISATION: only the person's own servers are seen and touched (404 if it is not theirs, same as if
+ *    it did not exist: it does not reveal which ids exist).
+ *  - 2FA required for whoever administers (owner and delegates): without it, `403 two_factor_missing`.
+ *  - The server's `ADMIN_TOKEN` is stored encrypted and NEVER reaches the browser.
+ *  - The `actor` of each action is set by the panel (the signed-in person's email), never by the browser.
+ *  - AUDIT of each action (metadata only, without the content of publications).
+ *  - Each publication goes out with `server_id` and `server_name`: the inbox is UNIFIED and ready for
+ *    several servers.
  */
 import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, eq, inArray } from "drizzle-orm";
@@ -38,31 +38,31 @@ import { ErrorHttp, noEncontrado, validacion } from "./errores";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
-/** Contexto que ata el `ADMIN_TOKEN` cifrado a SU fila (copiarlo a otra fila no serviría). */
+/** Context binding the encrypted `ADMIN_TOKEN` to ITS row (copying it to another row would be useless). */
 export const contextoTokenAdmin = (idServidor: string) => `servidor:${idServidor}:token_admin`;
 
-/** Igual para el `MCP_AUTH_TOKEN` (contexto DISTINTO: un token no puede hacerse pasar por el otro). */
+/** Same for the `MCP_AUTH_TOKEN` (a DIFFERENT context: one token cannot pass for the other). */
 export const contextoTokenMcp = (idServidor: string) => `servidor:${idServidor}:token_mcp`;
 
-/** Un correo siempre puede identificar a la persona en el MCP; se usa como `actor`. */
+/** An email can always identify the person in the MCP; it is used as the `actor`. */
 export interface Autorizado {
   idUsuario: string;
   actor: string;
-  /** Rol de la persona (`owner`, `admin`, `user`). */
+  /** The person's role (`owner`, `admin`, `user`). */
   rol: string;
-  /** Token de la sesión actual (para saber si acaba de confirmar su contraseña). */
+  /** Token of the current session (to know whether they just confirmed their password). */
   sesion: string;
-  /** Si la persona tiene el 2FA activado (un permiso de administración delegado no vale sin él). */
+  /** Whether the person has 2FA enabled (a delegated administration permission is worthless without it). */
   dosFactores: boolean;
 }
 
-/** Sesión + 2FA para quien administra. */
+/** Session + 2FA for whoever administers. */
 export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado> {
   const s = await exigirSesion(req, srv);
   const [persona] = await srv.bd.select().from(user).where(eq(user.id, s.idUsuario));
   if (!persona) throw new ErrorHttp(401, "unauthenticated");
-  // Titular y delegados deben tener el 2FA activado para usar la bandeja (doc 20 §3.5, doc 06).
-  // Titular y delegados exigen el factor FUERTE (aplicación autenticadora), no el código por correo.
+  // The owner and delegates must have 2FA enabled to use the inbox.
+  // The owner and delegates require the STRONG factor (authenticator app), not the email code.
   const fuerte = await tieneDosFactoresFuertes(srv.bd, persona.id);
   if (persona.rol !== "user" && !fuerte) throw new ErrorHttp(403, "two_factor_missing");
   return {
@@ -74,18 +74,18 @@ export async function autorizar(req: Request, srv: Servidor): Promise<Autorizado
   };
 }
 
-/** El cliente de la API de administración de un servidor (con su token ya descifrado). Sirve también a la comprobación periódica, que no tiene petición. */
+/** The client of a server's administration API (with its token already decrypted). It also serves the periodic check, which has no request. */
 export function clienteDe(
   srv: Pick<Servidor, "boveda" | "fetchMcp">,
   fila: FilaServidor,
 ): ClienteCola {
-  // Un servidor externo no tiene API de administración (ni cola): nunca debería llegar aquí.
+  // An external server has no administration API (nor queue): it should never get here.
   if (!fila.urlAdmin || !fila.tokenAdminCifrado) throw noEncontrado();
   const token = srv.boveda.descifrar(fila.tokenAdminCifrado, contextoTokenAdmin(fila.id));
   return new ClienteCola({ urlBase: fila.urlAdmin.replace(/\/+$/, ""), token }, srv.fetchMcp);
 }
 
-/** El servidor con cola de la persona, o `404` (también si es de otra persona o no tiene cola). */
+/** The person's server with a queue, or `404` (also if it is someone else's or has no queue). */
 async function servidorDeCola(
   srv: Servidor,
   idUsuario: string,
@@ -96,20 +96,20 @@ async function servidorDeCola(
     .select()
     .from(servidoresMcp)
     .where(and(eq(servidoresMcp.id, sid), eq(servidoresMcp.propietario, idUsuario)));
-  // Un servidor con cola clásico (RecuperaFit) o un multiuso (sus módulos con aprobación).
+  // A classic server with a queue or a multipurpose one (its modules with approval).
   if (!fila || (fila.tipo !== "approval-queue" && fila.tipo !== TIPO_MULTIUSO))
     throw noEncontrado();
-  // Desconectado por la persona: su cola se queda en el servidor MCP y el panel no la toca (ADR-031).
+  // Disconnected by the person: its queue stays in the MCP server and the panel does not touch it.
   if (!fila.conectado) throw new ErrorHttp(409, "server_disconnected");
   return fila;
 }
 
-/** Lo que ve el navegador de una publicación: la del MCP + el servidor de origen. */
+/** What the browser sees of a publication: the MCP's one + the originating server. */
 function aPost(job: TrabajoCola, fila: FilaServidor) {
   return { ...job, server_id: fila.id, server_name: fila.nombre };
 }
 
-/** `If-Match` con la versión (`3`, `"3"` o `W/"3"`). Sin él, o mal formado, `422`. */
+/** `If-Match` with the version (`3`, `"3"` or `W/"3"`). Without it, or malformed, `422`. */
 function versionDe(req: Request): number {
   const crudo = (req.headers.get("if-match") ?? "")
     .trim()
@@ -121,14 +121,14 @@ function versionDe(req: Request): number {
   return Number(crudo);
 }
 
-/** Resuelve la fila y el cliente de las rutas con `:sid`. */
+/** Resolves the row and the client of the routes with `:sid`. */
 async function contexto(req: Request, srv: Servidor, p: Parametros) {
   const a = await autorizar(req, srv);
   const fila = await servidorDeCola(srv, a.idUsuario, p.sid ?? "");
   return { a, fila, cliente: await colaDe(srv, fila, idiomaDe(req)) };
 }
 
-/** La cola del servidor, con la forma común: el cliente clásico, o el adaptador del multiuso. */
+/** The server's queue, with the common shape: the classic client, or the multipurpose adapter. */
 export async function colaDe(
   srv: Servidor,
   fila: FilaServidor,
@@ -142,13 +142,13 @@ export async function colaDe(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Servidores                                                                                 */
+/* Servers */
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * `GET /stats`: avisos de la bandeja. Los días que le quedan al token de Instagram (~60 días de vida) y, si algún
- * servidor con cola de aprobación NO tiene anotada la fecha de emisión, `token_date_missing: true`: sin fecha no
- * hay forma de avisar de la caducidad (el fallo sería silencioso).
+ * `GET /stats`: inbox notices. The days left on the Instagram token (~60 days of life) and, if some
+ * server with an approval queue has NO issue date recorded, `token_date_missing: true`: without a date there is
+ * no way to warn about expiry (the failure would be silent).
  */
 export async function estadisticas(req: Request, srv: Servidor): Promise<Response> {
   const s = await exigirSesion(req, srv);
@@ -156,7 +156,7 @@ export async function estadisticas(req: Request, srv: Servidor): Promise<Respons
     .select()
     .from(servidoresMcp)
     .where(eq(servidoresMcp.propietario, s.idUsuario));
-  // Un servidor desconectado no da avisos (ADR-031).
+  // A disconnected server gives no notices.
   const colas = filas.filter((f) => f.tipo === "approval-queue" && f.conectado);
   const dias = colas
     .map((f) => diasRestantesToken(f.tokenExternoEmitidoEn, Date.now(), f.tokenExternoVigenciaDias))
@@ -172,7 +172,7 @@ export async function estadisticas(req: Request, srv: Servidor): Promise<Respons
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Publicaciones                                                                              */
+/* Publications */
 /* ------------------------------------------------------------------------------------------ */
 
 const ESTADOS = [
@@ -241,10 +241,10 @@ export async function postEditar(req: Request, srv: Servidor, p: Parametros): Pr
 
 const Aprobacion = z.object({ publish_now: z.boolean().optional() }).strict();
 
-/** `POST /servers/:sid/posts/:id/approve` + `If-Match` (+ `Idempotency-Key`; el MCP ya es idempotente por versión). */
+/** `POST /servers/:sid/posts/:id/approve` + `If-Match` (+ `Idempotency-Key`; the MCP is already idempotent per version). */
 export async function postAprobar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
   const { a, fila, cliente } = await contexto(req, srv, p);
-  // Pausa general («modo vacaciones»): no se aprueba nada nuevo; las publicaciones se quedan pendientes.
+  // General pause ("holiday mode"): nothing new is approved; publications stay pending.
   if (pausaVigente(await leerPreferencias(srv.bd, a.idUsuario))) throw new ErrorHttp(409, "paused");
   const version = versionDe(req);
   const cuerpo = await leerJsonOpcional(req, Aprobacion);
@@ -269,7 +269,7 @@ export async function postRechazar(req: Request, srv: Servidor, p: Parametros): 
   const version = versionDe(req);
   const { reason } = await leerJson(req, Rechazo);
   const job = await cliente.rechazar(p.id ?? "", version, a.actor, reason);
-  // El motivo es lo que lee el agente: NO se copia a la auditoría (solo que hubo rechazo).
+  // The reason is what the agent reads: it is NOT copied into the audit trail (only that a rejection happened).
   await anotar(srv.bd, {
     actor: a.idUsuario,
     propietario: a.idUsuario,
@@ -291,7 +291,7 @@ const ACCION_AUDITORIA = {
   restore: "publicacion.restaurar",
 } as const;
 
-/** Fábrica de `unapprove` / `reopen` / `retry` / `trash` / `restore`: solo llevan la versión. */
+/** Factory for `unapprove` / `reopen` / `retry` / `trash` / `restore`: they only carry the version. */
 function transicion(accion: keyof typeof ACCION_AUDITORIA) {
   return async (req: Request, srv: Servidor, p: Parametros): Promise<Response> => {
     const { a, fila, cliente } = await contexto(req, srv, p);
@@ -311,17 +311,17 @@ function transicion(accion: keyof typeof ACCION_AUDITORIA) {
   };
 }
 export const postDeshacerAprobacion = transicion("unapprove");
-/** `POST /servers/:sid/posts/:id/reopen` + `If-Match`: un rechazo vuelve a «pendiente de aprobación». */
+/** `POST /servers/:sid/posts/:id/reopen` + `If-Match`: a rejection goes back to "pending approval". */
 export const postReabrir = transicion("reopen");
 /**
- * `POST /servers/:sid/posts/:id/retry` + `If-Match` (MCP-11, MCP v1.7.0): una publicación FALLIDA vuelve a «pendiente de
- * aprobación». No publica nada: la persona comprueba en Instagram, corrige y aprueba.
+ * `POST /servers/:sid/posts/:id/retry` + `If-Match`: a FAILED publication goes back to "pending
+ * approval". It publishes nothing: the person checks on Instagram, corrects and approves.
  */
 export const postReintentar = transicion("retry");
 export const postEnviarAPapelera = transicion("trash");
 export const postRestaurar = transicion("restore");
 
-/** `DELETE /servers/:sid/posts/:id` + `If-Match`: elimina PARA SIEMPRE (solo desde la papelera). */
+/** `DELETE /servers/:sid/posts/:id` + `If-Match`: deletes FOR GOOD (only from the trash). */
 export async function postEliminar(req: Request, srv: Servidor, p: Parametros): Promise<Response> {
   const { a, fila, cliente } = await contexto(req, srv, p);
   const version = versionDe(req);
@@ -358,10 +358,10 @@ export async function papeleraVaciar(
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Tiempo real                                                                                */
+/* Real time */
 /* ------------------------------------------------------------------------------------------ */
 
-/** `GET /events` (SSE): los eventos de TODOS los servidores con cola de la persona, ya con `server_id`. */
+/** `GET /events` (SSE): the events of ALL the person's servers with a queue, already with `server_id`. */
 export async function eventos(req: Request, srv: Servidor): Promise<Response> {
   const a = await autorizar(req, srv);
   const liberar = srv.eventos.reservar(a.idUsuario);
@@ -391,13 +391,13 @@ export async function eventos(req: Request, srv: Servidor): Promise<Response> {
       const bajas = filas.map((f) =>
         srv.eventos.suscribir(f.id, (e) => escribir(`event: ${e.nombre}\ndata: ${e.datos}\n\n`)),
       );
-      // Avisos del buzón (ADR-032): viajan por esta misma conexión, solo los de esta persona.
+      // Inbox notices: they travel over this same connection, only this person's.
       bajas.push(
         srv.avisos.suscribir(a.idUsuario, (e) =>
           escribir(`event: ${e.nombre}\ndata: ${e.datos}\n\n`),
         ),
       );
-      // Un comentario cada 25 s mantiene viva la conexión a través del túnel y los proxies.
+      // A comment every 25 s keeps the connection alive through the tunnel and proxies.
       const latido = setInterval(() => escribir(": latido\n\n"), 25_000);
       let cerrado = false;
       limpiar = () => {
@@ -409,7 +409,7 @@ export async function eventos(req: Request, srv: Servidor): Promise<Response> {
         try {
           controlador.close();
         } catch {
-          /* ya cerrado */
+          /* already closed */
         }
       };
       req.signal.addEventListener("abort", limpiar);
@@ -428,21 +428,21 @@ export async function eventos(req: Request, srv: Servidor): Promise<Response> {
   });
 }
 
-/** Para el concentrador: cliente y nombre de un servidor (o `null` si ya no existe). */
+/** For the hub: client and name of a server (or `null` if it no longer exists). */
 export async function resolverDestinoEventos(
   srv: Servidor,
   idServidor: string,
 ): Promise<DestinoEventos | null> {
   const [fila] = await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, idServidor));
-  // Un servidor desconectado por la persona (ADR-031) no abre conexión de tiempo real.
+  // A server disconnected by the person does not open a real-time connection.
   if (!fila || !fila.conectado) return null;
   if (fila.tipo === TIPO_MULTIUSO) {
-    // El MCP multiuso no emite eventos: el concentrador lo consulta cada pocos segundos (ver `DestinoEventos`).
+    // The multipurpose MCP emits no events: the hub polls it every few seconds (see `DestinoEventos`).
     return {
       nombre: fila.nombre,
       sondear: async () => {
         const { cliente, perfil } = await clienteDeMultiuso(srv, fila);
-        // Las frases de motivo van en español: un evento se reparte a todas las pestañas por igual.
+        // Reason phrases are in Spanish: an event is delivered to all tabs alike.
         const r = await new ColaMultiuso(cliente, perfil, "es").listar({ limite: 100 });
         return r.jobs as unknown as { id: string; status: string; version: number }[];
       },

@@ -1,13 +1,13 @@
 /**
- * Avisa por correo a la persona cuando su cuenta se bloquea por contraseñas incorrectas (2026-12-11).
+ * Emails the person when their account gets locked because of wrong passwords.
  *
- *   - SOLO desde el bloqueo de 5 min (10 fallos seguidos); el de 1 min (5 fallos) no manda correo (2026-12-12).
+ *   - ONLY from the 5-minute lock (10 failures in a row); the 1-minute one (5 failures) sends no email.
  *
- *   - Solo si la cuenta existe; la respuesta del login es la MISMA exista o no (el aviso se envía «en segundo plano»,
- *     después de contestar, y nunca cambia lo que ve quien intenta entrar).
- *   - Como mucho UNO por hora y cuenta: así nadie puede usar los fallos para llenar el buzón de otra persona.
- *   - Va al correo de acceso y, si lo tiene confirmado y es otro, también al de recuperación.
- *   - Queda anotado en la auditoría de la cuenta (`acceso.bloqueo_por_intentos`), sin IP: útil para investigar.
+ *   - Only if the account exists; the login response is the SAME whether it exists or not (the notice is sent "in the background",
+ *     after answering, and never changes what the person trying to sign in sees).
+ *   - At most ONE per hour and account: so nobody can use failures to fill another person's mailbox.
+ *   - It goes to the sign-in email and, if the recovery email is confirmed and different, to that one too.
+ *   - It is recorded in the account's audit trail (`acceso.bloqueo_por_intentos`), without the IP: useful for investigation.
  */
 import { eq } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
@@ -17,17 +17,17 @@ import { mensajeIntentosFallidos } from "../correo/mensajeIntentosFallidos";
 import type { Servidor } from "../http/contexto";
 
 export const ESPERA_AVISO_INTENTOS_MS = 60 * 60_000;
-/** Solo se avisa desde el bloqueo de 5 minutos (10 fallos): con 5 fallos cualquiera se equivoca y ahorramos cuota. */
+/** Only warn from the 5-minute lock (10 failures): anyone mistypes 5 times, and we save quota. */
 export const BLOQUEO_MINIMO_AVISO_S = 300;
 const ultimoAviso = new Map<string, number>();
 const pendientes = new Set<Promise<void>>();
 
-/** Las pruebas esperan a que terminen los avisos en segundo plano. */
+/** Tests wait for the background notices to finish. */
 export async function esperarAvisosIntentos(): Promise<void> {
   while (pendientes.size > 0) await Promise.allSettled([...pendientes]);
 }
 
-/** Solo para pruebas: olvida los avisos ya enviados. */
+/** For tests only: forgets the notices already sent. */
 export function olvidarAvisosIntentos(): void {
   ultimoAviso.clear();
 }
@@ -52,7 +52,7 @@ export function avisarIntentosFallidos(
       accion: "acceso.bloqueo_por_intentos",
       detalles: { bloqueo_s: bloqueoSegundos },
     });
-    // La persona manda: si eligió idioma de notificaciones, ese; si no, el de la pantalla desde la que se falló.
+    // The person decides: if they chose a notification language, that one; otherwise the language of the screen where it failed.
     const idiomaFinal = await idiomaNotificaciones(srv.bd, u.id, idioma);
     const destinos = new Set([u.email.toLowerCase()]);
     if (u.correoRecuperacion && u.correoRecuperacionVerificado)
@@ -63,7 +63,7 @@ export function avisarIntentosFallidos(
           mensajeIntentosFallidos(para, bloqueoSegundos, idiomaFinal, srv.origenPanel),
         );
       } catch {
-        // Un fallo de correo nunca debe afectar al acceso.
+        // An email failure must never affect sign-in.
       }
     }
   })()

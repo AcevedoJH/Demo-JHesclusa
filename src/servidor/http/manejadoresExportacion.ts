@@ -1,14 +1,14 @@
 /**
- * `GET /me/export` (doc 10 §9, RGPD art. 15 y 20): la persona descarga en JSON sus datos de la cuenta. Disponible
- * también con la cuenta suspendida o bloqueada (derecho de acceso).
+ * `GET /me/export` (GDPR art. 15 and 20): the person downloads their account data as JSON. Also available
+ * with the account suspended or blocked (right of access).
  *
- * QUÉ LLEVA: perfil, edad declarada y versión de términos, ajustes, servidores registrados (sin credenciales),
- * tokens de gateway (sin su valor ni su huella), sesiones y dispositivos, declaraciones de confianza (resumen: el
- * registro con sellos va en `/trust-declarations/export`), medidas de moderación que le afectan (con la explicación
- * que se le dio, SIN la nota interna del titular), lo que ella declaró al ser suspendida y sus avisos.
- * QUÉ NO LLEVA, nunca: el registro de actividad/seguridad de la cuenta (intentos fallidos, IP…: solo lo ve el titular
- * desde su panel y se facilita a petición; decisión 2026-12-12), contraseñas, tokens o secretos (ni cifrados), huellas, claves, señales internas de evasión
- * ni notas internas. Las publicaciones y los medios viven en el servidor MCP, no en el panel: se avisa en `notes`.
+ * WHAT IT CARRIES: profile, declared age and terms version, settings, registered servers (without credentials),
+ * gateway tokens (without their value or fingerprint), sessions and devices, trust declarations (summary: the
+ * sealed record is in `/trust-declarations/export`), moderation measures affecting them (with the explanation
+ * given to them, WITHOUT the owner's internal note), what they declared when suspended, and their notices.
+ * WHAT IT NEVER CARRIES: the account's activity/security log (failed attempts, IP…: only the owner sees it
+ * from their panel and it is provided on request), passwords, tokens or secrets (not even encrypted), fingerprints, keys, internal
+ * evasion signals or internal notes. Publications and media live in the MCP server, not in the panel: this is noted in `notes`.
  */
 import { desc, eq } from "drizzle-orm";
 import { resumenesVigentes } from "../admin/permisos";
@@ -31,7 +31,7 @@ import { LimitadorGateway } from "../gateway/limite";
 import { demasiadasPeticiones, noEncontrado } from "./errores";
 import { exigirSesionLimitada, ipDe, json, type Servidor } from "./contexto";
 
-/** Descargas por minuto y persona (es una consulta pesada; un uso normal es una al año). */
+/** Downloads per minute and person (it is a heavy query; normal use is once a year). */
 export const MAX_EXPORTACIONES_POR_MINUTO = 3;
 const MAX_FILAS = 5000;
 const limitadores = new WeakMap<Servidor, LimitadorGateway>();
@@ -106,7 +106,7 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       last_access_at: iso(u.ultimoAccesoEn),
       deletion_scheduled_at: iso(u.bajaProgramadaEn),
     },
-    // Permisos de administración vigentes (si es delegada); vacío si no tiene ninguno.
+    // Standing administration permissions (if a delegate); empty if none.
     admin_permissions: permisos
       ? { permissions: permisos.permisos, expires_at: iso(permisos.caducaEn) }
       : null,
@@ -154,7 +154,7 @@ export async function miExportacion(req: Request, srv: Servidor): Promise<Respon
       first_seen_at: iso(x.creadoEn),
       last_seen_at: iso(x.vistoEn),
     })),
-    // Cuentas de Google, Microsoft o GitHub vinculadas (BE-15): solo lo que guardamos; nunca tokens.
+    // Linked Google, Microsoft or GitHub accounts: only what we store; never tokens.
     linked_accounts: vinculadas.map((x) => ({
       provider: x.proveedor,
       email: x.correoProveedor,

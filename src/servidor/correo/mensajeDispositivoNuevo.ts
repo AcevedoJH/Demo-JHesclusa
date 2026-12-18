@@ -1,7 +1,7 @@
 /**
- * Aviso de acceso desde un dispositivo nuevo. Texto plano + HTML con la marca. Lleva el resumen del navegador y la
- * hora (UTC), nunca la IP ni datos de la sesión; el botón lleva a «he olvidado mi contraseña» (cambiarla cierra
- * todas las sesiones por defecto). Sin enlaces largos a la vista.
+ * Notice of sign-in from a new device. Plain text + branded HTML. It carries the browser summary and the
+ * time (UTC), never the IP nor session data; the button leads to "I forgot my password" (changing it closes
+ * all sessions by default). No long links in view.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";

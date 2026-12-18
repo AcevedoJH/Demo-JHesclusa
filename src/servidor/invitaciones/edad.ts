@@ -1,10 +1,10 @@
 /**
- * Mayoría de edad por AUTODECLARACIÓN (doc 11 §3): la persona dice su fecha de nacimiento y declara tener 18 años o
- * más. Nunca se piden ni se guardan documentos de identidad. Función pura (se le pasa «hoy» para probarla).
+ * Age of majority by SELF-DECLARATION: the person gives their date of birth and declares being 18 or
+ * over. Identity documents are never requested nor stored. Pure function (it is given "today" so it can be tested).
  */
 export const EDAD_MINIMA = 18;
 
-/** `AAAA-MM-DD` que existe de verdad (no admite 2000-02-31) y no es del futuro; si no, `null`. */
+/** `YYYY-MM-DD` that really exists (2000-02-31 is not accepted) and is not in the future; otherwise `null`. */
 export function fechaNacimientoValida(
   texto: string,
   hoy: Date,
@@ -18,7 +18,7 @@ export function fechaNacimientoValida(
   return { a, m, d };
 }
 
-/** Años cumplidos a día de hoy (UTC). */
+/** Completed years as of today (UTC). */
 export function edadCumplida(f: { a: number; m: number; d: number }, hoy: Date): number {
   let edad = hoy.getUTCFullYear() - f.a;
   const antesDelCumple =

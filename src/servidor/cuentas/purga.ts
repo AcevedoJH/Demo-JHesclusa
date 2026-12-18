@@ -1,18 +1,18 @@
 /**
- * PURGA REAL de las cuentas que pidieron la baja (BE-14 b2, doc 20 §3.8). Se ejecuta sola cada hora (`arranque.ts`)
- * y borra las cuentas cuya fecha `baja_programada_en` ya pasó.
+ * REAL PURGE of the accounts that asked to be deleted. It runs by itself every hour (`arranque.ts`)
+ * and deletes the accounts whose `baja_programada_en` date has passed.
  *
- * Qué hace con cada cuenta vencida, en este orden:
- *  1. Comprueba de nuevo que se PUEDE borrar: activa, no es el titular, sin avisos y sin suspensión ni bloqueo en su
- *     historial. Si no (por ejemplo, la penalizaron después), no se toca: la cuenta penalizada es intocable.
- *  2. Da de baja sus perfiles en el MCP multiuso. Si el MCP no contesta NO se borra nada (quedarían credenciales y
- *     datos de la persona vivos allí sin dueño): la cuenta sigue y se reintenta en la siguiente pasada.
- *  3. En UNA transacción (con la fila bloqueada) revoca sus declaraciones de confianza y borra la cuenta. El borrado
- *     arrastra en cascada sesiones, servidores, tokens, avisos y ajustes.
- *  4. Cierra las conexiones en vivo y deja un apunte en la auditoría (sin correo ni datos de la persona).
+ * What it does with each due account, in this order:
+ *  1. Checks again that it CAN be deleted: active, not the owner, no warnings and no suspension or block in its
+ *     history. If not (for example, it was penalised afterwards), it is not touched: a penalised account is untouchable.
+ *  2. Removes its profiles in the multipurpose MCP. If the MCP does not answer NOTHING is deleted (the person's credentials and
+ *     data would stay alive there with no owner): the account remains and is retried on the next pass.
+ *  3. In ONE transaction (with the row locked) it revokes its trust declarations and deletes the account. The deletion
+ *     cascades to sessions, servers, tokens, notices and settings.
+ *  4. Closes the live connections and leaves an entry in the audit trail (without the person's email or data).
  *
- * Lo que SE CONSERVA a propósito, porque no cuelga de la cuenta por clave foránea (doc 20 §3.8): la declaración de
- * edad, las declaraciones de confianza (revocadas) y el historial de medidas. Se informa en la política de privacidad.
+ * What is KEPT on purpose, because it does not hang from the account by a foreign key: the age
+ * declaration, the trust declarations (revoked) and the history of measures. The privacy policy says so.
  */
 import { registrarError } from "../registro";
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
@@ -25,15 +25,15 @@ import type { Servidor } from "../http/contexto";
 import { darDeBajaPerfilMultiuso } from "../mcp/servidorMultiuso";
 
 export interface ResultadoPurga {
-  /** Cuentas borradas en esta pasada. */
+  /** Accounts deleted in this pass. */
   purgadas: number;
-  /** Cuentas vencidas que no se pudieron borrar ahora (MCP sin contestar): se reintentan. */
+  /** Due accounts that could not be deleted now (MCP not answering): they are retried. */
   pendientes: number;
-  /** Cuentas vencidas que NO se borran porque ya no cumplen las condiciones (penalizadas, titular…). */
+  /** Due accounts that are NOT deleted because they no longer meet the conditions (penalised, owner…). */
   omitidas: number;
 }
 
-/** ¿Tiene o tuvo una penalización? (la misma regla que la baja y que el disparador de la base de datos). */
+/** Does it have or did it have a penalty? (the same rule as the deletion and as the database trigger). */
 async function conPenalizacion(bd: Bd, id: string, avisos: number): Promise<boolean> {
   if (avisos > 0) return true;
   const [h] = await bd
@@ -75,7 +75,7 @@ export async function purgarBajasVencidas(
       continue;
     }
     const borrada = await srv.bd.transaction(async (tx) => {
-      // Se vuelve a comprobar con la fila bloqueada: si en medio la cancelaron o la penalizaron, no se borra.
+      // Checked again with the row locked: if in between it was cancelled or penalised, it is not deleted.
       const [f] = await tx.select().from(user).where(eq(user.id, u.id)).for("update");
       if (
         !f ||

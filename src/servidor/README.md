@@ -1,14 +1,16 @@
-# src/servidor — lógica de negocio
+# src/servidor — business logic
 
-**Regla (ADR-022):** el código de esta carpeta **no importa nada de Next.js** (ni de `next/*` ni de
-React). Así puede ejecutarse igual desde las rutas de Next, desde un proceso `worker` o desde un
-servicio aparte si algún día hace falta. Las rutas de `src/app/` solo llaman a estas funciones.
+**Rule:** the code in this folder **imports nothing from Next.js** (neither `next/*` nor React). This way it
+runs the same from Next's routes, from a `worker` process or from a separate service if it is ever needed.
+The routes in `src/app/` only call these functions.
 
-Se llena por hitos (ADR-027, doc 07). Hecho en el hito 1, paso 1:
+Main pieces:
 
-- `configuracion.ts` — configuración no secreta validada con Zod.
-- `secretos/` — `ProveedorSecretos` (de dónde salen los secretos), `cifrado` (AES-256-GCM) y `Boveda`
-  (cifrado de sobre: clave de datos envuelta con la maestra).
-- `bd/` — esquema de Drizzle, conexión a PostgreSQL, migraciones y el almacén de la clave de datos.
+- `configuracion.ts` — non-secret configuration validated with Zod.
+- `secretos/` — `ProveedorSecretos` (where secrets come from), `cifrado` (AES-256-GCM) and `Boveda`
+  (envelope encryption: a data key wrapped with the master key).
+- `bd/` — Drizzle schema, PostgreSQL connection, migrations and the data-key store.
+- `http/` — the API handlers (`/api/v1`) and the route table.
+- `demo/` — local demo mode (embedded PGlite, in-memory mailbox, sample data).
 
-Las migraciones (SQL) están en `/drizzle`; se generan con `npm run db:generate`. Las pruebas usan PGlite.
+Migrations (SQL) live in `/drizzle`; they are generated with `npm run db:generate`. Tests use PGlite.

@@ -1,10 +1,10 @@
 /**
- * Verificación de la firma del Worker de formularios (doc 43 §7). El Worker firma con HMAC-SHA256 la cadena
- * «marca \n POST \n ruta \n SHA-256(cuerpo)» (la MISMA que construye `Worker-formularios-jhesclusa/src/panel.ts`; hay un
- * vector de prueba fijo en los dos lados). Cabeceras: `X-Jh-Timestamp`, `X-Jh-Signature` (`v1=`+hex), `X-Jh-Key-Id`.
+ * Verification of the Forms Worker's signature. The Worker signs with HMAC-SHA256 the string
+ * "timestamp \n POST \n path \n SHA-256(body)" (the SAME one built by `Worker-formularios-jhesclusa/src/panel.ts`; there is a
+ * fixed test vector on both sides). Headers: `X-Jh-Timestamp`, `X-Jh-Signature` (`v1=`+hex), `X-Jh-Key-Id`.
  *
- * Se rechaza (401, sin decir cuál de las cosas falló) si la marca difiere más de ±5 minutos de la hora del servidor,
- * si la clave pedida no existe o si la firma no coincide (comparación de tiempo constante).
+ * It is rejected (401, without saying which of the things failed) if the timestamp differs by more than ±5 minutes from the server's time,
+ * if the requested key does not exist or if the signature does not match (constant-time comparison).
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 

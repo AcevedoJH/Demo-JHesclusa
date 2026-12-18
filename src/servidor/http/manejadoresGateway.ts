@@ -1,9 +1,9 @@
 /**
- * Manejadores del control del gateway por servidor (BE-7, paso 7.5; doc 15):
- *   - `GET/PUT /servers/:sid/tool-policy`: qué herramientas del servidor puede usar un agente.
- *   - `GET /servers/:sid/activity`: qué ha hecho el agente (solo metadatos; se conserva 90 días).
- * Todo es de la persona dueña del servidor: el de otra persona da `404`, igual que si no existiera.
- * Cambiar la política exige el 2FA (decide qué puede hacer un agente con tus servidores) y queda en la auditoría.
+ * Handlers for per-server gateway control:
+ *   - `GET/PUT /servers/:sid/tool-policy`: which of the server's tools an agent may use.
+ *   - `GET /servers/:sid/activity`: what the agent has done (metadata only; kept 90 days).
+ * Everything belongs to the person who owns the server: another person's gives `404`, same as if it did not exist.
+ * Changing the policy requires 2FA (it decides what an agent can do with your servers) and is recorded in the audit trail.
  */
 import { tieneDosFactoresFuertes } from "../auth/dosFactoresCorreo";
 import { and, desc, eq, lt, or } from "drizzle-orm";
@@ -15,7 +15,7 @@ import { ErrorHttp, noEncontrado, validacion } from "./errores";
 
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
-/** El servidor de la persona (cualquier tipo), o `404`. */
+/** The person's server (any type), or `404`. */
 async function servidorPropio(
   srv: Servidor,
   idUsuario: string,
@@ -30,7 +30,7 @@ async function servidorPropio(
   return fila;
 }
 
-/** `GET /servers/:sid/tool-policy` → `{ allowed: string[] | null }` (`null` = todas las herramientas). */
+/** `GET /servers/:sid/tool-policy` → `{ allowed: string[] | null }` (`null` = all tools). */
 export async function politicaObtener(
   req: Request,
   srv: Servidor,
@@ -49,7 +49,7 @@ const Politica = z
   })
   .strict();
 
-/** `PUT /servers/:sid/tool-policy` `{ allowed: string[] | null }`: fija las herramientas permitidas. */
+/** `PUT /servers/:sid/tool-policy` `{ allowed: string[] | null }`: sets the allowed tools. */
 export async function politicaGuardar(
   req: Request,
   srv: Servidor,
@@ -77,7 +77,7 @@ export async function politicaGuardar(
   return json({ allowed });
 }
 
-/** Cursor opaco de la lista de actividad: el último elemento visto (fecha + id). */
+/** Opaque cursor of the activity list: the last item seen (date + id). */
 function codificarCursor(cuando: Date, id: string): string {
   return Buffer.from(JSON.stringify({ c: cuando.toISOString(), i: id })).toString("base64url");
 }
@@ -91,7 +91,7 @@ function leerCursor(valor: string): { cuando: Date; id: string } {
   }
 }
 
-/** `GET /servers/:sid/activity?limit=&cursor=`: actividad del gateway en ese servidor, la más reciente primero. */
+/** `GET /servers/:sid/activity?limit=&cursor=`: gateway activity on that server, most recent first. */
 export async function actividadListar(
   req: Request,
   srv: Servidor,
@@ -145,7 +145,7 @@ export async function actividadListar(
       id: f.id,
       at: f.cuando.toISOString(),
       token_id: f.token,
-      // Si el token se borró, el historial se queda sin nombre.
+      // If the token was deleted, the history is left without a name.
       token_name: f.nombreToken ?? null,
       action: f.accion,
       tool: f.herramienta,

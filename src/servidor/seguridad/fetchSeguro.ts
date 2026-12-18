@@ -1,15 +1,15 @@
 /**
- * Cliente HTTP saliente seguro para servidores MCP externos (BE-6 paso 6.1).
+ * Secure outbound HTTP client for external MCP servers.
  *
- * Garantías:
- *  - Solo https; certificado SIEMPRE verificado (`rejectUnauthorized: true`).
- *  - El DNS se resuelve UNA vez por conexión, se exige que TODAS las
- *    direcciones sean públicas y se conecta a esa IP ya verificada, con SNI
- *    del nombre original (evita DNS rebinding y TOCTOU).
- *  - Nunca sigue redirecciones (3xx → error): el token no puede viajar a otro host.
- *  - Límites de tiempo (cabeceras), de inactividad y de tamaño de respuesta.
- *  - `hostFijo` ancla el cliente a un único host (donde va el token).
- *  - `hostBloqueado` permite la lista de bloqueo global (paso 6.8).
+ * Guarantees:
+ *  - https only; certificate ALWAYS verified (`rejectUnauthorized: true`).
+ *  - DNS is resolved ONCE per connection, ALL the addresses must be public,
+ *    and the connection goes to that already-verified IP, with the SNI of the
+ *    original name (prevents DNS rebinding and TOCTOU).
+ *  - It never follows redirects (3xx → error): the token cannot travel to another host.
+ *  - Limits on time (headers), on inactivity and on response size.
+ *  - `hostFijo` anchors the client to a single host (where the token goes).
+ *  - `hostBloqueado` allows the global blocklist.
  */
 import https from "node:https";
 import { Readable, Transform } from "node:stream";
@@ -25,18 +25,18 @@ import {
 } from "./destinoExterno";
 
 export interface OpcionesFetchSeguro {
-  /** Tiempo máximo hasta recibir las cabeceras. */
+  /** Maximum time until the headers are received. */
   timeoutMs?: number;
-  /** Tiempo máximo sin recibir datos del cuerpo. */
+  /** Maximum time without receiving body data. */
   inactividadMs?: number;
-  /** Tope de bytes del cuerpo de la respuesta. */
+  /** Cap on the response body, in bytes. */
   maxRespuestaBytes?: number;
   puertosPermitidos?: readonly number[];
   resolutor?: Resolutor;
   esDireccionPublica?: (ip: string) => boolean;
-  /** CA adicionales de confianza (solo pruebas). La verificación nunca se desactiva. */
+  /** Additional trusted CAs (tests only). Verification is never disabled. */
   ca?: string | Buffer;
-  /** Si se indica, solo se permite este host. */
+  /** If given, only this host is allowed. */
   hostFijo?: string;
   hostBloqueado?: (host: string) => boolean | Promise<boolean>;
 }

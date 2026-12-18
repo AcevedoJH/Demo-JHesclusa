@@ -1,15 +1,15 @@
 /**
- * `PUT /me/profile` — perfil de la persona (punto 12 del plan de ajustes, 2026-12-16).
+ * `PUT /me/profile` — the person's profile.
  *
- * Tres datos distintos, que no hay que confundir:
- *  - `name`: NOMBRE DE USUARIO, el que se ve en el panel (barra lateral). Libre, 1–60 caracteres.
- *  - `full_name`: NOMBRE COMPLETO REAL, obligatorio al registrarse y SOLO para moderación y requerimientos legales
- *    (no se muestra a nadie salvo al titular al gestionar la cuenta). Cambiarlo exige volver a declarar que es
- *    verdadero (`identity_declaration: true`); queda anotado en la auditoría (sin el texto) y se guarda la fecha.
- *  - `avatar`: id de un avatar prediseñado (`lib/avatares.ts`) o `null` para volver a las iniciales. No se suben fotos.
+ * Three different data, not to be confused:
+ *  - `name`: USER NAME, the one shown in the panel (sidebar). Free, 1–60 characters.
+ *  - `full_name`: REAL FULL NAME, mandatory when signing up and ONLY for moderation and legal requests
+ *    (shown to nobody except the owner when managing the account). Changing it requires declaring again that it is
+ *    true (`identity_declaration: true`); it is recorded in the audit trail (without the text) and the date is stored.
+ *  - `avatar`: id of a predesigned avatar (`lib/avatares.ts`) or `null` to go back to initials. No photos are uploaded.
  *
- * Nada de esto toca el correo ni el acceso, así que no pide contraseña. Se normaliza a NFC y se recorta; sin
- * caracteres de control (saltos de línea, tabuladores…).
+ * None of this touches the email or sign-in, so no password is asked. It is normalised to NFC and trimmed; without
+ * control characters (line breaks, tabs…).
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -29,10 +29,10 @@ export const NOMBRE_MAX = 60;
 export const NOMBRE_COMPLETO_MIN = 3;
 export const NOMBRE_COMPLETO_MAX = 100;
 
-/** Caracteres de control Unicode (C0, DEL y C1): no tienen sitio en un nombre. */
+/** Unicode control characters (C0, DEL and C1): they have no place in a name. */
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
-/** Texto recortado, en NFC y sin caracteres de control, entre `min` y `max` caracteres. */
+/** Text trimmed, in NFC and without control characters, between `min` and `max` characters. */
 const texto = (min: number, max: number) =>
   z
     .string()
@@ -46,7 +46,7 @@ const texto = (min: number, max: number) =>
     );
 
 export const NombreUsuario = texto(1, NOMBRE_MAX);
-/** Nombre real: al menos 3 caracteres y una letra (no vale «123» ni «...»). */
+/** Real name: at least 3 characters and a letter ("123" or "..." do not count). */
 export const NombreCompleto = texto(NOMBRE_COMPLETO_MIN, NOMBRE_COMPLETO_MAX).refine((v) =>
   /\p{L}/u.test(v),
 );
@@ -55,7 +55,7 @@ const Cuerpo = z
   .object({
     name: NombreUsuario.optional(),
     full_name: NombreCompleto.optional(),
-    /** Declaración de que el nombre completo es verdadero y propio: obligatoria si se envía `full_name`. */
+    /** Declaration that the full name is true and their own: mandatory if `full_name` is sent. */
     identity_declaration: z.literal(true).optional(),
     avatar: z.string().refine(esAvatarValido).nullable().optional(),
   })

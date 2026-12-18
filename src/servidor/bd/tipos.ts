@@ -1,6 +1,6 @@
 /**
- * Tipo común de la base de datos: sirve tanto para PostgreSQL real (`pg`) como para PGlite (pruebas).
- * Así el código de negocio no sabe cuál de las dos usa.
+ * Common type of the database: it serves both real PostgreSQL (`pg`) and PGlite (tests, demo).
+ * This way the business code does not know which of the two it uses.
  */
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type * as esquema from "./esquema";

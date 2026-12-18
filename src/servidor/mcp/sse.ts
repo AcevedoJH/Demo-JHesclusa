@@ -1,7 +1,7 @@
 /**
- * Lector mínimo de «Server-Sent Events» (SSE): convierte el texto que llega por trozos en eventos.
- * Formato: líneas `event: nombre` y `data: …`, y una línea en blanco cierra cada evento. Las líneas que
- * empiezan por `:` son comentarios (latidos) y se ignoran.
+ * Minimal "Server-Sent Events" (SSE) reader: converts the text arriving in chunks into events.
+ * Format: `event: name` and `data: …` lines, and a blank line closes each event. Lines that
+ * start with `:` are comments (heartbeats) and are ignored.
  */
 export interface EventoSse {
   nombre: string;
@@ -13,7 +13,7 @@ export class AnalizadorSse {
   private nombre = "message";
   private datos: string[] = [];
 
-  /** Añade el texto recibido y devuelve los eventos que ya están completos. */
+  /** Appends the received text and returns the events that are already complete. */
   empujar(texto: string): EventoSse[] {
     this.resto += texto;
     const salida: EventoSse[] = [];
@@ -22,13 +22,13 @@ export class AnalizadorSse {
       const linea = this.resto.slice(0, i);
       this.resto = this.resto.slice(i + (this.resto[i] === "\r" ? 2 : 1));
       if (linea === "") {
-        // Línea en blanco: fin del evento.
+        // Blank line: end of the event.
         if (this.datos.length > 0)
           salida.push({ nombre: this.nombre, datos: this.datos.join("\n") });
         this.nombre = "message";
         this.datos = [];
       } else if (linea.startsWith(":")) {
-        /* comentario / latido */
+        /* comment / heartbeat */
       } else {
         const dos = linea.indexOf(":");
         const campo = dos === -1 ? linea : linea.slice(0, dos);

@@ -1,54 +1,54 @@
 /**
- * Preferencias NUEVAS de la persona (2026-12-14), guardadas todas juntas en la columna `preferencias` (jsonb) de
- * `ajustes_usuario`. Se organizan por temas («notices» = avisos…) para que cada mejora de Ajustes añada su rincón
- * sin una migración nueva. Aquí vive TODA la validación: lo que llegue de fuera se comprueba campo a campo y lo que
- * falte se rellena con el valor por defecto (el lado seguro: seguir avisando).
+ * The person's NEW preferences, all stored together in the `preferencias` (jsonb) column of
+ * `ajustes_usuario`. They are organised by topic ("notices" = notices…) so each improvement to Settings adds its corner
+ * without a new migration. ALL the validation lives here: what arrives from outside is checked field by field and whatever
+ * is missing is filled with the default (the safe side: keep warning).
  *
- *   notices.muted_types         tipos de aviso del buzón que la persona no quiere ver
- *   notices.token_alerts        ¿avisos de caducidad de tokens? `instagram` (token del servidor) y `gateway` (tokens de
- *                               conexión). Por defecto APAGADOS; se encienden solos al guardar un servidor o un token con
- *                               «avísame». Con cuánta antelación avisa lo decide cada servidor/token (3, 7, 14 o 30 días).
- *   notices.email_server_down   ¿correo cuando un servidor suyo lleva ≥ 60 min caído? (por defecto sí)
- *   notices.email_server_down_servers  de CUÁLES: `null` = todos sus servidores (defecto, también los que añada después) o una
- *                               lista de ids de servidor (solo esos; hasta 100). Una lista nunca va vacía (para no avisar de
- *                               nada se apaga el interruptor).
- *   notices.publication_failed_email  correo cuando una publicación/envío FALLA: `instant` (defecto) u `off`. Sin resumen diario
- *                               (decisión del titular 2026-12-15: ahorra cuota de correo; todo se ve en el panel)
- *   security.idle_timeout_minutes  cierra la sesión tras tantos minutos sin actividad (15, 60, 480) o `null` = nunca (defecto)
- *   security.password_change_sessions  qué hacer con las sesiones al cambiar la contraseña, para PRE-ELEGIR en el aviso: `all`
- *                               (defecto: cierra todas, también esta), `others` (cierra las demás y sigue aquí) o `none`
- *                               (mantiene todas). Solo es la opción que sale marcada: la persona la confirma al cambiarla.
- *   security.new_device_alert   ¿correo «nuevo acceso» al entrar desde un navegador que no conocemos? (por defecto sí; la
- *                               entrada se anota igualmente en la auditoría y se ve en «Actividad de mi cuenta»)
- *   pause.active / pause.until  pausa general («modo vacaciones»): mientras esté activa no se aprueba nada nuevo y los
- *                               servidores multiuso quedan pausados en el MCP. `until` = último día de pausa (AAAA-MM-DD, en
- *                               su zona horaria) o `null` = hasta que la quite a mano. Pasado ese día se acaba sola.
- *   appearance.theme / language  tema (`light`, `dark`, `system`) e idioma (`es`, `en`) elegidos; `null` = nada guardado
- *                               (se usa lo del dispositivo). Así el aspecto elegido sigue a la persona a cualquier dispositivo.
- *   accessibility.*             reduce_motion (sin animaciones), high_contrast (contraste alto), text_size (`normal`, `large`,
- *                               `xlarge`) y density (`comfortable`, `compact`). Siguen a la persona a cualquier dispositivo.
- *   inbox.sort / initial_tab / remember_server  bandeja de aprobación: orden de la lista (`auto`, `publish_asc`,
- *                               `publish_desc`, `created_desc`, `created_asc`), pestaña con la que se abre (`pending_approval`
- *                               por defecto) y si se recuerda el último servidor elegido en cada sección (por defecto sí).
- *   inbox.favorite_server       servidor favorito (id) con el que se abren siempre las secciones donde está conectado; `null` = ninguno.
- *                               Solo es una preferencia: si el servidor ya no existe o no está en esa sección, se ignora sin error.
- *   tokens.gateway_expiry_days / gateway_warn_days / instagram_valid_days  valores por DEFECTO al crear un token de gateway
- *                               (caduca en N días o `null` = no caduca; defecto 90; avisar con 3, 7, 14 o 30 días o `null` = sin aviso)
- *                               y al dar de alta un token de Instagram («válido por» N días; defecto 60). Solo rellenan el formulario.
- *   display.time_zone           zona horaria IANA con la que ve las fechas y con la que se decide qué día es «hoy»
- *                               para ella (fin de la pausa general; defecto Europe/Madrid)
- *   display.time_format         formato de hora: `auto` (según el idioma), `24h` o `12h`
+ *   notices.muted_types         inbox notice types the person does not want to see
+ *   notices.token_alerts        expiry notices for tokens? `instagram` (the server's token) and `gateway` (connection
+ *                               tokens). OFF by default; they switch on by themselves when saving a server or a token with
+ *                               "notify me". How far ahead it warns is decided by each server/token (3, 7, 14 or 30 days).
+ *   notices.email_server_down   email when one of their servers has been down ≥ 60 min? (yes by default)
+ *   notices.email_server_down_servers  for WHICH ones: `null` = all their servers (default, also those they add later) or a
+ *                               list of server ids (only those; up to 100). A list is never empty (to warn about
+ *                               nothing, the switch is turned off).
+ *   notices.publication_failed_email  email when a publication/send FAILS: `instant` (default) or `off`. No daily digest
+ *                               (owner's decision: it saves email quota; everything is visible in the panel)
+ *   security.idle_timeout_minutes  signs out after so many minutes without activity (15, 60, 480) or `null` = never (default)
+ *   security.password_change_sessions  what to do with the sessions when changing the password, to PRE-SELECT in the form: `all`
+ *                               (default: closes all, this one too), `others` (closes the rest and stays here) or `none`
+ *                               (keeps all). It is only the option that comes ticked: the person confirms it when changing.
+ *   security.new_device_alert   "new sign-in" email when signing in from a browser we do not know? (yes by default; the
+ *                               entry is recorded in the audit trail anyway and shows in "My account activity")
+ *   pause.active / pause.until  general pause ("holiday mode"): while active nothing new is approved and the multipurpose
+ *                               servers stay paused in the MCP. `until` = last day of the pause (YYYY-MM-DD, in
+ *                               their time zone) or `null` = until they lift it by hand. After that day it ends by itself.
+ *   appearance.theme / language  chosen theme (`light`, `dark`, `system`) and language (`es`, `en`); `null` = nothing stored
+ *                               (the device's is used). This way the chosen look follows the person to any device.
+ *   accessibility.*             reduce_motion (no animations), high_contrast, text_size (`normal`, `large`,
+ *                               `xlarge`) and density (`comfortable`, `compact`). They follow the person to any device.
+ *   inbox.sort / initial_tab / remember_server  approval inbox: list order (`auto`, `publish_asc`,
+ *                               `publish_desc`, `created_desc`, `created_asc`), the tab it opens on (`pending_approval`
+ *                               by default) and whether the last server chosen in each section is remembered (yes by default).
+ *   inbox.favorite_server       favourite server (id) with which sections where it is connected always open; `null` = none.
+ *                               It is only a preference: if the server no longer exists or is not in that section, it is ignored without error.
+ *   tokens.gateway_expiry_days / gateway_warn_days / instagram_valid_days  DEFAULT values when creating a gateway token
+ *                               (expires in N days or `null` = never; default 90; warn 3, 7, 14 or 30 days ahead or `null` = no warning)
+ *                               and when registering an Instagram token ("valid for" N days; default 60). They only fill in the form.
+ *   display.time_zone           IANA time zone in which they see dates and which decides what day "today" is
+ *                               for them (end of the general pause; default Europe/Madrid)
+ *   display.time_format         time format: `auto` (by language), `24h` or `12h`
  */
 import { eq } from "drizzle-orm";
 import { ajustesUsuario } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
-/** Un id de servidor tiene esta forma (UUID u otro identificador corto): solo letras, números y guiones. */
+/** A server id has this shape (UUID or another short identifier): only letters, digits and hyphens. */
 function idServidorValido(v: unknown): v is string {
   return typeof v === "string" && v.length >= 1 && v.length <= 64 && /^[A-Za-z0-9_-]+$/.test(v);
 }
 
-/** Tipos de aviso del buzón que se pueden silenciar (los mismos que genera `avisos/servicio.ts`). */
+/** Inbox notice types that can be muted (the same ones `avisos/servicio.ts` generates). */
 export const TIPOS_AVISO = [
   "two_factor_missing",
   "server_offline",
@@ -60,7 +60,7 @@ export const TIPOS_AVISO = [
 ] as const;
 export type TipoAvisoSilenciable = (typeof TIPOS_AVISO)[number];
 
-/** Antelación posible de un aviso de caducidad (la elige cada servidor o token al guardarlo). */
+/** Possible lead time of an expiry notice (each server or token chooses it when saving). */
 export const DIAS_ANTELACION_AVISO = [3, 7, 14, 30] as const;
 export type AlertasToken = { instagram: boolean; gateway: boolean };
 
@@ -77,7 +77,7 @@ export type PreferenciasAvisos = {
 
 export const MAX_SERVIDORES_AVISO_CAIDA = 100;
 
-/** ¿Hay que escribirle a esta persona si ESTE servidor lleva caído más de una hora? */
+/** Should this person be written to if THIS server has been down more than an hour? */
 export function avisarCaidaDe(p: PreferenciasApi, servidorId: string): boolean {
   const n = p.notices;
   return (
@@ -95,20 +95,20 @@ export type PreferenciasPantalla = {
   time_format: FormatoHora;
 };
 
-/** Minutos de inactividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
+/** Minutes of inactivity after which the session is closed (the person chooses; `null` = never). */
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
 export const MODOS_SESIONES_CLAVE = ["all", "others", "none"] as const;
 export type ModoSesionesClave = (typeof MODOS_SESIONES_CLAVE)[number];
 
 export type PreferenciasSeguridad = {
-  /** Qué sale marcado al cambiar la contraseña: cerrar todas (defecto), cerrar las demás o mantenerlas. */
+  /** What comes ticked when changing the password: close all (default), close the others or keep them. */
   password_change_sessions: ModoSesionesClave;
   idle_timeout_minutes: number | null;
-  /** ¿Correo cuando se entra desde un dispositivo nuevo? (por defecto sí) */
+  /** Email when signing in from a new device? (yes by default) */
   new_device_alert: boolean;
 };
 
-/** Pausa general: `until` es el ÚLTIMO día de pausa (inclusive) en la zona de la persona; `null` = sin fecha. */
+/** General pause: `until` is the LAST day of the pause (inclusive) in the person's zone; `null` = no date. */
 export type PreferenciasPausa = { active: boolean; until: string | null };
 
 export const TEMAS = ["light", "dark", "system"] as const;
@@ -146,7 +146,7 @@ export type PreferenciasBandeja = {
   sort: (typeof ORDENES_BANDEJA)[number];
   initial_tab: (typeof PESTANAS_INICIALES)[number];
   remember_server: boolean;
-  /** Servidor favorito (id) con el que se abren las secciones; `null` = ninguno. Un id que ya no existe se ignora. */
+  /** Favourite server (id) with which sections open; `null` = none. An id that no longer exists is ignored. */
   favorite_server: string | null;
 };
 
@@ -169,14 +169,14 @@ export type PreferenciasApi = {
   security: PreferenciasSeguridad;
 };
 
-/** ¿Es una zona horaria IANA que este sistema conoce («Europe/Madrid», «UTC»…)? */
+/** Is it an IANA time zone this system knows ("Europe/Madrid", "UTC"…)? */
 export function fechaValida(f: unknown): f is string {
   if (typeof f !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
   const d = new Date(`${f}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f;
 }
 
-/** El día de hoy (AAAA-MM-DD) en una zona horaria. */
+/** Today's date (YYYY-MM-DD) in a time zone. */
 export function hoyEnZona(instante: Date, zona: string): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: zona,
@@ -186,7 +186,7 @@ export function hoyEnZona(instante: Date, zona: string): string {
   }).format(instante);
 }
 
-/** ¿Está la pausa general en marcha ahora mismo? (activa y sin haber pasado el último día elegido). */
+/** Is the general pause in effect right now? (active and the chosen last day has not passed). */
 export function pausaVigente(p: PreferenciasApi, ahora: Date = new Date()): boolean {
   if (!p.pause.active) return false;
   return p.pause.until === null || hoyEnZona(ahora, p.display.time_zone) <= p.pause.until;
@@ -207,7 +207,7 @@ export function zonaHorariaValida(z: unknown): z is string {
   }
 }
 
-/** Hora (0–23) de un instante en una zona horaria. */
+/** Hour (0–23) of an instant in a time zone. */
 export function horaEnZona(instante: Date, zona: string): number {
   const h = new Intl.DateTimeFormat("en-GB", {
     timeZone: zona,
@@ -217,7 +217,7 @@ export function horaEnZona(instante: Date, zona: string): number {
   return Number(h.find((p) => p.type === "hour")?.value ?? 0);
 }
 
-/** Lista de ids guardada (o `null` = todos): lo que no sea una lista válida y no vacía vale «todos». */
+/** Stored list of ids (or `null` = all): anything that is not a valid non-empty list means "all". */
 function listaDeServidores(v: unknown): string[] | null {
   if (!Array.isArray(v) || v.length === 0) return null;
   const ids = v.filter(
@@ -226,8 +226,8 @@ function listaDeServidores(v: unknown): string[] | null {
   return ids.length === 0 ? null : [...new Set(ids)].slice(0, MAX_SERVIDORES_AVISO_CAIDA);
 }
 
-/** Lo que se acepta al guardar: solo lo que cambia, por temas. */
-/** `muted_types` y `publication_failed_email` llegan como texto libre: `aplicarCambios` comprueba cada valor. */
+/** What is accepted when saving: only what changes, by topic. */
+/** `muted_types` and `publication_failed_email` arrive as free text: `aplicarCambios` checks each value. */
 export interface CambiosPreferenciasApi {
   notices?: Partial<
     Omit<
@@ -240,7 +240,7 @@ export interface CambiosPreferenciasApi {
     publication_failed_email?: string;
     token_alerts?: Partial<AlertasToken>;
   };
-  /** Llegan como texto libre: `aplicarCambios` comprueba cada valor. */
+  /** They arrive as free text: `aplicarCambios` checks each value. */
   display?: { time_zone?: string; time_format?: string };
   security?: {
     idle_timeout_minutes?: number | null;
@@ -268,7 +268,7 @@ export interface CambiosPreferenciasApi {
   };
 }
 
-/** Error de validación: lleva el campo (la ruta lo convierte en `422 validation_failed`). */
+/** Validation error: it carries the field (the route turns it into `422 validation_failed`). */
 export class ErrorPreferenciasNoValidas extends Error {
   constructor(public readonly campo: string) {
     super(`Preferencia no válida: ${campo}`);
@@ -313,7 +313,7 @@ const diasValidos = (v: unknown): v is number =>
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Normaliza lo guardado (puede faltar o estar a medias): lo desconocido se ignora, lo que falta vale el defecto. */
+/** Normalises what is stored (it may be missing or half-filled): the unknown is ignored, what is missing takes the default. */
 export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const raiz = esObjeto(crudo) ? crudo : {};
   const av = esObjeto(raiz["notices"]) ? raiz["notices"] : {};
@@ -331,11 +331,11 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   const pausaActiva = pz["active"] === true;
   const zona = zonaHorariaValida(pa["time_zone"]) ? pa["time_zone"] : ZONA_POR_DEFECTO;
   const hasta = pausaActiva && fechaValida(pz["until"]) ? pz["until"] : null;
-  // Pasado el último día elegido, la pausa se acaba sola: así lo que se lee ya es lo que está vigente.
+  // Once the chosen last day has passed, the pause ends by itself: so what is read is already what is in force.
   const caducada = hasta !== null && hasta < hoyEnZona(new Date(), zona);
   return {
     tokens: {
-      // `null` guardado = «no caduca»; si falta o es raro vale el defecto (90 días).
+      // Stored `null` = "does not expire"; if it is missing or odd, the default (90 days) applies.
       gateway_expiry_days:
         tk["gateway_expiry_days"] === null
           ? null
@@ -414,7 +414,7 @@ export function normalizarPreferencias(crudo: unknown): PreferenciasApi {
   };
 }
 
-/** Valida los cambios recibidos y los aplica sobre las preferencias actuales. Lanza `ErrorPreferenciasNoValidas`. */
+/** Validates the received changes and applies them over the current preferences. Throws `ErrorPreferenciasNoValidas`. */
 export function aplicarCambios(
   actuales: PreferenciasApi,
   cambios: CambiosPreferenciasApi,
@@ -535,7 +535,7 @@ export function aplicarCambios(
     let hasta = pz.until !== undefined ? pz.until : pausa.until;
     if (hasta !== null && !fechaValida(hasta))
       throw new ErrorPreferenciasNoValidas("preferences.pause.until");
-    // Una fecha ya pasada no tiene sentido al ACTIVAR o cambiar la fecha (hoy sí vale: pausa de un solo día).
+    // A date already in the past makes no sense when ACTIVATING or changing the date (today is fine: a one-day pause).
     const zona = zonaNueva && zonaHorariaValida(zonaNueva) ? zonaNueva : actuales.display.time_zone;
     if (activa && hasta !== null && pz.until !== undefined && hasta < hoyEnZona(new Date(), zona))
       throw new ErrorPreferenciasNoValidas("preferences.pause.until");
@@ -625,7 +625,7 @@ export function aplicarCambios(
   };
 }
 
-/** Las preferencias de una persona (con los valores por defecto donde no haya nada guardado). */
+/** A person's preferences (with the default values where nothing is stored). */
 export async function leerPreferencias(
   bd: Bd,
   idUsuario: string | null | undefined,
@@ -639,8 +639,8 @@ export async function leerPreferencias(
 }
 
 /**
- * Enciende solo el aviso de caducidad de tokens cuando la persona guarda un servidor o un token con «avísame»
- * (así no tiene que ir además a Preferencias). No apaga nunca nada.
+ * Switches on the token-expiry notice by itself when the person saves a server or a token with "notify me"
+ * (so they do not have to go to Preferences as well). It never switches anything off.
  */
 export async function activarAlertaToken(
   bd: Bd,

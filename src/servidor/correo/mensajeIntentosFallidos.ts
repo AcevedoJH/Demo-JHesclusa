@@ -1,7 +1,7 @@
 /**
- * Aviso de «varios intentos fallidos de entrar en tu cuenta» (2026-12-11, idea del titular): se envía cuando la cuenta
- * acaba de quedar bloqueada temporalmente por contraseñas incorrectas. No lleva IP ni datos del intento: solo dice
- * qué pasó y qué hacer.
+ * Notice "several failed attempts to sign in to your account": sent when the account
+ * has just been temporarily locked because of wrong passwords. It carries no IP nor data of the attempt: it only says
+ * what happened and what to do.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";

@@ -1,9 +1,9 @@
 /**
- * Aviso de DISPOSITIVO NUEVO. Cada navegador recibe, al entrar con éxito, una cookie larga y aleatoria
- * (`jah_dispositivo`, HttpOnly, 1 año). De ella solo se guarda la HUELLA (HMAC con clave) en `dispositivos`, con un
- * resumen corto del navegador. Si la persona entra con un navegador sin cookie (o con una que no conocemos) y YA tenía
- * otros dispositivos (filas guardadas o sesiones ya abiertas en otros navegadores), se le manda un correo «nuevo
- * acceso»; el primer dispositivo de una cuenta sin nada más abierto no avisa (sería el del propio registro). El aviso es de mejor esfuerzo: nunca impide ni retrasa el acceso. No se guarda la IP.
+ * NEW DEVICE notice. Each browser receives, on a successful sign-in, a long random cookie
+ * (`jah_dispositivo`, HttpOnly, 1 year). Only its FINGERPRINT (keyed HMAC) is stored in `dispositivos`, with a short
+ * summary of the browser. If the person signs in with a browser without the cookie (or with one we do not know) and ALREADY had
+ * other devices (stored rows or sessions already open in other browsers), a "new
+ * sign-in" email is sent; the first device of an account with nothing else open does not warn (it would be the registration's own). The notice is best-effort: it never prevents or delays sign-in. The IP is not stored.
  */
 import { createHmac, randomBytes } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
@@ -23,7 +23,7 @@ export const nombreCookieDispositivo = (produccion: boolean) =>
 const huellaDe = (clave: Buffer, valor: string) =>
   createHmac("sha256", clave).update("jah:dispositivo:v1:").update(valor).digest("hex");
 
-/** «Firefox en Linux», «Chrome en Windows»… a partir del User-Agent (no se guarda el original). */
+/** "Firefox on Linux", "Chrome on Windows"… from the User-Agent (the original is not stored). */
 export function resumirAgente(ua: string | null): string {
   const a = ua ?? "";
   const navegador = /Edg(e|A|iOS)?\//.test(a)
@@ -52,8 +52,8 @@ export function resumirAgente(ua: string | null): string {
 }
 
 /**
- * Se llama tras un acceso COMPLETO (con 2FA hecho). Devuelve la cookie a poner (o `null` si el navegador ya era
- * conocido). Nunca lanza: un fallo aquí no puede romper el acceso.
+ * Called after a COMPLETE sign-in (2FA done). Returns the cookie to set (or `null` if the browser was already
+ * known). It never throws: a failure here cannot break sign-in.
  */
 export async function registrarAcceso(
   srv: Servidor,
@@ -71,28 +71,28 @@ export async function registrarAcceso(
         .set({ vistoEn: new Date() })
         .where(and(eq(dispositivos.userId, idUsuario), eq(dispositivos.huella, h)))
         .returning({ id: dispositivos.id });
-      if (vistos.length > 0) return null; // navegador conocido
+      if (vistos.length > 0) return null; // known browser
     }
-    // Dispositivo nuevo: cookie nueva (si traía una desconocida de otra cuenta, también se cambia).
+    // New device: new cookie (if it brought an unknown one from another account, it is also replaced).
     const valor = randomBytes(32).toString("base64url");
     const previos = await srv.bd
       .select({ n: sql<number>`count(*)` })
       .from(dispositivos)
       .where(eq(dispositivos.userId, idUsuario));
-    // «Ya había otros dispositivos»: filas de `dispositivos` O sesiones abiertas de otros navegadores. Lo segundo cubre
-    // a quien ya tenía sesiones abiertas antes de que existiera este aviso (nunca pasaron por aquí): sin ello, su
-    // primer acceso desde un dispositivo nuevo no avisaría.
+    // "There were already other devices": rows of `dispositivos` OR open sessions of other browsers. The latter covers
+    // whoever already had open sessions before this notice existed (they never went through here): without it, their
+    // first sign-in from a new device would not warn.
     const abiertas = await srv.bd
       .select({ n: sql<number>`count(*)` })
       .from(session)
       .where(and(eq(session.userId, idUsuario), gt(session.expiresAt, new Date())));
-    // La sesión que acaba de nacer cuenta como una.
+    // The session that has just been born counts as one.
     const habia = Number(previos[0]?.n ?? 0) > 0 || Number(abiertas[0]?.n ?? 0) > 1;
     await srv.bd
       .insert(dispositivos)
       .values({ userId: idUsuario, huella: huellaDe(srv.claveSello, valor), resumen })
       .onConflictDoNothing();
-    // Tope por persona: fuera los más antiguos.
+    // Cap per person: the oldest ones go.
     const todos = await srv.bd
       .select({ id: dispositivos.id })
       .from(dispositivos)
@@ -111,7 +111,7 @@ export async function registrarAcceso(
         .select({ correo: user.email })
         .from(user)
         .where(eq(user.id, idUsuario));
-      // La persona puede haber desactivado este correo (Mi cuenta → Seguridad): la entrada se anota igualmente.
+      // The person may have switched this email off (My account → Security): the sign-in is recorded all the same.
       const avisar = (await leerPreferencias(srv.bd, idUsuario)).security.new_device_alert;
       let entregado = false;
       if (persona && avisar) {

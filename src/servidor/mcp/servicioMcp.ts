@@ -1,10 +1,10 @@
 /**
- * El SERVICIO MCP multiuso en la base del panel (tabla `servicios_mcp`, doc 36 · 6.2b): su dirección interna y la
- * ÚNICA credencial de servicio, el secreto maestro cifrado con la bóveda. De él se derivan los tokens por servidor
- * (`tokenDerivado.ts`); el maestro nunca sale de aquí tal cual.
+ * The multipurpose MCP SERVICE in the panel's database (`servicios_mcp` table): its internal address and the
+ * ONLY service credential, the master secret encrypted with the vault. Per-server tokens are derived from it
+ * (`tokenDerivado.ts`); the master never leaves here as-is.
  *
- * Es seguro repetirlo: si el servicio (mismo `slug`) ya existe, se ACTUALIZA. Así se rota el secreto maestro: se cambia
- * UN valor, y la fecha de rotación se anota para que el panel avise a los 30 días.
+ * It is safe to repeat: if the service (same `slug`) already exists, it is UPDATED. That is how the master secret is rotated: ONE
+ * value is changed, and the rotation date is recorded so the panel warns after 30 days.
  */
 import { eq } from "drizzle-orm";
 import { serviciosMcp } from "../bd/esquema";
@@ -16,22 +16,22 @@ import { fechaEmisionValida } from "./tokenExterno";
 
 export type FilaServicioMcp = typeof serviciosMcp.$inferSelect;
 
-/** Contexto de cifrado: ata el secreto a ESTA fila (copiarlo a otra no sirve) y lo separa de los demás secretos. */
+/** Encryption context: binds the secret to THIS row (copying it to another is of no use) and separates it from the other secrets. */
 export const contextoSecretoMaestro = (idServicio: string) =>
   `servicio_mcp:${idServicio}:secreto_maestro`;
 
-/** Slug del MCP multiuso (hoy el único servicio). */
+/** Slug of the multipurpose MCP (today the only service). */
 export const SLUG_MULTIUSO = "multiuso";
 
 export interface DatosServicioMcp {
   slug: string;
-  /** Dirección INTERNA de la puerta de administración, p. ej. `http://multipurpose-mcp:3001`. */
+  /** INTERNAL address of the administration door, e.g. `http://multipurpose-mcp:3001`. */
   urlAdmin: string;
-  /** Dirección INTERNA de la puerta MCP (la de los agentes), p. ej. `http://multipurpose-mcp:3000`. */
+  /** INTERNAL address of the MCP door (the agents' one), e.g. `http://multipurpose-mcp:3000`. */
   urlMcp: string;
-  /** El `ADMIN_TOKEN` del MCP (el secreto maestro; mín. 32 caracteres). */
+  /** The MCP's `ADMIN_TOKEN` (the master secret; min. 32 characters). */
   secretoMaestro: string;
-  /** Fecha (AAAA-MM-DD) en que se estableció. Si se cambia el secreto y no se indica, se anota la de hoy. */
+  /** Date (YYYY-MM-DD) on which it was set. If the secret is changed and none is given, today's is recorded. */
   rotadoEn?: string;
 }
 
@@ -74,7 +74,7 @@ export async function registrarServicioMcp(
       .where(eq(serviciosMcp.id, existente.id));
     return { id: existente.id, creado: false };
   }
-  // El id se crea antes para poder atar el secreto a su fila desde el primer momento.
+  // The id is created first so the secret can be bound to its row from the very start.
   const id = crypto.randomUUID();
   await bd.insert(serviciosMcp).values({
     id,
@@ -87,19 +87,19 @@ export async function registrarServicioMcp(
   return { id, creado: true };
 }
 
-/** El servicio con ese slug, o `null` si no se ha dado de alta. */
+/** The service with that slug, or `null` if it has not been registered. */
 export async function obtenerServicioMcp(bd: Bd, slug: string): Promise<FilaServicioMcp | null> {
   const [fila] = await bd.select().from(serviciosMcp).where(eq(serviciosMcp.slug, slug));
   return fila ?? null;
 }
 
-/** El servicio con ese id (el que guarda un servidor multiuso en `servicio_id`), o `null`. */
+/** The service with that id (the one a multipurpose server keeps in `servicio_id`), or `null`. */
 export async function obtenerServicioMcpPorId(bd: Bd, id: string): Promise<FilaServicioMcp | null> {
   const [fila] = await bd.select().from(serviciosMcp).where(eq(serviciosMcp.id, id));
   return fila ?? null;
 }
 
-/** El cliente del servicio, con el secreto maestro descifrado justo ahora (no se guarda en ningún sitio). */
+/** The service's client, with the master secret decrypted just now (it is stored nowhere). */
 export function clienteDelServicio(
   boveda: Boveda,
   fila: FilaServicioMcp,
@@ -115,7 +115,7 @@ export function clienteDelServicio(
   );
 }
 
-/** Anota SOLO la fecha de rotación (sin tocar el secreto). Devuelve `false` si el servicio no existe. */
+/** Records ONLY the rotation date (without touching the secret). Returns `false` if the service does not exist. */
 export async function anotarFechaRotacion(
   bd: Bd,
   slug: string,

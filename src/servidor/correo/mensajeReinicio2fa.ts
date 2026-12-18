@@ -1,6 +1,6 @@
 /**
- * Aviso a la persona cuando el titular le reinicia la verificación en dos pasos (porque perdió el
- * dispositivo y los códigos de recuperación). Si ella no lo pidió, debe cambiar la contraseña y avisar.
+ * Notice to the person when the owner resets their two-step verification (because they lost the
+ * device and the recovery codes). If they did not ask for it, they must change the password and report it.
  */
 import type { MensajeCorreo } from "./enviador";
 import { correoHtml } from "./plantillaHtml";

@@ -1,16 +1,16 @@
 /**
- * Medidas manuales del titular sobre una cuenta (BE-16 b4; doc 11 §12): suspender, reactivar, bloquear, borrar.
+ * Manual measures by the owner on an account: suspend, reactivate, block, delete.
  *
- * Esta capa es la que tiene EFECTOS: decide con el motor puro (`moderacion/transiciones.ts`) y luego guarda,
- * cierra sesiones, corta conexiones, anota la auditoría y el historial. Garantías:
- *  - Solo el titular, con 2FA activado (`autorizar`) y la contraseña confirmada hace poco (`reauth_required`).
- *    La confirmación se GASTA con cada medida: cada una exige volver a escribir la contraseña.
- *  - Todo ocurre dentro de UNA transacción con la fila de la persona BLOQUEADA (`FOR UPDATE`): dos medidas a la vez
- *    sobre la misma cuenta no se pisan (la segunda ve el estado ya cambiado y recibe 409).
- *  - El historial (`medidas_cuenta`, solo añadir) y la auditoría se escriben en esa misma transacción: o queda todo
- *    o no queda nada. Nunca una cuenta suspendida «sin constancia».
- *  - Borrar: primero se da de baja en el MCP lo que la persona tenga allí (si el MCP no contesta, NO se borra nada)
- *    y se guarda ANTES la evidencia mínima (huella del correo, categoría, motivo, fecha).
+ * This layer is the one with EFFECTS: it decides with the pure engine (`moderacion/transiciones.ts`) and then stores,
+ * closes sessions, cuts connections, records the audit trail and the history. Guarantees:
+ *  - Owner only, with 2FA enabled (`autorizar`) and the password confirmed recently (`reauth_required`).
+ *    The confirmation is SPENT with each measure: each one requires typing the password again.
+ *  - Everything happens inside ONE transaction with the person's row LOCKED (`FOR UPDATE`): two measures at once
+ *    on the same account do not trample each other (the second sees the changed state and gets 409).
+ *  - The history (`medidas_cuenta`, append-only) and the audit trail are written in that same transaction: either all remains
+ *    or nothing does. Never a suspended account "without a record".
+ *  - Deleting: first what the person has in the MCP is deregistered (if the MCP does not answer, NOTHING is deleted)
+ *    and the minimum evidence (email fingerprint, category, reason, date) is stored BEFORE.
  */
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -48,7 +48,7 @@ const Borrar = z
   .object({
     category: z.string().max(50),
     confirm_email: z.string().max(320),
-    // Las dos casillas de la ventana: han valorado conservar evidencia / denunciar, y entienden que no se deshace.
+    // The window's two checkboxes: they considered keeping evidence / reporting, and understand it cannot be undone.
     evidence_considered: z.literal(true),
     irreversible: z.literal(true),
     internal_note: cadenaLimpia(z.string().max(2000)).optional(),
@@ -58,8 +58,8 @@ const Borrar = z
 type Persona = typeof user.$inferSelect;
 
 /**
- * Quién puede aplicar la medida: suspender y reactivar, el titular o un delegado con `users_manage`; bloquear y
- * borrar, SOLO el titular (nunca se delega, ni con permiso). Con contraseña reciente en todos los casos.
+ * Who may apply the measure: suspend and reactivate, the owner or a delegate with `users_manage`; block and
+ * delete, ONLY the owner (never delegated, not even with a permission). With a recent password in all cases.
  */
 async function exigirActor(req: Request, srv: Servidor, tipo: TipoMedida) {
   const a =
@@ -68,12 +68,12 @@ async function exigirActor(req: Request, srv: Servidor, tipo: TipoMedida) {
       : await autorizar(req, srv);
   if ((tipo === "block" || tipo === "delete") && a.rol !== "owner")
     throw new ErrorHttp(403, "forbidden");
-  // Confirmación de contraseña reciente, y se gasta: una medida por confirmación.
+  // Recent password confirmation, and it is spent: one measure per confirmation.
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
   return a;
 }
 
-/** Pasa el cuerpo ya validado por Zod al formato del motor. */
+/** Turns the body already validated by Zod into the engine's format. */
 function aMedida(tipo: TipoMedida, c: Record<string, unknown>): Medida {
   const nota = typeof c.internal_note === "string" ? c.internal_note : undefined;
   switch (tipo) {
@@ -106,7 +106,7 @@ const decidirSobre = (persona: Persona, idActor: string, medida: Medida, ahora: 
     ahora,
   );
 
-/** Convierte un rechazo del motor en el error HTTP que verá la interfaz. */
+/** Turns an engine rejection into the HTTP error the interface will see. */
 function errorDe(d: {
   estado: number;
   codigo: string;
@@ -115,7 +115,7 @@ function errorDe(d: {
   return d.estado === 422 ? validacion(d.errores ?? []) : new ErrorHttp(d.estado, d.codigo);
 }
 
-/** Medidas que, en este paso, cortan lo que la persona tiene abierto: sus sesiones y las conexiones a sus servidores. */
+/** Measures that, at this step, cut what the person has open: their sessions and connections to their servers. */
 async function cortarAccesos(srv: Servidor, idPersona: string): Promise<void> {
   await srv.bd.delete(session).where(eq(session.userId, idPersona));
   const suyos = await srv.bd
@@ -142,16 +142,16 @@ async function aplicar(
   const medida = aMedida(tipo, cuerpo);
   const ahora = new Date();
 
-  // 1) Lectura previa (sin bloquear): 404, confirmación del correo y, si borra, la baja de lo que tenga en el MCP.
+  // 1) Prior read (no locking): 404, email confirmation and, if deleting, deregistration of whatever they have in the MCP.
   const [previa] = await srv.bd.select().from(user).where(eq(user.id, id));
   if (!previa) throw noEncontrado();
-  // Un delegado no toca a otros administradores ni al titular (solo el titular puede).
+  // A delegate does not touch other administrators nor the owner (only the owner can).
   if (a.rol !== "owner" && (await esCuentaDeAdministracion(srv.bd, previa)))
     throw new ErrorHttp(403, "forbidden");
   const previaDecision = decidirSobre(previa, a.idUsuario, medida, ahora);
   if (!previaDecision.ok) throw errorDe(previaDecision);
   if (tipo === "block" || tipo === "delete") {
-    // Doble confirmación (doc 11 §12): hay que escribir el correo exacto de la cuenta.
+    // Double confirmation: the exact email of the account must be typed.
     if (normalizarCorreo(String(cuerpo.confirm_email)) !== normalizarCorreo(previa.email))
       throw validacion([{ field: "confirm_email", code: "mismatch" }]);
   }
@@ -159,21 +159,21 @@ async function aplicar(
     tipo === "delete"
       ? await srv.bd.select().from(servidoresMcp).where(eq(servidoresMcp.propietario, id))
       : [];
-  // Primero el MCP: si no contesta, 502 y NO se borra nada (quedarían credenciales y datos vivos allí sin dueño).
+  // MCP first: if it does not answer, 502 and NOTHING is deleted (credentials and data would be left alive there with no owner).
   for (const s of suyos) await darDeBajaPerfilMultiuso(srv, s);
 
-  // 2) Todo lo demás, en una transacción con la fila bloqueada.
+  // 2) Everything else, in a transaction with the row locked.
   const huella = huellaCorreo(srv.claveSello, previa.email);
   let decision: Aplicada | null = null;
   let idMedida = "";
   await srv.bd.transaction(async (tx) => {
-    // Única puerta que puede tocar una cuenta no activa (trigger 0018: `cuenta_no_activa_intocable`).
+    // The only door that can touch a non-active account (trigger: `cuenta_no_activa_intocable`).
     await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
     const [persona] = await tx.select().from(user).where(eq(user.id, id)).for("update");
     if (!persona) throw noEncontrado();
     if (a.rol !== "owner" && (await esCuentaDeAdministracion(tx as unknown as Bd, persona)))
       throw new ErrorHttp(403, "forbidden");
-    // Se vuelve a decidir con la fila ya bloqueada: si otra medida llegó antes, aquí se ve su efecto (409).
+    // Decided again with the row already locked: if another measure arrived first, its effect is seen here (409).
     const d = decidirSobre(persona, a.idUsuario, medida, ahora);
     if (!d.ok) throw errorDe(d);
     decision = d;
@@ -195,7 +195,7 @@ async function aplicar(
       })
       .returning({ id: medidasCuenta.id });
     idMedida = fila.id;
-    // Huellas de sus IP, ANTES de que el borrado se lleve las sesiones: sirven para avisar si vuelve con otra cuenta.
+    // Fingerprints of their IPs, BEFORE the deletion takes the sessions away: they serve to warn if the person returns with another account.
     if (tipo !== "reactivate")
       await guardarHuellasDePenalizacion(
         tx as unknown as Bd,
@@ -206,15 +206,15 @@ async function aplicar(
       );
     if (tipo === "delete") {
       for (const s of suyos) await revocarDeclaraciones(tx as unknown as Bd, s.id, ahora);
-      // La huella ANTES de borrar: es lo que evita el re-registro inmediato de quien fue expulsado.
+      // The fingerprint BEFORE deleting: it is what prevents immediate re-registration of whoever was expelled.
       await tx
         .insert(correosBloqueados)
         .values({ huella, categoria: d.categoria ?? "other", creadoEn: ahora })
         .onConflictDoNothing();
-      await tx.delete(user).where(eq(user.id, persona.id)); // en cascada: sesiones, servidores, tokens, avisos…
+      await tx.delete(user).where(eq(user.id, persona.id)); // in cascade: sessions, servers, tokens, notices…
     } else {
-      // Bloqueo: sus servidores de TERCEROS quedan desactivados (nada de ellos entra en nuestro sistema). No se
-      // reactivan solos si la cuenta vuelve: el titular los rehabilita a mano, uno a uno.
+      // Block: their THIRD-PARTY servers are disabled (nothing from them enters our system). They are not
+      // re-enabled by themselves if the account returns: the owner re-enables them by hand, one by one.
       if (tipo === "block")
         await tx
           .update(servidoresMcp)
@@ -229,7 +229,7 @@ async function aplicar(
           suspendidoEn: d.suspendidoEn,
           avisosN: d.avisosN,
           ultimoAvisoEn: d.ultimoAvisoEn,
-          // Una suspensión o un bloqueo cancelan cualquier baja que la persona hubiera pedido (doc 11 §12.4).
+          // A suspension or a block cancels any deletion the person had requested.
           ...(tipo === "suspend" || tipo === "block" ? { bajaProgramadaEn: null } : {}),
         })
         .where(and(eq(user.id, persona.id), eq(user.estado, persona.estado)));
@@ -239,7 +239,7 @@ async function aplicar(
       propietario: persona.id,
       accion: `cuenta.${{ suspend: "suspender", reactivate: "reactivar", block: "bloquear", delete: "borrar" }[tipo]}`,
       referencia: idMedida,
-      // Solo metadatos: ni la explicación ni la nota (están en `medidas_cuenta`), y NUNCA el correo.
+      // Metadata only: neither the explanation nor the note (they are in `medidas_cuenta`), and NEVER the email.
       detalles: {
         categoria: d.categoria,
         de: d.estadoAnterior,
@@ -252,9 +252,9 @@ async function aplicar(
   const d = decision as Aplicada | null;
   if (!d) throw new ErrorHttp(500, "internal_error");
 
-  // 3) La confirmación de contraseña se gasta, y se cortan los accesos de la persona.
+  // 3) The password confirmation is spent, and the person's accesses are cut.
   olvidarReautenticacion(a.sesion);
-  // Pausa en el MCP multiuso: la medida vale aunque no conteste; lo pendiente se reintenta cada pocos minutos.
+  // Pause in the multipurpose MCP: the measure holds even if it does not answer; what is pending is retried every few minutes.
   let pausa: { pausados: number; reanudados: number; pendientes: number } | null = null;
   if (tipo !== "delete") pausa = await conciliarPausaPersona(srv, id, ahora);
   if (pausa && pausa.pendientes > 0)
@@ -274,7 +274,7 @@ async function aplicar(
     }
   }
   if (tipo === "delete") return json({ id, deleted: true, measure_id: idMedida });
-  // Aviso por correo a la persona (DSA art. 17). La medida vale igual si no sale: lo dice `notified`.
+  // Email notice to the person (DSA art. 17). The measure holds anyway if it does not go out: `notified` says so.
   const notified = await avisarPorCorreo(srv, previa.email, id, idMedida, {
     tipo,
     categoria: d.categoria,
@@ -288,14 +288,14 @@ async function aplicar(
     status: d.estadoNuevo,
     warnings: d.avisosN,
     measure_id: idMedida,
-    // Perfiles multiuso que el MCP aún no confirmó (0 = todo en orden); se reintentan solos.
+    // Multipurpose profiles the MCP has not yet confirmed (0 = all in order); they are retried automatically.
     servers_pending: pausa?.pendientes ?? 0,
   });
 }
 
 /**
- * Intenta el correo de aviso de la medida y deja constancia SIN texto ni correo: solo si salió o no.
- * Un fallo (o no tener proveedor) nunca deshace la medida.
+ * Tries the measure's notice email and records WITHOUT text or email: only whether it went out or not.
+ * A failure (or having no provider) never undoes the measure.
  */
 async function avisarPorCorreo(
   srv: Servidor,
@@ -322,15 +322,15 @@ async function avisarPorCorreo(
   return entregado;
 }
 
-/** `POST /admin/users/:id/suspend`: suspensión INDEFINIDA, hasta que el titular la levante. */
+/** `POST /admin/users/:id/suspend`: INDEFINITE suspension, until the owner lifts it. */
 export const cuentaSuspender = (req: Request, srv: Servidor, p: Parametros) =>
   aplicar(req, srv, p, "suspend", Suspender);
-/** `POST /admin/users/:id/reactivate`: la cuenta vuelve a estar activa, con o sin aviso. */
+/** `POST /admin/users/:id/reactivate`: the account becomes active again, with or without notice. */
 export const cuentaReactivar = (req: Request, srv: Servidor, p: Parametros) =>
   aplicar(req, srv, p, "reactivate", Reactivar);
-/** `POST /admin/users/:id/block`: bloqueo (tras suspender, o directo si la infracción es crítica). */
+/** `POST /admin/users/:id/block`: block (after suspending, or directly if the breach is critical). */
 export const cuentaBloquear = (req: Request, srv: Servidor, p: Parametros) =>
   aplicar(req, srv, p, "block", Bloquear);
-/** `POST /admin/users/:id/delete`: borra una cuenta ya bloqueada (acción irreversible). */
+/** `POST /admin/users/:id/delete`: deletes an already blocked account (irreversible action). */
 export const cuentaBorrar = (req: Request, srv: Servidor, p: Parametros) =>
   aplicar(req, srv, p, "delete", Borrar);

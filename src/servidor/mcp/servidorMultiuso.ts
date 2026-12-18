@@ -1,13 +1,13 @@
 /**
- * Servidores MULTIUSO de una persona (F6 · 6.2c). Un servidor del panel = un PERFIL en el MCP multiuso: tiene su
- * nombre, su configuración de módulos y su token de agente. Una persona puede tener varios (dos cuentas de
- * Instagram, dos negocios…), por eso el NOMBRE es obligatorio y único por persona (sin distinguir mayúsculas).
+ * A person's MULTIPURPOSE servers. One panel server = one PROFILE in the multipurpose MCP: it has its own
+ * name, its module configuration and its agent token. A person can have several (two Instagram
+ * accounts, two businesses…), so the NAME is mandatory and unique per person (case-insensitive).
  *
- * Alta: nombre válido → no repetido → perfil nuevo en el MCP (con la credencial de servicio) → fila en el panel con
- * el token del agente CIFRADO para el gateway. Si guardar la fila falla después de crear el perfil, el perfil se
- * borra (no quedan perfiles huérfanos con credenciales en el MCP).
- * Baja: primero se da de baja el perfil en el MCP y solo después se borra la fila: si el MCP no contesta, NO se
- * borra nada (borrar solo en el panel dejaría credenciales y datos de la persona vivos en el MCP).
+ * Registration: valid name → not repeated → new profile in the MCP (with the service credential) → row in the panel with
+ * the agent token ENCRYPTED for the gateway. If saving the row fails after creating the profile, the profile is
+ * deleted (no orphan profiles with credentials are left in the MCP).
+ * Removal: first the profile is removed in the MCP and only then is the row deleted: if the MCP does not answer, NOTHING is
+ * deleted (deleting only in the panel would leave the person's credentials and data alive in the MCP).
  */
 import { registrarError } from "../registro";
 import { randomUUID } from "node:crypto";
@@ -28,11 +28,11 @@ import {
 type Deps = Pick<Servidor, "bd" | "boveda" | "fetchMcp">;
 type FilaServidor = typeof servidoresMcp.$inferSelect;
 
-/** Valor de `servidores_mcp.tipo` de un servidor multiuso. */
+/** Value of `servidores_mcp.tipo` for a multipurpose server. */
 export const TIPO_MULTIUSO = "multipurpose";
 export const NOMBRE_MAX = 40;
 
-/** Categoría de la sección del menú en que aparece cada tipo de servidor multiuso (ADR-029). */
+/** Category of the menu section in which each type of multipurpose server appears. */
 export const CATEGORIA_POR_MODULO: Record<string, CategoriaServidor> = {
   instagram: "social",
   email: "correo",
@@ -42,11 +42,11 @@ export const CATEGORIA_POR_MODULO: Record<string, CategoriaServidor> = {
   notes: "notas",
 };
 
-// Caracteres de control y de cambio de dirección del texto (U+202A–202E, U+2066–2069): un nombre como «Tienda ‮lanif»
-// se pintaría al revés y confundiría en el desplegable.
+// Control and direction-change characters of the text (U+202A–202E, U+2066–2069): a name like "Shop ‮lanif"
+// would be painted backwards and would confuse in the dropdown.
 const PROHIBIDOS = /[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/;
 
-/** El nombre limpio (sin espacios sobrantes) o `422` con el campo `name`. */
+/** The clean name (without extra spaces) or `422` with the `name` field. */
 export function validarNombreServidor(nombre: string): string {
   const limpio = nombre.trim();
   const largo = [...limpio].length;
@@ -56,7 +56,7 @@ export function validarNombreServidor(nombre: string): string {
   return limpio;
 }
 
-/** El error 23505 de PostgreSQL (clave única repetida), venga como venga envuelto. */
+/** PostgreSQL error 23505 (repeated unique key), however it comes wrapped. */
 function esClaveRepetida(e: unknown): boolean {
   const c = e as { code?: unknown; cause?: { code?: unknown } };
   return c?.code === "23505" || c?.cause?.code === "23505";
@@ -74,7 +74,7 @@ export interface DatosServidorMultiuso {
 export async function crearServidorMultiuso(
   deps: Deps,
   d: DatosServidorMultiuso,
-  /** Máximo de servidores de la persona (el mismo tope que el resto de altas). */
+  /** Maximum number of servers per person (the same cap as the other registrations). */
   maximo: number,
 ): Promise<{ id: string; slug: string; perfilMcp: string }> {
   const nombre = validarNombreServidor(d.nombre);
@@ -86,11 +86,11 @@ export async function crearServidorMultiuso(
   if (propios.some((p) => p.nombre.toLowerCase() === nombre.toLowerCase())) throw nombreRepetido();
 
   const servicio = await obtenerServicioMcp(deps.bd, SLUG_MULTIUSO);
-  // El servicio aún no está dado de alta en este panel: no es culpa de la persona ni se puede reintentar ya.
+  // The service is not yet registered in this panel: it is nobody's fault and cannot be retried right now.
   if (!servicio) throw new ErrorHttp(503, "service_unavailable");
   const cliente = clienteDelServicio(deps.boveda, servicio, deps.fetchMcp);
 
-  // «Tienda 1» y «Tienda-1» dan el mismo slug: se numera para que cada servidor tenga el suyo.
+  // "Shop 1" and "Shop-1" give the same slug: it is numbered so each server gets its own.
   const ocupados = new Set(propios.map((p) => p.slug));
   const base = slugDe(nombre);
   let slug = base;
@@ -113,7 +113,7 @@ export async function crearServidorMultiuso(
       perfilMcp: profileId,
     });
   } catch (e) {
-    // No se pudo guardar: el perfil recién creado se borra para no dejar nada vivo en el MCP.
+    // It could not be saved: the profile just created is deleted so nothing is left alive in the MCP.
     try {
       await cliente.borrarPerfil(profileId);
     } catch {
@@ -126,9 +126,9 @@ export async function crearServidorMultiuso(
 }
 
 /**
- * Da de baja el perfil de un servidor multiuso en el MCP (borra su configuración, credenciales y colas allí). No hace
- * nada con otros tipos de servidor. Si el perfil ya no existe (404), se da por hecho. Si el MCP no contesta, falla
- * (502) y quien llama NO debe borrar la fila.
+ * Removes a multipurpose server's profile in the MCP (deletes its configuration, credentials and queues there). Does
+ * nothing with other types of server. If the profile no longer exists (404), it is taken as done. If the MCP does not answer, it fails
+ * (502) and the caller must NOT delete the row.
  */
 export async function darDeBajaPerfilMultiuso(deps: Deps, fila: FilaServidor): Promise<void> {
   if (fila.tipo !== TIPO_MULTIUSO) return;
@@ -143,7 +143,7 @@ export async function darDeBajaPerfilMultiuso(deps: Deps, fila: FilaServidor): P
   }
 }
 
-/** Todos los servidores multiuso de una persona (para el desplegable y los avisos). */
+/** All of a person's multipurpose servers (for the dropdown and the notices). */
 export async function servidoresMultiusoDe(deps: Pick<Deps, "bd">, propietario: string) {
   return deps.bd
     .select()
@@ -151,7 +151,7 @@ export async function servidoresMultiusoDe(deps: Pick<Deps, "bd">, propietario: 
     .where(and(eq(servidoresMcp.propietario, propietario), eq(servidoresMcp.tipo, TIPO_MULTIUSO)));
 }
 
-/** El cliente del servicio y el perfil de un servidor multiuso (503 si el servicio no está dado de alta). */
+/** The service's client and the profile of a multipurpose server (503 if the service is not registered). */
 export async function clienteDeMultiuso(deps: Deps, fila: FilaServidor) {
   if (fila.tipo !== TIPO_MULTIUSO || !fila.servicioId || !fila.perfilMcp) throw noEncontrado();
   const servicio = await obtenerServicioMcpPorId(deps.bd, fila.servicioId);

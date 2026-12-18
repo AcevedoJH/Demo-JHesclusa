@@ -1,10 +1,10 @@
 /**
- * Huellas de una dirección IP para detectar EVASIÓN de una penalización (doc 11 §12.4, BE-12 a5).
+ * Fingerprints of an IP address to detect EVASION of a penalty.
  *
- * La IP es un dato personal: nunca se guarda en claro para esto, sino un HMAC con clave (como el correo). De cada IP
- * salen DOS huellas: la EXACTA y la de su RED (IPv4: /24; IPv6: /64), porque una persona que cambia de móvil o de
- * router suele quedarse en la misma red. Con una IP compartida (familia, oficina, CGNAT, VPN) una coincidencia NO
- * prueba nada: por eso solo se usa como señal para que la revise una persona, jamás para bloquear.
+ * The IP is personal data: it is never stored in the clear for this, only a keyed HMAC (like the email). Two fingerprints
+ * come out of each IP: the EXACT one and that of its NETWORK (IPv4: /24; IPv6: /64), because a person who changes phone or
+ * router usually stays on the same network. With a shared IP (family, office, CGNAT, VPN) a match proves NOTHING:
+ * that is why it is only used as a signal for a person to review, never to block.
  */
 import { createHmac } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
@@ -14,7 +14,7 @@ export interface HuellasIp {
   red: string;
 }
 
-/** IPv6 → 8 grupos de 16 bits, o `null` si no se puede leer (por ejemplo con una IPv4 incrustada rara). */
+/** IPv6 → 8 groups of 16 bits, or `null` if it cannot be read (for example with an odd embedded IPv4). */
 function gruposIPv6(ip: string): number[] | null {
   const sinZona = ip.split("%")[0]!.toLowerCase();
   if (sinZona.includes(".")) return null;
@@ -30,10 +30,10 @@ function gruposIPv6(ip: string): number[] | null {
   return nums.length === 8 && nums.every((n) => !Number.isNaN(n)) ? nums : null;
 }
 
-/** La forma canónica de lo que se compara: `v4:a.b.c.d` / `v4net:a.b.c` o `v6:…8 grupos` / `v6net:…4 grupos`. */
+/** The canonical form of what is compared: `v4:a.b.c.d` / `v4net:a.b.c` or `v6:…8 groups` / `v6net:…4 groups`. */
 export function formasDeIp(ip: string): { exacta: string; red: string } | null {
   let limpia = ip.trim();
-  // `::ffff:1.2.3.4` es una IPv4 vista desde un socket IPv6: se trata como IPv4.
+  // `::ffff:1.2.3.4` is an IPv4 seen from an IPv6 socket: it is treated as IPv4.
   const mapeada = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(limpia);
   if (mapeada) limpia = mapeada[1]!;
   if (isIPv4(limpia)) {
@@ -46,7 +46,7 @@ export function formasDeIp(ip: string): { exacta: string; red: string } | null {
     const hex = (xs: number[]) => xs.map((n) => n.toString(16)).join(":");
     return { exacta: `v6:${hex(g)}`, red: `v6net:${hex(g.slice(0, 4))}` };
   }
-  return null; // «desconocida», vacía o basura: no hay nada que comparar
+  return null; // "unknown", empty or garbage: there is nothing to compare
 }
 
 export function huellasDeIp(claveSello: Buffer, ip: string): HuellasIp | null {

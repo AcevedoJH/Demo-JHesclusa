@@ -1,18 +1,18 @@
 /**
- * BUZÓN DE AVISOS — la lógica del servidor (BE-9 v2, ADR-032).
+ * NOTICE INBOX: the server-side logic.
  *
- * Cómo se piensa, en tres ideas:
- *   1. Una CONDICIÓN es un hecho que conviene saber («no tienes 2FA», «el token de Instagram caduca en 9 días»,
- *      «el servidor X no responde»). Se calculan SIEMPRE a partir del estado real (base de datos), nunca se
- *      «recuerdan» aparte: así no pueden quedar desfasadas.
- *   2. SINCRONIZAR compara las condiciones de ahora con los avisos que ya hay guardados:
- *        - condición nueva            → se crea el aviso (una sola vez: no se duplica);
- *        - condición que sigue        → se actualiza lo que cambió (p. ej. los días) y se deja tal cual lo demás;
- *        - aviso cuya condición ya no se cumple → se marca RESUELTO (desaparece solo).
- *   3. La persona solo hace dos cosas: marcar como VISTO (abrir el buzón) y DESCARTAR.
+ * How it is thought of, in three ideas:
+ *   1. A CONDITION is a fact worth knowing ("you have no 2FA", "the Instagram token expires in 9 days",
+ *      "server X is not responding"). They are ALWAYS computed from the real state (database), never
+ *      "remembered" separately: so they cannot go stale.
+ *   2. SYNCHRONISING compares the current conditions with the notices already stored:
+ *        - new condition            → the notice is created (only once: no duplicates);
+ *        - condition that continues → what changed is updated (e.g. the days) and the rest is left as it is;
+ *        - notice whose condition no longer holds → it is marked RESOLVED (it disappears by itself).
+ *   3. The person only does two things: mark as SEEN (open the inbox) and DISMISS.
  *
- * Las condiciones se calculan con una función pura (`condicionesDe`): mismas entradas, mismas condiciones; por eso
- * se prueba fácil y no toca la red ni la base de datos.
+ * The conditions are computed with a pure function (`condicionesDe`): same inputs, same conditions; so
+ * it is easy to test and touches neither the network nor the database.
  */
 import { contarSinAviso } from "../cuentas/inactividad";
 import { leerPreferencias, type PreferenciasAvisos } from "../ajustes/preferencias";
@@ -28,7 +28,7 @@ import { diasRestantesToken } from "../mcp/tokenExterno";
 
 export type SeveridadAviso = "info" | "warn" | "critical";
 
-/** Tipos estables: la interfaz elige el texto según el tipo (y lo traduce); el servidor no manda frases. */
+/** Stable types: the interface picks the text according to the type (and translates it); the server does not send sentences. */
 export type TipoAviso =
   | "two_factor_missing"
   | "instagram_token_expiring"
@@ -41,16 +41,16 @@ export type TipoAviso =
   | "inactivity_unnotified"
   | "gateway_token_expiring";
 
-/** Plazo de rotación del token de administración del MCP (doc 36 · R3) y cuándo el retraso pasa a crítico. */
+/** Rotation period of the MCP's administration token and when the delay turns critical. */
 export const AVISO_MCP_TOKEN_DIAS = 30;
 export const AVISO_MCP_TOKEN_CRITICO_DIAS = 45;
 
-/** Un token (de Instagram o de gateway) con 3 días o menos pasa a «crítico». */
+/** A token (Instagram or gateway) with 3 days or fewer becomes "critical". */
 export const AVISO_TOKEN_CRITICO_DIAS = 3;
-/** Un token de gateway ya caducado se sigue avisando este tiempo (después ya no aporta nada). */
+/** An already-expired gateway token keeps being warned about for this long (afterwards it adds nothing). */
 export const DIAS_AVISO_TOKEN_CADUCADO = 30;
 
-/** Una condición detectada ahora mismo. `datos` solo lleva lo imprescindible para redactar el texto (sin secretos). */
+/** A condition detected right now. `datos` only carries what is needed to write the text (no secrets). */
 export interface Condicion {
   clave: string;
   tipo: TipoAviso;
@@ -58,7 +58,7 @@ export interface Condicion {
   datos: Record<string, string | number>;
 }
 
-/** Lo mínimo que hace falta saber de cada servidor para decidir si genera avisos. */
+/** The minimum that must be known about each server to decide whether it generates notices. */
 export interface ServidorParaAvisos {
   id: string;
   nombre: string;
@@ -66,75 +66,75 @@ export interface ServidorParaAvisos {
   conectado: boolean;
   desactivadoPorTitular: boolean;
   ultimoEstado: string | null;
-  /** Desde cuándo no responde (ISO), si se sabe: va en el aviso («caído desde…, lleva…»). */
+  /** Since when it has not responded (ISO), if known: it goes in the notice ("down since…, for…"). */
   caidoDesde?: string | null;
   tokenExternoEmitidoEn: string | null;
-  /** Días que vale el token de Instagram desde que se emitió (por defecto 60). */
+  /** Days the Instagram token is valid from issue (60 by default). */
   tokenVigenciaDias?: number;
-  /** Antelación del aviso de caducidad (3, 7, 14 o 30); `null`/ausente = sin aviso para este servidor. */
+  /** Lead time of the expiry notice (3, 7, 14 or 30); `null`/absent = no notice for this server. */
   tokenAvisoDias?: number | null;
-  /** Solo multiuso: cuántas propuestas fallaron (`null`/ausente = no se pudo consultar: no se inventa el aviso). */
+  /** Multipurpose only: how many proposals failed (`null`/absent = it could not be queried: the notice is not invented). */
   propuestasFallidas?: number | null;
 }
 
 /**
- * Lo que se sabe del servicio MCP multiuso (solo para el TITULAR, que es quien lo administra). `null` en `estado` =
- * «no se pudo consultar ahora»: en ese caso no se inventa ningún aviso que dependa de ello.
+ * What is known about the multipurpose MCP service (only for the OWNER, who administers it). `null` in `estado` =
+ * "could not be queried now": in that case no notice that depends on it is invented.
  */
 export interface ServicioParaAvisos {
-  /** Fecha (AAAA-MM-DD) anotada en el panel al establecer el secreto maestro; `null` = sin anotar. */
+  /** Date (YYYY-MM-DD) recorded in the panel when the master secret was set; `null` = not recorded. */
   rotadoEn: string | null;
   estado: EstadoMcp | null;
 }
 
-/** Lo mínimo de un token de gateway para decidir si avisa de su caducidad. */
+/** The minimum about a gateway token to decide whether it warns of its expiry. */
 export interface TokenGatewayParaAvisos {
   id: string;
   nombre: string;
   revocado: boolean;
-  /** Instante de caducidad (ms); `null` = no caduca. */
+  /** Instant of expiry (ms); `null` = does not expire. */
   expiraEn: number | null;
-  /** Antelación del aviso (3, 7, 14 o 30); `null` = sin aviso para este token. */
+  /** Lead time of the notice (3, 7, 14 or 30); `null` = no notice for this token. */
   avisoDias: number | null;
 }
 
 export interface EntradaCondiciones {
   dosFactores: boolean;
   servidores: ServidorParaAvisos[];
-  /** Solo si la persona es titular y existe el servicio multiuso. */
+  /** Only if the person is the owner and the multipurpose service exists. */
   servicioMcp?: ServicioParaAvisos;
   /**
-   * Solo el TITULAR: cuántas cuentas llevan ≥ 11 meses inactivas y NO se les pudo entregar el aviso (doc 20 §3.8b).
-   * No se programa su baja; decide el titular (p. ej. contactarlas por otra vía).
+   * OWNER only: how many accounts have been inactive ≥ 11 months and could NOT be delivered the notice.
+   * Their deletion is not scheduled; the owner decides (e.g. contacting them some other way).
    */
   inactivasSinAviso?: number;
-  /** Preferencias de avisos de la persona (silenciados y antelación); sin ellas, los valores por defecto. */
+  /** The person's notice preferences (muted ones and lead time); without them, the default values. */
   preferencias?: Pick<PreferenciasAvisos, "muted_types" | "token_alerts">;
-  /** Tokens de gateway de la persona (para avisar de su caducidad). */
+  /** The person's gateway tokens (to warn about their expiry). */
   tokensGateway?: TokenGatewayParaAvisos[];
   ahora?: number;
 }
 
-/** Días completos transcurridos desde una fecha AAAA-MM-DD (0 si es hoy o futura). */
+/** Whole days elapsed since a YYYY-MM-DD date (0 if it is today or in the future). */
 function diasDesde(fecha: string, ahora: number): number {
   return Math.max(0, Math.floor((ahora - Date.parse(`${fecha}T00:00:00Z`)) / 86_400_000));
 }
 
-/** Convierte el estado real de la cuenta en la lista de condiciones activas. Función PURA. */
+/** Turns the account's real state into the list of active conditions. PURE function. */
 export function condicionesDe(e: EntradaCondiciones): Condicion[] {
   const lista: Condicion[] = [];
 
-  // 1. Verificación en dos pasos sin activar (recomendación; no bloquea nada).
+  // 1. Two-step verification not enabled (a recommendation; it blocks nothing).
   if (!e.dosFactores) {
     lista.push({ clave: "dos_factores", tipo: "two_factor_missing", severidad: "warn", datos: {} });
   }
 
-  // Un servidor desconectado por la persona (ADR-031) o desactivado por el titular no da avisos.
+  // A server disconnected by the person or disabled by the owner gives no notices.
   const vivos = e.servidores.filter((s) => s.conectado && !s.desactivadoPorTitular);
 
-  // 2. Token de Instagram (solo si la persona activó este aviso en Preferencias; se activa solo al guardar un
-  //    servidor con «avísame»). Cada servidor trae SU antelación: se avisa del MÁS próximo a caducar de los que
-  //    tienen aviso. La fecha del token solo se pide en servidores con cola (el del propio titular) y en el multiuso.
+  // 2. Instagram token (only if the person enabled this notice in Preferences; it is enabled by itself when saving a
+  //    server with "notify me"). Each server brings ITS lead time: the one CLOSEST to expiring among those
+  //    with a notice is the one warned about. The token's date is only asked for on queue servers (the owner's own) and the multipurpose one.
   const alertaInstagram = e.preferencias?.token_alerts.instagram === true;
   if (alertaInstagram) {
     const conToken = vivos.filter((s) => s.tipo === "approval-queue" || s.tipo === "multipurpose");
@@ -155,7 +155,7 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
         datos: { days: minimo },
       });
     }
-    // Sin fecha anotada no se puede avisar de la caducidad (el fallo sería silencioso): se avisa de eso.
+    // Without a recorded date the expiry cannot be warned about (the failure would be silent): that is what the notice says.
     if (
       conToken.some(
         (s) =>
@@ -172,7 +172,7 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     }
   }
 
-  // 2b. Tokens de gateway (los de Claude Code…): solo si activó este aviso y el token tiene «avísame».
+  // 2b. Gateway tokens (Claude Code's…): only if they enabled this notice and the token has "notify me".
   if (e.preferencias?.token_alerts.gateway === true) {
     const ahora = e.ahora ?? Date.now();
     for (const t of e.tokensGateway ?? []) {
@@ -189,7 +189,7 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     }
   }
 
-  // 3. Servidor conectado que no responde: un aviso por servidor.
+  // 3. A connected server that does not respond: one notice per server.
   for (const s of vivos) {
     if (s.ultimoEstado === "offline") {
       lista.push({
@@ -205,8 +205,8 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     }
   }
 
-  // 3b. Propuestas FALLIDAS de un servidor multiuso (un envío que no salió). Un aviso por servidor; desaparece
-  //     solo cuando ya no queda ninguna fallida (se reabre o se limpia en el MCP).
+  // 3b. FAILED proposals of a multipurpose server (a send that did not go out). One notice per server; it disappears
+  //     by itself when none is left failed (it is reopened or cleaned up in the MCP).
   for (const s of vivos) {
     if (s.tipo === "multipurpose" && (s.propuestasFallidas ?? 0) > 0) {
       lista.push({
@@ -218,10 +218,10 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
     }
   }
 
-  // 4. Token de administración del MCP multiuso (solo el titular). Tres hechos distintos, tres avisos:
-  //    - la fecha (la del panel o la que el MCP dice tener) no consta → no se puede avisar de la caducidad;
-  //    - lleva más de 30 días → toca rotarlo;
-  //    - hay una rotación a medias (ADMIN_TOKEN_NEXT puesto y el panel ya usa el nuevo) → hay que terminarla.
+  // 4. Administration token of the multipurpose MCP (owner only). Three different facts, three notices:
+  //    - the date (the panel's or the one the MCP says it has) is not recorded → expiry cannot be warned about;
+  //    - it is more than 30 days old → it is time to rotate it;
+  //    - there is a half-done rotation (ADMIN_TOKEN_NEXT set and the panel already uses the new one) → it must be finished.
   const m = e.servicioMcp;
   if (m) {
     const ahora = e.ahora ?? Date.now();
@@ -254,7 +254,7 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
       });
     }
   }
-  // 5. Cuentas inactivas a las que no se pudo avisar (solo titular): su baja queda parada hasta que él decida.
+  // 5. Inactive accounts that could not be warned (owner only): their deletion stays on hold until the owner decides.
   if ((e.inactivasSinAviso ?? 0) > 0) {
     lista.push({
       clave: "inactividad_sin_aviso",
@@ -263,20 +263,20 @@ export function condicionesDe(e: EntradaCondiciones): Condicion[] {
       datos: { count: e.inactivasSinAviso ?? 0 },
     });
   }
-  // Lo que la persona silenció no aparece… salvo lo CRÍTICO: un token a punto de caducar o un servicio parado se ve siempre.
+  // What the person muted does not appear… except what is CRITICAL: a token about to expire or a stopped service is always shown.
   const silenciados = new Set<string>(e.preferencias?.muted_types ?? []);
   return lista.filter((c) => c.severidad === "critical" || !silenciados.has(c.tipo));
 }
 
-/** Cuánto dura la última respuesta de `/status` antes de volver a preguntar (los avisos se recalculan a menudo). */
+/** How long the last `/status` response lasts before asking again (notices are recomputed often). */
 const CACHE_ESTADO_MS = 5 * 60_000;
 const cacheEstado = new Map<string, { hasta: number; estado: EstadoMcp | null }>();
-/** Solo para las pruebas: olvida lo consultado. */
+/** For tests only: forgets what was queried. */
 export function olvidarEstadoMcp(): void {
   cacheEstado.clear();
 }
 
-/** Consulta `/status` con tiempo máximo y caché corta. Un fallo NO es un aviso aquí (de eso ya se ocupa «offline»). */
+/** Queries `/status` with a timeout and a short cache. A failure is NOT a notice here (the "offline" notice already deals with that). */
 async function estadoDelServicio(
   srv: Servidor,
   fila: NonNullable<Awaited<ReturnType<typeof obtenerServicioMcp>>>,
@@ -297,7 +297,7 @@ async function estadoDelServicio(
   return estado;
 }
 
-/** Cuántas propuestas fallidas tiene un servidor multiuso (`null` = no se pudo consultar). */
+/** How many failed proposals a multipurpose server has (`null` = could not be queried). */
 async function contarFallidas(
   srv: Servidor,
   fila: typeof servidoresMcp.$inferSelect,
@@ -314,7 +314,7 @@ async function contarFallidas(
   }
 }
 
-/** Lee el estado real de la persona y calcula sus condiciones (refresca la salud de los servidores vivos). */
+/** Reads the person's real state and computes their conditions (refreshes the health of live servers). */
 export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise<Condicion[]> {
   const [persona] = await srv.bd
     .select({ dosFactores: user.twoFactorEnabled, rol: user.rol })
@@ -324,11 +324,11 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
     .select()
     .from(servidoresMcp)
     .where(eq(servidoresMcp.propietario, idUsuario));
-  // Igual que `GET /sections`: solo se actualiza el estado de los que están vivos.
+  // Same as `GET /sections`: only the state of the live ones is updated.
   const alDia = await Promise.all(
     filas.map((f) => (f.conectado && !f.desactivadoPorTitular ? conEstadoAlDia(srv, f) : f)),
   );
-  // Propuestas fallidas de cada servidor multiuso vivo (con tiempo máximo; si no contesta, no se inventa el aviso).
+  // Failed proposals of each live multipurpose server (with a timeout; if it does not answer, the notice is not invented).
   const fallidas = await Promise.all(
     alDia.map((f) =>
       f.tipo === "multipurpose" && f.conectado && !f.desactivadoPorTitular
@@ -336,7 +336,7 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
         : Promise.resolve(null),
     ),
   );
-  // El servicio multiuso solo lo administra el titular: al resto de personas no se les habla de él.
+  // The multipurpose service is only administered by the owner: other people are not told about it.
   const servicio =
     persona?.rol === "owner" ? await obtenerServicioMcp(srv.bd, SLUG_MULTIUSO) : null;
   const servicioMcp = servicio
@@ -378,7 +378,7 @@ export async function leerCondiciones(srv: Servidor, idUsuario: string): Promise
 
 export type FilaAviso = typeof avisos.$inferSelect;
 
-/** Qué cambió al sincronizar: sirve para avisar en tiempo real (SSE) solo de lo que de verdad cambió. */
+/** What changed when synchronising: used to warn in real time (SSE) only about what really changed. */
 export interface CambiosAvisos {
   creados: FilaAviso[];
   actualizados: FilaAviso[];
@@ -390,9 +390,9 @@ const mismosDatos = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Pone los avisos guardados al día con las condiciones de ahora (ver la explicación arriba). Va en una
- * transacción para que dos peticiones a la vez no dupliquen nada; el índice único parcial de la tabla es la red
- * de seguridad por si aun así se cruzaran.
+ * Brings the stored notices up to date with the current conditions (see the explanation above). It runs in a
+ * transaction so two simultaneous requests do not duplicate anything; the table's partial unique index is the safety
+ * net in case they still cross.
  */
 export async function sincronizar(
   bd: Bd,
@@ -426,7 +426,7 @@ export async function sincronizar(
       }
       const cambioSeveridad = existente.severidad !== c.severidad;
       if (cambioSeveridad || !mismosDatos(existente.datos, c.datos)) {
-        // Si empeora (de «warn» a «critical») vuelve a contar como sin ver: merece que se note otra vez.
+        // If it gets worse (from "warn" to "critical") it counts as unseen again: it deserves to be noticed again.
         const empeora =
           (ORDEN_SEVERIDAD[c.severidad] ?? 9) < (ORDEN_SEVERIDAD[existente.severidad] ?? 9);
         const [act] = await tx
@@ -442,7 +442,7 @@ export async function sincronizar(
       }
     }
 
-    // Lo que ya no se cumple se marca como resuelto (queda como historial, no se borra).
+    // What no longer holds is marked as resolved (it stays as history, it is not deleted).
     const vigentes = new Set(condiciones.map((c) => c.clave));
     for (const a of activos) {
       if (vigentes.has(a.clave)) continue;
@@ -457,7 +457,7 @@ export async function sincronizar(
   });
 }
 
-/** Los avisos que se muestran: activos y no descartados, lo más grave primero y, a igualdad, lo más reciente. */
+/** The notices shown: active and not dismissed, most severe first and, on a tie, most recent. */
 export async function listarVisibles(bd: Bd, idUsuario: string): Promise<FilaAviso[]> {
   const filas = await bd
     .select()
@@ -475,7 +475,7 @@ export async function listarVisibles(bd: Bd, idUsuario: string): Promise<FilaAvi
   );
 }
 
-/** Abrir el buzón: marca como vistos todos los avisos visibles que aún no lo estaban. Devuelve cuántos. */
+/** Opening the inbox: marks as seen all the visible notices that were not yet. Returns how many. */
 export async function marcarVistos(bd: Bd, idUsuario: string, ahora = new Date()): Promise<number> {
   const r = await bd
     .update(avisos)
@@ -492,7 +492,7 @@ export async function marcarVistos(bd: Bd, idUsuario: string, ahora = new Date()
   return r.length;
 }
 
-/** Descartar un aviso de la persona. Devuelve `false` si no existe, no es suyo o ya no está activo. */
+/** Dismiss a person's notice. Returns `false` if it does not exist, is not theirs or is no longer active. */
 export async function descartar(
   bd: Bd,
   idUsuario: string,
@@ -507,7 +507,7 @@ export async function descartar(
   return r.length > 0;
 }
 
-/** Cómo se ve un aviso desde el navegador (sin `propietario` ni campos internos). */
+/** How a notice looks from the browser (without `propietario` nor internal fields). */
 export function aRegistroAviso(f: FilaAviso) {
   return {
     id: f.id,

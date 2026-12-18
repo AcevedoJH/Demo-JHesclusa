@@ -1,33 +1,33 @@
 /**
- * Clasificación de direcciones IP (anti-SSRF, BE-6 paso 6.1).
+ * Classification of IP addresses (anti-SSRF).
  *
- * Política: una dirección solo es «pública» si está en un rango de unicast
- * global conocido. Todo lo demás (privado, loopback, link-local, CGNAT,
- * documentación, multicast, reservado…) se rechaza. Se analiza a mano para
- * no depender de `net.BlockList` ni de la forma textual de la dirección.
+ * Policy: an address is only "public" if it lies in a known global-unicast
+ * range. Everything else (private, loopback, link-local, CGNAT,
+ * documentation, multicast, reserved…) is rejected. It is parsed by hand so as
+ * not to depend on `net.BlockList` nor on the textual form of the address.
  */
 import { isIP } from "node:net";
 
-/** [base, bits] de los rangos IPv4 NO públicos. */
+/** [base, bits] of the NON-public IPv4 ranges. */
 const IPV4_BLOQUEADOS: ReadonlyArray<readonly [number, number]> = [
-  [0x00000000, 8], // 0.0.0.0/8 «esta red»
-  [0x0a000000, 8], // 10/8 privada
+  [0x00000000, 8], // 0.0.0.0/8 "this network"
+  [0x0a000000, 8], // 10/8 private
   [0x64400000, 10], // 100.64/10 CGNAT
   [0x7f000000, 8], // 127/8 loopback
-  [0xa9fe0000, 16], // 169.254/16 link-local (metadatos de la nube)
-  [0xac100000, 12], // 172.16/12 privada
-  [0xc0000000, 24], // 192.0.0/24 protocolo IETF
-  [0xc0000200, 24], // 192.0.2/24 documentación
+  [0xa9fe0000, 16], // 169.254/16 link-local (cloud metadata)
+  [0xac100000, 12], // 172.16/12 private
+  [0xc0000000, 24], // 192.0.0/24 IETF protocol
+  [0xc0000200, 24], // 192.0.2/24 documentation
   [0xc0586300, 24], // 192.88.99/24 6to4 relay
-  [0xc0a80000, 16], // 192.168/16 privada
-  [0xc6120000, 15], // 198.18/15 pruebas de rendimiento
-  [0xc6336400, 24], // 198.51.100/24 documentación
-  [0xcb007100, 24], // 203.0.113/24 documentación
+  [0xc0a80000, 16], // 192.168/16 private
+  [0xc6120000, 15], // 198.18/15 benchmarking
+  [0xc6336400, 24], // 198.51.100/24 documentation
+  [0xcb007100, 24], // 203.0.113/24 documentation
   [0xe0000000, 4], // 224/4 multicast
-  [0xf0000000, 4], // 240/4 reservado (incluye broadcast)
+  [0xf0000000, 4], // 240/4 reserved (includes broadcast)
 ];
 
-/** Los mismos rangos IPv4 no públicos en notación CIDR (los usa el cortafuegos de despliegue y su prueba de coherencia). */
+/** The same non-public IPv4 ranges in CIDR notation (used by the deployment firewall and its consistency test). */
 export function rangosIpv4NoPublicos(): string[] {
   return IPV4_BLOQUEADOS.map(([base, bits]) => {
     const o = [base >>> 24, (base >>> 16) & 255, (base >>> 8) & 255, base & 255];
@@ -56,11 +56,11 @@ function ipv4Publica(n: number): boolean {
   return true;
 }
 
-/** Expande una IPv6 a 8 grupos de 16 bits; null si no es válida. */
+/** Expands an IPv6 address into 8 groups of 16 bits; null if it is not valid. */
 function ipv6AGrupos(texto: string): number[] | null {
-  if (texto.includes("%")) return null; // zone id: nunca
+  if (texto.includes("%")) return null; // zone id: never
   let t = texto.toLowerCase();
-  // Cola IPv4 incrustada (::ffff:1.2.3.4)
+  // Embedded IPv4 tail (::ffff:1.2.3.4)
   const m = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(t);
   if (m) {
     const v4 = ipv4ANumero(m[2]);
@@ -99,23 +99,23 @@ function prefijoIgual(g: number[], base: number[], bits: number): boolean {
 }
 
 function ipv6Publica(g: number[]): boolean {
-  // IPv4 mapeada (::ffff:a.b.c.d): se juzga por su IPv4.
+  // Mapped IPv4 (::ffff:a.b.c.d): judged by its IPv4.
   if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
     return ipv4Publica(((g[6] << 16) | g[7]) >>> 0);
   }
-  // Solo unicast global 2000::/3...
+  // Global unicast only, 2000::/3...
   if (!prefijoIgual(g, [0x2000, 0, 0, 0, 0, 0, 0, 0], 3)) return false;
-  // ...menos los rangos especiales dentro de él.
+  // ...minus the special ranges inside it.
   const excluidos: ReadonlyArray<readonly [number[], number]> = [
-    [[0x2001, 0, 0, 0, 0, 0, 0, 0], 23], // 2001::/23 protocolo IETF (Teredo, etc.)
-    [[0x2001, 0x0db8, 0, 0, 0, 0, 0, 0], 32], // documentación
+    [[0x2001, 0, 0, 0, 0, 0, 0, 0], 23], // 2001::/23 IETF protocol (Teredo, etc.)
+    [[0x2001, 0x0db8, 0, 0, 0, 0, 0, 0], 32], // documentation
     [[0x2002, 0, 0, 0, 0, 0, 0, 0], 16], // 6to4
-    [[0x3ffe, 0, 0, 0, 0, 0, 0, 0], 16], // 6bone (obsoleto)
+    [[0x3ffe, 0, 0, 0, 0, 0, 0, 0], 16], // 6bone (obsolete)
   ];
   return !excluidos.some(([base, bits]) => prefijoIgual(g, base, bits));
 }
 
-/** true solo si `ip` es una dirección IPv4/IPv6 válida de internet pública. */
+/** true only if `ip` is a valid IPv4/IPv6 address on the public internet. */
 export function esDireccionPublica(ip: string): boolean {
   const version = isIP(ip);
   if (version === 4) {
@@ -129,12 +129,14 @@ export function esDireccionPublica(ip: string): boolean {
   return false;
 }
 
-/** true si el texto es un literal IP (cualquier forma), incluidas las raras
- *  (decimal, hex, octal) que algunos resolutores aceptan. */
+/**
+ * true if the text is an IP literal (any form), including the odd ones
+ * (decimal, hex, octal) that some resolvers accept.
+ */
 export function pareceIp(host: string): boolean {
   const h = host.replace(/^\[|\]$/g, "");
   if (isIP(h) !== 0) return true;
   if (h.includes(":")) return true;
-  // Todo numérico/hex con puntos: 2130706433, 0x7f.1, 0177.0.0.1…
+  // All numeric/hex with dots: 2130706433, 0x7f.1, 0177.0.0.1…
   return /^(0x[0-9a-f]*|\d+)(\.(0x[0-9a-f]*|\d+))*$/i.test(h);
 }

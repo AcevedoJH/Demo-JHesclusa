@@ -1,12 +1,11 @@
 /**
- * Lista de bloqueo de hosts del titular (BE-6, 6.8; se consulta ya desde el alta, 6.4).
- * Bloquear `ejemplo.com` bloquea también `mcp.ejemplo.com`.
+ * The owner's host blocklist. Blocking `example.com` also blocks `mcp.example.com`.
  */
 import { inArray } from "drizzle-orm";
 import { hostsBloqueados } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
-/** El host y todos sus dominios superiores: `a.b.c.com` → [`a.b.c.com`, `b.c.com`, `c.com`]. */
+/** The host and all its parent domains: `a.b.c.com` → [`a.b.c.com`, `b.c.com`, `c.com`]. */
 export function dominiosDe(host: string): string[] {
   const partes = host.toLowerCase().replace(/\.$/, "").split(".");
   const salida: string[] = [];

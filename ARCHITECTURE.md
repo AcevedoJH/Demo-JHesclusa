@@ -21,7 +21,7 @@
 | Folder                             | Role                                                                        | Rule                                                                                                                      |
 | ---------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`                         | Next.js routes and pages                                                    | Route files are one-liners that call the route table; no logic.                                                           |
-| `src/servidor/`                    | Business logic (auth, permissions, moderation, gateway, crypto, mail, jobs) | **Imports nothing from Next.js or React** (ADR-022), so it runs unchanged from tests, scripts or another process.         |
+| `src/servidor/`                    | Business logic (auth, permissions, moderation, gateway, crypto, mail, jobs) | **Imports nothing from Next.js or React**, so it runs unchanged from tests, scripts or another process.                   |
 | `src/servidor/http/rutas.ts`       | The single route table                                                      | Routes, tests and the isolation suite all read this one table: no untested route can exist.                               |
 | `src/datos/`                       | Data-source interface for the UI                                            | Two implementations: `mock/` (sample, browser only) and `http/` (real API, validated with Zod). Chosen at **build time**. |
 | `src/componentes/`, `src/estilos/` | UI                                                                          | `tokens.css` is the only place with colours and sizes.                                                                    |
@@ -76,6 +76,6 @@ start unless `JHESCLUSA_DEMO=1` **and** the address is `localhost`.
 
 ## Decisions worth reading
 
-Zero-cost runtime and minimal dependencies · business logic free of the framework (ADR-022) · server-side permission
+Zero-cost runtime and minimal dependencies · business logic free of the framework · server-side permission
 checks on every request · human approval as the main control against agent mistakes and prompt injection · explicit
 trust declarations for third-party MCP servers · closed registration (invitation only).

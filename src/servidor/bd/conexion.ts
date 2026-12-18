@@ -1,8 +1,8 @@
 /**
- * Conexión a PostgreSQL (la real, con el paquete `pg`). Devuelve la base de datos de Drizzle y una
- * función para cerrar las conexiones (al apagar el servidor o al terminar un script).
+ * Connection to PostgreSQL (the real one, with the `pg` package). Returns the Drizzle database and a
+ * function to close the connections (when shutting the server down or finishing a script).
  *
- * Las pruebas NO usan este archivo: usan PGlite (ver `src/pruebas/servidor/bdPrueba.ts`).
+ * Tests do NOT use this file: they use PGlite (see `src/pruebas/servidor/bdPrueba.ts`).
  */
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -12,7 +12,7 @@ import type { Bd } from "./tipos";
 
 export function conectar(urlConexion: string): {
   bd: Bd;
-  /** Aplica las migraciones pendientes (seguro repetirlo: lo ya aplicado se salta). */
+  /** Applies the pending migrations (safe to repeat: whatever is already applied is skipped). */
   migrar: () => Promise<void>;
   cerrar: () => Promise<void>;
 } {

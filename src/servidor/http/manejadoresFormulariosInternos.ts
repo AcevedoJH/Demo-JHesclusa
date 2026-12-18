@@ -1,14 +1,14 @@
 /**
- * Registro de los formularios públicos que entrega el WORKER DE FORMULARIOS (doc 43 §7):
- *   `POST /internal/forms`  { channel, reference, received_at, payload }  firmado con HMAC (`firmaFormularios.ts`).
+ * Recording of the public forms delivered by the FORMS WORKER:
+ *   `POST /internal/forms`  { channel, reference, received_at, payload }  signed with HMAC (`firmaFormularios.ts`).
  *
- * El Worker ya ha comprobado reCAPTCHA, límites y campo trampa, y ya ha enviado los correos: aquí SOLO se guarda el
- * registro (tablas `contact_messages` y `abuse_reports`, sin IP) y se anota en la auditoría la referencia (nunca el
- * texto ni el correo). Se vuelve a validar todo (defensa en profundidad: la firma prueba quién llama, no que el
- * contenido sea sensato).
+ * The Worker has already checked reCAPTCHA, limits and the honeypot field, and has already sent the emails: here ONLY the
+ * record is stored (tables `contact_messages` and `abuse_reports`, without IP) and the reference is noted in the audit trail (never the
+ * text nor the email). Everything is validated again (defence in depth: the signature proves who calls, not that the
+ * content is sensible).
  *
- * IDEMPOTENTE por referencia: repetir la misma entrega responde 200 `duplicate` y no duplica nada.
- * Sin secreto configurado (`FORMS_SIGNING_SECRET`) el punto de entrada responde 503 y no hace nada.
+ * IDEMPOTENT by reference: repeating the same delivery answers 200 `duplicate` and duplicates nothing.
+ * Without a configured secret (`FORMS_SIGNING_SECRET`) the entry point answers 503 and does nothing.
  */
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -23,7 +23,7 @@ export const MAX_CUERPO_INTERNO = 32 * 1024;
 
 const Correo = z.email().max(254);
 const Lang = z.enum(["es", "en"]).optional();
-/** Campos de UNA línea (asunto, nombre, ubicación): sin saltos de línea ni caracteres de control, como en el Worker. */
+/** ONE-line fields (subject, name, location): no line breaks or control characters, as in the Worker. */
 
 const unaLinea = (max: number, minimo = 1) =>
   cadenaLimpia(z.string().min(minimo).max(max)).refine((t) => !/[\u0000-\u001f\u007f]/.test(t), {
@@ -76,7 +76,7 @@ const Sobre = z.discriminatedUnion("channel", [
     .strict(),
 ]);
 
-/** La hora de recepción debe ser reciente: el Worker entrega al instante (un día de margen por si reintenta). */
+/** The reception time must be recent: the Worker delivers at once (one day of margin in case it retries). */
 const VENTANA_PASADO_MS = 24 * 60 * 60_000;
 const VENTANA_FUTURO_MS = 5 * 60_000;
 
@@ -86,9 +86,9 @@ export async function formularioInterno(req: Request, srv: Servidor): Promise<Re
   if (Number.isFinite(declarado) && declarado > MAX_CUERPO_INTERNO)
     throw new ErrorHttp(413, "payload_too_large");
 
-  // Límite por ORIGEN de las firmas malas (como en el login): 20 fallos en 15 min desde una IP la bloquean. Se usa una
-  // «cuenta» distinta en cada llamada para que solo cuente el contador por IP: nunca se bloquea «la ruta» entera, así
-  // que el Worker legítimo (que no falla) no puede quedarse fuera por lo que haga un atacante.
+  // Limit per ORIGIN of bad signatures (as in login): 20 failures in 15 min from an IP block it. A different
+  // "account" is used on each call so only the per-IP counter counts: "the route" is never blocked as a whole, so
+  // the legitimate Worker (which does not fail) cannot be locked out by what an attacker does.
   const ip = ipDe(req);
   const sinCuenta = `firma-formularios:${randomUUID()}`;
   const espera = srv.limitador.bloqueo(ip, sinCuenta);
@@ -97,7 +97,7 @@ export async function formularioInterno(req: Request, srv: Servidor): Promise<Re
   const texto = await req.text();
   if (Buffer.byteLength(texto) > MAX_CUERPO_INTERNO) throw new ErrorHttp(413, "payload_too_large");
 
-  // La firma va ANTES que cualquier otra cosa: quien no la tiene no averigua nada del formato.
+  // The signature goes BEFORE anything else: whoever lacks it learns nothing about the format.
   if (verificarFirma(srv.firmaFormularios, req.headers, texto) !== "ok") {
     srv.limitador.registrarFallo(ip, sinCuenta);
     throw new ErrorHttp(401, "bad_signature");

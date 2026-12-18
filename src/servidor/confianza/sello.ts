@@ -1,10 +1,10 @@
 /**
- * Registro sellado de declaraciones de confianza (doc 12 §4, BE-6 paso 6.2).
+ * Sealed register of trust declarations.
  *
- * Cada declaración lleva un sello HMAC-SHA256 que cubre sus campos y el sello de la anterior de la MISMA
- * persona: quitar, reordenar o alterar una fila rompe la cadena y `verificarCadena` lo detecta. La base de
- * datos impide además borrar/modificar (disparador de la migración 0009). El sello se calcula con una clave
- * DERIVADA del secreto del servicio (nunca el secreto tal cual).
+ * Each declaration carries an HMAC-SHA256 seal that covers its fields and the seal of the previous one of the SAME
+ * person: removing, reordering or altering a row breaks the chain and `verificarCadena` detects it. The database
+ * also prevents deleting/modifying (trigger of migration 0009). The seal is computed with a key
+ * DERIVED from the service secret (never the secret as-is).
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
@@ -30,14 +30,14 @@ export interface DatosDeclaracion {
   motivo?: "alta" | "reconfirmacion";
 }
 
-/** Clave de sellado derivada del secreto del servicio. */
+/** Sealing key derived from the service secret. */
 export function claveSello(secreto: string): Buffer {
   return createHmac("sha256", secreto).update("jah:declaraciones:v1").digest();
 }
 
-/** Campos que cubre el sello (todos menos `revocada_en`, que es lo único que puede cambiar, y el propio sello). */
+/** Fields the seal covers (all but `revocada_en`, the only one that can change, and the seal itself). */
 function contenido(f: Omit<FilaDeclaracion, "recordHmac" | "revocadaEn">): string {
-  // Orden y formato FIJOS: cambiarlos invalidaría los sellos ya guardados.
+  // FIXED order and format: changing them would invalidate the seals already stored.
   return JSON.stringify([
     f.id,
     f.usuario,
@@ -74,8 +74,8 @@ function iguales(a: string, b: string): boolean {
 }
 
 /**
- * Añade una declaración a la cadena de la persona. Es atómico: un bloqueo por persona dentro de la
- * transacción evita que dos altas simultáneas se lleven la misma `secuencia` (el índice único es la red de seguridad).
+ * Adds a declaration to the person's chain. It is atomic: a per-person lock inside the
+ * transaction prevents two simultaneous registrations from taking the same `secuencia` (the unique index is the safety net).
  */
 export async function registrarDeclaracion(
   bd: Bd,
@@ -123,7 +123,7 @@ export async function registrarDeclaracion(
   });
 }
 
-/** Marca como revocadas las declaraciones de un servidor (al eliminarlo). No borra nada. */
+/** Marks a server's declarations as revoked (when it is removed). It deletes nothing. */
 export async function revocarDeclaraciones(
   bd: Bd,
   servidorId: string,
@@ -155,7 +155,7 @@ export interface ResultadoCadena {
   problemas: ProblemaCadena[];
 }
 
-/** Recorre las cadenas (todas, o la de una persona) y comprueba sellos, enlaces y que no falte ninguna fila. */
+/** Walks the chains (all of them, or one person's) and checks seals, links and that no row is missing. */
 export async function verificarCadena(
   bd: Bd,
   clave: Buffer,

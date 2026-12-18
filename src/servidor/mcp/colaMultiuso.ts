@@ -1,9 +1,9 @@
 /**
- * La COLA de aprobación de un servidor MULTIUSO vista con la misma forma que la de un servidor de cola clásico
- * (`ClienteCola`): así los manejadores de la bandeja (`manejadoresCola.ts`) sirven a los dos sin duplicarse.
+ * The approval QUEUE of a MULTIPURPOSE server seen with the same shape as that of a classic queue server
+ * (`ClienteCola`): so the inbox handlers (`manejadoresCola.ts`) serve both without duplication.
  *
- * Lo que el MCP multiuso todavía NO tiene (deshacer aprobación, reabrir, reintentar, papelera, eventos en vivo) se
- * contesta `501 not_implemented`: la interfaz no lo ofrece para estos servidores hasta que exista (6.5c).
+ * What the multipurpose MCP does NOT have yet (undo approval, reopen, retry, trash, live events) is
+ * answered `501 not_implemented`: the interface does not offer it for these servers until it exists.
  */
 import { ErrorHttp } from "../http/errores";
 import type { ClienteMultiuso, Idioma } from "./clienteMultiuso";
@@ -11,7 +11,7 @@ import { trabajoAPanel } from "./trabajosMultiuso";
 
 export type TrabajoCola = { id: string; version: number } & Record<string, unknown>;
 
-/** Lo que la bandeja necesita de un servidor, sea del tipo que sea. */
+/** What the inbox needs from a server, whatever its kind. */
 export interface ColaServidor {
   listar(f: {
     estado?: string;
@@ -48,7 +48,7 @@ export class ColaMultiuso implements ColaServidor {
   ) {}
 
   async listar(f: { estado?: string; limite?: number; cursor?: string; papelera?: boolean }) {
-    // Aún no hay papelera en el MCP multiuso: su vista está siempre vacía.
+    // There is no trash in the multipurpose MCP yet: its view is always empty.
     if (f.papelera) return { jobs: [], next_cursor: null };
     const r = await this.cliente.trabajos(
       this.perfil,
@@ -74,7 +74,7 @@ export class ColaMultiuso implements ColaServidor {
   }
 
   async aprobar(id: string, version: number, actor: string, publicarYa: boolean) {
-    // «Aprobar y publicar ya» no existe aquí: se publica a su hora (o en cuanto toque si ya pasó).
+    // "Approve and publish now" does not exist here: it is published at its time (or as soon as its turn comes if it already passed).
     if (publicarYa) throw noDisponible();
     return trabajoAPanel(
       await this.cliente.aprobarTrabajo(this.perfil, id, version, actor, this.idioma),
@@ -88,8 +88,8 @@ export class ColaMultiuso implements ColaServidor {
   }
 
   /**
-   * Contadores de la bandeja. El MCP multiuso no tiene `/stats`: se cuentan las propuestas de cada estado
-   * (hasta 100 por estado; con más, la cifra se queda en 100). Sin papelera ni «próxima publicación».
+   * Inbox counters. The multipurpose MCP has no `/stats`: the proposals of each state are counted
+   * (up to 100 per state; with more, the figure stays at 100). No trash and no "next publication".
    */
   async resumen() {
     const estados = [

@@ -1,7 +1,7 @@
 /**
- * Huella y comprobación del texto de la declaración de confianza (BE-6 paso 6.3).
- * El navegador manda la versión y el idioma que mostró; el servidor NO se fía: recalcula la huella del texto
- * que él conoce y rechaza versiones desconocidas. Lo que se guarda es lo que el servidor sabe, no lo que diga el cliente.
+ * Fingerprint and check of the trust declaration's text.
+ * The browser sends the version and language it showed; the server does NOT trust it: it recomputes the fingerprint of the text
+ * it knows and rejects unknown versions. What is stored is what the server knows, not what the client says.
  */
 import { createHash } from "node:crypto";
 import {
@@ -14,7 +14,7 @@ import {
 import type { Idioma } from "@/lib/preferencias";
 
 export interface DeclaracionConocida {
-  /** `<versión>/<idioma>`: lo que se guarda en `texto_version`. */
+  /** `<version>/<language>`: what is stored in `texto_version`. */
   textoVersion: string;
   textoSha256: string;
   terminosVersion: string;
@@ -28,7 +28,7 @@ export function huellaTexto(
   return t ? createHash("sha256").update(textoCanonico(t), "utf8").digest("hex") : null;
 }
 
-/** Todas las versiones publicadas con su huella (para mostrar el texto exacto que aceptó cada persona). */
+/** All the published versions with their fingerprint (to show the exact text each person accepted). */
 export function huellasPublicadas(): Array<{ version: string; idioma: Idioma; sha256: string }> {
   return VERSIONES_DECLARACION.flatMap((v) =>
     (["es", "en"] as const).map((idioma) => ({
@@ -44,8 +44,8 @@ export type ResultadoComprobacion =
   | { ok: false; code: "declaration_unknown" | "declaration_outdated" | "declaration_mismatch" };
 
 /**
- * Comprueba lo que declara el cliente. Solo se acepta firmar la versión VIGENTE (si hay una nueva, la persona
- * debe leerla) y con la huella exacta.
+ * Checks what the client declares. Only signing the CURRENT version is accepted (if there is a new one, the person
+ * must read it) and with the exact fingerprint.
  */
 export function comprobarDeclaracion(
   version: string,
