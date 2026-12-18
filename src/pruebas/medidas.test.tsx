@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Usuarios } from "@/componentes/administracion/Usuarios";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
+import { TITULAR_PRUEBA } from "./usuariosPrueba";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { es } from "@/i18n/es";
@@ -15,7 +16,7 @@ type Usuario = ReturnType<typeof userEvent.setup>;
 
 function renderizar() {
   return render(
-    <Proveedores>
+    <Proveedores usuarioInicial={TITULAR_PRUEBA}>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <Usuarios />
       </ProveedorDatos>
@@ -267,7 +268,7 @@ describe("Aviso por correo de la medida (BE-17)", () => {
       personaAvisada,
     });
     return render(
-      <Proveedores>
+      <Proveedores usuarioInicial={TITULAR_PRUEBA}>
         <ProveedorDatos fuente={fuente}>
           <Usuarios />
         </ProveedorDatos>

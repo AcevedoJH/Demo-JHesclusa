@@ -96,7 +96,17 @@ function mientrasHayMovimientoMovil(montar: () => () => void): () => void {
   };
 }
 
-/** Pone en línea `rAF` el cálculo (como mucho uno por fotograma) y lo engancha a scroll y resize. */
+/**
+ * Pone en línea `rAF` el cálculo (como mucho uno por fotograma) y lo engancha a scroll y resize.
+ *
+ * OJO con el móvil real: al hacer scroll, la barra de direcciones del navegador se esconde (al bajar) y vuelve a
+ * salir (al subir), y cada vez cambia `innerHeight` unas decenas de píxeles y salta `resize`. Si en cada uno de esos
+ * avisos se volviera a medir, el alto de las pistas (que es «varias pantallas», así que cambia centenares de píxeles)
+ * se movería bajo los pies de quien hace scroll y la página saltaría (en producción llevaba al visitante de golpe a
+ * mitad de la hoja de ruta al subir desde el final). Por eso un resize que solo cambia el alto en menos de un 25 %
+ * y no cambia el ancho se IGNORA: la pista conserva la medida con la que se montó. Giro de pantalla, cambio de
+ * tamaño real o carga de fuentes sí vuelven a medir.
+ */
 function enganchar(medir: () => void, calcular: () => void): () => void {
   let pendiente = false;
   const pedir = () => {
@@ -107,14 +117,24 @@ function enganchar(medir: () => void, calcular: () => void): () => void {
       calcular();
     });
   };
-  const redimensionar = () => {
+  let anchoMedido = window.innerWidth;
+  let altoMedido = window.innerHeight;
+  const remedir = () => {
+    anchoMedido = window.innerWidth;
+    altoMedido = window.innerHeight;
     medir();
     pedir();
+  };
+  const redimensionar = () => {
+    const soloBarra =
+      window.innerWidth === anchoMedido &&
+      Math.abs(window.innerHeight - altoMedido) < altoMedido * 0.25;
+    if (!soloBarra) remedir();
   };
   window.addEventListener("scroll", pedir, { passive: true });
   window.addEventListener("resize", redimensionar);
   // Las fuentes web cambian el alto de los textos: se vuelve a medir cuando están listas.
-  void document.fonts?.ready.then(redimensionar);
+  void document.fonts?.ready.then(remedir);
   calcular();
   return () => {
     window.removeEventListener("scroll", pedir);
@@ -143,6 +163,7 @@ function montarHoja(sec: HTMLElement): () => void {
   sec.classList.add("hoja-fijada");
 
   let arriba = 0;
+  let vh = window.innerHeight; // alto de pantalla con el que se midió (no se mueve con la barra del navegador)
   let areaH = 0;
   let hNat: number[] = []; // alto de cada tarjeta con todos sus puntos
   let cNat: number[] = []; // alto con los puntos cerrados (solo estado y título)
@@ -163,7 +184,8 @@ function montarHoja(sec: HTMLElement): () => void {
 
   const medir = () => {
     arriba = alturaCabecera();
-    const alto = window.innerHeight - arriba;
+    vh = window.innerHeight;
+    const alto = vh - arriba;
     pista.style.setProperty("--hoja-top", `${arriba}px`);
     pista.style.setProperty("--hoja-alto", `${alto}px`);
     // El área de las tarjetas ocupa lo que queda de la escena bajo el título y la introducción.
@@ -187,11 +209,11 @@ function montarHoja(sec: HTMLElement): () => void {
     // La última tarjeta acaba con hueco debajo: se recorta para que la sección termine en su fondo.
     const hueco = Math.max(0, areaH - SITIO - hNat[N - 1] * k[N - 1] - 16);
     escena.style.marginBottom = `${-hueco}px`;
-    pista.style.height = `${alto - hueco + total * window.innerHeight}px`;
+    pista.style.height = `${alto - hueco + total * vh}px`;
   };
 
   const calcular = () => {
-    const s = lim((arriba - pista.getBoundingClientRect().top) / window.innerHeight, 0, total);
+    const s = lim((arriba - pista.getBoundingClientRect().top) / vh, 0, total);
     const { p, lee } = posicionHoja(s, cuenta, ini);
     // 1) Puntos de cada tarjeta y su altura real ahora (cerrada + lo ya revelado).
     const hAct = fases.map((_, i) => {
@@ -303,12 +325,14 @@ function montarPila(sec: HTMLElement): () => void {
 
   let arriba = 0;
   let topSticky = 0;
+  let vh = window.innerHeight; // alto de pantalla con el que se midió (ver `enganchar`)
   let A = 0;
   const total = totalPila(N);
 
   const medir = () => {
     arriba = alturaCabecera();
-    const alto = window.innerHeight - arriba;
+    vh = window.innerHeight;
+    const alto = vh - arriba;
     sec.classList.remove("pila-fijada"); // medir en flujo normal
     const mayor = Math.max(...tarjetas.map((t) => t.offsetHeight));
     sec.classList.add("pila-fijada");
@@ -322,11 +346,11 @@ function montarPila(sec: HTMLElement): () => void {
     const centroPila = (sup - PILA.PASO * (N - 1) + sup + mayor) / 2;
     topSticky = arriba + Math.max(0, alto / 2 - cabeza - centroPila);
     pista.style.setProperty("--pila-top", `${topSticky}px`);
-    pista.style.height = `${hEsc + total * window.innerHeight}px`;
+    pista.style.height = `${hEsc + total * vh}px`;
   };
 
   const calcular = () => {
-    const s = lim((topSticky - pista.getBoundingClientRect().top) / window.innerHeight, 0, total);
+    const s = lim((topSticky - pista.getBoundingClientRect().top) / vh, 0, total);
     const p = posicionPila(s, N);
     tarjetas.forEach((t, i) => {
       const d = p - i;
