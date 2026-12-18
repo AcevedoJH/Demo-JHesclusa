@@ -1,6 +1,6 @@
 /**
- * Catálogo de servidores de la PLATAFORMA, de EJEMPLO (mock). Los crea y opera el titular, por
- * secciones de tareas (doc 09 y doc 12 §2). Activarlos no requiere declaración de confianza.
+ * Catalogue of PLATFORM servers, SAMPLE (mock). They are created and operated by the owner, by
+ * task sections. Activating them requires no trust declaration.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteCatalogo } from "../fuente";
@@ -10,7 +10,7 @@ import { LATENCIA_MS } from "./datosDemo";
 export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): FuenteCatalogo {
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latenciaMs));
   const nombres = new Set<string>();
-  // Solo el servidor multiuso (doc 28). El de Instagram del titular es PRIVADO: lo añade él en su cuenta.
+  // Only the multipurpose server. The owner's Instagram one is PRIVATE: they add it themself on their account.
   const secciones: SeccionCatalogo[] = [
     {
       id: "multiuso",
@@ -40,7 +40,7 @@ export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): Fuent
       await esperar();
       const elemento = secciones.flatMap((s) => s.servidores).find((e) => e.id === id);
       if (!elemento) throw new ErrorFuente("no_existe");
-      // Mismas reglas que el servidor: nombre de 1 a 40 caracteres y único (sin distinguir mayúsculas).
+      // Same rules as the server: name of 1 to 40 characters and unique (case-insensitive).
       const limpio = nombre.trim();
       if (elemento.configurable) {
         if ([...limpio].length < 1 || [...limpio].length > 40) throw new ErrorFuente("validacion");
@@ -48,7 +48,7 @@ export function crearFuenteCatalogoMock(latenciaMs: number = LATENCIA_MS): Fuent
         nombres.add(limpio.toLowerCase());
       }
       elemento.activado = true;
-      // En la demo no se crea un servidor real a donde llevar a la persona.
+      // In the demo no real server is created to take the person to.
       return { secciones: structuredClone(secciones), servidorId: null };
     },
   };

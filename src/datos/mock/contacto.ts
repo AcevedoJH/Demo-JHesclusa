@@ -1,7 +1,7 @@
 /**
- * Contacto con soporte de EJEMPLO (mock). Reglas: asunto, mensaje y un correo válido (hace falta
- * para poder responder); acuse con referencia; anti-spam con un campo trampa (el robot recibe un
- * acuse normal pero su mensaje se descarta) y un límite de envíos seguidos.
+ * SAMPLE contact with support (mock). Rules: subject, message and a valid email (needed
+ * to be able to reply); acknowledgement with a reference; anti-spam with a honeypot field (the robot gets a normal
+ * acknowledgement but its message is discarded) and a limit of consecutive sends.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteContacto } from "../fuente";
@@ -17,7 +17,7 @@ export interface OpcionesContactoMock {
   ahora?: () => Date;
 }
 
-/** La fuente de ejemplo, con una ayuda extra para las pruebas: las referencias realmente recibidas. */
+/** The sample source, with an extra helper for tests: the references actually received. */
 export type FuenteContactoMock = FuenteContacto & { recibidos(): string[] };
 
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -51,7 +51,7 @@ export function crearFuenteContactoMock(opciones: OpcionesContactoMock = {}): Fu
       if (seguidos >= MAX_MENSAJES_SEGUIDOS) throw new ErrorFuente("limite");
       seguidos += 1;
       const acuse = { referencia: referencia(), recibidoEn: reloj().toISOString() };
-      // Campo trampa lleno = robot: acuse normal, pero no se guarda nada.
+      // Honeypot filled = robot: normal acknowledgement, but nothing is stored.
       if (s.web.trim() === "") recibidos.push(acuse.referencia);
       return acuse;
     },

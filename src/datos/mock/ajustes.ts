@@ -1,7 +1,7 @@
 /**
- * Ajustes de la persona (EJEMPLO): hoy, el plazo de borrado automático de la papelera.
- * Solo se admiten los plazos aprobados (7, 14, 30, 60 y 90 días); por defecto 30. El borrado
- * automático real lo hará el backend del panel (doc 26, MCP-07); aquí solo se guarda la elección.
+ * The person's settings (SAMPLE): today, the trash's automatic deletion period.
+ * Only the approved periods are accepted (7, 14, 30, 60 and 90 days); 30 by default. The real automatic
+ * deletion is done by the panel's backend; here only the choice is stored.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteAjustes } from "../fuente";
@@ -25,7 +25,7 @@ import {
 } from "../tipos";
 import { LATENCIA_MS } from "./datosDemo";
 
-/** ¿Es una zona horaria IANA que este navegador conoce? */
+/** Is it an IANA time zone this browser knows? */
 function zonaValida(z: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: z });
@@ -69,7 +69,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
       servidorFavorito: null,
     },
     tokens: { gatewayDias: 90, gatewayAvisoDias: null, instagramDias: 60 },
-    // Por defecto se pide confirmación en todas las acciones.
+    // By default, confirmation is asked on all actions.
     confirmaciones: {
       revocarToken: true,
       revocarInvitacion: true,
@@ -96,7 +96,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
 
   return {
     async registrarActividad() {
-      /* La demo no tiene servidor que cierre la sesión. */
+      /* The demo has no server to close the session. */
     },
     async obtener() {
       await esperar();
@@ -200,7 +200,7 @@ export function crearFuenteAjustesMock(opciones: { latenciaMs?: number } = {}): 
         )
           throw new ErrorFuente("validacion");
         const nueva = { ...ajustes.pausa, ...pz };
-        // Al quitar la pausa se olvida la fecha, como hace el servidor.
+        // On lifting the pause the date is forgotten, as the server does.
         ajustes = { ...ajustes, pausa: nueva.activa ? nueva : { activa: false, hasta: null } };
       }
       const pa = cambios.pantalla;

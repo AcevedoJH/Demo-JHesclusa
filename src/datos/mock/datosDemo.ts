@@ -1,24 +1,24 @@
 /**
- * Datos de ejemplo para el modo demo y las pruebas. NADA de esto es real:
- * es una invitación ficticia para recorrer el registro sin servidor.
+ * Sample data for demo mode and tests. NONE of this is real:
+ * it is a fictitious invitation to walk through sign-up without a server.
  */
 export const INVITACION_DEMO = {
   token: "demo-token",
   codigo: "JAH-7K4Q-9M2X",
   correo: "invitada@ejemplo.com",
-  /** Enlace de verificación del correo (`/verify-email?t=`) que da por bueno el modo demo. */
+  /** Email verification link (`/verify-email?t=`) that demo mode accepts as valid. */
   tokenVerificacion: "demo-verificacion",
-  /** Enlace de recuperación de contraseña (`/reset-password?t=`) que da por bueno el modo demo. */
+  /** Password recovery link (`/reset-password?t=`) that demo mode accepts as valid. */
   tokenRecuperacion: "demo-recuperacion",
-  /** Enlaces del cambio de correo (`/confirm-email-change?t=` y `/revert-email-change?t=`) que da por buenos el modo demo. */
+  /** Email-change links (`/confirm-email-change?t=` and `/revert-email-change?t=`) that demo mode accepts as valid. */
   tokenCambioCorreo: "demo-cambio-correo",
   tokenRevertirCorreo: "demo-revertir-correo",
-  /** Enlace de confirmación del correo de recuperación (`/confirm-recovery-email?t=`). */
+  /** Recovery-email confirmation link (`/confirm-recovery-email?t=`). */
   tokenCorreoRecuperacion: "demo-correo-recuperacion",
 } as const;
 
-/** Intentos de código permitidos por invitación antes de bloquearla (doc 23 §2.3). */
+/** Code attempts allowed per invitation before blocking it. */
 export const INTENTOS_MAXIMOS = 5;
 
-/** Pausa artificial de la fuente de ejemplo, para ver los estados de «cargando». */
+/** Artificial pause of the sample source, to see the "loading" states. */
 export const LATENCIA_MS = 250;

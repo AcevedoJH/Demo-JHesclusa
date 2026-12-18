@@ -1,18 +1,18 @@
 /**
- * Denuncias de terceros de EJEMPLO (mock). Reproduce las reglas del doc 11 §8 (DSA art. 16):
- *  - cualquiera puede avisar, sin iniciar sesión; nombre y correo son obligatorios salvo abuso sexual infantil (DSA art. 16.2.c),
- *  - hay que indicar qué contenido es, dónde está y por qué es ilícito, y declarar buena fe,
- *  - se devuelve un acuse de recibo con una referencia,
- *  - anti-spam: un campo trampa (los robots lo rellenan) y un límite de envíos seguidos.
- * Un robot (campo trampa lleno) recibe un acuse «normal» pero la denuncia se descarta: no se le
- * dice que fue detectado.
+ * SAMPLE third-party reports (mock). It reproduces the rules (DSA art. 16):
+ *  - anybody can report, without signing in; name and email are mandatory except for child sexual abuse (DSA art. 16.2.c),
+ *  - it must state what content it is, where it is and why it is unlawful, and declare good faith,
+ *  - an acknowledgement of receipt with a reference is returned,
+ *  - anti-spam: a honeypot field (robots fill it in) and a limit of consecutive sends.
+ * A robot (honeypot filled) receives a "normal" acknowledgement but the report is discarded: it is not
+ * told it was detected.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteDenuncias } from "../fuente";
 import { correoValido } from "@/lib/validaciones";
 import { LATENCIA_MS } from "./datosDemo";
 
-/** Máximo de denuncias seguidas desde un mismo origen antes de pedir esperar (anti-spam). */
+/** Maximum consecutive reports from the same origin before asking to wait (anti-spam). */
 export const MAX_DENUNCIAS_SEGUIDAS = 5;
 export const MAX_TEXTO = 2000;
 export const MAX_UBICACION = 500;
@@ -28,7 +28,7 @@ function referencia(): string {
   return `DEN-${Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join("")}`;
 }
 
-/** La fuente de ejemplo, con una ayuda extra para las pruebas: las referencias realmente recibidas. */
+/** The sample source, with an extra helper for tests: the references actually received. */
 export type FuenteDenunciasMock = FuenteDenuncias & { recibidas(): string[] };
 
 export function crearFuenteDenunciasMock(
@@ -38,7 +38,7 @@ export function crearFuenteDenunciasMock(
   const reloj = opciones.ahora ?? (() => new Date());
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   let seguidas = 0;
-  /** Denuncias realmente recibidas (las de robots no entran). */
+  /** Reports actually received (those from robots do not count). */
   const recibidas: string[] = [];
 
   return {
@@ -49,7 +49,7 @@ export function crearFuenteDenunciasMock(
       const motivo = s.motivo.trim();
       const correo = s.correo.trim();
       const nombre = s.nombre.trim();
-      // Nombre y correo son obligatorios (DSA art. 16.2.c) salvo en los avisos de abuso sexual infantil.
+      // Name and email are mandatory (DSA art. 16.2.c) except in child-sexual-abuse notices.
       const sinIdentificar = !s.abusoInfantil && (nombre === "" || correo === "");
       if (
         sinIdentificar ||
@@ -67,7 +67,7 @@ export function crearFuenteDenunciasMock(
       if (seguidas >= MAX_DENUNCIAS_SEGUIDAS) throw new ErrorFuente("limite");
       seguidas += 1;
       const acuse = { referencia: referencia(), recibidaEn: reloj().toISOString() };
-      // Campo trampa lleno = robot: acuse normal, pero no se guarda nada.
+      // Honeypot filled = robot: normal acknowledgement, but nothing is stored.
       if (s.web.trim() === "") recibidas.push(acuse.referencia);
       return acuse;
     },

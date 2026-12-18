@@ -1,11 +1,11 @@
 /**
- * Elige QUIÉN responde a las pantallas: la fuente de ejemplo («mock») o la API real («http»).
+ * Chooses WHO answers the screens: the sample source ("mock") or the real API ("http").
  *
- * Se decide al COMPILAR con NEXT_PUBLIC_FUENTE_DATOS=http|mock (por defecto, mock). Como el valor se
- * sustituye en la compilación, en un build «http» la rama del mock queda como código muerto y, al no
- * usarse nada del módulo `mock`, NO entra en el paquete del navegador (la fuente de ejemplo acepta
- * cualquier contraseña: no puede llegar a producción). `scripts/comprobar-sin-mock.mjs` lo verifica
- * sobre el resultado de `next build`.
+ * It is decided at BUILD time with NEXT_PUBLIC_FUENTE_DATOS=http|mock (default, mock). As the value is
+ * substituted at build time, in an "http" build the mock branch is dead code and, since nothing from the
+ * `mock` module is used, it does NOT enter the browser bundle (the sample source accepts any
+ * password: it must not reach production). `scripts/comprobar-sin-mock.mjs` verifies it
+ * on the output of `next build`.
  */
 import type { FuenteDatos } from "./fuente";
 import { avisarErrorGlobal } from "./eventosGlobales";

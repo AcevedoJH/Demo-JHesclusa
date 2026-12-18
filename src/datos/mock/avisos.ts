@@ -1,11 +1,11 @@
 /**
- * Buzón de avisos de EJEMPLO (BE-9): simula al servidor en memoria. Los avisos se deducen de los otros datos de
- * ejemplo (cuenta, token de Instagram, servidores) con `derivarAvisos`, y «visto» / «descartado» se recuerdan en
- * memoria mientras la página siga abierta. Igual que el servidor real: una condición = un aviso (sin duplicados),
- * se resuelve sola, y lo resuelto se olvida (si vuelve, avisa como nuevo).
+ * SAMPLE notice inbox: simulates the server in memory. Notices are derived from the other sample data
+ * (account, Instagram token, servers) with `derivarAvisos`, and "seen" / "dismissed" are remembered in
+ * memory while the page stays open. Like the real server: one condition = one notice (no duplicates),
+ * it resolves itself, and what is resolved is forgotten (if it returns, it warns as new).
  *
- * Recibe una función que devuelve la fuente completa (no las piezas) para ver SIEMPRE el estado actual de los demás
- * datos de ejemplo, aunque una prueba sustituya alguno.
+ * It receives a function that returns the complete source (not the pieces) so it ALWAYS sees the current state of the other
+ * sample data, even if a test replaces one of them.
  */
 import { derivarAvisos, ordenarAvisos } from "@/lib/avisos";
 import type { FuenteAvisos, FuenteDatos } from "../fuente";
@@ -32,7 +32,7 @@ export function crearFuenteAvisosMock(
       bandeja,
       secciones,
     });
-    // Lo resuelto se olvida (solo si sabemos algo de su origen: no se borra por no saber).
+    // What is resolved is forgotten (only if we know something about its origin: it is not deleted for not knowing).
     const claves = new Set(condiciones.map((c) => c.clave));
     for (const conjunto of [vistos, descartados]) {
       for (const k of [...conjunto]) {
@@ -64,7 +64,7 @@ export function crearFuenteAvisosMock(
       const a = ultimos.find((x) => x.id === id);
       if (a) descartados.add(a.clave);
     },
-    // La demo no tiene tiempo real: la interfaz vuelve a pedir la lista al cambiar de pantalla.
+    // The demo has no real time: the interface asks for the list again when changing screens.
     suscribir() {
       return () => undefined;
     },

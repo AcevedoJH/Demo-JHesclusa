@@ -1,10 +1,10 @@
 /**
- * Script de administración: crea al titular, restablece su contraseña (emergencia) y registra servidores MCP. Se ejecuta DENTRO del contenedor
- * del panel (ver la guía del doc 08):
+ * Administration script: creates the owner, resets their password (emergency) and registers MCP servers. It runs INSIDE the panel's
+ * container:
  *
  *   docker compose run --rm -it panel node dist-scripts/sembrar.mjs titular --correo … --nombre …
  *
- * Se empaqueta con esbuild (`npm run build:scripts`) en `dist-scripts/sembrar.mjs`.
+ * It is bundled with esbuild (`npm run build:scripts`) into `dist-scripts/sembrar.mjs`.
  */
 import { readFile } from "node:fs/promises";
 import { leerArgumentos } from "../src/servidor/cli/argumentos";
@@ -22,7 +22,7 @@ import { claveSello } from "../src/servidor/confianza/sello";
 import { crearAuth } from "../src/servidor/auth/auth";
 import { iniciarBase } from "../src/servidor/bootstrap";
 
-/** Lee una línea del teclado SIN mostrarla (contraseñas y tokens no deben quedar en pantalla ni en el historial). */
+/** Reads a line from the keyboard WITHOUT echoing it (passwords and tokens must not stay on screen or in the history). */
 function leerOculto(pregunta: string): Promise<string> {
   return new Promise((resolver, rechazar) => {
     if (!process.stdin.isTTY) {
@@ -75,7 +75,7 @@ async function principal(): Promise<number> {
   }
   const base = await iniciarBase();
   try {
-    // El mismo BETTER_AUTH_SECRET que usa el panel (si no, las cookies y el 2FA no coincidirían).
+    // The same BETTER_AUTH_SECRET the panel uses (otherwise cookies and 2FA would not match).
     const secretoAuth = await base.proveedor.obtener("BETTER_AUTH_SECRET");
     const entorno: EntornoCli = {
       bd: base.bd,

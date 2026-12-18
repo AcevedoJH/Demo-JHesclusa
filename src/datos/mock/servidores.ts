@@ -1,8 +1,8 @@
 /**
- * Servidores MCP de EJEMPLO (mock): simula la lista de servidores, sus herramientas, la
- * comprobación de conexión y el alta de servidores externos con la declaración de confianza.
- * Reproduce las reglas del doc 12 y de la API del panel (doc 15): sin declaración no se guarda,
- * y las direcciones internas o sin HTTPS se rechazan.
+ * SAMPLE MCP servers (mock): simulates the server list, their tools, the
+ * connection check and registering external servers with the trust declaration.
+ * It reproduces the rules of the panel's API: without a declaration nothing is saved,
+ * and internal or non-HTTPS addresses are rejected.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteServidores } from "../fuente";
@@ -22,10 +22,10 @@ import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { dominioDe, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 import { LATENCIA_MS } from "./datosDemo";
 
-/** Versión del texto de la declaración de confianza que se guarda junto a la firma (doc 12 §4). */
+/** Version of the trust declaration text stored alongside the signature. */
 const VERSION_DECLARACION = "1";
 
-/** Herramientas del servidor de Instagram (las del MCP v1.1.0; el texto lo escribe el propio servidor). */
+/** Tools of the Instagram server (those of the MCP; the text is written by the server itself). */
 const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
   {
     nombre: "schedule_instagram_post",
@@ -58,7 +58,7 @@ const HERRAMIENTAS_INSTAGRAM: HerramientaMcp[] = [
   },
 ];
 
-/** Herramienta del servidor externo de ejemplo. */
+/** Tool of the sample external server. */
 const ACTIVIDAD_EJEMPLO: EntradaActividad[] = Array.from({ length: 8 }, (_, i) => ({
   id: `act-${i + 1}`,
   cuando: new Date(Date.UTC(2026, 11, 1, 10, 0) - i * 3_600_000).toISOString(),
@@ -83,13 +83,13 @@ const HERRAMIENTAS_EJEMPLO: HerramientaMcp[] = [
 export interface OpcionesServidoresMock {
   latenciaMs?: number;
   ahora?: () => Date;
-  /** Añade un servidor externo que cambió sus herramientas y requiere reconfirmar (por defecto, no). */
+  /** Adds an external server that changed its tools and requires re-confirmation (by default, no). */
   externoCambiado?: boolean;
-  /** Añade un servidor multiuso («Mi servidor multiuso») para probar la pestaña «Módulos» (por defecto, no). */
+  /** Adds a multipurpose server ("My multipurpose server") to try the "Modules" tab (by default, no). */
   multiuso?: boolean;
 }
 
-/** Módulos de ejemplo del servidor multiuso (mismo esquema que `GET /servers/:id/modules`). */
+/** Sample modules of the multipurpose server (same schema as `GET /servers/:id/modules`). */
 const MODULOS_BASE: Record<"es" | "en", ModuloServidor[]> = {
   es: [
     {
@@ -213,7 +213,7 @@ MODULOS_BASE.en = MODULOS_BASE.es.map((m) => ({
   })),
 }));
 
-/** Crea una fuente de servidores NUEVA con su propio estado (cada prueba usa la suya). */
+/** Creates a NEW server source with its own state (each test uses its own). */
 export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {}): FuenteServidores {
   const latencia = opciones.latenciaMs ?? LATENCIA_MS;
   const reloj = opciones.ahora ?? (() => new Date());
@@ -248,7 +248,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       tipo: "generic",
       transporte: "streamable-http",
       estado: "offline",
-      // Caído desde hace 12 min: en la demo se ve el aviso amarillo de «no hay de qué preocuparse».
+      // Down for 12 min: in the demo the yellow "nothing to worry about" notice is seen.
       caidoDesde: iso(t0 - 12 * 60_000),
       categoria: "otros",
       conectado: true,
@@ -262,7 +262,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     },
   ];
-  // Solo si se pide: un servidor multiuso para probar la pestaña «Módulos».
+  // Only if requested: a multipurpose server to try the "Modules" tab.
   if (opciones.multiuso) {
     servidores.push({
       id: "s-multiuso",
@@ -283,11 +283,11 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       ultimaComprobacion: iso(t0 - 12_000),
     });
   }
-  // Solo si se pide: un externo que cambió sus herramientas y hay que reconfirmar (BE-6, 6.6). Así las pruebas que
-  // cuentan servidores no dependen de él.
+  // Only if requested: an external server that changed its tools and must be re-confirmed. This way tests that
+  // count servers do not depend on it.
   if (opciones.externoCambiado) {
     servidores.push({
-      // Un externo que cambió sus herramientas desde que se firmó: no se puede usar hasta reconfirmarlo (BE-6, 6.6).
+      // An external server that changed its tools since it was signed: it cannot be used until re-confirmed.
       id: "s-notas",
       nombre: "Notas externas",
       slug: "notas",
@@ -308,7 +308,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       },
     });
   }
-  // Registro de declaraciones firmadas (solo de añadir; al quitar un servidor quedan revocadas, no se borran).
+  // Register of signed declarations (append-only; on removing a server they are revoked, not deleted).
   const firmadas: DeclaracionFirmada[] = [];
   const firmar = (s: ServidorMcp, motivo: DeclaracionFirmada["motivo"], aceptadaEn: string) => {
     firmadas.push({
@@ -329,7 +329,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     .sort((a, b) => a.declaracion!.aceptadaEn.localeCompare(b.declaracion!.aceptadaEn))
     .forEach((s) => firmar(s, "alta", s.declaracion!.aceptadaEn));
 
-  // Control del titular (BE-6, 6.8): los externos de otras personas y la lista de dominios bloqueados.
+  // The owner's control: other people's external servers and the blocked-domain list.
   const externosAjenos: ExternoDePlataforma[] = [
     {
       id: "x-marta",
@@ -349,18 +349,18 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
   let hostsBloqueados: HostBloqueado[] = [];
   const bloqueadoPorLista = (host: string) =>
     hostsBloqueados.some((b) => host === b.host || host.endsWith(`.${b.host}`));
-  /** Recalcula las marcas de bloqueo tras cambiar la lista. */
+  /** Recomputes the block marks after changing the list. */
   const reaplicarBloqueos = () => {
     for (const s of servidores)
       if (s.origen === "external") s.hostBloqueado = bloqueadoPorLista(s.declaracion?.host ?? "");
     for (const x of externosAjenos) x.hostBloqueado = bloqueadoPorLista(x.host);
   };
-  /** Permisos por herramienta de cada servidor (`null` = todas). */
+  /** Per-tool permissions of each server (`null` = all). */
   const politicas = new Map<string, string[] | null>();
-  /** Cuántas veces se ha reintentado cada servidor caído (el segundo intento «funciona»). */
+  /** How many times each down server has been retried (the second attempt "works"). */
   const reintentos = new Map<string, number>();
 
-  // Estado de los módulos del multiuso: lo guardado por módulo (los secretos se «guardan» pero nunca se leen).
+  // State of the multipurpose modules: what is stored per module (secrets are "stored" but never read).
   const guardados = new Map<string, { valores: Record<string, string | number | boolean> }>();
   const requerirMultiuso = (id: string): ServidorMcp => {
     const s = requerir(id);
@@ -381,7 +381,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     };
   };
 
-  /** Aplica fecha de emisión, «válido por» y aviso (mismas reglas que el servidor real) y recalcula los días. */
+  /** Applies issue date, "valid for" and warning (same rules as the real server) and recomputes the days. */
   const aplicarCaducidad = (s: ServidorMcp, c: CaducidadInstagram) => {
     if (c.emitidoEn !== undefined) {
       const f = c.emitidoEn;
@@ -438,7 +438,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (!base) throw new ErrorFuente("no_existe");
       const previo = guardados.get(`${id}:${modulo}`)?.valores ?? {};
       const nuevos = { ...previo, ...valores };
-      // Mismas reglas que el MCP: los campos obligatorios, con valor (un secreto ya guardado vale).
+      // Same rules as the MCP: required fields, with a value (an already stored secret counts).
       const falta = base.campos.find(
         (c) => c.obligatorio && (nuevos[c.nombre] === undefined || nuevos[c.nombre] === ""),
       );
@@ -457,7 +457,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       }
       if (modulo !== "notify" || accion !== "detect_telegram_chat")
         throw new ErrorFuente("no_existe");
-      // Como el MCP real: hace falta el token (escrito ahora o ya guardado) y que el bot haya recibido un mensaje.
+      // Like the real MCP: the token is needed (typed now or already stored) and the bot must have received a message.
       const hayToken =
         (typeof valores["telegram_token"] === "string" && valores["telegram_token"] !== "") ||
         guardados.get(`${id}:${modulo}`)?.valores["telegram_token"] !== undefined;
@@ -490,7 +490,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
           tipo: s.tipo,
           estado: s.estado,
           caidoDesde: s.estado === "offline" ? (s.caidoDesde ?? null) : null,
-          // Igual que `resumenCola`: el ejemplo tiene 2 pendientes por servidor con cola.
+          // Like `resumenCola`: the sample has 2 pending per server with a queue.
           pendientes: s.tipo === "approval-queue" && s.estado === "online" ? 2 : null,
         }));
         const conocidos = servidoresSeccion.map((s) => s.pendientes).filter((n) => n !== null);
@@ -545,7 +545,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
 
     async registrar(s) {
       await esperar();
-      // Reautenticación (simulada, como en el alta de externos).
+      // Re-authentication (simulated, as when registering external servers).
       if (s.clave.length === 0 || s.clave === "incorrecta") throw new ErrorFuente("clave");
       const nombre = s.nombre.trim();
       const slug = s.slug?.trim() || slugDe(nombre);
@@ -560,7 +560,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         throw new ErrorFuente("validacion");
       }
       if (servidores.some((x) => x.slug === slug)) throw new ErrorFuente("estado");
-      // Como el servidor real: antes de guardar, comprueba que responde (aquí: una dirección «caida» no responde).
+      // Like the real server: before saving, it checks that it responds (here: a "caida" address does not respond).
       if (/caido|down/i.test(s.urlAdmin)) {
         throw new ErrorFuente("servidor_no_valido", { campo: "url", motivo: "unreachable" });
       }
@@ -594,7 +594,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async impactoEliminar(id) {
       await esperar();
       const s = requerir(id);
-      // Simulación: el servidor de Instagram tiene 3 pendientes y 1 en cola; el caído no responde («no se sabe»).
+      // Simulation: the Instagram server has 3 pending and 1 queued; the down one does not respond ("unknown").
       const responde = s.estado === "online";
       return {
         pendientes: responde ? (s.tipo === "approval-queue" ? 3 : 0) : null,
@@ -607,7 +607,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async eliminar(id, confirmarNombre) {
       await esperar();
       const s = requerir(id);
-      // Segunda confirmación: el nombre exacto (si no, no se borra nada).
+      // Second confirmation: the exact name (otherwise nothing is deleted).
       if (confirmarNombre.trim() !== s.nombre) {
         throw new ErrorFuente("validacion");
       }
@@ -631,7 +631,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       await esperar();
       const s = requerir(id);
       if (s.conectado) return structuredClone(s);
-      // Como el servidor real: antes de darlo por activo, comprueba que responde.
+      // Like the real server: before counting it as active, it checks that it responds.
       if (s.estado === "offline") throw new ErrorFuente("servidor");
       s.conectado = true;
       s.version += 1;
@@ -641,7 +641,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
     async herramientas(id) {
       await esperar();
       const s = requerir(id);
-      // Un servidor desconectado no se consulta (ADR-031).
+      // A disconnected server is not queried.
       if (!s.conectado) throw new ErrorFuente("estado");
       if (s.estado === "offline") return [];
       const politica = politicas.get(id) ?? null;
@@ -678,7 +678,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         (s.tokenMcp ?? "x".repeat(32)).length < 32
       )
         throw new ErrorFuente("validacion");
-      // Como el servidor real: antes de guardar, comprueba los nuevos (aquí: uno con «rechazado» no vale).
+      // Like the real server: before saving, it checks the new ones (here: one with "rechazado" is not valid).
       if (s.tokenAdmin && /rechazado/i.test(s.tokenAdmin))
         throw new ErrorFuente("servidor_no_valido", {
           campo: "admin_token",
@@ -712,7 +712,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (s.tipo !== "approval-queue" && s.tipo !== "multipurpose")
         throw new ErrorFuente("no_existe");
       if (!s.conectado) throw new ErrorFuente("estado");
-      // El multiuso no tiene papelera ni «próxima publicación» (el MCP no los ofrece).
+      // The multipurpose server has no trash nor "next publication" (the MCP does not offer them).
       if (s.tipo === "multipurpose")
         return {
           pendientes: 2,
@@ -742,7 +742,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       if (s.estado === "offline") {
         const veces = (reintentos.get(id) ?? 0) + 1;
         reintentos.set(id, veces);
-        // Simulación: el primer reintento sigue sin respuesta; el segundo reconecta.
+        // Simulation: the first retry still gets no response; the second reconnects.
         if (veces >= 2) {
           s.estado = "online";
           s.caidoDesde = null;
@@ -762,7 +762,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
         host: s.declaracion?.host ?? "mcp.notas-ejemplo.com",
         url: `https://${s.declaracion?.host ?? "mcp.notas-ejemplo.com"}/mcp`,
         herramientas: s.herramientas ?? 0,
-        // Datos de ejemplo: una nueva, una quitada y una con otra descripción.
+        // Sample data: one new, one removed and one with another description.
         anadidas: s.requiereReconfirmacion ? ["exportar_todo"] : [],
         quitadas: s.requiereReconfirmacion ? ["buscar"] : [],
         modificadas: s.requiereReconfirmacion ? ["leer_nota"] : [],
@@ -863,7 +863,7 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
           problemas: [{ campo: "texto", mensaje: "Nombre y token obligatorios" }],
         });
       }
-      // Sin declaración de confianza (casilla + contraseña) NO se guarda un servidor externo.
+      // Without a trust declaration (checkbox + password) an external server is NOT saved.
       if (
         !solicitud.confianza.aceptada ||
         solicitud.confianza.clave.length === 0 ||
@@ -871,10 +871,10 @@ export function crearFuenteServidoresMock(opciones: OpcionesServidoresMock = {})
       ) {
         throw new ErrorFuente("confianza");
       }
-      // Protección anti-SSRF (simulada): solo HTTPS a dominios públicos.
+      // Anti-SSRF protection (simulated): HTTPS to public domains only.
       if (!urlServidorPermitida(solicitud.url)) throw new ErrorFuente("url_no_permitida");
 
-      // Un «slug» único: si ya existe, se le añade un número.
+      // A unique "slug": if it already exists, a number is appended.
       let slug = slugDe(nombre);
       let n = 2;
       while (servidores.some((s) => s.slug === slug)) slug = `${slugDe(nombre)}-${n++}`;

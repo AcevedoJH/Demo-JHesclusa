@@ -1,16 +1,16 @@
 /**
- * Errores que afectan a TODA la aplicación, no a una pantalla: la sesión caduca (401) o la cuenta queda
- * suspendida. El cliente HTTP los anuncia con un evento del navegador y `ErroresGlobales` (en el árbol
- * de React) reacciona: cierra la sesión local o lleva a la pantalla de cuenta suspendida.
+ * Errors that affect the WHOLE application, not one screen: the session expires (401) or the account is
+ * suspended. The HTTP client announces them with a browser event and `ErroresGlobales` (in the React
+ * tree) reacts: it closes the local session or goes to the suspended-account screen.
  */
 import type { ErrorFuente } from "./errores";
 
 export const EVENTO_SESION_CADUCADA = "jah:sesion-caducada";
 export const EVENTO_CUENTA_SUSPENDIDA = "jah:cuenta-suspendida";
-/** La cuenta tiene la baja programada: la sesión está limitada hasta que la persona pulse «Reactivar». */
+/** The account has a scheduled deletion: the session is limited until the person presses "Reactivate". */
 export const EVENTO_BAJA_PENDIENTE = "jah:baja-pendiente";
 
-/** Lo llama el cliente HTTP ante cada error; solo los globales generan evento. */
+/** Called by the HTTP client on every error; only global ones generate an event. */
 export function avisarErrorGlobal(err: ErrorFuente): void {
   if (typeof window === "undefined") return;
   if (err.codigo === "no_autenticado") window.dispatchEvent(new Event(EVENTO_SESION_CADUCADA));

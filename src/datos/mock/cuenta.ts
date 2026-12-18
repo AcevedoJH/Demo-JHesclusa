@@ -1,11 +1,11 @@
 /**
- * Cuenta de la persona, de EJEMPLO (mock). Reproduce las reglas del doc 20 §3:
- *  - cambiar el correo exige la contraseña y deja el nuevo PENDIENTE hasta abrir el enlace,
- *  - cambiar la contraseña pide la actual y cierra las demás sesiones,
- *  - el 2FA se confirma con un código de 6 dígitos y entrega 10 códigos de recuperación (una vez);
- *    para quien administra es obligatorio y no se puede desactivar,
- *  - la baja tiene 14 días de gracia y se puede cancelar.
- * Datos de prueba: cualquier contraseña vale salvo «incorrecta»; el código 2FA correcto es «123456».
+ * The person's account, SAMPLE (mock). It reproduces the rules:
+ *  - changing the email requires the password and leaves the new one PENDING until the link is opened,
+ *  - changing the password asks for the current one and closes the other sessions,
+ *  - 2FA is confirmed with a 6-digit code and hands over 10 recovery codes (once);
+ *    for whoever administers it is mandatory and cannot be disabled,
+ *  - deletion has 14 days of grace and can be cancelled.
+ * Test data: any password is valid except "incorrecta"; the correct 2FA code is "123456".
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteCuenta } from "../fuente";
@@ -28,13 +28,13 @@ export const DIAS_GRACIA_BAJA = 14;
 export interface OpcionesCuentaMock {
   latenciaMs?: number;
   ahora?: () => Date;
-  /** Rol de la persona (para saber si el 2FA es obligatorio). Por defecto, el de la sesión de ejemplo. */
+  /** The person's role (to know whether 2FA is mandatory). By default, that of the sample session. */
   rol?: () => RolUsuario;
-  /** Correo de la cuenta. Por defecto, el de la sesión de ejemplo. */
+  /** The account's email. By default, that of the sample session. */
   correo?: () => string;
 }
 
-/** Lee la sesión de ejemplo guardada por la fuente de acceso (si no hay, valores por defecto). */
+/** Reads the sample session stored by the sign-in source (if there is none, default values). */
 function sesionDemo(): {
   correo: string;
   rol: RolUsuario;
@@ -59,13 +59,13 @@ function sesionDemo(): {
       };
     }
   } catch {
-    /* sin almacenamiento: valores por defecto */
+    /* no storage: default values */
   }
   return { correo: "titular@ejemplo.com", rol: "user", nombre: "titular", avatar: null };
 }
 
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-/** Código de recuperación de 8 caracteres (en el servidor real, criptográficamente seguro y guardado como huella). */
+/** 8-character recovery code (on the real server, cryptographically secure and stored as a fingerprint). */
 function codigoRecuperacion(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   const c = Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join("");
@@ -90,7 +90,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
     correoPendiente: null,
     correoRecuperacion: null,
     correoRecuperacionVerificado: false,
-    // Para ver el aviso en la demo: entra con un correo que empiece por «sinverificar».
+    // To see the notice in the demo: sign in with an email starting with "sinverificar".
     correoVerificado: !/^sinverificar/i.test((opciones.correo ?? (() => sesionDemo().correo))()),
     edadDeclaradaEl: "2026-11-27",
     dosFactores: false,
@@ -104,14 +104,14 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
     bajaPorInactividad: false,
   }; // prettier-ignore
   const copia = () => structuredClone(estado);
-  // Cuentas de otros proveedores (BE-15). En la demo no se sale a ningún proveedor: vincular es instantáneo.
+  // Accounts from other providers. In the demo nobody goes out to a provider: linking is instant.
   const vinculadas: CuentaVinculada[] = [];
   const resumenVinculadas = (): CuentasVinculadas => ({
     cuentas: structuredClone(vinculadas),
     tieneContrasena: true,
     disponibles: [...PROVEEDORES_SOCIALES],
   });
-  /** Comprueba la contraseña que confirma una acción delicada. */
+  /** Checks the password that confirms a sensitive action. */
   const comprobarClave = (clave: string) => {
     if (clave.length === 0 || clave === CLAVE_INCORRECTA_DEMO) throw new ErrorFuente("clave");
   };
@@ -134,7 +134,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
 
     async cambiarPerfil(cambios) {
       await esperar();
-      // Mismas reglas que el servidor.
+      // Same rules as the server.
       const control = /[\u0000-\u001f\u007f-\u009f]/;
       const limpiar = (v: string) => v.normalize("NFC").trim();
       const nuevo: Partial<typeof estado> = {};
@@ -163,7 +163,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       }
       if (Object.keys(nuevo).length === 0) throw new ErrorFuente("validacion");
       Object.assign(estado, nuevo);
-      // La sesión de ejemplo también recuerda nombre y avatar (sobreviven a recargar la página).
+      // The sample session also remembers name and avatar (they survive reloading the page).
       try {
         const guardada = sessionStorage.getItem("jah-sesion-demo");
         if (guardada) {
@@ -177,7 +177,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
           );
         }
       } catch {
-        /* sin almacenamiento: dura mientras la página siga abierta */
+        /* no storage: it lasts while the page stays open */
       }
       return copia();
     },
@@ -186,7 +186,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       await esperar();
       if (!correoValido(correo)) throw new ErrorFuente("validacion");
       estado.correoRecuperacion = correo.trim();
-      // Igual al de acceso (y este verificado): queda confirmado al instante; si no, queda pendiente de su enlace.
+      // Equal to the sign-in one (and that verified): it is confirmed at once; otherwise it stays pending its link.
       estado.correoRecuperacionVerificado =
         correo.trim().toLowerCase() === estado.correo.toLowerCase() && estado.correoVerificado;
       return copia();
@@ -204,12 +204,12 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
       await esperar();
       comprobarClave(actual);
       if (!claveValida(nueva) || nueva === actual) throw new ErrorFuente("validacion");
-      // Por defecto se cierran TODAS las sesiones, también esta (doc 20 §3.6): hay que volver a entrar.
+      // By default ALL sessions are closed, this one too: you must sign in again.
       if (modo === "all") {
         estado.sesiones = [];
         return null;
       }
-      // `others`: solo queda esta; `none`: no se toca nada.
+      // `others`: only this one remains; `none`: nothing is touched.
       if (modo === "others") estado.sesiones = estado.sesiones.filter((s) => s.actual);
       return copia();
     },
@@ -255,7 +255,7 @@ export function crearFuenteCuentaMock(opciones: OpcionesCuentaMock = {}): Fuente
     async desactivarDosFactores(clave) {
       await esperar();
       comprobarClave(clave);
-      // Obligatorio para quien administra (doc 20 D2): no se puede quitar.
+      // Mandatory for whoever administers: it cannot be removed.
       if (rol() !== "user") throw new ErrorFuente("prohibido");
       estado.dosFactores = false;
       estado.metodoDosFactores = null;

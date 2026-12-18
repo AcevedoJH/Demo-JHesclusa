@@ -1,8 +1,8 @@
 /**
- * Bandeja de aprobación de EJEMPLO (mock): simula en memoria al servidor MCP de Instagram
- * (v1.1.0) con sus mismas reglas: estados, versión por cambio (If-Match), validación al editar,
- * regla «publish_at_too_soon» al aprobar, historial de ediciones y avisos en tiempo real.
- * Los datos iniciales son los de la maqueta, con fechas relativas a «ahora» para que siempre sean válidas.
+ * SAMPLE approval inbox (mock): simulates the Instagram MCP server in memory
+ * with the same rules: states, a version per change (If-Match), validation on editing,
+ * the "publish_at_too_soon" rule on approving, edit history and real-time notices.
+ * The initial data are those of the mockup, with dates relative to "now" so they are always valid.
  */
 import { pausaGeneralActual } from "@/lib/pausaGeneral";
 import { ErrorFuente } from "../errores";
@@ -11,19 +11,19 @@ import type { CambiosPublicacion, ComprobacionMedio, EventoBandeja, Publicacion 
 import { MAX_MOTIVO, MIN_MINUTOS, validarCambios } from "@/lib/reglasPublicacion";
 import { LATENCIA_MS } from "./datosDemo";
 
-/** Nombre del servidor de ejemplo (el único del mock). */
+/** Name of the sample server (the only one in the mock). */
 const SERVIDOR = "Instagram RecuperaFit";
-/** Identificador de ese servidor en los datos de ejemplo de servidores (`mock/servidores.ts`). */
+/** Identifier of that server in the sample server data (`mock/servidores.ts`). */
 const SERVIDOR_ID = "s-instagram";
 
-/** Persona que realiza las acciones en el mock (en el servidor real la define la sesión). */
+/** Person performing the actions in the mock (on the real server the session defines it). */
 const ACTOR = "Titular";
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
 const DIA = 24 * HORA;
 
-/** Inspección del archivo «correcta» de ejemplo (la que haría el MCP real, MCP-10). */
+/** Sample "correct" file inspection (the one the real MCP would do). */
 function comprobacionOk(
   medidas: Record<string, string | number>,
   avisos: { codigo: string; mensaje: string }[] = [],
@@ -40,13 +40,13 @@ function comprobacionOk(
 }
 
 export interface OpcionesBandejaMock {
-  /** Pausa artificial por operación (ms). Con 0 las pruebas son instantáneas. */
+  /** Artificial pause per operation (ms). With 0 tests are instantaneous. */
   latenciaMs?: number;
-  /** Reloj inyectable para las pruebas. */
+  /** Injectable clock for tests. */
   ahora?: () => Date;
 }
 
-/** Crea una bandeja de ejemplo NUEVA con su propio estado (cada prueba usa la suya). */
+/** Creates a NEW sample inbox with its own state (each test uses its own). */
 export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): FuenteBandeja {
   const latencia = opciones.latenciaMs ?? LATENCIA_MS;
   const reloj = opciones.ahora ?? (() => new Date());
@@ -54,7 +54,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
   const iso = (ms: number) => new Date(ms).toISOString();
 
   const t0 = reloj().getTime();
-  /** Datos iniciales (los de la maqueta). */
+  /** Initial data (those of the mockup). */
   let publicaciones: Publicacion[] = [
     {
       id: "j-8f2a",
@@ -197,36 +197,36 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
   ];
 
   const oyentes = new Set<(evento: EventoBandeja) => void>();
-  /** Avisa a los suscriptores con una copia de la publicación. */
+  /** Notifies subscribers with a copy of the publication. */
   const emitir = (tipo: EventoBandeja["tipo"], publicacion: Publicacion) => {
     const copia = structuredClone(publicacion);
     for (const oyente of oyentes) oyente({ tipo, publicacion: copia });
   };
 
-  /** Busca una publicación o lanza «no_existe». */
+  /** Finds a publication or throws "no_existe". */
   const requerir = (id: string): Publicacion => {
     const p = publicaciones.find((x) => x.id === id);
     if (!p) throw new ErrorFuente("no_existe");
     return p;
   };
-  /** Como «requerir», pero además exige que NO esté en la papelera (lo que está en la papelera no se edita ni se aprueba). */
+  /** Like "require", but also requires it NOT to be in the trash (what is in the trash is neither edited nor approved). */
   const requerirActiva = (id: string): Publicacion => {
     const p = requerir(id);
     if (p.enPapelera) throw new ErrorFuente("estado");
     return p;
   };
-  /** Comprueba la versión que vio la persona (concurrencia optimista). */
+  /** Checks the version the person saw (optimistic concurrency). */
   const versionOk = (p: Publicacion, version: number) => {
     if (p.version !== version) throw new ErrorFuente("version", { versionActual: p.version });
   };
-  /** Marca un cambio: sube la versión y la fecha de actualización. */
+  /** Marks a change: raises the version and the update date. */
   const tocar = (p: Publicacion) => {
     p.version += 1;
     p.actualizadaEn = reloj().toISOString();
   };
 
   return {
-    // La bandeja de ejemplo tiene un solo servidor: elegir otro no cambia nada (existe por el contrato).
+    // The sample inbox has a single server: choosing another changes nothing (it exists because of the contract).
     usarServidor() {},
     async listar() {
       await esperar();
@@ -287,12 +287,12 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
 
     async aprobar(id, version, { ahora }) {
       await esperar();
-      // Pausa general: como el servidor real, no se aprueba nada mientras esté activa.
+      // General pause: like the real server, nothing is approved while it is active.
       if (pausaGeneralActual().activa) throw new ErrorFuente("pausa_general");
       const p = requerirActiva(id);
       if (p.estado !== "pending_approval") throw new ErrorFuente("estado");
       versionOk(p, version);
-      // Como el MCP real: al aprobar vuelve a mirar el archivo y, si ya no cumple, no aprueba (MCP-10).
+      // Like the real MCP: on approving it looks at the file again and, if it no longer complies, does not approve.
       if (p.comprobacionMedio && !p.comprobacionMedio.ok)
         throw new ErrorFuente("medio_no_aceptado");
       if (ahora) p.publicarEn = reloj().toISOString();
@@ -302,7 +302,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       p.aprobadaPor = ACTOR;
       tocar(p);
       emitir("job.status_changed", p);
-      // Con «publicar ya», el planificador del servidor la publica en el siguiente ciclo (~15 s).
+      // With "publish now", the server's scheduler publishes it on the next cycle (~15 s).
       if (ahora) {
         setTimeout(() => {
           if (p.estado === "pending" && !p.enPapelera) {
@@ -318,11 +318,11 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
     async deshacerAprobacion(id, version) {
       await esperar();
       const p = requerirActiva(id);
-      // Solo se puede mientras siga en cola: «processing», publicada, fallida, etc. → error de estado.
+      // Only possible while still queued: "processing", published, failed, etc. → state error.
       if (p.estado !== "pending") throw new ErrorFuente("estado");
       versionOk(p, version);
       p.estado = "pending_approval";
-      delete p.aprobadaPor; // la aprobación anterior deja de valer
+      delete p.aprobadaPor; // the previous approval stops being valid
       tocar(p);
       emitir("job.status_changed", p);
       return structuredClone(p);
@@ -331,11 +331,11 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
     async reabrir(id, version) {
       await esperar();
       const p = requerirActiva(id);
-      // Solo se reabre lo rechazado (y fuera de la papelera: `requerirActiva` ya lo comprueba).
+      // Only what was rejected is reopened (and outside the trash: `requerirActiva` already checks that).
       if (p.estado !== "rejected") throw new ErrorFuente("estado");
       versionOk(p, version);
       p.estado = "pending_approval";
-      delete p.rechazadaPor; // el rechazo anterior deja de valer
+      delete p.rechazadaPor; // the previous rejection stops being valid
       delete p.rechazoMotivo;
       tocar(p);
       emitir("job.status_changed", p);
@@ -345,11 +345,11 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
     async reintentar(id, version) {
       await esperar();
       const p = requerirActiva(id);
-      // Solo se reintenta lo fallido (y fuera de la papelera: `requerirActiva` ya lo comprueba).
+      // Only what failed is retried (and outside the trash: `requerirActiva` already checks that).
       if (p.estado !== "failed") throw new ErrorFuente("estado");
       versionOk(p, version);
       p.estado = "pending_approval";
-      delete p.error; // el fallo anterior deja de valer
+      delete p.error; // the previous failure stops being valid
       tocar(p);
       emitir("job.status_changed", p);
       return structuredClone(p);
@@ -378,7 +378,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       await esperar();
       const p = requerirActiva(id);
       versionOk(p, version);
-      // Mientras se está publicando ya no se puede retirar.
+      // Once it is being published it can no longer be withdrawn.
       if (p.estado === "processing") throw new ErrorFuente("estado");
       p.enPapelera = { desde: reloj().toISOString(), estadoAnterior: p.estado };
       tocar(p);
@@ -391,7 +391,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       const p = requerir(id);
       if (!p.enPapelera) throw new ErrorFuente("estado");
       versionOk(p, version);
-      // Lo que estaba en cola vuelve a «pendiente de aprobación»: hay que aprobarlo otra vez.
+      // What was queued goes back to "pending approval": it must be approved again.
       if (p.enPapelera.estadoAnterior === "pending") {
         p.estado = "pending_approval";
         delete p.aprobadaPor;

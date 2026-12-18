@@ -1,10 +1,10 @@
 /**
- * Usuarios de EJEMPLO (mock) para la pantalla «Usuarios» del titular. Son 41 cuentas ficticias
- * (40 + el titular) para poder probar el buscador y la paginación. Reproduce las reglas de la
- * gestión de administradores del doc 20 §3.10:
- *  - el titular no se puede modificar,
- *  - un administrador necesita al menos un permiso y la verificación en dos pasos,
- *  - la fecha de caducidad del rol, si se pone, tiene que ser futura.
+ * SAMPLE users (mock) for the owner's "Users" screen. They are 41 fictitious accounts
+ * (40 + the owner) to be able to try search and pagination. It reproduces the rules of
+ * administrator management:
+ *  - the owner cannot be modified,
+ *  - an administrator needs at least one permission and two-step verification,
+ *  - the role's expiry date, if given, must be in the future.
  */
 import { expandirPermisos } from "@/lib/permisos";
 import { ErrorFuente } from "../errores";
@@ -23,7 +23,7 @@ import { LATENCIA_MS } from "./datosDemo";
 
 export interface OpcionesUsuariosMock {
   latenciaMs?: number;
-  /** Reloj inyectable para que las pruebas tengan fechas fijas. */
+  /** Injectable clock so tests have fixed dates. */
   ahora?: () => Date;
 }
 
@@ -51,7 +51,7 @@ const NOMBRES = [
 ];
 const APELLIDOS = ["García", "López"];
 
-/** Correo de ejemplo a partir del nombre: sin tildes y en minúsculas. */
+/** Sample email from the name: without accents and in lowercase. */
 function correoDe(nombre: string, apellido: string): string {
   const limpio = `${nombre}.${apellido}`.normalize("NFD").replace(/[̀-ͯ]/g, "");
   return `${limpio.toLowerCase()}@ejemplo.com`;
@@ -63,7 +63,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   const ahora = reloj();
 
-  // Datos repetibles (no aleatorios): la «última conexión» va de hoy a hace más de un año.
+  // Repeatable (non-random) data: the "last connection" goes from today to over a year ago.
   const usuarios: UsuarioListado[] = NOMBRES.flatMap((nombre, i) =>
     APELLIDOS.map((apellido, j) => {
       const n = i * 2 + j;
@@ -80,19 +80,19 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
         ultimaConexion: new Date(ahora.getTime() - ((n * 9) % 400) * 86_400_000).toISOString(),
         alta: sumarDias(ahora, -(60 + n * 7)),
         tiene2FA: n % 3 !== 0,
-        // Unos cuantos usan el código por correo (solo usuarios normales pueden).
+        // A few use the email code (only regular users can).
         metodo2FA: n % 3 === 0 ? null : n % 4 === 0 ? ("email" as const) : ("totp" as const),
         senalesPendientes: 0,
       };
     }),
   );
-  // Dos administradores delegados de ejemplo (uno con caducidad) y el titular.
+  // Two sample delegated administrators (one with an expiry) and the owner.
   Object.assign(usuarios[3], {
     rol: "admin",
     permisos: ["moderation_view", "moderation_manage"],
     caducaRol: new Date(ahora.getTime() + 60 * 86_400_000).toISOString(),
-    tiene2FA: true, // quien es administrador ya tiene la verificación en dos pasos
-    metodo2FA: "totp", // y con aplicación: el correo no vale para administrar
+    tiene2FA: true, // whoever is an administrator already has two-step verification
+    metodo2FA: "totp", // and with an app: email is not valid for administering
   });
   Object.assign(usuarios[8], {
     rol: "admin",
@@ -123,7 +123,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     senalesPendientes: 0,
   });
 
-  /** Señales de posible evasión por cuenta (en memoria). Una de ejemplo, para ver cómo se muestra. */
+  /** Possible evasion signals per account (in memory). One sample, to see how it is shown. */
   const senales = new Map<string, SenalEvasion[]>([
     [
       "u-7",
@@ -144,7 +144,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
   ]);
   const pendientes = (id: string) => (senales.get(id) ?? []).filter((x) => !x.revisadaEn).length;
 
-  /** Historial de medidas por cuenta (en memoria). */
+  /** Measures history per account (in memory). */
   const historial = new Map<string, MedidaHistorial[]>();
   const CRITICAS = new Set<string>(
     CATEGORIAS_MODERACION.filter((c) => c.gravedad === "critical").map((c) => c.id),
@@ -197,8 +197,8 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     },
 
     /**
-     * Las MISMAS reglas que el motor del servidor (`moderacion/transiciones.ts`): suspender solo desde activa; bloquear
-     * desde suspendida o, si es crítica, desde activa; reactivar con aviso hasta el segundo; borrar solo bloqueada.
+     * The SAME rules as the server's engine (`moderacion/transiciones.ts`): suspend only from active; block
+     * from suspended or, if critical, from active; reactivate with a warning up to the second; delete only if blocked.
      */
     async aplicarMedida(id, s: SolicitudMedida): Promise<ResultadoMedida> {
       await esperar();
@@ -229,7 +229,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       } else if (s.tipo === "reactivate") {
         if (antes === "active") throw new ErrorFuente("estado");
         if (s.resultado === "warn") {
-          if (u.avisos >= 2) throw new ErrorFuente("estado"); // el tercero toca bloquear
+          if (u.avisos >= 2) throw new ErrorFuente("estado"); // the third must be a block
           u.avisos += 1;
         }
         despues = "active";
@@ -265,7 +265,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
 
     async listar() {
       await esperar();
-      // Orden alfabético (con las reglas del español: la «Á» va con la «A»).
+      // Alphabetical order (with Spanish rules: "Á" goes with "A").
       return structuredClone(
         [...usuarios]
           .map((u) => ({ ...u, senalesPendientes: pendientes(u.id) }))
@@ -326,7 +326,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       if (u.rol === "owner") throw new ErrorFuente("prohibido");
 
       if (cambio.rol === "user") {
-        // Quitar el rol: vuelve a usuario normal y desaparece cualquier permiso y caducidad.
+        // Removing the role: back to regular user and any permission and expiry disappear.
         u.rol = "user";
         u.permisos = [];
         u.caducaRol = null;
@@ -335,7 +335,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
 
       if (cambio.permisos.length === 0) throw new ErrorFuente("validacion");
       if (!u.tiene2FA) throw new ErrorFuente("sin_2fa");
-      // La caducidad, si se indica, debe ser un momento futuro (fecha y hora).
+      // The expiry, if given, must be a future moment (date and time).
       const fechaValida =
         cambio.caduca === null ||
         (!Number.isNaN(Date.parse(cambio.caduca)) && Date.parse(cambio.caduca) > reloj().getTime());

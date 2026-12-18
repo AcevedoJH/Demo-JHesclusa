@@ -1,11 +1,11 @@
 /**
- * Cola de moderación de EJEMPLO (mock). Reproduce las reglas del doc 11 §5.4 y §6:
- *  - toda detección espera la revisión de una persona (nada se bloquea solo),
- *  - la motivación de la decisión es obligatoria (hasta 500 caracteres),
- *  - falso positivo → se reactiva sin aviso; incumplimiento real → se reactiva con aviso;
- *  - al TERCER aviso la cuenta se bloquea: «reactivar con aviso» ya no está permitido,
- *  - un caso resuelto no se puede resolver otra vez.
- * Los casos y extractos son ficticios.
+ * SAMPLE moderation queue (mock). It reproduces the rules:
+ *  - every detection awaits a person's review (nothing is blocked automatically),
+ *  - the decision's reasoning is mandatory (up to 500 characters),
+ *  - false positive → reactivated without a warning; real breach → reactivated with a warning;
+ *  - at the THIRD warning the account is blocked: "reactivate with a warning" is no longer allowed,
+ *  - a resolved case cannot be resolved again.
+ * The cases and excerpts are fictitious.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteModeracion } from "../fuente";
@@ -16,7 +16,7 @@ export const MAX_MOTIVO = 500;
 
 export interface OpcionesModeracionMock {
   latenciaMs?: number;
-  /** Reloj inyectable para que las pruebas tengan fechas fijas. */
+  /** Injectable clock so tests have fixed dates. */
   ahora?: () => Date;
 }
 
@@ -57,7 +57,7 @@ export function crearFuenteModeracionMock(opciones: OpcionesModeracionMock = {})
       estado: "statement",
     },
     {
-      // Ya tiene 2 avisos: el siguiente es el tercero y toca bloquear (doc 11 §5.4).
+      // It already has 2 warnings: the next is the third and it must be a block.
       id: "c-3",
       usuario: "luis@ejemplo.com",
       categoria: "thirdPartyData",
@@ -85,7 +85,7 @@ export function crearFuenteModeracionMock(opciones: OpcionesModeracionMock = {})
       if (caso.estado === "done") throw new ErrorFuente("estado");
       const limpio = motivo.trim();
       if (limpio === "" || limpio.length > MAX_MOTIVO) throw new ErrorFuente("validacion");
-      // Tercer aviso: no se puede reactivar con aviso, hay que bloquear.
+      // Third warning: it cannot be reactivated with a warning, it must be blocked.
       if (decision === "reactivate_warn" && caso.avisos >= 2) throw new ErrorFuente("validacion");
 
       caso.estado = "done";

@@ -1,13 +1,13 @@
 /**
- * Invitaciones de EJEMPLO (mock). Reproduce las reglas del doc 23 §2:
- *  - el enlace y el código caducan en 1–7 días (lo elige el titular),
- *  - el código se muestra UNA sola vez (al crear o regenerar) y nunca se guarda en la lista,
- *  - máximo 10 invitaciones pendientes y 3 envíos por invitación,
- *  - reenviar, regenerar y revocar solo valen para las pendientes; borrar, solo para las revocadas o caducadas,
- *  - se puede invitar como usuario normal o como administrador con permisos (el permiso entra en
- *    vigor cuando la persona se registra y activa la verificación en dos pasos, doc 20 §3.10),
- *  - BE-16 bis: `bloqueado@ejemplo.com` es un correo de una cuenta borrada antes. Invitarlo da `correo_bloqueado`
- *    CON la categoría y la fecha (en la demo se es siempre el titular), y el titular puede levantar el bloqueo.
+ * SAMPLE invitations (mock). It reproduces the rules:
+ *  - the link and code expire in 1–7 days (chosen by the owner),
+ *  - the code is shown ONLY once (on creating or regenerating) and is never stored in the list,
+ *  - maximum 10 pending invitations and 3 sends per invitation,
+ *  - resend, regenerate and revoke only apply to pending ones; delete, only to revoked or expired ones,
+ *  - one can invite as a regular user or as an administrator with permissions (the permission takes
+ *    effect when the person signs up and enables two-step verification),
+ *  - `bloqueado@ejemplo.com` is the email of a previously deleted account. Inviting it gives `correo_bloqueado`
+ *    WITH the category and date (in the demo one is always the owner), and the owner can lift the block.
  */
 import { expandirPermisos } from "@/lib/permisos";
 import { ErrorFuente } from "../errores";
@@ -19,19 +19,19 @@ import { LATENCIA_MS } from "./datosDemo";
 
 export const MAX_PENDIENTES = 10;
 export const MAX_ENVIOS = 3;
-/** Correo de ejemplo bloqueado (cuenta borrada por fraude) para ver el botón de levantar el bloqueo. */
+/** Blocked sample email (account deleted for fraud) to see the lift-block button. */
 export const CORREO_BLOQUEADO_DEMO = "bloqueado@ejemplo.com";
 
 export interface OpcionesInvitacionesMock {
   latenciaMs?: number;
-  /** Reloj inyectable para que las pruebas tengan fechas fijas. */
+  /** Injectable clock so tests have fixed dates. */
   ahora?: () => Date;
 }
 
-/** Letras y cifras sin confusiones (sin 0/O ni 1/I) para que el código se pueda dictar. */
+/** Letters and digits without confusions (no 0/O or 1/I) so the code can be dictated. */
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-/** Código con el formato JAH-XXXX-XXXX, aleatorio (en el servidor real, criptográficamente seguro). */
+/** Code in the format JAH-XXXX-XXXX, random (on the real server, cryptographically secure). */
 function nuevoCodigo(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   const letras = Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join("");
@@ -45,7 +45,7 @@ export function crearFuenteInvitacionesMock(
   const reloj = opciones.ahora ?? (() => new Date());
   const esperar = () => new Promise<void>((resolver) => setTimeout(resolver, latencia));
   let contador = 3;
-  // Correos bloqueados (en el servidor real solo se guarda la huella). Se compara en minúsculas y sin espacios.
+  // Blocked emails (on the real server only the fingerprint is stored). Compared in lowercase and without spaces.
   const bloqueados = new Map<string, { categoria: string; desde: string }>([
     [CORREO_BLOQUEADO_DEMO, { categoria: "fraud", desde: sumarDias(reloj(), -20) }],
   ]);
@@ -58,7 +58,7 @@ export function crearFuenteInvitacionesMock(
     { ...base, id: "i-3", correo: "marta@ejemplo.com", estado: "expired", caduca: sumarDias(reloj(), -7), envios: 2 },
   ]; // prettier-ignore
 
-  /** Busca una invitación PENDIENTE (las demás no admiten acciones → error de estado). */
+  /** Finds a PENDING invitation (the others admit no actions → state error). */
   function pendiente(id: string): Invitacion {
     const inv = invitaciones.find((x) => x.id === id);
     if (!inv) throw new ErrorFuente("no_existe");
@@ -70,7 +70,7 @@ export function crearFuenteInvitacionesMock(
     async listar() {
       await esperar();
       const usadas = invitaciones.filter((x) => x.estado === "used").length;
-      // +1 = el propio titular (cuenta como usuario activo).
+      // +1 = the owner themself (counts as an active user).
       return { invitaciones: structuredClone(invitaciones), usuariosActivos: usadas + 1 };
     },
 
@@ -118,7 +118,7 @@ export function crearFuenteInvitacionesMock(
     async regenerar(id) {
       await esperar();
       const inv = pendiente(id);
-      // El código anterior deja de valer (en el servidor real, solo se guarda su huella).
+      // The previous code stops being valid (on the real server, only its fingerprint is stored).
       return { invitacion: structuredClone(inv), codigo: nuevoCodigo(), enlace: null };
     },
 
@@ -134,7 +134,7 @@ export function crearFuenteInvitacionesMock(
       const i = invitaciones.findIndex((x) => x.id === id);
       const inv = invitaciones[i];
       if (!inv) throw new ErrorFuente("no_existe");
-      // Todas menos la pendiente (esa se revoca primero: aún permitiría registrarse).
+      // All but pending ones (that one is revoked first: it would still allow signing up).
       if (inv.estado === "pending") throw new ErrorFuente("estado");
       invitaciones.splice(i, 1);
     },

@@ -1,28 +1,28 @@
 /**
- * Traduce la respuesta de error de la API (doc 15 §5, formato «problem details» RFC 9457) a un
- * `ErrorFuente` con un código estable de la interfaz. Es una función PURA (sin red): se prueba sola.
+ * Translates the API's error response (RFC 9457 "problem details" format) into an
+ * `ErrorFuente` with a stable interface code. It is a PURE function (no network): it is tested on its own.
  *
- * Regla: primero manda el `code` del servidor (estable); si no lo conocemos, se decide por el
- * estado HTTP. Nunca se muestra al usuario el texto del servidor: la interfaz usa su propio texto
- * según el código (así no se filtran detalles y sirve en ES y EN).
+ * Rule: the server's `code` comes first (stable); if we do not know it, the HTTP status decides.
+ * The server's text is never shown to the user: the interface uses its own text
+ * according to the code (so no details leak and it works in ES and EN).
  */
 import { ErrorFuente, type CodigoErrorFuente } from "../errores";
 import type { Problema } from "@/lib/reglasPublicacion";
 
-/** Cuerpo de error del servidor (solo los campos que usamos). */
+/** Server error body (only the fields we use). */
 export interface ProblemaServidor {
   code?: string;
   request_id?: string;
   current_version?: number;
   attempts_left?: number;
   failed_attempts?: number;
-  /** En un `409 email_blocked` al titular (BE-16 bis). */
+  /** On a `409 email_blocked` to the owner. */
   blocked_category?: string;
   blocked_since?: string;
   errors?: { field?: string; code?: string; message?: string }[];
 }
 
-/** Códigos del servidor (doc 15 §5 y MCP) → código de la interfaz. */
+/** Server codes → interface code. */
 const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   unauthenticated: "no_autenticado",
   forbidden: "prohibido",
@@ -66,14 +66,14 @@ const POR_CODIGO: Record<string, CodigoErrorFuente> = {
   internal_error: "servidor",
 };
 
-/** Nombre del campo en la API → nombre del campo en la interfaz. */
+/** Field name in the API → field name in the interface. */
 const CAMPO_DE_API: Record<string, Problema["campo"]> = {
   caption: "texto",
   alt_text: "textoAlt",
   publish_at: "publicarEn",
 };
 
-/** Si el servidor no da un `code` conocido, se decide por el estado HTTP. */
+/** If the server gives no known `code`, the HTTP status decides. */
 function porEstado(estado: number): CodigoErrorFuente {
   if (estado === 401) return "no_autenticado";
   if (estado === 403) return "prohibido";
@@ -86,14 +86,14 @@ function porEstado(estado: number): CodigoErrorFuente {
   return "inesperado";
 }
 
-/** Segundos de un `Retry-After` numérico (las fechas no se usan); null si no hay o no es válido. */
+/** Seconds of a numeric `Retry-After` (dates are not used); null if absent or invalid. */
 export function segundosDeRetryAfter(valor: string | null): number | null {
   if (valor === null) return null;
   const n = Number(valor);
   return Number.isFinite(n) && n >= 0 ? Math.ceil(n) : null;
 }
 
-/** Construye el error de la interfaz a partir del estado, el cuerpo (si lo hay) y las cabeceras útiles. */
+/** Builds the interface error from the status, the body (if any) and the useful headers. */
 export function traducirError(
   estado: number,
   problema: ProblemaServidor | null,
@@ -103,7 +103,7 @@ export function traducirError(
   const codigo =
     (codigoServidor !== undefined ? POR_CODIGO[codigoServidor] : undefined) ?? porEstado(estado);
 
-  // Solo se trasladan los errores de los campos que la bandeja sabe mostrar (los demás se ignoran).
+  // Only errors of the fields the inbox knows how to show are carried over (the rest are ignored).
   const problemas: Problema[] = [];
   for (const e of problema?.errors ?? []) {
     const campo = e.field !== undefined ? CAMPO_DE_API[e.field] : undefined;
@@ -120,8 +120,8 @@ export function traducirError(
       ? { intentosFallidos: problema.failed_attempts }
       : {}),
     ...(codigo === "demasiadas_peticiones" && espera !== null ? { esperarSegundos: espera } : {}),
-    // `validacion` también: la configuración de un módulo multiuso dice QUÉ campo falla (`tg_chat`…) y por qué;
-    // sin esto la pantalla mostraba «El valor de «» no es válido» sin nombrar el campo.
+    // `validacion` too: a multipurpose module's configuration says WHICH field fails (`tg_chat`…) and why;
+    // without this the screen showed "The value of «» is not valid" without naming the field.
     ...(["servidor_no_valido", "url_no_permitida", "confianza", "limite", "validacion"].includes(
       codigo,
     ) && problema?.errors?.[0]
