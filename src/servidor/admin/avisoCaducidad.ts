@@ -11,6 +11,7 @@ import { and, asc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { idiomaNotificaciones } from "../ajustes/idiomaNotificaciones";
 import { anotar } from "../auditoria";
 import { adminGrants, auditoria, user } from "../bd/esquema";
+import { fechaHoraCorreo } from "../correo/fechaHora";
 import { correoHtml } from "../correo/plantillaHtml";
 import type { Servidor } from "../http/contexto";
 
@@ -58,10 +59,11 @@ export async function avisarCaducidades(srv: Servidor, ahora: Date = new Date())
   let enviados = 0;
   for (const { g, correo } of proximas) {
     if (avisadas.has(g.id)) continue;
-    const dia = g.caducaEn!.toISOString().slice(0, 10);
+    const cuando = g.caducaEn!;
     const permisos = g.permisos.join(", ");
     // Sin elegir idioma, el castellano (es un aviso del sistema, sin pantalla de por medio).
     const idioma = await idiomaNotificaciones(srv.bd, titular.id, "es");
+    const dia = fechaHoraCorreo(cuando, idioma === "en" ? "en" : "es");
     const texto =
       idioma === "en"
         ? `The admin permission of ${correo} (${permisos}) expires on ${dia}. To keep it, renew it in Users → Manage; otherwise, do nothing.`

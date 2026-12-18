@@ -86,7 +86,14 @@ describe("perfil (GET /me)", () => {
     expect(perfil).toMatchObject({
       email: "titular@ejemplo.com",
       role: "owner",
-      permissions: ["invitations", "moderation"],
+      permissions: [
+        "users_view",
+        "users_manage",
+        "moderation_view",
+        "moderation_manage",
+        "invitations_send",
+        "invitations_manage",
+      ],
       two_factor_enabled: false,
       pending_email: null,
       email_verified: true,

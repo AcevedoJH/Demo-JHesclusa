@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * «Medidas sobre la cuenta» dentro de la ficha de una persona (solo el titular; doc 11 §12).
+ * «Medidas sobre la cuenta» dentro de la ficha de una persona (doc 11 §12). El titular las tiene todas; un delegado con
+ * «gestionar» en Usuarios solo suspende y reactiva cuentas normales (bloquear, borrar y conservar evidencia: titular).
  * Carga la ficha (historial de medidas y declaraciones recibidas), enseña el estado y ofrece SOLO las medidas que
  * tienen sentido en cada estado (el servidor lo vuelve a comprobar):
  *   activa → suspender · bloquear (rojo)   |   suspendida → reactivar · bloquear   |   bloqueada → reactivar · borrar
@@ -12,6 +13,8 @@ import { Boton } from "@/componentes/ui/Boton";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { useDatos } from "@/datos/fuente";
+import { useUsuarioActual } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import {
   MOTIVOS_CONSERVACION,
   type FichaUsuario,
@@ -51,6 +54,11 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [medida, setMedida] = useState<TipoMedida | null>(null);
   const [recarga, setRecarga] = useState(0);
+  // Quién mira: el titular puede todo; un delegado con «gestionar» en Usuarios solo suspende y reactiva, y solo a
+  // cuentas normales. Bloquear y borrar NUNCA se delegan (el servidor lo vuelve a comprobar).
+  const yo = useUsuarioActual();
+  const esTitular = yo?.rol === "owner";
+  const puedeSuspender = !!yo && cumple(yo, "users_manage");
 
   useEffect(() => {
     let activo = true;
@@ -88,6 +96,12 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
             { tipo: "reactivate", peligro: false },
             { tipo: "delete", peligro: true },
           ];
+  // Quien no es el titular: sin bloquear ni borrar y, si no puede actuar sobre esta cuenta, ningún botón.
+  const ofrecidos = botones.filter(
+    (b) =>
+      esTitular ||
+      (puedeSuspender && ficha.gestionable && (b.tipo === "suspend" || b.tipo === "reactivate")),
+  );
   const clave: Record<TipoMedida, ClaveTexto> = {
     suspend: "msSuspend",
     reactivate: "msReactivate",
@@ -120,8 +134,13 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
           {t("msInactivityNotice", { fecha: ficha.avisoInactividadEn.slice(0, 10) })}
         </p>
       )}
+      {!esTitular && puedeSuspender && ficha.gestionable && (
+        <p className="small muted" style={{ margin: "0 0 8px" }}>
+          {t("msOwnerOnly")}
+        </p>
+      )}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {botones.map((b) => (
+        {ofrecidos.map((b) => (
           <Boton
             key={b.tipo}
             type="button"
@@ -220,7 +239,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
             <li key={m.id}>
               <b>{t(NOMBRE_MEDIDA[m.tipo])}</b> · {fechaEnZona(new Date(m.creadaEn))} · {t("msBy")}
               {m.categoria && <> · {t(claveDeCategoria(m.categoria))}</>}
-              <Conservar medida={m} onCambio={() => setRecarga((n) => n + 1)} />
+              {esTitular && <Conservar medida={m} onCambio={() => setRecarga((n) => n + 1)} />}
             </li>
           ))}
         </ul>

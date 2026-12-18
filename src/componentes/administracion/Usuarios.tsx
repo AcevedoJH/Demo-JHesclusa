@@ -14,6 +14,8 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
+import { useUsuarioActual } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import { useDatos } from "@/datos/fuente";
 import type { UsuarioListado } from "@/datos/tipos";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -81,6 +83,9 @@ export function Usuarios() {
   }
 
   const textoRol = useTextoRol();
+  // Quien solo puede VER ve «Ver» en lugar de «Gestionar» (la ventana es de consulta).
+  const yo = useUsuarioActual();
+  const puedeGestionar = !!yo && cumple(yo, "users_manage");
 
   if (error)
     return (
@@ -212,9 +217,9 @@ export function Usuarios() {
                     <Boton
                       pequeno
                       onClick={() => setGestionando(u)}
-                      aria-label={`${t("usrManage")}: ${u.nombre}`}
+                      aria-label={`${t(puedeGestionar ? "usrManage" : "usrView")}: ${u.nombre}`}
                     >
-                      {t("usrManage")}
+                      {t(puedeGestionar ? "usrManage" : "usrView")}
                     </Boton>
                   )}
                 </td>

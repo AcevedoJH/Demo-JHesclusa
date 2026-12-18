@@ -11,10 +11,38 @@ import type { PermisoAdmin, Usuario } from "@/datos/tipos";
 /** Lo que exige una pantalla: ser el titular o tener un permiso concreto. */
 export type Requisito = "owner" | PermisoAdmin;
 
+/** Todos los permisos, en orden canónico (el titular los tiene todos). */
+export const PERMISOS_ADMIN: readonly PermisoAdmin[] = [
+  "users_view",
+  "users_manage",
+  "moderation_view",
+  "moderation_manage",
+  "invitations_send",
+  "invitations_manage",
+];
+
+/** Cada nivel alto incluye el bajo de su área. */
+const IMPLICA: Partial<Record<PermisoAdmin, PermisoAdmin>> = {
+  users_manage: "users_view",
+  moderation_manage: "moderation_view",
+  invitations_manage: "invitations_send",
+};
+
+/** Añade lo implícito («gestionar» ⇒ el nivel bajo), sin repetidos y en orden canónico. */
+export function expandirPermisos(permisos: readonly PermisoAdmin[]): PermisoAdmin[] {
+  const set = new Set<PermisoAdmin>();
+  for (const p of permisos) {
+    set.add(p);
+    const bajo = IMPLICA[p];
+    if (bajo) set.add(bajo);
+  }
+  return PERMISOS_ADMIN.filter((p) => set.has(p));
+}
+
 export function cumple(usuario: Usuario, requisito: Requisito): boolean {
   if (usuario.rol === "owner") return true;
   if (requisito === "owner") return false;
-  return usuario.rol === "admin" && usuario.permisos.includes(requisito);
+  return usuario.rol === "admin" && expandirPermisos(usuario.permisos).includes(requisito);
 }
 
 /** ¿Debe verse la sección «Administración» del menú? */

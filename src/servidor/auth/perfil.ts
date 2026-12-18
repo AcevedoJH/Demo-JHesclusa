@@ -4,11 +4,12 @@
  */
 import { metodoDosFactores } from "./dosFactoresCorreo";
 import { and, desc, eq, gt } from "drizzle-orm";
+import { PERMISOS_ADMIN, resumenesVigentes, type PermisoAdmin } from "../admin/permisos";
 import { cambiosCorreo, session, user } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
 export type Rol = "owner" | "admin" | "user";
-export type Permiso = "moderation" | "invitations";
+export type Permiso = PermisoAdmin;
 
 export interface Perfil {
   email: string;
@@ -20,6 +21,8 @@ export interface Perfil {
   avatar: string | null;
   role: Rol;
   permissions: Permiso[];
+  /** Momento exacto (ISO) en que caducan los permisos delegados; `null` = no caducan o no es delegado. */
+  permissions_expire_at: string | null;
   pending_email: string | null;
   /** Correo de recuperación opcional y si ya está confirmado con su enlace (doc 20 §3.3). */
   recovery_email: string | null;
@@ -67,11 +70,19 @@ export function nombreDeDispositivo(userAgent: string | null): string {
 }
 
 /**
- * Permisos de administración vigentes. Hoy: el titular tiene todos; los delegados (`admin`) los tendrán
- * en el hito 3 desde `admin_grants`; un usuario normal, ninguno.
+ * Permisos de administración vigentes: el titular tiene todos; un usuario normal con concesión VIGENTE en
+ * `admin_grants` (BE-13) tiene los suyos y se muestra como `admin`; sin concesión (o caducada), ninguno y `user`.
+ * Solo sirve para decidir qué se MUESTRA: el servidor lo vuelve a comprobar en cada petición.
  */
-export function permisosDe(rol: Rol): Permiso[] {
-  return rol === "owner" ? ["invitations", "moderation"] : [];
+export async function permisosDe(
+  bd: Bd,
+  idUsuario: string,
+  rol: Rol,
+): Promise<{ rol: Rol; permisos: Permiso[]; caducaEn: Date | null }> {
+  if (rol === "owner") return { rol, permisos: [...PERMISOS_ADMIN], caducaEn: null };
+  const r = (await resumenesVigentes(bd, [idUsuario])).get(idUsuario);
+  if (!r || r.permisos.length === 0) return { rol: "user", permisos: [], caducaEn: null };
+  return { rol: "admin", permisos: r.permisos, caducaEn: r.caducaEn };
 }
 
 /** `tokenSesionActual`: el token de la sesión de esta petición, para marcar cuál es «este dispositivo». */
@@ -97,7 +108,7 @@ export async function obtenerPerfil(
         gt(cambiosCorreo.caducaEn, new Date()),
       ),
     );
-  const rol = persona.rol as Rol;
+  const efectivo = await permisosDe(bd, idUsuario, persona.rol as Rol);
   return {
     email: persona.email,
     name: persona.name,
@@ -106,8 +117,9 @@ export async function obtenerPerfil(
       ? persona.nombreDeclaradoEn.toISOString().slice(0, 10)
       : "",
     avatar: persona.avatar ?? null,
-    role: rol,
-    permissions: permisosDe(rol),
+    role: efectivo.rol,
+    permissions: efectivo.permisos,
+    permissions_expire_at: efectivo.caducaEn ? efectivo.caducaEn.toISOString() : null,
     pending_email: pendiente?.correoNuevo ?? null,
     recovery_email: persona.correoRecuperacion ?? null,
     recovery_email_verified: persona.correoRecuperacionVerificado,

@@ -1,5 +1,5 @@
 /**
- * `POST /admin/users/:id/2fa/reset`: el TITULAR reinicia la verificación en dos pasos de una cuenta cuya
+ * `POST /admin/users/:id/2fa/reset`: el TITULAR (o un delegado con `users_manage`, solo sobre cuentas normales) reinicia la verificación en dos pasos de una cuenta cuya
  * persona perdió el dispositivo y los códigos de recuperación (caso típico de soporte).
  *
  * Reglas (todas en el servidor): solo el titular, con 2FA y contraseña reciente (que se gasta). El titular no se
@@ -23,8 +23,8 @@ import {
   type Servidor,
 } from "./contexto";
 import { ErrorHttp, noEncontrado } from "./errores";
-import { autorizar } from "./manejadoresCola";
-import { columnas, resumen } from "./manejadoresUsuarios";
+import { columnas, esCuentaDeAdministracion, paraQuien, resumen } from "./manejadoresUsuarios";
+import { exigirPermiso } from "./permisosAdmin";
 import { resumenesVigentes } from "../admin/permisos";
 
 export async function dosFactoresReiniciar(
@@ -33,8 +33,8 @@ export async function dosFactoresReiniciar(
   p: Parametros,
 ): Promise<Response> {
   exigirMutacion(req, srv);
-  const a = await autorizar(req, srv);
-  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
+  // Titular, o delegado con `users_manage` (18/12/2026); un delegado NO puede con otros administradores.
+  const a = await exigirPermiso(req, srv, "users_manage");
   const id = p.id ?? "";
   if (id.length < 1 || id.length > 200) throw noEncontrado();
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
@@ -43,6 +43,8 @@ export async function dosFactoresReiniciar(
     const [persona] = await tx.select().from(user).where(eq(user.id, id)).for("update");
     if (!persona) throw noEncontrado();
     if (persona.rol === "owner") throw new ErrorHttp(403, "owner_immutable");
+    if (a.rol !== "owner" && (await esCuentaDeAdministracion(tx as unknown as Bd, persona)))
+      throw new ErrorHttp(403, "forbidden");
     if (persona.twoFactorEnabled !== true) throw new ErrorHttp(409, "invalid_state");
     await tx.delete(twoFactor).where(eq(twoFactor.userId, id));
     await tx.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, id));
@@ -70,5 +72,5 @@ export async function dosFactoresReiniciar(
   }
   const [u] = await srv.bd.select(columnas).from(user).where(eq(user.id, id));
   const vigentes = await resumenesVigentes(srv.bd, [id]);
-  return json(resumen(u!, vigentes.get(id)));
+  return json(paraQuien(a.rol, resumen(u!, vigentes.get(id))));
 }

@@ -40,12 +40,22 @@ interface ValorSesion {
 
 const ContextoSesion = createContext<ValorSesion | null>(null);
 
-export function ProveedorSesion({ children }: { children: ReactNode }) {
+export function ProveedorSesion({
+  children,
+  usuarioInicial,
+}: {
+  children: ReactNode;
+  /** Solo para pruebas de pantallas sueltas: arranca con esta persona ya dentro, sin consultar a la fuente. */
+  usuarioInicial?: Usuario;
+}) {
   const datos = useDatos();
-  const [sesion, setSesion] = useState<EstadoSesion>({ estado: "cargando" });
+  const [sesion, setSesion] = useState<EstadoSesion>(
+    usuarioInicial ? { estado: "autenticado", usuario: usuarioInicial } : { estado: "cargando" },
+  );
 
   // Al abrir la aplicación: ¿había ya una sesión guardada?
   useEffect(() => {
+    if (usuarioInicial) return;
     let activo = true;
     datos.acceso.obtenerSesion().then((usuario) => {
       if (activo) setSesion(usuario ? { estado: "autenticado", usuario } : { estado: "anonimo" });
@@ -53,7 +63,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, [datos]);
+  }, [datos, usuarioInicial]);
 
   const iniciar = useCallback(
     async (correo: string, clave: string) => {
@@ -103,4 +113,10 @@ export function useSesion(): ValorSesion {
   const contexto = useContext(ContextoSesion);
   if (!contexto) throw new Error("useSesion debe usarse dentro de <ProveedorSesion>");
   return contexto;
+}
+
+/** La persona con sesión abierta, o `null` si aún no hay (cargando o anónimo). Para decidir qué se MUESTRA. */
+export function useUsuarioActual(): Usuario | null {
+  const { sesion } = useSesion();
+  return sesion.estado === "autenticado" ? sesion.usuario : null;
 }

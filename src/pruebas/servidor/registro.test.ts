@@ -45,7 +45,7 @@ async function invitar(extra: Record<string, unknown> = {}) {
     days: 7,
     role: "user",
     permissions: [],
-    role_expires_on: null,
+    role_expires_at: null,
     ...extra,
   });
   expect(r.status).toBe(201);

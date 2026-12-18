@@ -46,14 +46,14 @@ describe("usuarios de ejemplo", () => {
     const { con2fa } = await elegir();
     const admin = await f.cambiarRol(con2fa.id, {
       rol: "admin",
-      permisos: ["moderation", "invitations"],
-      caduca: "2026-12-27",
+      permisos: ["moderation_manage", "invitations_manage"],
+      caduca: "2026-12-27T10:00:00.000Z",
       clave: "x",
     });
     expect(admin).toMatchObject({
       rol: "admin",
-      permisos: ["moderation", "invitations"],
-      caducaRol: "2026-12-27",
+      permisos: ["moderation_view", "moderation_manage", "invitations_send", "invitations_manage"],
+      caducaRol: "2026-12-27T10:00:00.000Z",
     });
     const normal = await f.cambiarRol(con2fa.id, {
       rol: "user",
@@ -70,24 +70,29 @@ describe("usuarios de ejemplo", () => {
     const { con2fa } = await elegir();
     await f.cambiarRol(con2fa.id, {
       rol: "admin",
-      permisos: ["moderation", "invitations"],
+      permisos: ["moderation_manage", "invitations_manage"],
       caduca: null,
       clave: "x",
     });
     const cambiado = await f.cambiarRol(con2fa.id, {
       rol: "admin",
-      permisos: ["invitations"],
+      permisos: ["invitations_manage"],
       caduca: null,
       clave: "x",
     });
-    expect(cambiado.permisos).toEqual(["invitations"]);
+    expect(cambiado.permisos).toEqual(["invitations_send", "invitations_manage"]);
   });
 
   it("sin 2FA no se puede ser administrador", async () => {
     const f = nueva();
     const { sin2fa } = await elegir();
     await expect(
-      f.cambiarRol(sin2fa.id, { rol: "admin", permisos: ["moderation"], caduca: null, clave: "x" }),
+      f.cambiarRol(sin2fa.id, {
+        rol: "admin",
+        permisos: ["moderation_manage"],
+        caduca: null,
+        clave: "x",
+      }),
     ).rejects.toMatchObject({ codigo: "sin_2fa" });
     expect((await f.listar()).find((u) => u.id === sin2fa.id)?.rol).toBe("user");
   });
@@ -98,9 +103,20 @@ describe("usuarios de ejemplo", () => {
     await expect(
       f.cambiarRol(con2fa.id, { rol: "admin", permisos: [], caduca: null, clave: "x" }),
     ).rejects.toMatchObject({ codigo: "validacion" });
-    for (const caduca of ["2026-11-27", "2026-11-01", "mañana", "27/12/2026"]) {
+    for (const caduca of [
+      "2026-11-27T09:59:00.000Z",
+      "2026-11-01T10:00:00.000Z",
+      "2026-11-27",
+      "mañana",
+      "27/12/2026",
+    ]) {
       await expect(
-        f.cambiarRol(con2fa.id, { rol: "admin", permisos: ["moderation"], caduca, clave: "x" }),
+        f.cambiarRol(con2fa.id, {
+          rol: "admin",
+          permisos: ["moderation_manage"],
+          caduca,
+          clave: "x",
+        }),
         caduca,
       ).rejects.toMatchObject({ codigo: "validacion" });
     }
@@ -108,8 +124,8 @@ describe("usuarios de ejemplo", () => {
     await expect(
       f.cambiarRol(con2fa.id, {
         rol: "admin",
-        permisos: ["moderation"],
-        caduca: "2026-11-28",
+        permisos: ["moderation_manage"],
+        caduca: "2026-11-27T10:01:00.000Z",
         clave: "x",
       }),
     ).resolves.toMatchObject({ rol: "admin" });

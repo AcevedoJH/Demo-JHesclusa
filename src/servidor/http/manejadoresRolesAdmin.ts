@@ -39,12 +39,8 @@ const Cuerpo = z
   .object({
     role: z.enum(["user", "admin"]),
     permissions: z.array(z.enum(PERMISOS_ADMIN)).max(PERMISOS_ADMIN.length).default([]),
-    /** Último día de validez (inclusive), `YYYY-MM-DD`; `null` = sin caducidad. */
-    expires_on: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .default(null),
+    /** Momento exacto en que caducan (ISO con zona, p. ej. `2026-12-18T15:30:00.000Z`); `null` = sin caducidad. */
+    expires_at: z.string().datetime({ offset: true }).nullable().default(null),
     note: z.string().trim().max(200).default(""),
   })
   .strict();
@@ -65,12 +61,12 @@ export async function rolAdminCambiar(
   let caducaEn: Date | null = null;
   if (c.role === "admin") {
     if (permisos.length === 0) throw validacion([{ field: "permissions", code: "too_small" }]);
-    if (c.expires_on !== null) {
-      caducaEn = new Date(`${c.expires_on}T23:59:59.999Z`);
+    if (c.expires_at !== null) {
+      caducaEn = new Date(c.expires_at);
       if (Number.isNaN(caducaEn.getTime()) || caducaEn.getTime() <= Date.now())
-        throw validacion([{ field: "expires_on", code: "invalid_date" }]);
+        throw validacion([{ field: "expires_at", code: "invalid_date" }]);
     }
-  } else if (permisos.length > 0 || c.expires_on !== null) {
+  } else if (permisos.length > 0 || c.expires_at !== null) {
     throw validacion([{ field: "permissions", code: "too_big" }]);
   }
   // Confirmación de contraseña reciente (se gasta al aplicar el cambio).

@@ -4,6 +4,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
 
 test.describe("quién ve la administración (nunca por error)", () => {
+  test("un administrador que solo puede VER usuarios ve «Ver», no «Gestionar», y su ficha es de consulta", async ({
+    page,
+  }) => {
+    await conSesion(page, "lector");
+    await page.goto("/admin/users");
+    await expect(page.getByText("Mostrando 10 de 41 usuarios")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Gestionar:/ })).toHaveCount(0);
+    await page.getByLabel("Buscar por nombre o correo").fill("ana.lopez@");
+    await page.getByRole("button", { name: "Ver: Ana López" }).click();
+    const modal = page.getByRole("dialog", { name: "Ana López" });
+    await expect(modal.getByText(/permiso es de solo ver/)).toBeVisible();
+    await expect(modal.getByRole("radio", { name: "Administrador" })).toHaveCount(0);
+    await page.goto("/admin/moderation");
+    await expect(page).toHaveURL(/\/inbox$/);
+  });
+
   test("el titular ve Usuarios, Invitaciones y Moderación", async ({ page }) => {
     await conSesion(page);
     await page.goto("/inbox");
@@ -75,14 +91,16 @@ test.describe("pantalla Usuarios (titular)", () => {
     const modal = page.getByRole("dialog", { name: "Ana López" });
     await modal.getByRole("radio", { name: "Administrador" }).check();
     await modal.getByRole("checkbox", { name: "Puede invitar a gente" }).check();
-    await modal.getByRole("button", { name: "1 semana" }).click();
+    await modal.getByLabel("El permiso caduca en:").selectOption("1 semana");
     // Cambiar el rol de alguien pide confirmar la contraseña (se gasta con cada cambio).
     await modal.getByLabel("Tu contraseña", { exact: true }).fill("mi-clave");
     await modal.getByRole("button", { name: "Guardar permisos" }).click();
     await expect(page.getByText("Permisos guardados")).toBeVisible();
-    await expect(page.getByText(/Administrador \(Invitaciones · hasta/)).toBeVisible();
+    await expect(
+      page.getByText(/Administrador \(Invitaciones \(gestionar\) · hasta/),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Gestionar: Ana López" }).click();
-    await page.getByRole("dialog").getByRole("radio", { name: "Usuario" }).check();
+    await page.getByRole("dialog").getByRole("radio", { name: "Usuario", exact: true }).check();
     await page.getByRole("dialog").getByLabel("Tu contraseña", { exact: true }).fill("mi-clave");
     await page.getByRole("dialog").getByRole("button", { name: "Guardar permisos" }).click();
     await expect(page.getByRole("row", { name: /Ana López/ })).not.toContainText("Administrador");
@@ -99,7 +117,9 @@ for (const tema of ["light", "dark"] as const) {
         .analyze();
       return r.violations
         .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.help}`);
+        .map(
+          (v) => `${v.id}: ${v.help} ${JSON.stringify(v.nodes.map((n) => n.html.slice(0, 120)))}`,
+        );
     };
     await page.goto("/admin/users");
     await expect(page.getByText("Mostrando 10 de 41 usuarios")).toBeVisible();
@@ -108,6 +128,15 @@ for (const tema of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Gestionar: Ana López" }).click();
     await page.getByRole("dialog").getByRole("radio", { name: "Administrador" }).check();
     expect(await revisar(), "ventana").toEqual([]);
+    // Con los permisos por área y nivel a la vista (todos marcados y la caducidad con hora).
+    for (const area of [
+      "Puede ver usuarios",
+      "Puede revisar la moderación",
+      "Puede invitar a gente",
+    ])
+      await page.getByRole("dialog").getByRole("checkbox", { name: area }).check();
+    await page.getByRole("dialog").getByLabel("El permiso caduca en:").selectOption("Personalizar");
+    expect(await revisar(), "ventana con permisos").toEqual([]);
     await page.goto("/admin/invitations");
     await page.getByRole("button", { name: "+ Invitar" }).click();
     await page

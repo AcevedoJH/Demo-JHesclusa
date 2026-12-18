@@ -180,6 +180,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       if (!correoValido(correo) || clave.length === 0) return { tipo: "credenciales" };
       // Para probar los roles con datos de ejemplo (doc 20 §3.10), el rol sale del principio del correo:
       //   «usuario…» → usuario normal · «moderador…» → administrador solo con Moderación
+      //   «gestor…» → administrador solo con Usuarios (ver y gestionar)
       //   «invitador…» → administrador solo con Invitaciones · cualquier otro → el titular.
       // «doble…» → el titular CON 2FA activado: tras la contraseña pide el código (123456).
       const inicio = correo.trim().toLowerCase();
@@ -191,21 +192,35 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
           correo: correo.trim(),
           nombre: "Moderador",
           rol: "admin",
-          permisos: ["moderation"],
+          permisos: ["moderation_view", "moderation_manage"],
+        };
+      } else if (inicio.startsWith("gestor")) {
+        persona = {
+          correo: correo.trim(),
+          nombre: "Gestor",
+          rol: "admin",
+          permisos: ["users_view", "users_manage"],
         };
       } else if (inicio.startsWith("invitador")) {
         persona = {
           correo: correo.trim(),
           nombre: "Invitador",
           rol: "admin",
-          permisos: ["invitations"],
+          permisos: ["invitations_send", "invitations_manage"],
         };
       } else {
         persona = {
           correo: correo.trim(),
           nombre: "Titular",
           rol: "owner",
-          permisos: ["invitations", "moderation"],
+          permisos: [
+            "users_view",
+            "users_manage",
+            "moderation_view",
+            "moderation_manage",
+            "invitations_send",
+            "invitations_manage",
+          ],
         };
       }
       if (inicio.startsWith("doble")) {

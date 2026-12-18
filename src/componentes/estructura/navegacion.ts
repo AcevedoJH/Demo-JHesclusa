@@ -109,14 +109,14 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
     icono: IconoUsuarios,
     texto: "nav_users",
     titulo: "title_users",
-    requiere: "owner",
+    requiere: "users_view",
   },
   {
     ruta: "/admin/invitations",
     icono: IconoInvitar,
     texto: "nav_invites",
     titulo: "title_invites",
-    requiere: "invitations",
+    requiere: "invitations_send",
   },
   {
     ruta: "/admin/moderation",
@@ -124,14 +124,14 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
     texto: "nav_moderation",
     titulo: "title_moderation",
     contador: "moderacion",
-    requiere: "moderation",
+    requiere: "moderation_view",
   },
   {
     ruta: "/admin/reports",
     icono: IconoEscudo,
     texto: "nav_reports",
     titulo: "title_reports",
-    requiere: "moderation",
+    requiere: "moderation_view",
   },
 ];
 

@@ -42,7 +42,7 @@ async function registrarNueva(correo: string) {
     days: 7,
     role: "user",
     permissions: [],
-    role_expires_on: null,
+    role_expires_at: null,
   });
   const mail = buzon.find((x) => x.para === correo && x.tipo === "invitation")!;
   const enlace = /https?:\/\/\S+/.exec(mail.texto)![0];

@@ -17,13 +17,13 @@ const personas: Record<string, Usuario> = {
     correo: "i@ejemplo.com",
     nombre: "Invitador",
     rol: "admin",
-    permisos: ["invitations"],
+    permisos: ["invitations_manage"],
   },
   titular: {
     correo: "t@ejemplo.com",
     nombre: "Titular",
     rol: "owner",
-    permisos: ["invitations", "moderation"],
+    permisos: ["invitations_manage", "moderation_manage"],
   },
 };
 

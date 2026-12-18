@@ -17,6 +17,8 @@ import { Etiqueta, type EstadoEtiqueta } from "@/componentes/ui/Etiqueta";
 import { Modal } from "@/componentes/ui/Modal";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ErrorFuente } from "@/datos/errores";
+import { useUsuarioActual } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import { useDatos } from "@/datos/fuente";
 import type { DenunciaRecibida, EstadoDenuncia } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
@@ -162,6 +164,9 @@ function Detalle({
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
   const d = denuncia;
+  // «Solo ver»: puede leerla, pero decidir y responder pide «ver y gestionar» (el servidor lo exige igualmente).
+  const yo = useUsuarioActual();
+  const puedeDecidir = !!yo && cumple(yo, "moderation_manage");
 
   async function aplicar(estado: "under_review" | "resolved" | "rejected") {
     if (enviando) return;
@@ -215,17 +220,23 @@ function Detalle({
           <>
             {d.nombre} {d.correo && <>· {d.correo}</>}
           </>
+        ) : d.contestable ? (
+          <span className="muted">{t("rptContactHidden")}</span>
         ) : (
           <span className="muted">{t("rptAnonymous")}</span>
         )}
       </p>
 
-      {cerrada(d) ? (
+      {cerrada(d) || !puedeDecidir ? (
         <>
           <p className="small">
             <b>{t("rptDecision")}</b>
             <br />
-            <span style={{ whiteSpace: "pre-wrap" }}>{d.decision}</span>
+            {d.decision ? (
+              <span style={{ whiteSpace: "pre-wrap" }}>{d.decision}</span>
+            ) : (
+              <span className="muted">{t("rptViewOnly")}</span>
+            )}
           </p>
           <div className="actions" style={{ border: 0 }}>
             <Boton onClick={onCerrar}>{t("close")}</Boton>
@@ -241,7 +252,7 @@ function Detalle({
               onChange={(e) => setDecision(e.target.value)}
               style={{ minHeight: 80 }}
             />
-            <p className="hint">{t(d.correo ? "rptWillNotify" : "rptNoMail")}</p>
+            <p className="hint">{t(d.contestable ? "rptWillNotify" : "rptNoMail")}</p>
           </div>
           {error && (
             <Alerta tipo="err" style={{ marginTop: 10 }}>

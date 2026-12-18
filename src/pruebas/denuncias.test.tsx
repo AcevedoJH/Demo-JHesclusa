@@ -6,10 +6,11 @@ import { PaginaDenuncias } from "@/componentes/estructura/PaginaDenuncias";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { TITULAR_PRUEBA } from "./usuariosPrueba";
 
 function renderizar() {
   return render(
-    <Proveedores>
+    <Proveedores usuarioInicial={TITULAR_PRUEBA}>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <PaginaDenuncias />
       </ProveedorDatos>

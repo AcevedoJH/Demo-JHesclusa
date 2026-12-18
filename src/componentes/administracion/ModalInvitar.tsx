@@ -24,6 +24,7 @@ import { Casilla } from "@/componentes/ui/Casilla";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
+import { useUsuarioActual } from "@/datos/sesion";
 import type { InvitacionConCodigo, PermisoAdmin } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -49,9 +50,15 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   const [correo, setCorreo] = useState("");
   const [nota, setNota] = useState("");
   const [dias, setDias] = useState(7);
+  const usuario = useUsuarioActual();
+  // Solo el titular invita a administradores: un delegado solo puede invitar a usuarios normales (el servidor lo exige).
+  const puedeInvitarAdmin = usuario?.rol === "owner";
   const [esAdmin, setEsAdmin] = useState(false);
   // Por defecto, quien se invita como administrador puede invitar (lo más habitual).
-  const [permisos, setPermisos] = useState<PermisoAdmin[]>(["invitations"]);
+  const [permisos, setPermisos] = useState<PermisoAdmin[]>([
+    "invitations_send",
+    "invitations_manage",
+  ]);
   const [caducaRol, setCaducaRol] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -164,37 +171,40 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
           </div>
         </div>
 
-        <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
-          <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
-            {t("invType")}
+        {puedeInvitarAdmin && (
+          <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
+            <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
+              {t("invType")}
+            </div>
+            <div className="check">
+              <input
+                id={`${idTipo}-user`}
+                type="radio"
+                name={`${idTipo}-tipo`}
+                checked={!esAdmin}
+                onChange={() => setEsAdmin(false)}
+              />
+              <label htmlFor={`${idTipo}-user`}>
+                <b>{t("roleUser")}</b> <span className="muted small">{t("invTypeUserD")}</span>
+              </label>
+            </div>
+            <div className="check">
+              <input
+                id={`${idTipo}-admin`}
+                type="radio"
+                name={`${idTipo}-tipo`}
+                checked={esAdmin}
+                onChange={() => setEsAdmin(true)}
+              />
+              <label htmlFor={`${idTipo}-admin`}>
+                <b>{t("roleAdminDeleg")}</b>{" "}
+                <span className="muted small">{t("invTypeAdminD")}</span>
+              </label>
+            </div>
           </div>
-          <div className="check">
-            <input
-              id={`${idTipo}-user`}
-              type="radio"
-              name={`${idTipo}-tipo`}
-              checked={!esAdmin}
-              onChange={() => setEsAdmin(false)}
-            />
-            <label htmlFor={`${idTipo}-user`}>
-              <b>{t("roleUser")}</b> <span className="muted small">{t("invTypeUserD")}</span>
-            </label>
-          </div>
-          <div className="check">
-            <input
-              id={`${idTipo}-admin`}
-              type="radio"
-              name={`${idTipo}-tipo`}
-              checked={esAdmin}
-              onChange={() => setEsAdmin(true)}
-            />
-            <label htmlFor={`${idTipo}-admin`}>
-              <b>{t("roleAdminDeleg")}</b> <span className="muted small">{t("invTypeAdminD")}</span>
-            </label>
-          </div>
-        </div>
+        )}
 
-        {esAdmin && (
+        {esAdmin && puedeInvitarAdmin && (
           <CamposPermisos
             permisos={permisos}
             onPermisos={setPermisos}

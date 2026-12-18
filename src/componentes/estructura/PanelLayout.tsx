@@ -137,7 +137,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     <ProveedorSecciones>
       <ProveedorBandeja>
         <ProveedorAvisos>
-          <ProveedorModeracion activo={cumple(sesion.usuario, "moderation")}>
+          <ProveedorModeracion activo={cumple(sesion.usuario, "moderation_view")}>
             <a className="skip-link" href="#contenido">
               {t("skipLink")}
             </a>

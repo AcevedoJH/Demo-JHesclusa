@@ -40,8 +40,8 @@ const invitar = (c: ClientePrueba, email: string, role: "user" | "admin" = "user
     note: "",
     days: 7,
     role,
-    permissions: role === "admin" ? ["moderation"] : [],
-    role_expires_on: null,
+    permissions: role === "admin" ? ["moderation_manage"] : [],
+    role_expires_at: null,
   });
 
 beforeEach(async () => {

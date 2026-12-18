@@ -38,7 +38,7 @@ const yo = (extra: object = {}) => ({
   email: "a@b.es",
   name: "Ana",
   role: "owner",
-  permissions: ["moderation"],
+  permissions: ["moderation_manage"],
   ...extra,
 });
 const invitacion = {
@@ -219,7 +219,14 @@ describe("acceso", () => {
     const u = await fuente({
       "GET /api/v1/me": { json: yo({ role: "user" }) },
     }).datos.acceso.obtenerSesion();
-    expect(u).toEqual({ correo: "a@b.es", nombre: "Ana", avatar: null, rol: "user", permisos: [] });
+    expect(u).toEqual({
+      correo: "a@b.es",
+      nombre: "Ana",
+      avatar: null,
+      rol: "user",
+      permisos: [],
+      permisosCaducanEn: null,
+    });
     await expect(
       fuente({ "GET /api/v1/me": { estado: 500 } }).datos.acceso.obtenerSesion(),
     ).rejects.toMatchObject({ codigo: "servidor" });
@@ -1272,8 +1279,8 @@ describe("administración", () => {
     name: "N",
     email: "n@b.es",
     role: "admin",
-    permissions: ["moderation"],
-    role_expires_on: "2027-01-01",
+    permissions: ["moderation_manage"],
+    role_expires_at: "2027-01-01T12:00:00.000Z",
     status: "active",
     warnings: 0,
     last_seen_at: AHORA,
@@ -1294,11 +1301,11 @@ describe("administración", () => {
       "POST /api/v1/auth/reauth": { estado: 204 },
       "PUT /api/v1/admin/users/u1/admin-role": { json: u },
     });
-    expect((await f.datos.usuarios.listar())[0]!.caducaRol).toBe("2027-01-01");
+    expect((await f.datos.usuarios.listar())[0]!.caducaRol).toBe("2027-01-01T12:00:00.000Z");
     await f.datos.usuarios.cambiarRol("u1", {
       rol: "admin",
-      permisos: ["moderation"],
-      caduca: "2027-01-01",
+      permisos: ["moderation_manage"],
+      caduca: "2027-01-01T12:00:00.000Z",
       clave: "x",
     });
     // Primero reconfirma la contraseña; el servidor la gasta con cada cambio de permisos.
@@ -1306,8 +1313,8 @@ describe("administración", () => {
     expect([reauth!.url, reauth!.cuerpo]).toEqual(["/api/v1/auth/reauth", { password: "x" }]);
     expect(put!.cuerpo).toEqual({
       role: "admin",
-      permissions: ["moderation"],
-      expires_on: "2027-01-01",
+      permissions: ["moderation_manage"],
+      expires_at: "2027-01-01T12:00:00.000Z",
     });
   });
   it("usuarios: ficha y medidas (reconfirma la contraseña y manda el cuerpo del servidor)", async () => {
