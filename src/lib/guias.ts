@@ -1,15 +1,15 @@
 /**
- * Formato de las GUÍAS (artículos de la Ayuda que también son tutoriales públicos, doc 35).
+ * Format of the GUIDES (Help articles that are also public tutorials).
  *
- * Cada artículo es una lista de párrafos de texto plano; algunos se pintan de forma especial para que una
- * persona sin experiencia técnica se oriente de un vistazo:
- *  - «## Título»                      → un subtítulo (una «parte» de la guía).
- *  - «1) … 2) … 3) …»                 → pasos numerados, uno por tarjeta.
- *  - «Qué necesitas: …»               → caja de requisitos (antes de empezar).
- *  - «Consejo: …» / «Ojo: …»          → nota verde (ayuda) o ámbar (cuidado).
- *    (en inglés: «What you need:», «Tip:», «Careful:»)
- *  - dentro de cualquier texto: «**negrita**» para el nombre de un botón o de un campo, y
- *    «[texto](https://…)» o «[texto](/ruta)» para un enlace (solo https o rutas internas: nunca HTML).
+ * Each article is a list of plain-text paragraphs; some are painted specially so that a
+ * person with no technical experience can find their way at a glance:
+ *  - "## Title"                       → a subtitle (a "part" of the guide).
+ *  - "1) … 2) … 3) …"                 → numbered steps, one per card.
+ *  - "What you need: …"               → requirements box (before starting).
+ *  - "Tip: …" / "Careful: …"          → green note (help) or amber note (caution).
+ *    (in Spanish: "Qué necesitas:", "Consejo:", "Ojo:")
+ *  - inside any text: "**bold**" for the name of a button or field, and
+ *    "[text](https://…)" or "[text](/route)" for a link (only https or internal routes: never HTML).
  */
 
 export type TipoNota = "necesitas" | "consejo" | "ojo";
@@ -26,7 +26,7 @@ const NOTAS: { patron: RegExp; nota: TipoNota }[] = [
   { patron: /^(Ojo|Careful):\s*/, nota: "ojo" },
 ];
 
-/** Un párrafo con «1) … 2) … 3) …» se parte en pasos; si no lo es, devuelve `null`. */
+/** A paragraph with "1) … 2) … 3) …" is split into steps; if it is not one, it returns `null`. */
 export function pasosDe(parrafo: string): string[] | null {
   if (!/^1\)\s/.test(parrafo)) return null;
   const pasos = parrafo
@@ -36,7 +36,7 @@ export function pasosDe(parrafo: string): string[] | null {
   return pasos.length >= 2 ? pasos : null;
 }
 
-/** Un subtítulo «Parte 1 · …», «Part 2 · …», «Opción A · …» u «Option B · …» abre un desplegable con lo que le sigue. */
+/** A subtitle "Parte 1 · …", "Part 2 · …", "Opción A · …" or "Option B · …" opens a dropdown with what follows it. */
 export function esParte(titulo: string): boolean {
   return /^(Parte|Part|Opción|Option)\s+[\dA-Z]+\s·/.test(titulo);
 }
@@ -59,7 +59,7 @@ export type TrozoInline =
   | { tipo: "negrita"; texto: string }
   | { tipo: "enlace"; texto: string; href: string; externo: boolean };
 
-/** Parte un texto en trozos: normal, **negrita** y enlaces `[texto](https://…)` / `[texto](/ruta)`. */
+/** Splits a text into pieces: normal, **bold** and links `[text](https://…)` / `[text](/route)`. */
 export function trozosDe(texto: string): TrozoInline[] {
   const partes = texto.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\((?:https:\/\/|\/)[^)\s]*\))/g);
   const trozos: TrozoInline[] = [];

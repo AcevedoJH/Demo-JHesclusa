@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Lista de herramientas de un servidor MCP (las pide al servidor de verdad): nombre, descripción, esquema de los
- * argumentos y, si se pide, un INTERRUPTOR por herramienta con los permisos del gateway (ADR-040): lo que una
- * persona bloquea no lo ve ni lo puede llamar ningún agente. Los textos los escribe el propio servidor: no se
- * traducen y se muestran siempre como texto.
+ * List of an MCP server's tools (really requested from the server): name, description, argument schema and,
+ * if requested, a SWITCH per tool with the gateway permissions: what a
+ * person blocks cannot be seen or called by any agent. The texts are written by the server itself: they are not
+ * translated and are always shown as text.
  *
- * Reglas de los permisos (se explican en pantalla):
- *  - «Todas permitidas» (sin política): también las herramientas que el servidor añada después.
- *  - Con una lista: SOLO esas; una herramienta nueva queda BLOQUEADA hasta que se permita.
+ * Permission rules (explained on screen):
+ *  - "All allowed" (no policy): also the tools the server adds later.
+ *  - With a list: ONLY those; a new tool stays BLOCKED until allowed.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -26,20 +26,20 @@ export function ListaHerramientas({
   etiquetaRegion,
 }: {
   servidor: ServidorMcp;
-  /** Muestra un interruptor por herramienta para decidir cuáles pueden usar los agentes. */
+  /** Shows a switch per tool to decide which ones agents may use. */
   conInterruptores?: boolean;
-  /** Nombre accesible de la tabla. */
+  /** Accessible name of the table. */
   etiquetaRegion: string;
 }) {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = cargando; [] = sin herramientas.
+  // null = loading; [] = no tools.
   const [herramientas, setHerramientas] = useState<HerramientaMcp[] | null>(null);
-  // `undefined` = aún no se sabe; `null` = todas permitidas; lista = solo esas.
+  // `undefined` = not known yet; `null` = all allowed; list = only those.
   const [politica, setPolitica] = useState<string[] | null | undefined>(undefined);
   const [verEsquema, setVerEsquema] = useState<HerramientaMcp | null>(null);
-  // Si el servidor no responde, se dice (no se confunde con «no tiene herramientas»). `intento` fuerza otra petición.
+  // If the server does not respond, it is said (it is not confused with "has no tools"). `intento` forces another request.
   const [fallo, setFallo] = useState<unknown>(null);
   const [intento, setIntento] = useState(0);
   const [guardando, setGuardando] = useState(false);
@@ -73,7 +73,7 @@ export function ListaHerramientas({
     };
   }, [datos, servidor.id, intento, conInterruptores]);
 
-  /** Guarda una política nueva y refleja el resultado; si falla, deja todo como estaba y lo dice. */
+  /** Saves a new policy and reflects the result; if it fails, it leaves everything as it was and says so. */
   const guardar = useCallback(
     async (nueva: string[] | null) => {
       if (guardando) return;
@@ -97,7 +97,7 @@ export function ListaHerramientas({
     [datos, servidor.id, guardando, avisar, t],
   );
 
-  /** Permite o bloquea UNA herramienta: pasa de «todas» a una lista explícita (las nuevas quedarán bloqueadas). */
+  /** Allows or blocks ONE tool: it goes from "all" to an explicit list (new ones will be blocked). */
   function cambiar(nombre: string, permitir: boolean) {
     const nombres = (herramientas ?? []).map((h) => h.nombre);
     const actual = politica === null || politica === undefined ? nombres : politica;

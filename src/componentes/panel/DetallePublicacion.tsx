@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * Detalle de una publicación: vista previa, formulario de edición (texto, texto alternativo y
- * fecha), historial de ediciones y acciones (guardar, rechazar, aprobar).
+ * Detail of a publication: preview, edit form (text, alternative text and
+ * date), edit history and actions (save, reject, approve).
  *
- * Reglas importantes:
- *  - Solo se edita si está «pendiente de aprobación».
- *  - Cada acción manda la VERSIÓN que la persona vio. Si otra persona la cambió mientras tanto, el
- *    servidor responde con un conflicto: se recarga la última versión y se avisa (nada se pisa).
- *  - «Aprobar» guarda antes los cambios pendientes y aprueba la versión resultante.
- *  - El borrador parte de la versión que se vio al abrir (`versionBase`). Si otra persona cambia la
- *    publicación mientras se edita, se avisa SIN borrar lo escrito; al guardar o aprobar el servidor
- *    detecta el conflicto y se carga la última versión (la bandeja reinicia entonces el borrador).
+ * Important rules:
+ *  - It is only editable if "pending approval".
+ *  - Each action sends the VERSION the person saw. If someone else changed it in the meantime, the
+ *    server answers with a conflict: the latest version is reloaded and a notice is given (nothing is trampled).
+ *  - "Approve" first saves pending changes and approves the resulting version.
+ *  - The draft starts from the version seen on opening (`versionBase`). If someone else changes the
+ *    publication while editing, a notice is given WITHOUT erasing what was written; on saving or approving the server
+ *    detects the conflict and the latest version is loaded (the inbox then resets the draft).
  */
 import { claveDeError } from "@/i18n/errores";
 import { useEffect, useRef, useState } from "react";
@@ -44,7 +44,7 @@ import { useBandeja } from "./ProveedorBandeja";
 import { useCuando } from "./useCuando";
 import { VistaPreviaIG } from "./VistaPreviaIG";
 
-/** «1080×1350 px · 1.2 MB · 12.4 s · 30 fps» a partir de lo que midió el servidor. */
+/** "1080×1350 px · 1.2 MB · 12.4 s · 30 fps" from what the server measured. */
 function medidasDe(m: Record<string, string | number | boolean>): string {
   const partes: string[] = [];
   if (m.width !== undefined && m.height !== undefined) partes.push(`${m.width}×${m.height} px`);
@@ -55,7 +55,7 @@ function medidasDe(m: Record<string, string | number | boolean>): string {
   return partes.join(" · ");
 }
 
-/** Aviso que la bandeja muestra sobre el detalle (errores y conflictos). */
+/** Notice the inbox shows above the detail (errors and conflicts). */
 export interface AlertaBandeja {
   tipo: "err" | "warn" | "info";
   clave: ClaveTexto;
@@ -64,11 +64,11 @@ export interface AlertaBandeja {
 interface Props {
   publicacion: Publicacion;
   onAlerta: (alerta: AlertaBandeja | null) => void;
-  /** Pide a la bandeja crear de nuevo este detalle con los datos más recientes (borrador limpio). */
+  /** Asks the inbox to create this detail anew with the latest data (clean draft). */
   onReiniciar: () => void;
-  /** Se llama tras deshacer la aprobación o reabrir un rechazo: la bandeja la muestra en «Pendientes». */
+  /** Called after undoing the approval or reopening a rejection: the inbox shows it in "Pending". */
   onDevuelta: (id: string) => void;
-  /** Se llama tras sacarla de la papelera: la bandeja la muestra en la pestaña que le corresponda. */
+  /** Called after taking it out of the trash: the inbox shows it in the tab it belongs to. */
   onRestaurada: (publicacion: Publicacion) => void;
 }
 
@@ -85,10 +85,10 @@ export function DetallePublicacion({
   const cuando = useCuando();
   const { reemplazar, recargar, quitar } = useBandeja();
 
-  // ¿Se pide segunda confirmación al enviar a la papelera? (preferencia de la persona)
+  // Is a second confirmation asked when sending to the trash? (the person's preference)
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
-  // Plazo de borrado automático de la papelera (solo hace falta si esta publicación está en ella).
+  // Automatic deletion period of the trash (only needed if this publication is in it).
   const [diasPapelera, setDiasPapelera] = useState<number | null>(null);
   const enPapelera = p.enPapelera !== undefined;
   useEffect(() => {
@@ -103,13 +103,13 @@ export function DetallePublicacion({
     };
   }, [datos, enPapelera]);
 
-  // Lo que está en la papelera no se edita.
+  // What is in the trash is not edited.
   const editable = p.estado === "pending_approval" && !p.enPapelera;
-  // Versión que la persona está viendo y sobre la que edita (no cambia aunque llegue otra por tiempo real).
+  // Version the person is seeing and editing on (it does not change even if another arrives in real time).
   const [versionBase] = useState(p.version);
   const cambioAjeno = p.version !== versionBase;
 
-  // Borrador: lo que la persona escribe (parte de lo guardado en el servidor).
+  // Draft: what the person writes (starting from what is stored on the server).
   const [texto, setTexto] = useState(p.texto ?? "");
   const [textoAlt, setTextoAlt] = useState(p.textoAlt ?? "");
   const [fecha, setFecha] = useState(isoAInputLocal(p.publicarEn));
@@ -117,7 +117,7 @@ export function DetallePublicacion({
   const [modalRechazo, setModalRechazo] = useState(false);
   const [modalPapelera, setModalPapelera] = useState(false);
   const [modalPublicarYa, setModalPublicarYa] = useState(false);
-  // Reprogramar una rechazada (p. ej. caducada): propone mañana a la misma hora, o la fecha que ya tenía si sigue en el futuro.
+  // Reschedule a rejected one (e.g. expired): proposes tomorrow at the same time, or the date it had if it is still in the future.
   const [fechaReprog, setFechaReprog] = useState(() =>
     isoAInputLocal(
       new Date(
@@ -133,7 +133,7 @@ export function DetallePublicacion({
 
   const hashtags = contarHashtags(texto);
   const menciones = contarMenciones(texto);
-  // Lleva la vista al área del texto y le da el foco (el lápiz de la vista previa, cuando el formulario queda debajo).
+  // Brings the view to the text area and gives it focus (the preview's pencil, when the form is below).
   const areaTexto = useRef<HTMLTextAreaElement>(null);
   const llevarAlTexto = () => {
     const sinMovimiento =
@@ -145,14 +145,14 @@ export function DetallePublicacion({
     });
     areaTexto.current?.focus({ preventScroll: true });
   };
-  // Lo que Instagram aceptará: se comprueba el tipo y la dirección del medio (el archivo lo inspecciona el MCP).
+  // What Instagram will accept: the media's type and address are checked (the file is inspected by the MCP).
   const problemasMedio = validarMedio(p.medio);
-  // Lo que midió el servidor al inspeccionar el archivo (MCP-10): si dice que no, tampoco se puede aprobar.
+  // What the server measured on inspecting the file: if it says no, it cannot be approved either.
   const comprobacion = p.comprobacionMedio;
   const problemasServidor = comprobacion && !comprobacion.ok ? comprobacion.problemas : [];
   const medioValido = problemasMedio.length === 0 && problemasServidor.length === 0;
 
-  /** Cambios respecto a lo guardado, ya validados. Devuelve null si algo no es válido (y avisa). */
+  /** Changes compared with what is stored, already validated. Returns null if something is invalid (and warns). */
   function prepararCambios(): CambiosPublicacion | null {
     const cambios: CambiosPublicacion = {};
     if (texto !== (p.texto ?? "")) cambios.texto = texto;
@@ -175,13 +175,13 @@ export function DetallePublicacion({
     return cambios;
   }
 
-  // «Guardar» solo se enciende si hay algo distinto de lo guardado (texto, texto alternativo o fecha).
+  // "Save" only lights up if there is something different from what is stored (text, alternative text or date).
   const sinCambios =
     texto === (p.texto ?? "") &&
     textoAlt === (p.textoAlt ?? "") &&
     fecha === isoAInputLocal(p.publicarEn);
 
-  /** Vuelve a pedir ESTA publicación al servidor (tras un conflicto) y la sustituye. */
+  /** Asks the server for THIS publication again (after a conflict) and replaces it. */
   function recargarEsta() {
     datos.bandeja
       .obtener(p.id)
@@ -192,7 +192,7 @@ export function DetallePublicacion({
       .catch(() => recargar());
   }
 
-  /** Traduce un error de la fuente de datos en un aviso comprensible. */
+  /** Translates a data-source error into an understandable notice. */
   function manejarError(err: unknown) {
     if (!(err instanceof ErrorFuente)) return onAlerta({ tipo: "err", clave: claveDeError(err) });
     switch (err.codigo) {
@@ -216,7 +216,7 @@ export function DetallePublicacion({
     }
   }
 
-  /** Ejecuta una acción con el estado «ocupado» y el tratamiento de errores común. */
+  /** Runs an action with the "busy" state and the common error handling. */
   async function ejecutar(accion: () => Promise<void>) {
     onAlerta(null);
     setOcupado(true);
@@ -242,10 +242,10 @@ export function DetallePublicacion({
 
   const aprobar = (ahora: boolean) =>
     ejecutar(async () => {
-      if (!medioValido) return; // defensa: los botones ya están desactivados
+      if (!medioValido) return; // defence: the buttons are already disabled
       const cambios = prepararCambios();
       if (!cambios) return;
-      // Primero se guardan los cambios pendientes (si los hay) y se aprueba la versión resultante.
+      // First pending changes are saved (if any) and the resulting version is approved.
       let version = versionBase;
       if (Object.keys(cambios).length > 0) {
         const editada = await datos.bandeja.editar(p.id, version, cambios);
@@ -258,7 +258,7 @@ export function DetallePublicacion({
       avisar(t(ahora ? "approvedNow" : "approvedQueue"));
     });
 
-  /** Vuelta atrás: la publicación aprobada (en cola) vuelve a «pendiente de aprobación». */
+  /** Step back: the approved (queued) publication goes back to "pending approval". */
   const deshacer = () =>
     ejecutar(async () => {
       const devuelta = await datos.bandeja.deshacerAprobacion(p.id, versionBase);
@@ -269,9 +269,9 @@ export function DetallePublicacion({
     });
 
   /**
-   * «Publicar ya» desde la cola. Solo el panel decide: se deshace la aprobación y se vuelve a aprobar con
-   * «publicar ya» (dos pasos de la API de administración, que el agente no puede usar). Si falla el segundo,
-   * la publicación se queda en «pendiente de aprobación»: jamás sale sin una acción explícita de la persona.
+   * "Publish now" from the queue. Only the panel decides: the approval is undone and approved again with
+   * "publish now" (two administration API steps, which the agent cannot use). If the second fails,
+   * the publication stays "pending approval": it never goes out without an explicit action by the person.
    */
   const publicarYa = () =>
     ejecutar(async () => {
@@ -284,7 +284,7 @@ export function DetallePublicacion({
         onReiniciar();
         avisar(t("approvedNow"));
       } catch (err) {
-        // Quedó «pendiente de aprobación» (editable): se enseña allí con el motivo del fallo.
+        // It ended up "pending approval" (editable): it is shown there with the failure reason.
         setModalPublicarYa(false);
         onReiniciar();
         onDevuelta(devuelta.id);
@@ -293,20 +293,20 @@ export function DetallePublicacion({
       }
     });
 
-  /** Reintenta una FALLIDA: vuelve a «pendiente de aprobación», sin el error (MCP-11). No publica nada. */
+  /** Retries a FAILED one: it goes back to "pending approval", without the error. It publishes nothing. */
   const reintentar = () =>
     ejecutar(async () => {
       const devuelta = await datos.bandeja.reintentar(p.id, versionBase);
       reemplazar(devuelta);
       onReiniciar();
-      onDevuelta(devuelta.id); // se muestra en «Pendientes» para revisarla y aprobarla
+      onDevuelta(devuelta.id); // shown in "Pending" to review and approve it
       avisar(t("retryPostToast"));
     });
 
   /**
-   * Reprograma una rechazada (típicamente, una que caducó sin aprobarse) en un solo paso: la reabre, le pone la
-   * fecha nueva y, si se pide, la aprueba para la cola. Son llamadas que ya existen (`reopen`, `PATCH`, `approve`);
-   * si alguna falla a medias, queda en «pendiente de aprobación» (editable), nunca publicada sin una orden.
+   * Reschedules a rejected one (typically one that expired without approval) in a single step: it reopens it, sets the
+   * new date and, if requested, approves it for the queue. They are calls that already exist (`reopen`, `PATCH`, `approve`);
+   * if one fails halfway, it stays "pending approval" (editable), never published without an order.
    */
   const reprogramar = (aCola: boolean) =>
     ejecutar(async () => {
@@ -324,7 +324,7 @@ export function DetallePublicacion({
           reemplazar(actual);
         }
       } catch (err) {
-        // Quedó «pendiente de aprobación» (editable): se enseña allí con el motivo del fallo.
+        // It ended up "pending approval" (editable): it is shown there with the failure reason.
         onReiniciar();
         onDevuelta(actual.id);
         manejarError(err);
@@ -336,38 +336,38 @@ export function DetallePublicacion({
       avisar(t(aCola ? "reprogQueueToast" : "reprogPendingToast"));
     });
 
-  /** Vuelta atrás del rechazo: la publicación vuelve a «pendiente de aprobación», sin el motivo anterior. */
+  /** Step back from the rejection: the publication goes back to "pending approval", without the previous reason. */
   const reabrir = () =>
     ejecutar(async () => {
       const devuelta = await datos.bandeja.reabrir(p.id, versionBase);
       reemplazar(devuelta);
       onReiniciar();
-      onDevuelta(devuelta.id); // se muestra en «Pendientes» para poder corregirla y aprobarla
+      onDevuelta(devuelta.id); // shown in "Pending" so it can be corrected and approved
       avisar(t("reopenedToast"));
     });
 
-  /** Envía la publicación a la papelera (se puede restaurar). */
+  /** Sends the publication to the trash (it can be restored). */
   const aPapelera = () =>
     ejecutar(async () => {
       const enPapelera = await datos.bandeja.enviarAPapelera(p.id, versionBase);
       setModalPapelera(false);
       reemplazar(enPapelera);
-      onReiniciar(); // el detalle parte de la versión nueva
+      onReiniciar(); // the detail starts from the new version
       avisar(t("trashedToast"));
     });
 
-  /** Saca la publicación de la papelera. Si estaba en cola, vuelve como «pendiente de aprobación». */
+  /** Takes the publication out of the trash. If it was queued, it returns as "pending approval". */
   const restaurar = () =>
     ejecutar(async () => {
       const estabaEnCola = p.enPapelera?.estadoAnterior === "pending";
       const restaurada = await datos.bandeja.restaurar(p.id, versionBase);
       reemplazar(restaurada);
-      onReiniciar(); // el detalle parte de la versión nueva (si no, daría un falso conflicto)
+      onReiniciar(); // the detail starts from the new version (otherwise it would give a false conflict)
       onRestaurada(restaurada);
       avisar(t(estabaEnCola ? "restoredPendingToast" : "restoredToast"));
     });
 
-  /** Elimina la publicación PARA SIEMPRE (solo desde la papelera). */
+  /** Deletes the publication FOR GOOD (only from the trash). */
   const eliminar = () =>
     ejecutar(async () => {
       await datos.bandeja.eliminarDefinitivamente(p.id, versionBase);
@@ -421,7 +421,7 @@ export function DetallePublicacion({
           </Alerta>
         )}
 
-        {/* Si el medio incumple lo que Instagram acepta, no se puede aprobar (se publicaría a su hora y fallaría). */}
+        {/* If the media breaks what Instagram accepts, it cannot be approved (it would be published at its time and fail). */}
         {editable && !medioValido && (
           <Alerta tipo="err" style={{ margin: 0 }}>
             <b>{t("mediaBlockedTitle")}</b>
@@ -429,7 +429,7 @@ export function DetallePublicacion({
               {problemasMedio.map((x) => (
                 <li key={x.clave}>{t(x.clave, x.variables)}</li>
               ))}
-              {/* Mensajes del servidor (en español): salen de la inspección del archivo real. */}
+              {/* Server messages (in Spanish): they come from the real file inspection. */}
               {problemasServidor.map((x) => (
                 <li key={x.codigo}>{x.mensaje}</li>
               ))}
@@ -536,7 +536,7 @@ export function DetallePublicacion({
         )}
       </div>
 
-      {/* Ya aprobada y en cola: aún se puede deshacer. Una vez que empieza a publicarse, ya no. */}
+      {/* Already approved and queued: it can still be undone. Once it starts being published, no longer. */}
       {p.estado === "pending" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
           <div className="actions">
@@ -556,7 +556,7 @@ export function DetallePublicacion({
       )}
       {p.estado === "processing" && <Alerta tipo="warn">{t("undoTooLate")}</Alerta>}
 
-      {/* Rechazada (y fuera de la papelera): por si se rechazó sin querer, vuelve a «pendiente de aprobación». */}
+      {/* Rejected (and outside the trash): in case it was rejected by mistake, it goes back to "pending approval". */}
       {p.estado === "rejected" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
           <CampoFechaHora
@@ -583,7 +583,7 @@ export function DetallePublicacion({
         </div>
       )}
 
-      {/* Fallida (y fuera de la papelera): una persona decide si se vuelve a intentar; nunca se repite sola. */}
+      {/* Failed (and outside the trash): a person decides whether to retry; it is never repeated by itself. */}
       {p.estado === "failed" && !p.enPapelera && (
         <div style={{ gridColumn: "1 / -1" }}>
           <Alerta tipo="warn" style={{ margin: "0 0 8px" }}>
@@ -597,7 +597,7 @@ export function DetallePublicacion({
         </div>
       )}
 
-      {/* Papelera: enviar a ella (cualquier estado menos «publicando») o, si ya está, restaurar / eliminar para siempre. */}
+      {/* Trash: send to it (any state but "publishing") or, if already there, restore / delete for good. */}
       {p.enPapelera ? (
         <div style={{ gridColumn: "1 / -1" }}>
           <Alerta tipo="warn">
@@ -605,7 +605,7 @@ export function DetallePublicacion({
               desde: formatearFechaHora(p.enPapelera.desde, idioma),
               estado: t(`st_${p.enPapelera.estadoAnterior}` as const),
             })}
-            {/* Cuándo se elimina sola, según el plazo que eligió la persona (por defecto 30 días). */}
+            {/* When it is deleted by itself, according to the period the person chose (default 30 days). */}
             {diasPapelera !== null && (
               <>
                 {" "}
@@ -645,7 +645,7 @@ export function DetallePublicacion({
         )
       )}
 
-      {/* Publicar ya: siempre pide confirmación (no se puede deshacer y no ofrece «No volver a mostrar»). */}
+      {/* Publish now: it always asks for confirmation (it cannot be undone and offers no "Do not show again"). */}
       <ModalConfirmar
         abierto={modalPublicarYa}
         titulo={t("publishNowTitle")}
@@ -658,7 +658,7 @@ export function DetallePublicacion({
         <p className="small">{t("publishNowText")}</p>
       </ModalConfirmar>
 
-      {/* Segunda confirmación al enviar a la papelera; la casilla la desactiva (se recuerda en los ajustes). */}
+      {/* Second confirmation on sending to the trash; the checkbox disables it (remembered in the settings). */}
       <ModalConfirmar
         abierto={modalPapelera}
         titulo={t("trashTitle")}

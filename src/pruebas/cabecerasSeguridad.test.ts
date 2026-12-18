@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Cabeceras de seguridad (CSP y compañía) definidas en `next.config.mjs`.
+// Security headers (CSP and company) defined in `next.config.mjs`.
 import { describe, expect, it } from "vitest";
 import nextConfig, { cabecerasSeguridad, politicaCsp } from "../../next.config.mjs";
 

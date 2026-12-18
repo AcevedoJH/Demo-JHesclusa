@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Documentación pública (`/docs`) y tutoriales (`/aprender`), doc 35. Los tutoriales reutilizan los artículos
- * de la Ayuda que no son de administración (una sola copia del texto).
+ * Public documentation (`/docs`) and tutorials (`/aprender`). The tutorials reuse the Help
+ * articles that are not administration (a single copy of the text).
  */
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -30,8 +30,8 @@ const TUTORIALES = TUTORIALES_PUBLICOS.map((id) => ARTICULOS_AYUDA.find((a) => a
 );
 
 /**
- * Marco de todas las páginas de documentación y tutoriales: el contenido va dentro de UNA tarjeta casi opaca (igual que
- * «Sobre nosotros» y las páginas legales), porque el fondo con destellos no deja leer un párrafo que caiga encima.
+ * Frame of all documentation and tutorial pages: the content goes inside ONE almost opaque card (like
+ * "About us" and the legal pages), because the background with flashes makes a paragraph falling on top of it unreadable.
  */
 function Marco({ children, ancho = false }: { children: ReactNode; ancho?: boolean }) {
   return (
@@ -43,12 +43,12 @@ function Marco({ children, ancho = false }: { children: ReactNode; ancho?: boole
   );
 }
 
-/** Las páginas, en el orden de las secciones (para el menú lateral y «Anterior / Siguiente»). */
+/** The pages, in the order of the sections (for the sidebar menu and "Previous / Next"). */
 const ORDENADAS: readonly PaginaDocumentacion[] = SECCIONES_DOCS.flatMap((sec) =>
   DOCUMENTACION.filter((d) => d.seccion === sec.id),
 );
 
-/** Texto plano de una página (título, resumen y secciones) para buscar, sin tildes ni mayúsculas. */
+/** Plain text of a page (title, summary and sections) for searching, without accents or capitals. */
 function textoDe(d: PaginaDocumentacion, i: "es" | "en"): string {
   return normalizar(
     [d.titulo[i], d.resumen[i], ...d.secciones.flatMap((x) => [x.titulo[i], x.texto[i]])].join(" "),
@@ -232,7 +232,7 @@ export function PaginaTutorial({ slug }: { slug: string }) {
         </p>
       </Marco>
     );
-  // «Sigue aprendiendo»: los dos siguientes (dando la vuelta al final), para que siempre haya adónde ir.
+  // "Keep learning": the next two (wrapping around at the end), so there is always somewhere to go.
   const siguientes = [1, 2]
     .map((n) => TUTORIALES[(pos + n) % TUTORIALES.length])
     .filter((x): x is NonNullable<typeof x> => !!x && x.id !== a.id);

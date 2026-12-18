@@ -1,4 +1,4 @@
-// Personas con la sesión ya abierta para las pruebas de pantallas de administración (sin pasar por el acceso).
+// People with the session already open for the administration screen tests (without going through sign-in).
 import type { Usuario } from "@/datos/tipos";
 
 export const TITULAR_PRUEBA: Usuario = {
@@ -15,7 +15,7 @@ export const TITULAR_PRUEBA: Usuario = {
   ],
 };
 
-/** Un administrador delegado con exactamente estos permisos. */
+/** A delegated administrator with exactly these permissions. */
 export const delegadoPrueba = (permisos: Usuario["permisos"]): Usuario => ({
   correo: "delegado@ejemplo.com",
   nombre: "Delegado",

@@ -1,4 +1,4 @@
-// Pruebas de la bandeja de aprobación (pantalla completa, con la fuente de datos de ejemplo).
+// Approval inbox tests (full screen, with the sample data source).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,13 +10,13 @@ import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { ErrorFuente } from "@/datos/errores";
 
-// En las pruebas no hay enrutador real de Next.js.
+// In tests there is no real Next.js router.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/inbox",
 }));
 
-/** Fuente de datos de ejemplo sin pausas. Se puede anular la suscripción en tiempo real para probar conflictos. */
+/** Sample data source without pauses. The real-time subscription can be overridden to test conflicts. */
 function fuente(opciones: { sinTiempoReal?: boolean } = {}) {
   const base = crearFuenteDatosMock(0);
   const bandeja = base.bandeja;
@@ -37,16 +37,16 @@ function renderizar(pantalla = <Bandeja />, f: FuenteDatos = fuente().f) {
   );
 }
 
-/** Valor actual del área de texto del detalle. */
+/** Current value of the detail's text area. */
 const valorTexto = () =>
   (screen.getByLabelText("Texto de la publicación") as HTMLTextAreaElement).value;
 
-/** Espera a que cargue la lista y devuelve el botón de una publicación por su título. */
+/** Waits for the list to load and returns the button of a publication by its title. */
 const item = (parte: string) => screen.findByRole("button", { name: new RegExp(parte) });
 
 beforeEach(() => localStorage.clear());
 
-/** Fuente cuya primera publicación pendiente («3 ejercicios») tiene el medio indicado. */
+/** Source whose first pending publication ("3 ejercicios") has the given media. */
 function fuenteConMedio(url: string) {
   const base = crearFuenteDatosMock(0);
   const cambia = (p: { id: string; medio: { tipo: string; url: string } }) =>
@@ -62,7 +62,7 @@ function fuenteConMedio(url: string) {
   return f;
 }
 
-/** Fuente cuya primera pendiente («3 ejercicios») trae la inspección del archivo indicada (MCP-10). */
+/** Source whose first pending one ("3 ejercicios") carries the given file inspection. */
 function fuenteConComprobacion(comprobacion: object | undefined) {
   const base = crearFuenteDatosMock(0);
   const cambia = <T extends { id: string }>(p: T): T =>
@@ -151,7 +151,7 @@ describe("Bandeja: medios que Instagram no aceptaría (doc 34)", () => {
     expect(aviso.closest(".alert")).toHaveTextContent(/\.jpg o \.jpeg/);
     expect(screen.getByRole("button", { name: "Aprobar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Aprobar y publicar ya" })).toBeDisabled();
-    // Se puede rechazar o guardar.
+    // It can be rejected or saved.
     expect(screen.getByRole("button", { name: "Rechazar" })).toBeEnabled();
   });
 
@@ -182,7 +182,7 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     const lista = document.querySelector(".list") as HTMLElement;
     expect(within(lista).getAllByRole("button")).toHaveLength(3);
-    // La pestaña de pendientes dice cuántas hay.
+    // The pending tab says how many there are.
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
   });
 
@@ -212,7 +212,7 @@ describe("Bandeja", () => {
     renderizar();
     await usuario.click(await item("Rutina de 5 minutos"));
     expect(valorTexto()).toContain("Rutina de 5 minutos");
-    // Un Reel no tiene texto alternativo.
+    // A Reel has no alternative text.
     expect(screen.queryByLabelText("Texto alternativo")).not.toBeInTheDocument();
   });
 
@@ -277,13 +277,13 @@ describe("Bandeja", () => {
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
     await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
     await usuario.click(await item("3 ejercicios"));
-    // En cola: se explica y ofrece la vuelta atrás; ya no se puede editar.
-    // Sin texto redundante: el botón ya lo dice todo.
+    // Queued: it is explained and offers going back; it can no longer be edited.
+    // No redundant text: the button already says it all.
     expect(screen.queryByText(/Está aprobada y en cola/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Texto de la publicación")).toBeDisabled();
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente de aprobación" }));
     expect(await screen.findByText("Vuelve a estar pendiente de aprobación")).toBeInTheDocument();
-    // Se muestra en «Pendientes», seleccionada y editable otra vez.
+    // It is shown in "Pending", selected and editable again.
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -301,14 +301,14 @@ describe("Bandeja", () => {
     await usuario.click(await screen.findByRole("tab", { name: /^En cola/ }));
     await usuario.click(await item("3 ejercicios"));
     await usuario.click(screen.getByRole("button", { name: "Publicar ya" }));
-    // Confirmación obligatoria y sin «No volver a mostrar» (no se puede deshacer).
+    // Mandatory confirmation and without "Do not show again" (it cannot be undone).
     const modal = await screen.findByRole("dialog", { name: "Publicar ahora" });
     expect(within(modal).queryByText(/No volver a mostrar/)).not.toBeInTheDocument();
-    // Cancelar no hace nada: sigue en cola.
+    // Cancelling does nothing: it stays queued.
     await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Publicar ya" })).toBeInTheDocument();
-    // Confirmar: aprobada con «publicar ya».
+    // Confirm: approved with "publish now".
     await usuario.click(screen.getByRole("button", { name: "Publicar ya" }));
     const modal2 = await screen.findByRole("dialog", { name: "Publicar ahora" });
     await usuario.click(within(modal2).getByRole("button", { name: "Publicar ya" }));
@@ -322,14 +322,14 @@ describe("Bandeja", () => {
     const usuario = userEvent.setup();
     renderizar();
     await item("3 ejercicios");
-    // Rechazarla.
+    // Reject it.
     await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
     const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
     await usuario.type(within(modal).getByLabelText(/Motivo/), "Me equivoqué");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    // Sale en su pestaña, con su etiqueta, y también en «Todas» (con la misma etiqueta).
+    // It appears in its tab, with its label, and also in "All" (with the same label).
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     await usuario.click(await item("3 ejercicios"));
     expect(screen.getAllByText("Rechazada").length).toBeGreaterThan(0);
@@ -338,7 +338,7 @@ describe("Bandeja", () => {
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     await usuario.click(await item("3 ejercicios"));
 
-    // «Volver a pendiente»: se quita el rechazo y se muestra en «Pendientes», editable, con el contador recuperado.
+    // "Back to pending": the rejection is removed and it is shown in "Pending", editable, with the counter recovered.
     await usuario.click(screen.getByRole("button", { name: "Volver a pendiente" }));
     expect(await screen.findByText(/Vuelve a estar pendiente de aprobación/)).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveAttribute(
@@ -348,7 +348,7 @@ describe("Bandeja", () => {
     await waitFor(() => expect(screen.getByLabelText("Texto de la publicación")).toBeEnabled());
     expect(screen.queryByText("Me equivoqué")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)");
-    // Y ya no está en «Rechazadas».
+    // And it is no longer in "Rejected".
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     expect(screen.queryByRole("button", { name: /3 ejercicios/ })).not.toBeInTheDocument();
   });
@@ -364,9 +364,9 @@ describe("Bandeja", () => {
     expect(fallida).toBeDefined();
     await usuario.click(fallida!);
     expect(screen.getAllByText("Fallida").length).toBeGreaterThan(0);
-    // Un error técnico no se confunde con una decisión: no ofrece las acciones de las rechazadas.
+    // A technical error is not confused with a decision: it does not offer the actions of the rejected ones.
     expect(screen.queryByRole("button", { name: "Volver a pendiente" })).not.toBeInTheDocument();
-    // Y no aparece en «Rechazadas».
+    // And it does not appear in "Rejected".
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
     expect(screen.queryByText("Fallida")).not.toBeInTheDocument();
   });
@@ -390,7 +390,7 @@ describe("Bandeja", () => {
       "true",
     );
     expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (4)");
-    // Ya no está en «Fallidas».
+    // It is no longer in "Failed".
     expect(screen.getByRole("tab", { name: "Fallidas" })).toBeInTheDocument();
   });
 
@@ -413,7 +413,7 @@ describe("Bandeja", () => {
     fireEvent.change(fecha, { target: { value: valor } });
     await usuario.click(screen.getByRole("button", { name: "Reprogramar y poner en cola" }));
     expect(await screen.findByText("Reprogramada y aprobada: pasa a la cola")).toBeInTheDocument();
-    // Ya no está en «Rechazadas»; está en «En cola», con su fecha nueva, y sigue aprobada (no publicada).
+    // It is no longer in "Rejected"; it is in "Queued", with its new date, and still approved (not published).
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /^En cola/ })).toHaveTextContent("En cola (2)"),
     );
@@ -469,7 +469,7 @@ describe("Bandeja", () => {
     renderizar();
     await item("3 ejercicios");
     const pestanas = screen.getAllByRole("tab").map((x) => x.textContent);
-    // Cada pestaña dice cuántas publicaciones tiene (solo si hay alguna, como la papelera).
+    // Each tab says how many publications it has (only if there are any, like the bin).
     expect(pestanas).toEqual([
       "Pendientes (3)",
       "En cola (1)",
@@ -494,7 +494,7 @@ describe("Bandeja", () => {
     expect(modal).toHaveTextContent("Podrás restaurarla desde la Papelera");
     await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)"); // no se ha movido nada
+    expect(screen.getByRole("tab", { name: /^Pendientes/ })).toHaveTextContent("Pendientes (3)"); // nothing has moved
     await usuario.click(screen.getByRole("button", { name: "Enviar a la papelera" }));
     await usuario.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -511,7 +511,7 @@ describe("Bandeja", () => {
     await usuario.click(screen.getByRole("tab", { name: "Papelera (1)" }));
     expect(await item("3 ejercicios")).toBeInTheDocument();
     expect(screen.getAllByText("En la papelera").length).toBeGreaterThan(0);
-    // En la papelera no se edita ni se aprueba.
+    // In the bin nothing is edited or approved.
     expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Texto de la publicación")).toBeDisabled();
   });
@@ -556,7 +556,7 @@ describe("Bandeja", () => {
     );
     expect(await item("Estiramientos de cadera")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Aprobar" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Papelera" })).toBeInTheDocument(); // ya sin contador
+    expect(screen.getByRole("tab", { name: "Papelera" })).toBeInTheDocument(); // no counter any more
   });
 
   it("se puede enviar a la papelera, restaurar y volver a enviar la misma publicación sin falsos conflictos de versión", async () => {
@@ -595,7 +595,7 @@ describe("Bandeja", () => {
     const modal = await screen.findByRole("dialog", { name: "Eliminar definitivamente" });
     expect(modal).toHaveTextContent("no se podrá recuperar");
     await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
-    expect(screen.getByText(/Está en la papelera/)).toBeInTheDocument(); // cancelar no borra
+    expect(screen.getByText(/Está en la papelera/)).toBeInTheDocument(); // cancelling does not delete
     await usuario.click(screen.getByRole("button", { name: "Eliminar definitivamente" }));
     await usuario.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -654,7 +654,7 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.type(texto, " (mi cambio)");
-    bandeja.demo?.simularCambioAjeno("j-8f2a"); // llega por tiempo real
+    bandeja.demo?.simularCambioAjeno("j-8f2a"); // arrives in real time
     expect(await screen.findByText(/mientras la editabas/)).toBeInTheDocument();
     expect(valorTexto()).toContain("(mi cambio)");
   });
@@ -666,14 +666,14 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     const texto = screen.getByLabelText("Texto de la publicación");
     await usuario.type(texto, " (mi cambio)");
-    bandeja.demo?.simularCambioAjeno("j-8f2a"); // cambia en el servidor; esta pantalla no se entera
+    bandeja.demo?.simularCambioAjeno("j-8f2a"); // changes on the server; this screen does not find out
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
     expect(
       await screen.findByText(
         /Otra persona ha cambiado esta publicación\. Se ha cargado la última versión/,
       ),
     ).toBeInTheDocument();
-    // Se cargó la versión del servidor (con el texto de la otra persona) y el borrador se reinició.
+    // The server's version was loaded (with the other person's text) and the draft was reset.
     await waitFor(() => expect(valorTexto()).toContain("(añadido por otra persona)"));
   });
 
@@ -695,7 +695,7 @@ describe("Historial", () => {
     expect(
       await screen.findByText("Mitos sobre el dolor lumbar que debes olvidar."),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(8); // cabecera + 7
+    expect(screen.getAllByRole("row")).toHaveLength(8); // header + 7
     expect(screen.getByText(/falta el logotipo/i)).toBeInTheDocument();
     expect(screen.getByText(/formato no admitido/i)).toBeInTheDocument();
   });

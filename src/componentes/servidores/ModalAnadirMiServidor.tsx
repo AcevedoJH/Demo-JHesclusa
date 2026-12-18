@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * «Añadir mi servidor»: da de alta un servidor MCP PROPIO de la plataforma (solo la persona titular, con 2FA y su
- * contraseña de nuevo). El servidor comprueba que responde ANTES de guardarlo y cifra direcciones y tokens.
+ * "Add my server": registers an OWN MCP server of the platform (only the owner, with 2FA and their
+ * password again). The server checks that it responds BEFORE saving it and encrypts addresses and tokens.
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -49,7 +49,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const [slug, setSlug] = useState("");
   const [categoria, setCategoria] = useState<CategoriaServidor>("social");
   const [caducidad, setCaducidad] = useState<EstadoCaducidadIg>(estadoInicialIg());
-  // «Válido por» empieza con lo elegido en Preferencias, mientras la persona no lo toque.
+  // "Valid for" starts with what was chosen in Preferences, while the person has not touched it.
   const defectos = useTokensPorDefecto();
   const vigenciaTocada = useRef(false);
   useEffect(() => {

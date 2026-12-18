@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Conectar y desconectar servidores (BE-5, paso 5.4; ADR-031): lo desconectado no se comprueba, no abre conexiones,
-// el gateway lo rechaza y su cola no se toca; al reconectar se comprueba que responde y todo vuelve.
+// Connecting and disconnecting servers: what is disconnected is not checked, opens no connections,
+// the gateway rejects it and its queue is not touched; on reconnecting it is checked that it responds and everything returns.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaServidor } from "@/datos/http/esquemas";
@@ -82,7 +82,7 @@ const esperar = async (condicion: () => boolean, ms = 3000) => {
   }
   return condicion();
 };
-/** Una petición de «¿qué herramientas hay?» al gateway con un token de gateway de verdad. */
+/** A "what tools are there?" request to the gateway with a real gateway token. */
 async function pedirAlGateway(token: string): Promise<Response> {
   return pasarelaMcp(
     new Request(`${ORIGEN}/mcp/instagram`, {
@@ -117,7 +117,7 @@ describe("desconectar", () => {
     const f = await fila();
     expect(f.conectado).toBe(false);
     expect(f.desconectadoEn).toBeInstanceOf(Date);
-    expect(f.tokenAdminCifrado).toBeTruthy(); // las credenciales siguen (solo se desconecta)
+    expect(f.tokenAdminCifrado).toBeTruthy(); // the credentials remain (it is only disconnected)
     expect(await acciones()).toContain("servidor.desconectar");
   });
 
@@ -153,7 +153,7 @@ describe("desconectar", () => {
       params: { sid: idServidor, id: job.id },
     });
     expect(detalle.status).toBe(409);
-    expect(mcp.jobs).toHaveLength(1); // nada se borró en el servidor MCP
+    expect(mcp.jobs).toHaveLength(1); // nothing was deleted on the MCP server
   });
 
   it("no da avisos de caducidad del token mientras esté desconectado (y vuelven al reconectar)", async () => {
@@ -175,17 +175,17 @@ describe("desconectar", () => {
     expect(poolDe(srv).abiertas).toBe(1);
     const conexionesAntes = upstream.conexiones;
     await c.pedir("POST /servers/:sid/disconnect", {}, ruta());
-    expect(poolDe(srv).abiertas).toBe(0); // se cerró la conexión compartida
+    expect(poolDe(srv).abiertas).toBe(0); // the shared connection was closed
     for (let i = 0; i < 3; i++) {
       const r = await pedirAlGateway(token);
       expect(r.status).toBe(503);
       expect((await r.json()).code).toBe("server_disconnected");
     }
-    expect(upstream.conexiones).toBe(conexionesAntes); // no se abrió ninguna nueva
+    expect(upstream.conexiones).toBe(conexionesAntes); // no new one was opened
     const filas = (await bd.select().from(actividadGateway)).filter(
       (f) => f.codigo === "server_disconnected",
     );
-    expect(filas).toHaveLength(1); // un agente que insiste no llena la tabla
+    expect(filas).toHaveLength(1); // an insistent agent does not fill the table
     expect(filas[0]).toMatchObject({ accion: "acceso", resultado: "denegado" });
   });
 
@@ -245,7 +245,7 @@ describe("tiempo real", () => {
     await c.pedir("POST /servers/:sid/disconnect", {}, ruta());
     expect(await esperar(() => mcp.conexionesSse() === 0)).toBe(true);
     await new Promise((res) => setTimeout(res, 150));
-    expect(mcp.conexionesSse()).toBe(0); // no se reabre sola
+    expect(mcp.conexionesSse()).toBe(0); // it does not reopen by itself
 
     expect((await c.pedir("POST /servers/:sid/connect", {}, ruta())).status).toBe(200);
     expect(await esperar(() => mcp.conexionesSse() === 1)).toBe(true);

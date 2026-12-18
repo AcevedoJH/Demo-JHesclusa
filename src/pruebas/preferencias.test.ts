@@ -1,4 +1,4 @@
-// Pruebas de las preferencias (tema e idioma guardados en el navegador).
+// Preferences tests (theme and language stored in the browser).
 import { describe, expect, it, vi } from "vitest";
 import {
   CLAVE_TEMA,
@@ -40,7 +40,7 @@ describe("almacenamiento", () => {
   });
 
   it("no falla si el almacenamiento está bloqueado", () => {
-    // Simulamos un navegador que lanza error al usar localStorage.
+    // We simulate a browser that throws an error when using localStorage.
     const espia = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("bloqueado");
     });

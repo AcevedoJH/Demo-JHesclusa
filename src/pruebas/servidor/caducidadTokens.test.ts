@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Caducidad de tokens (desvío 14/12): tokens de gateway con «caduca en» y «avísame», y vigencia del token de Instagram.
+// Token expiry: gateway tokens with "expires on" and "notify me", and the Instagram token's validity.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ajustesUsuario, servidoresMcp, tokensGateway, user } from "@/servidor/bd/esquema";
@@ -102,7 +102,7 @@ describe("tokens de gateway con caducidad", () => {
       headers: { authorization: `Bearer ${valor}` },
     });
     await expect(autenticarGateway(req, srv, "instagram")).rejects.toMatchObject({ status: 401 });
-    // La lista lo muestra como caducado.
+    // The list shows it as expired.
     const c = await entrar();
     const l = await c.pedir("GET /gateway-tokens");
     expect(l.cuerpo.items[0].status).toBe("expired");
@@ -137,7 +137,7 @@ describe("caducidad del token de Instagram del servidor", () => {
       { token_valid_days: 0 },
       { token_valid_days: 1.5 },
       { token_warning_days: 10 },
-      { token_warning_days: 7 }, // el servidor aún no tiene fecha
+      { token_warning_days: 7 }, // the server has no date yet
     ]) {
       const r = await c.pedir("PATCH /servers/:sid", cuerpo, {
         ...ruta(),

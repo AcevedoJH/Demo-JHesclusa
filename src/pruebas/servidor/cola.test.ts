@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Bandeja de aprobación (hito 1, paso 3): el panel como intermediario seguro entre el navegador y el MCP.
-// Se prueba contra un MCP FALSO que cumple el contrato real (HTTP de verdad: cabeceras, errores, SSE).
+// Approval inbox: the panel as a safe intermediary between the browser and the MCP.
+// It is tested against a FAKE MCP that fulfils the real contract (real HTTP: headers, errors, SSE).
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   EsquemaEventoPost,
@@ -50,9 +50,9 @@ afterEach(async () => {
 });
 
 /**
- * Entra como el titular. Para esta prueba basta con que la base de datos diga que tiene el 2FA activado
- * (lo que exige la bandeja): se marca DESPUÉS de abrir sesión, porque con el 2FA activo el acceso pediría
- * el código (eso ya se prueba en http.test.ts).
+ * Signs in as the owner. For this test it is enough that the database says 2FA is enabled
+ * (which the inbox requires): it is set AFTER opening the session, because with 2FA active the sign-in would ask for
+ * the code (that is already tested in http.test.ts).
  */
 async function entrar(con2fa = true): Promise<ClientePrueba> {
   const c = new ClientePrueba(srv);
@@ -74,7 +74,7 @@ describe("acceso y propiedad", () => {
   });
 
   it("cada persona solo ve y toca SUS servidores: el de otra persona da 404, igual que si no existiera", async () => {
-    // Una segunda persona con su propio servidor.
+    // A second person with their own server.
     await bd
       .insert(user)
       .values({ id: "otra", name: "Otra", email: "otra@ejemplo.com", rol: "user" });
@@ -97,12 +97,12 @@ describe("acceso y propiedad", () => {
       });
       expect([r.status, r.cuerpo.code], clave).toEqual([404, "not_found"]);
     }
-    // Un id que no es un id de servidor tampoco explica nada.
+    // An id that is not a server id explains nothing either.
     expect(
       (await c.pedir("GET /servers/:sid/posts", undefined, { params: { sid: "x' OR 1=1" } }))
         .status,
     ).toBe(404);
-    // Y la lista de servidores solo trae los suyos.
+    // And the server list only brings their own.
     const lista = await c.pedir("GET /servers");
     expect(lista.cuerpo.items.map((s: { slug: string }) => s.slug)).toEqual(["instagram"]);
   });
@@ -121,7 +121,7 @@ describe("acceso y propiedad", () => {
       expect(t).not.toContain(TOKEN_ADMIN_PRUEBA);
       expect(t).not.toContain(mcp.url);
     }
-    // El MCP sí recibió el token correcto.
+    // The MCP did receive the right token.
     expect(mcp.peticiones.at(-1)!.autorizacion).toBe(`Bearer ${TOKEN_ADMIN_PRUEBA}`);
   });
 
@@ -144,13 +144,13 @@ describe("servidores y avisos", () => {
       status: "online",
     });
     await mcp.cerrar();
-    // El estado se guarda: sin pasar el tiempo de validez, no se vuelve a preguntar al MCP (sigue «online»).
+    // The state is stored: without the validity time passing, the MCP is not asked again (it stays "online").
     expect((await c.pedir("GET /servers")).cuerpo.items[0].status).toBe("online");
-    // Con la comprobación vieja (más de 5 min), se pregunta de nuevo y ahora no responde.
+    // With the old check (over 5 min), it asks again and now it does not respond.
     await bd.update(servidoresMcp).set({ ultimaComprobacion: new Date(Date.now() - 10 * 60_000) });
     const offline = await c.pedir("GET /servers");
     expect(offline.cuerpo.items[0].status).toBe("offline");
-    mcp = new McpFalso(); // para el cierre de afterEach
+    mcp = new McpFalso(); // for the afterEach closing
     await mcp.iniciar();
   });
 
@@ -268,7 +268,7 @@ describe("acciones sobre una publicación", () => {
     expect(ok.status).toBe(200);
     expect(ok.cuerpo.request.caption).toBe("Nuevo");
     expect(ok.cuerpo.version).toBe(2);
-    // El MCP recibió el actor que puso el PANEL (el correo de la sesión), con la versión en If-Match.
+    // The MCP received the actor the PANEL set (the session's email), with the version in If-Match.
     const llamada = mcp.peticiones.findLast((p) => p.metodo === "PATCH")!;
     expect(llamada.cuerpo).toMatchObject({ actor: CORREO_TITULAR, caption: "Nuevo" });
     expect(llamada.ifMatch).toBe("1");
@@ -328,7 +328,7 @@ describe("acciones sobre una publicación", () => {
         checked_at: "2026-12-01T10:00:00.000Z",
       },
     });
-    mcp.anadir(); // un trabajo antiguo, sin media_check
+    mcp.anadir(); // an old job, without media_check
     const r = await (await entrar()).pedir("GET /servers/:sid/posts", undefined, ruta());
     const conCheck = r.cuerpo.items.find((p: { media_check?: unknown }) => p.media_check);
     expect(conCheck).toBeDefined();
@@ -380,7 +380,7 @@ describe("acciones sobre una publicación", () => {
       { ...ruta({ id: normal.id }), version: 1 },
     );
     expect(ok.cuerpo.status).toBe("pending");
-    // Aprobar algo que ya no está pendiente → 409.
+    // Approving something no longer pending → 409.
     const dos = await c.pedir(
       "POST /servers/:sid/posts/:id/approve",
       {},
@@ -446,13 +446,13 @@ describe("acciones sobre una publicación", () => {
     expect(reabierta.cuerpo.rejection_reason).toBeUndefined();
     expect(EsquemaPost.parse(reabierta.cuerpo).status).toBe("pending_approval");
 
-    // Una que nunca se rechazó, o una versión vieja, no se pueden reabrir.
+    // One never rejected, or an old version, cannot be reopened.
     const noRechazada = await c.pedir("POST /servers/:sid/posts/:id/reopen", undefined, {
       ...ruta({ id: sinRechazar.id }),
       version: 1,
     });
     expect([noRechazada.status, noRechazada.cuerpo.code]).toEqual([409, "conflict"]);
-    // Sin sesión o sin CSRF no se puede.
+    // Without a session or without CSRF it is not possible.
     expect(
       (
         await new ClientePrueba(srv).pedir("POST /servers/:sid/posts/:id/reopen", undefined, {
@@ -477,7 +477,7 @@ describe("acciones sobre una publicación", () => {
     expect(r.cuerpo.status).toBe("pending_approval");
     expect(r.cuerpo.error).toBeUndefined();
     expect(EsquemaPost.parse(r.cuerpo).status).toBe("pending_approval");
-    // Lo que no está fallido no se reintenta; sin sesión tampoco.
+    // What is not failed is not retried; without a session neither.
     const no = await c.pedir("POST /servers/:sid/posts/:id/retry", undefined, {
       ...ruta({ id: pendiente.id }),
       version: 1,
@@ -594,7 +594,7 @@ describe("fallos del MCP", () => {
       const a = await c.pedir("GET /servers/:sid/posts", undefined, ruta());
       expect([a.status, a.cuerpo.code]).toEqual([502, "upstream_error"]);
       expect(JSON.stringify(a.cuerpo)).not.toContain("secreto-interno");
-      mcp.forzarEstado = 403; // token mal puesto
+      mcp.forzarEstado = 403; // token wrongly set
       expect((await c.pedir("GET /servers/:sid/posts", undefined, ruta())).cuerpo.code).toBe(
         "upstream_error",
       );
@@ -627,7 +627,7 @@ describe("fallos del MCP", () => {
 });
 
 describe("tiempo real (SSE)", () => {
-  /** Lee del flujo hasta que llegue un evento (o se agote el tiempo). */
+  /** Reads from the stream until an event arrives (or time runs out). */
   async function esperarEvento(
     lector: ReadableStreamDefaultReader<Uint8Array>,
     analizador: AnalizadorSse,
@@ -662,12 +662,12 @@ describe("tiempo real (SSE)", () => {
     const a = new AbortController();
     const b = new AbortController();
     const r1 = await c1.pedir("GET /events", undefined, { crudo: true, señal: a.signal });
-    // La segunda pestaña (otra sesión) también se suscribe; solo nos importa que no abra otra conexión con el MCP.
+    // The second tab (another session) also subscribes; we only care that it does not open another connection to the MCP.
     await c2.pedir("GET /events", undefined, { crudo: true, señal: b.signal });
     expect(r1.cabeceras.get("content-type")).toBe("text/event-stream");
     expect(r1.cabeceras.get("cache-control")).toContain("no-cache");
     expect(await esperar(() => mcp.conexionesSse() === 1)).toBe(true);
-    await new Promise((r) => setTimeout(r, 100)); // por si la segunda pestaña abriera otra (no debe)
+    await new Promise((r) => setTimeout(r, 100)); // in case the second tab opened another (it must not)
     expect(mcp.conexionesSse()).toBe(1);
 
     const lector = r1.respuesta!.body!.getReader();
@@ -684,7 +684,7 @@ describe("tiempo real (SSE)", () => {
       server_name: "Instagram RecuperaFit",
     });
 
-    // Al cerrar las dos pestañas, el panel cierra su conexión con el MCP.
+    // On closing both tabs, the panel closes its connection to the MCP.
     a.abort();
     b.abort();
     expect(await esperar(() => mcp.conexionesSse() === 0)).toBe(true);
@@ -710,7 +710,7 @@ describe("tiempo real (SSE)", () => {
         await entrar()
       ).pedir("GET /events", undefined, { crudo: true, señal: a.signal });
       expect(await esperar(() => mcp.conexionesSse() === 1)).toBe(true);
-      // El servidor ajeno NO tiene ninguna conexión: la persona no está suscrita a él.
+      // The other person's server has NO connection: the person is not subscribed to it.
       expect(ajeno.conexionesSse()).toBe(0);
       ajeno.emitir("job.created", ajeno.anadir());
       const lector = r.respuesta!.body!.getReader();
@@ -746,7 +746,7 @@ describe("tiempo real (SSE)", () => {
     const a = new AbortController();
     await c.pedir("GET /events", undefined, { crudo: true, señal: a.signal });
     expect(await esperar(() => mcp.conexionesSse() === 1)).toBe(true);
-    // El MCP corta la conexión (reinicio): el panel vuelve a abrirla.
+    // The MCP cuts the connection (restart): the panel opens it again.
     for (const r of (mcp as unknown as { sse: Set<{ end(): void }> }).sse) r.end();
     expect(await esperar(() => mcp.conexionesSse() === 1, 4000)).toBe(true);
     a.abort();

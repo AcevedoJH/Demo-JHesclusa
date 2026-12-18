@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Reinicio de la verificación en dos pasos de una cuenta (solo el titular). Es el caso de soporte típico:
- * la persona perdió el dispositivo y los códigos de recuperación. El titular comprueba su identidad fuera
- * del panel y aquí confirma con su contraseña; el servidor borra la clave, cierra las sesiones y avisa.
+ * Reset of an account's two-step verification (owner only). It is the typical support case:
+ * the person lost the device and the recovery codes. The owner checks their identity outside
+ * the panel and here confirms with their password; the server deletes the key, closes the sessions and notifies.
  */
 import { useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -31,7 +31,7 @@ export function ReiniciarDosFactores({ usuario, onReiniciado }: Props) {
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  // El titular no se toca (su 2FA es obligatorio).
+  // The owner is not touched (their 2FA is mandatory).
   if (usuario.rol === "owner") return null;
 
   async function reiniciar(e: FormEvent) {

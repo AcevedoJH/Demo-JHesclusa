@@ -1,5 +1,5 @@
 // @vitest-environment node
-// `GET /me/export` (RGPD art. 15 y 20): solo lo SUYO, con la cuenta suspendida también, y NUNCA secretos ni notas internas.
+// `GET /me/export` (GDPR art. 15 and 20): only what is THEIRS, also with the account suspended, and NEVER secrets or internal notes.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, medidasCuenta, session, user } from "@/servidor/bd/esquema";
@@ -70,9 +70,9 @@ describe("GET /me/export", () => {
   });
 
   it("NUNCA lleva secretos: ni contraseña, ni tokens cifrados, ni huellas, ni el token de la sesión", async () => {
-    await c.pedir("POST /gateway-tokens", { name: "mi token", scope: "all" }); // sin 2FA: puede rechazarse; da igual
+    await c.pedir("POST /gateway-tokens", { name: "mi token", scope: "all" }); // without 2FA: it may be rejected; it does not matter
     const r = await c.pedir("GET /me/export");
-    // Se mira solo lo que son DATOS (las notas explican lo que no se incluye y usan esas palabras).
+    // Only what is DATA is examined (the notes explain what is not included and use those words).
     const texto = JSON.stringify({ ...r.cuerpo, notes: undefined });
     expect(texto).not.toContain(TOKEN_ADMIN_PRUEBA);
     expect(texto).not.toContain(SECRETO);
@@ -86,7 +86,7 @@ describe("GET /me/export", () => {
     const otra = "persona-ajena";
     await bd.insert(user).values({ id: otra, name: "Ajena", email: "ajena@ejemplo.com" });
     const ajena = new ClientePrueba(srv);
-    // Sin contraseña no hay sesión: la comprobación de aislamiento se hace por la consulta (propietario = mi id).
+    // Without a password there is no session: the isolation check is done through the query (owner = my id).
     const r = await c.pedir("GET /me/export");
     expect(JSON.stringify(r.cuerpo)).not.toContain("ajena@ejemplo.com");
     expect((await ajena.pedir("GET /me/export")).status).toBe(401);

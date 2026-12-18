@@ -1,20 +1,20 @@
 /**
- * El comando de «Conectar Claude Code» (pantalla «Tokens y conexión» y ficha del servidor).
+ * The "Connect Claude Code" command (the "Tokens and connection" screen and the server page).
  *
- * Se genera según DOS elecciones de la persona:
- *  - Sistema operativo → decide la terminal: bash/zsh (Linux, macOS, Git Bash, WSL) o PowerShell (Windows).
- *  - Tipo de comando:
- *      · «simple»: una sola línea con marcadores (`<TOKEN>`) que la persona sustituye a mano. Es el más corto y el
- *        más fácil de entender, pero el token queda escrito: se ve al pegarlo y puede quedar en el historial.
- *      · «oculto»: antes de lanzar `claude mcp add` la terminal PIDE los secretos con la escritura oculta; lo que
- *        se pega no se ve en pantalla y en el historial solo queda el nombre de la variable (`$JH_TOKEN`), nunca el
- *        valor. Todo va dentro de un subshell `( … )` (o de un bloque `& { … }` en PowerShell): las variables solo
- *        existen ahí dentro, así que desaparecen al terminar y TAMBIÉN si se cancela con Ctrl+C a mitad; no queda
- *        ningún secreto suelto en la sesión de la terminal.
+ * It is generated according to TWO choices of the person:
+ *  - Operating system → decides the terminal: bash/zsh (Linux, macOS, Git Bash, WSL) or PowerShell (Windows).
+ *  - Command type:
+ *      · "simple": a single line with placeholders (`<TOKEN>`) that the person replaces by hand. It is the shortest and
+ *        easiest to understand, but the token ends up written: it is visible when pasted and may stay in the history.
+ *      · "hidden": before launching `claude mcp add` the terminal ASKS for the secrets with hidden input; what is
+ *        pasted is not shown on screen and only the variable name (`$JH_TOKEN`) stays in the history, never the
+ *        value. Everything goes inside a subshell `( … )` (or a `& { … }` block in PowerShell): the variables only
+ *        exist in there, so they disappear at the end and ALSO if cancelled with Ctrl+C midway; no
+ *        secret is left loose in the terminal session.
  *
- * Va en el ámbito «user» (`--scope user`): las credenciales se guardan en la configuración privada de Claude Code
- * de la persona y NO en un fichero del proyecto (`.mcp.json`), que podría acabar en un repositorio. Las dos
- * cabeceras de Cloudflare Access solo se añaden para el titular y mientras el gateway esté detrás de Access.
+ * It goes in the "user" scope (`--scope user`): credentials are stored in the person's private Claude Code
+ * configuration and NOT in a project file (`.mcp.json`), which could end up in a repository. The two
+ * Cloudflare Access headers are only added for the owner and while the gateway is behind Access.
  */
 import { GATEWAY_DETRAS_DE_ACCESS, URL_PUBLICA } from "@/configuracion/sitio";
 
@@ -27,9 +27,9 @@ export type ModoComando = (typeof MODOS)[number];
 export interface OpcionesComando {
   sistema: SistemaOperativo;
   modo: ModoComando;
-  /** ¿Es el titular? Solo él necesita las cabeceras de Cloudflare Access. */
+  /** Is it the owner? Only they need the Cloudflare Access headers. */
   titular: boolean;
-  /** ¿El gateway está detrás de Access? Por defecto, lo que diga `GATEWAY_DETRAS_DE_ACCESS` (las pruebas lo fuerzan). */
+  /** Is the gateway behind Access? By default, whatever `GATEWAY_DETRAS_DE_ACCESS` says (tests force it). */
   conAccess?: boolean;
 }
 
@@ -42,7 +42,7 @@ export const OPCIONES_POR_DEFECTO: OpcionesComando = {
 export const esSistema = (v: unknown): v is SistemaOperativo => SISTEMAS.includes(v as never);
 export const esModo = (v: unknown): v is ModoComando => MODOS.includes(v as never);
 
-/** Nombre de la terminal para la etiqueta de la caja del comando. */
+/** Terminal name for the command box's label. */
 export const terminalDe = (sistema: SistemaOperativo): string =>
   sistema === "windows-powershell"
     ? "PowerShell"
@@ -50,20 +50,20 @@ export const terminalDe = (sistema: SistemaOperativo): string =>
       ? "zsh / bash"
       : "bash / zsh";
 
-/** Sistema más probable según el navegador (solo es la opción inicial: la persona puede cambiarla). */
+/** Most likely system according to the browser (it is only the initial option: the person can change it). */
 export function sistemaDetectado(agente: string): SistemaOperativo {
   if (/windows/i.test(agente)) return "windows-powershell";
   if (/macintosh|mac os/i.test(agente)) return "macos";
   return "linux";
 }
 
-/** Un secreto que el comando oculto pide en la terminal. */
+/** A secret that the hidden command asks for in the terminal. */
 interface Secreto {
   variable: string;
   etiqueta: string;
 }
 
-/** Marcadores del comando simple y secretos del oculto, en el orden en que se piden. */
+/** Placeholders of the simple command and secrets of the hidden one, in the order they are asked for. */
 function datos(
   titular: boolean,
   conAccess: boolean,
@@ -100,7 +100,7 @@ export function comandoConectar(slug: string, opciones: Partial<OpcionesComando>
   const base = `claude mcp add --scope user --transport http jhesclusa-${slug} ${URL_PUBLICA}/mcp/${slug}`;
   const oculto = modo === "oculto";
   const ps = sistema === "windows-powershell";
-  // Valor de cada cabecera: el marcador (simple) o la variable que rellenó la terminal (oculto).
+  // Value of each header: the placeholder (simple) or the variable the terminal filled in (hidden).
   const valor = (marcador: string, variable: string) => (oculto ? `$${variable}` : marcador);
   const cabecera = (nombre: string, v: string) => ` --header "${nombre}: ${v}"`;
   const llamada =
@@ -112,15 +112,15 @@ export function comandoConectar(slug: string, opciones: Partial<OpcionesComando>
 
   const variables = secretos.map((s) => s.variable);
   if (ps) {
-    // Read-Host -AsSecureString no muestra lo que se escribe (como mucho asteriscos); se convierte a texto solo
-    // para pasarlo a `claude`, y las variables se borran al terminar.
+    // Read-Host -AsSecureString does not show what is typed (at most asterisks); it is converted to text only
+    // to pass it to `claude`, and the variables are deleted at the end.
     const pedir = (s: Secreto) =>
       `$${s.variable} = [System.Net.NetworkCredential]::new("", (Read-Host "${s.etiqueta} (oculto)" -AsSecureString)).Password; `;
     return `& { ${secretos.map(pedir).join("")}${llamada}; Remove-Variable ${variables.join(", ")} }`;
   }
-  // bash y zsh: `read -rs` no muestra lo que se escribe (y restaura la terminal si se cancela con Ctrl+C).
+  // bash and zsh: `read -rs` does not show what is typed (and restores the terminal if cancelled with Ctrl+C).
   const pedir = (s: Secreto) => `printf "${s.etiqueta} (oculto): "; read -rs ${s.variable}; echo; `;
-  // El `trap` restaura la escritura y sale si se cancela con Ctrl+C: sin él, zsh (la terminal de macOS) podía dejar
-  // la terminal sin mostrar lo que se escribe.
+  // The `trap` restores input echo and exits if cancelled with Ctrl+C: without it, zsh (macOS's terminal) could leave
+  // the terminal not showing what is typed.
   return `( trap 'stty echo; exit 130' INT; ${secretos.map(pedir).join("")}${llamada}; unset ${variables.join(" ")} )`;
 }

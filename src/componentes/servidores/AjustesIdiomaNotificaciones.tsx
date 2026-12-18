@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Ajuste «Idioma de las notificaciones»: en qué idioma recibe la persona los correos del panel. Sin elegir, los
- * correos que pide desde la pantalla salen en el idioma que ve en ese momento y los avisos del sistema, en
- * castellano. Se guarda al elegir.
+ * "Notification language" setting: in which language the person receives the panel's emails. Unchosen, the
+ * emails they request from the screen come out in the language they see at that moment and system notices, in
+ * Spanish. It is stored on choosing.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -18,7 +18,7 @@ export function AjustesIdiomaNotificaciones() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando (el selector queda desactivado hasta saber el valor guardado).
+  // null = still loading (the selector stays disabled until the stored value is known).
   const [valor, setValor] = useState<Valor | null>(null);
 
   useEffect(() => {

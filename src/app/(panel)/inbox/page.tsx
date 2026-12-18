@@ -1,4 +1,4 @@
-/** Bandeja de aprobación de publicaciones. */
+/** Publication approval inbox. */
 import { Bandeja } from "@/componentes/panel/Bandeja";
 
 export default function PaginaBandeja() {

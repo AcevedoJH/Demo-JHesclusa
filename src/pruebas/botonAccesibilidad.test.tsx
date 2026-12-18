@@ -1,4 +1,4 @@
-// Botón flotante de accesibilidad del sitio público (doc 35, 2026-12-17).
+// Floating accessibility button of the public site.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -49,7 +49,7 @@ describe("botón flotante de accesibilidad", () => {
     await u.click(boton);
     expect(boton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("region", { name: "Accesibilidad" })).toBeVisible();
-    // Al abrir, el foco va al tamaño marcado.
+    // On opening, focus goes to the marked size.
     expect(screen.getByRole("radio", { name: "Normal" })).toHaveFocus();
 
     await u.click(screen.getByRole("radio", { name: "Grande" }));
@@ -67,7 +67,7 @@ describe("botón flotante de accesibilidad", () => {
       densidad: "compact",
     });
 
-    // Restablecer lo deja todo como estaba.
+    // Resetting leaves everything as it was.
     await u.click(screen.getByRole("button", { name: "Restablecer" }));
     for (const a of ["data-text", "data-contrast", "data-motion", "data-density"])
       expect(html()).not.toHaveAttribute(a);

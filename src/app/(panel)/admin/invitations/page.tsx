@@ -1,4 +1,4 @@
-/** Invitaciones: el titular y los administradores con el permiso de invitar (lo comprueba el marco del panel y, en cada petición, el servidor). */
+/** Invitations: the owner and administrators with the invite permission (checked by the panel frame and, on each request, the server). */
 import { Invitaciones } from "@/componentes/administracion/Invitaciones";
 
 export default function PaginaInvitaciones() {

@@ -1,4 +1,4 @@
-/** Demo (provisional): pública, sin pedir datos. */
+/** Demo (provisional): public, asking for no data. */
 import type { Metadata } from "next";
 import { PaginaDemo } from "@/componentes/estructura/PaginaDemo";
 

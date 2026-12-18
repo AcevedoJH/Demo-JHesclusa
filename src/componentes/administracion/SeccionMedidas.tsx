@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * «Medidas sobre la cuenta» dentro de la ficha de una persona (doc 11 §12). El titular las tiene todas; un delegado con
- * «gestionar» en Usuarios solo suspende y reactiva cuentas normales (bloquear, borrar y conservar evidencia: titular).
- * Carga la ficha (historial de medidas y declaraciones recibidas), enseña el estado y ofrece SOLO las medidas que
- * tienen sentido en cada estado (el servidor lo vuelve a comprobar):
- *   activa → suspender · bloquear (rojo)   |   suspendida → reactivar · bloquear   |   bloqueada → reactivar · borrar
+ * "Measures on the account" inside a person's profile. The owner has them all; a delegate with
+ * "manage" on Users only suspends and reactivates regular accounts (blocking, deleting and keeping evidence: owner).
+ * It loads the profile (measures history and statements received), shows the state and offers ONLY the measures that
+ * make sense in each state (the server checks again):
+ *   active → suspend · block (red)   |   suspended → reactivate · block   |   blocked → reactivate · delete
  */
 import { useEffect, useId, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -40,9 +40,9 @@ const NOMBRE_MEDIDA: Record<TipoMedida, ClaveTexto> = {
 
 interface Props {
   usuario: UsuarioListado;
-  /** Se llama tras aplicar una medida (para que la lista de cuentas se ponga al día). */
+  /** Called after applying a measure (so the accounts list updates). */
   onMedida: (id: string, resultado: ResultadoMedida) => void;
-  /** Se llama tras revisar una señal de evasión, con las que quedan pendientes. */
+  /** Called after reviewing an evasion signal, with those still pending. */
   onSenales: (id: string, pendientes: number) => void;
 }
 
@@ -54,8 +54,8 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [medida, setMedida] = useState<TipoMedida | null>(null);
   const [recarga, setRecarga] = useState(0);
-  // Quién mira: el titular puede todo; un delegado con «gestionar» en Usuarios solo suspende y reactiva, y solo a
-  // cuentas normales. Bloquear y borrar NUNCA se delegan (el servidor lo vuelve a comprobar).
+  // Who looks: the owner can do everything; a delegate with "manage" on Users only suspends and reactivates, and only
+  // regular accounts. Blocking and deleting are NEVER delegated (the server checks again).
   const yo = useUsuarioActual();
   const esTitular = yo?.rol === "owner";
   const puedeSuspender = !!yo && cumple(yo, "users_manage");
@@ -77,7 +77,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
 
   if (error) return <Alerta tipo="err">{t(error)}</Alerta>;
   if (!ficha) return null;
-  // No se ofrecen medidas sobre la propia cuenta del titular.
+  // No measures are offered on the owner's own account.
   if (ficha.esUno) return null;
 
   const estado = ficha.estado;
@@ -96,7 +96,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
             { tipo: "reactivate", peligro: false },
             { tipo: "delete", peligro: true },
           ];
-  // Quien no es el titular: sin bloquear ni borrar y, si no puede actuar sobre esta cuenta, ningún botón.
+  // Whoever is not the owner: no blocking or deleting and, if they cannot act on this account, no button.
   const ofrecidos = botones.filter(
     (b) =>
       esTitular ||
@@ -211,7 +211,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
                         await datos.usuarios.revisarSenal(s.id);
                         avisar(t("evReviewedToast"));
                         setRecarga((n) => n + 1);
-                        // La lista se entera de cuántas señales quedan sin revisar (para quitar la etiqueta).
+                        // The list learns how many signals remain unreviewed (to remove the label).
                         onSenales(
                           usuario.id,
                           ficha.senales.filter((x) => !x.revisadaEn && x.id !== s.id).length,
@@ -266,7 +266,7 @@ export function SeccionMedidas({ usuario, onMedida, onSenales }: Props) {
         onAplicada={(res) => {
           setMedida(null);
           onMedida(usuario.id, res);
-          // La ficha se vuelve a pedir (nuevo estado, historial y botones).
+          // The profile is requested again (new state, history and buttons).
           if (res.estado !== "deleted") setRecarga((n) => n + 1);
         }}
       />
@@ -283,8 +283,8 @@ const CLAVE_MOTIVO: Record<MotivoConservacion, ClaveTexto> = {
 };
 
 /**
- * Conservar una medida como evidencia (BE-14, doc 11 §12.4): no se purga a los 12 meses del levantamiento, ni el
- * historial de esa cuenta. Motivo de una lista cerrada; solo «Otro» pide escribir una nota.
+ * Keeping a measure as evidence: it is not purged 12 months after the lifting, nor is that account's
+ * history. Reason from a closed list; only "Other" asks for a note.
  */
 function Conservar({ medida, onCambio }: { medida: MedidaHistorial; onCambio: () => void }) {
   const { t } = usePreferencias();
@@ -394,7 +394,7 @@ function Conservar({ medida, onCambio }: { medida: MedidaHistorial; onCambio: ()
   );
 }
 
-/** «5 h», «3 días»…: lo justo para valorar si el alta fue casi inmediata (sospechoso) o meses después. */
+/** "5 h", "3 days"…: just enough to judge whether the sign-up was almost immediate (suspicious) or months later. */
 function tiempoLegible(horas: number): string {
   if (horas < 48) return `${horas} h`;
   const dias = Math.round(horas / 24);

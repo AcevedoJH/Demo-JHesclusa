@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-14: recuperación de contraseña por correo (`/auth/password/forgot` y `/auth/password/reset`).
+// Password recovery by email (`/auth/password/forgot` and `/auth/password/reset`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, session, user, verification } from "@/servidor/bd/esquema";
@@ -59,7 +59,7 @@ async function registrarNueva(correo: string) {
   });
 }
 
-/** Pide el enlace y espera a que el trabajo en segundo plano termine. */
+/** Requests the link and waits for the background job to finish. */
 async function pedirEnlace(correo: string, cliente = anonimo) {
   const r = await cliente.pedir("POST /auth/password/forgot", { email: correo });
   await esperarRecuperaciones();

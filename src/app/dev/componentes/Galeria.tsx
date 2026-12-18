@@ -1,6 +1,6 @@
 "use client";
 
-/** Contenido de la galería de componentes (ver page.tsx). Todo con datos de ejemplo. */
+/** Contents of the component gallery (see page.tsx). Everything with sample data. */
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -15,7 +15,7 @@ import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { useTexto } from "@/i18n/proveedor";
 
-/** Estados que se muestran como etiquetas (la clave de texto es «st_<estado>»). */
+/** States shown as labels (the text key is "st_<state>"). */
 const ESTADOS = [
   "pending_approval",
   "pending",

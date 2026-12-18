@@ -1,15 +1,15 @@
 /**
- * Esquema del flujo como SVG propio (sin imágenes externas, con los colores de los tokens y con título y
- * descripción para lectores de pantalla). El recorrido real: el agente usa un servidor MCP; el servidor
- * propone la acción a JHesclusa; la persona revisa, edita, programa y aprueba; y solo entonces el servidor
- * MCP la envía al servicio de destino. Los servicios que aún no existen llevan borde discontinuo y «Próximamente».
+ * Flow diagram as own SVG (no external images, with the tokens' colours and with a title and
+ * description for screen readers). The real route: the agent uses an MCP server; the server
+ * proposes the action to JHesclusa; the person reviews, edits, schedules and approves; and only then the MCP
+ * server sends it to the destination service. Services that do not exist yet carry a dashed border and "Coming soon".
  */
 import { moverDestelloSvg } from "@/componentes/sitio/linterna";
 interface Servicio {
   nombre: string;
-  /** Texto de «Próximamente» si el servicio aún no existe; vacío si está disponible. */
+  /** "Coming soon" text if the service does not exist yet; empty if it is available. */
   pronto: string;
-  /** Segunda línea opcional de un servicio disponible (p. ej. «Telegram / ntfy»); vacía si no hay. */
+  /** Optional second line of an available service (e.g. "Telegram / ntfy"); empty if none. */
   detalle?: string;
 }
 
@@ -24,13 +24,13 @@ interface Props {
   aprobado: string;
   servicios: Servicio[];
   pie: string;
-  /** Aviso breve que destella cuando el «paquete» animado queda aprobado (decorativo). */
+  /** Brief notice that flashes when the animated "packet" is approved (decorative). */
   aprobadoPorTi: string;
 }
 
 /**
- * Longitud aproximada de una curva de Bézier cúbica (suma de 40 tramos rectos). Sirve para saber en qué fracción
- * del recorrido está la parada en JHesclusa sin medir en el navegador (así también funciona en el servidor).
+ * Approximate length of a cubic Bézier curve (sum of 40 straight segments). It serves to know at what fraction
+ * of the route the stop at JHesclusa is without measuring in the browser (so it also works on the server).
  */
 function longitudBezier(p0: number[], p1: number[], p2: number[], p3: number[]) {
   let total = 0;
@@ -52,9 +52,9 @@ function longitudBezier(p0: number[], p1: number[], p2: number[], p3: number[]) 
 }
 
 /**
- * «Paquete» animado (decorativo): sale del agente, pasa por el servidor MCP, baja a JHesclusa y SE QUEDA QUIETO
- * un momento (la revisión y la aprobación); después sube y sigue hasta el servicio. Ciclo de 7 s: del 38 % al 56 %
- * del tiempo está parado, que es justo cuando el CSS ilumina JHesclusa y enseña «✓ aprobado».
+ * Animated "packet" (decorative): it leaves the agent, passes through the MCP server, goes down to JHesclusa and STAYS STILL
+ * for a moment (the review and approval); then it goes up and continues to the service. 7 s cycle: from 38 % to 56 %
+ * of the time it is stopped, which is exactly when the CSS lights up JHesclusa and shows "✓ approved".
  */
 function Paquete(p: {
   cy: number;
@@ -80,8 +80,8 @@ function Paquete(p: {
       <circle className="nucleo" r="4.5" />
       <animateMotion
         dur="7s"
-        // Inicio NEGATIVO: el paquete ya va «en marcha» al cargar. Con un retraso positivo se quedaba quieto en la
-        // esquina del esquema (0,0) hasta arrancar.
+        // NEGATIVE start: the packet is already "under way" on load. With a positive delay it stayed still in the
+        // diagram's corner (0,0) until starting.
         begin={`${-p.retraso}s`}
         repeatCount="indefinite"
         path={camino}
@@ -94,12 +94,12 @@ function Paquete(p: {
 }
 
 /**
- * Destello por pieza: cada caja del esquema se ilumina POR SEPARADO al pasar el ratón. Una sola definición de
- * degradado radial (`#destello-g`) sirve a todas; al mover el puntero movemos su centro (cx, cy) a la posición
- * del ratón en coordenadas del SVG, y el CSS (`.nodo-esquema:hover .destello`) solo muestra el destello de la
- * caja que está bajo el puntero. Con `pointer-events: none` el destello nunca estorba al ratón.
+ * Per-piece flash: each box of the diagram lights up SEPARATELY on mouse hover. A single radial gradient
+ * definition (`#destello-g`) serves all of them; on moving the pointer we move its centre (cx, cy) to the mouse
+ * position in SVG coordinates, and the CSS (`.nodo-esquema:hover .destello`) only shows the flash of the
+ * box under the pointer. With `pointer-events: none` the flash never gets in the mouse's way.
  */
-/** Rectángulo de destello que se superpone a una caja (misma geometría). */
+/** Flash rectangle overlaid on a box (same geometry). */
 function Destello(p: { x: number; y: number; w: number; h: number }) {
   return (
     <rect
@@ -263,8 +263,10 @@ export function DiagramaFlujo(p: Props) {
           </g>
         );
       })}
-      {/* Animación decorativa (doc 35, 2026-12-17): halo en JHesclusa, «✓ aprobado» y dos paquetes hacia los
-          dos primeros servicios disponibles. Con «menos movimiento» el CSS los oculta. */}
+      {/*
+       * Decorative animation: halo on JHesclusa, "✓ approved" and two packets towards the
+       *           first two available services. With "less motion" the CSS hides them.
+       */}
       <rect
         className="diagrama-halo"
         x="174"

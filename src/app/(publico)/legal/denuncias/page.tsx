@@ -1,8 +1,8 @@
-/** Canal público de denuncias de terceros (DSA art. 16; doc 11 §8). No exige iniciar sesión. */
+/** Public channel for third-party reports (DSA art. 16). It does not require signing in. */
 import type { Metadata } from "next";
 import { PaginaDenuncias } from "@/componentes/estructura/PaginaDenuncias";
 
-// Título y descripción propios (antes heredaban los del panel MCP). Las dos lenguas, porque la lengua se elige en el navegador.
+// Own title and description (before they inherited the MCP panel's). Both languages, because the language is chosen in the browser.
 export const metadata: Metadata = {
   title: "Notificar contenido ilícito · Report illegal content · JHesclusa",
   description:

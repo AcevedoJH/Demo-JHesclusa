@@ -1,13 +1,13 @@
 /**
- * Diccionario de textos de la interfaz (inglés).
- * Portado de la maqueta (maqueta/index.html). Las claves son idénticas en
- * es.ts y en.ts: el compilador avisa si falta alguna en un idioma.
- * Regla: ningún texto visible va escrito directamente en los componentes.
- * Los valores con «{x}» son huecos que rellena la función t() (p. ej. {n}).
+ * Dictionary of interface texts (English).
+ * Ported from the mockup (maqueta/index.html). The keys are identical in
+ * es.ts and en.ts: the compiler warns if one is missing in a language.
+ * Rule: no visible text is written directly in the components.
+ * Values with "{x}" are placeholders filled in by the t() function (e.g. {n}).
  */
 import type { ClaveTexto } from "./es";
 
-/** El inglés debe tener exactamente las mismas claves que el español. */
+/** English must have exactly the same keys as Spanish. */
 export const en: Record<ClaveTexto, string> = {
   docTitle: "JHesclusa — Mockup",
   loginTitle: "Sign in",
@@ -380,7 +380,7 @@ export const en: Record<ClaveTexto, string> = {
   invErrRegistered: "That email already has an account.",
   invErrBlocked: "That email cannot be invited.",
   invErrExists: "There is already a pending invitation for that email.",
-  // BE-16 bis: lift the block on an email (owner only; shown only if the email IS blocked).
+  // Lift the block on an email (owner only; shown only if the email IS blocked).
   unbDetected:
     "This email belongs to an account deleted on {d} for “{c}”. That is why it is blocked and cannot be invited.",
   unbOnlyOwner:

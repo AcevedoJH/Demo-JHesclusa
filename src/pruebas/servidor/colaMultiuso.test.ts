@@ -1,6 +1,6 @@
 // @vitest-environment node
-// F6 · 6.5a: las rutas de la bandeja (`/servers/:sid/posts…`) sirven también a un servidor MULTIUSO (Instagram,
-// webhook y correo, cada uno con su vista) con If-Match, sin filtrar secretos y sin lo que el MCP aún no tiene.
+// The inbox routes (`/servers/:sid/posts…`) also serve a MULTIPURPOSE server (Instagram,
+// webhook and email, each with its view) with If-Match, without leaking secrets and without what the MCP does not have yet.
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";

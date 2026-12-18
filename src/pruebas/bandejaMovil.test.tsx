@@ -1,6 +1,6 @@
-// Pruebas de la bandeja con muchas publicaciones: orden, recuentos, miniaturas, desplegables y
-// selector de publicaciones del móvil (barra fija, flechas y hoja). jsdom no aplica el CSS: se
-// comprueban la estructura, los atributos y el comportamiento.
+// Inbox tests with many publications: order, counts, thumbnails, dropdowns and the
+// mobile publication selector (fixed bar, arrows and sheet). jsdom does not apply CSS: the
+// structure, attributes and behaviour are checked.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +27,7 @@ function renderizar(fuente = crearFuenteDatosMock(0)) {
   );
 }
 
-/** Títulos de la lista, en el orden en que se ven. */
+/** Titles of the list, in the order they are seen. */
 const titulos = () =>
   Array.from(document.querySelectorAll(".list .item .t")).map((e) => e.textContent ?? "");
 const primerasPalabras = (t: string) => t.split(" ").slice(0, 2).join(" ");
@@ -46,7 +46,7 @@ describe("orden de la lista", () => {
 
   it("se puede cambiar el orden; se recuerda y se aplica la siguiente vez", async () => {
     const usuario = userEvent.setup();
-    // El orden se guarda en la cuenta (punto 8): la siguiente visita lo recupera de ella.
+    // The order is stored in the account: the next visit recovers it from there.
     const fuente = crearFuenteDatosMock(0);
     const { unmount } = renderizar(fuente);
     await screen.findByRole("button", { name: /3 ejercicios/ });
@@ -141,8 +141,8 @@ describe("desplegable propio", () => {
     renderizar();
     await screen.findByRole("button", { name: /3 ejercicios/ });
     screen.getByRole("button", { name: /Ordenar por/ }).focus();
-    await usuario.keyboard("{ArrowDown}"); // abre
-    await usuario.keyboard("{ArrowDown}{Enter}"); // «publicación más próxima primero»
+    await usuario.keyboard("{ArrowDown}"); // opens
+    await usuario.keyboard("{ArrowDown}{Enter}"); // "closest publication first"
     expect(localStorage.getItem("jah-orden-bandeja")).toBe("publish_asc");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
@@ -230,7 +230,7 @@ describe("selector de publicaciones (móvil)", () => {
     const usuario = userEvent.setup();
     renderizar();
     await screen.findByRole("button", { name: /3 ejercicios/ });
-    await usuario.click(screen.getByRole("button", { name: "Publicación siguiente" })); // «Rutina de 5 minutos»
+    await usuario.click(screen.getByRole("button", { name: "Publicación siguiente" })); // "5-minute routine"
     await usuario.click(screen.getByRole("button", { name: "Aprobar" }));
     await screen.findByText(/Aprobada: pasa a la cola/);
     await waitFor(() => expect(textoBarra()).toBe("Pendientes · 2 de 2"));

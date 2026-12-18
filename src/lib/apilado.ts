@@ -1,44 +1,44 @@
 /**
- * Cuentas de los dos efectos de scroll de la portada en móvil (doc 35): «Hoja de ruta» con la sección fijada y
- * «Qué incluye» como pila de tarjetas. Aquí vive SOLO la matemática (sin React ni DOM), para poder probarla:
- * los hooks de `componentes/sitio/EfectosScroll.tsx` la usan y se ocupan de medir y pintar.
+ * Calculations for the home page's two scroll effects on mobile: "Roadmap" with the section pinned and
+ * "What it includes" as a stack of cards. Only the maths lives here (no React or DOM), so it can be tested:
+ * the hooks of `componentes/sitio/EfectosScroll.tsx` use it and take care of measuring and painting.
  *
- * Idea común: la sección se queda fija (sticky) dentro de una «pista» más alta que la pantalla. Cuánto se ha
- * recorrido esa pista, medido en PANTALLAS (`s`), decide el estado de las tarjetas; al llegar al final de la pista la
- * sección se suelta y la página sigue. Todo depende solo de `s`, así que al subir ocurre exactamente lo inverso.
+ * Common idea: the section stays fixed (sticky) inside a "track" taller than the screen. How much of that track has been
+ * travelled, measured in SCREENS (`s`), decides the state of the cards; on reaching the end of the track the
+ * section is released and the page continues. Everything depends only on `s`, so scrolling up does exactly the reverse.
  */
 
-/** Limita `x` al intervalo [a, b]. */
+/** Clamps `x` to the interval [a, b]. */
 export const lim = (x: number, a = 0, b = 1) => Math.min(Math.max(x, a), b);
 
-/** Tiempos de la hoja de ruta, en pantallas de scroll. */
+/** Roadmap timings, in scroll screens. */
 export const HOJA = {
-  /** Pausa mínima de cada tarjeta, antes de contar sus puntos. */
+  /** Minimum pause of each card, before counting its points. */
   BASE: 0.22,
-  /** Lo que se añade a la pausa por cada punto de la tarjeta (aparecen uno a uno). */
+  /** What is added to the pause for each point on the card (they appear one by one). */
   POR_PUNTO: 0.17,
-  /** Pausa con la tarjeta ya completa, antes de que empiece a alejarse. */
+  /** Pause with the card already complete, before it starts to move away. */
   ESPERA: 0.35,
-  /** Lo que tarda en alejarse una tarjeta y subir la siguiente. */
+  /** How long a card takes to move away and the next one to rise. */
   MOVER: 0.45,
 } as const;
 
-/** Tiempos y medidas de la pila de «Qué incluye». */
+/** Timings and measures of the "What it includes" stack. */
 export const PILA = {
-  /** Pantallas de scroll que tarda cada tarjeta en llegar desde abajo. */
+  /** Scroll screens each card takes to arrive from below. */
   ENTRA: 0.55,
-  /** Pantallas de pausa tras posarse una tarjeta. */
+  /** Screens of pause after a card settles. */
   ESPERA: 0.3,
-  /** Píxeles que sube cada tarjeta anterior al posarse otra encima (para ver el borde de la pila). */
+  /** Pixels each previous card moves up when another settles on top (to show the edge of the stack). */
   PASO: 7,
 } as const;
 
-/** Duración de la pausa de una tarjeta de la hoja de ruta con `n` puntos (lectura + espera final). */
+/** Duration of the pause of a roadmap card with `n` points (reading + final wait). */
 export const pausaHoja = (n: number) => HOJA.BASE + n * HOJA.POR_PUNTO + HOJA.ESPERA;
 
 /**
- * Línea de tiempo de la hoja de ruta. `ini[i]` es cuándo empieza la pausa de la tarjeta `i`; `total` es el recorrido
- * completo de la pista. Tras cada tarjeta (menos la última) hay un tramo de movimiento.
+ * Roadmap timeline. `ini[i]` is when the pause of card `i` starts; `total` is the full travel
+ * of the track. After each card (except the last) there is a movement stretch.
  */
 export function lineaTiempoHoja(puntos: number[]): { ini: number[]; total: number } {
   const ini: number[] = [];
@@ -51,8 +51,8 @@ export function lineaTiempoHoja(puntos: number[]): { ini: number[]; total: numbe
 }
 
 /**
- * De «pantallas recorridas» a «tarjeta continua» `p` (0 … N-1; la parte decimal es el movimiento hacia la siguiente) y
- * `lee`, la fracción de lectura (0 … 1) de la tarjeta que está en pausa: es lo que va destapando sus puntos.
+ * From "screens travelled" to "continuous card" `p` (0 … N-1; the decimal part is the movement towards the next) and
+ * `lee`, the reading fraction (0 … 1) of the card in pause: it is what uncovers its points.
  */
 export function posicionHoja(
   s: number,
@@ -69,16 +69,16 @@ export function posicionHoja(
   return { p: n - 1, lee: 1 };
 }
 
-/** Cuánto está visible (0 … 1) el punto `j` de una tarjeta de `n` puntos, con `avance` (0 … 1) de lectura. */
+/** How visible (0 … 1) point `j` of a card of `n` points is, with `avance` (0 … 1) of reading. */
 export const avancePunto = (avance: number, n: number, j: number) => lim(avance * (n + 0.4) - j);
 
-/** Recorrido total de la pista de la pila, en pantallas. */
+/** Total travel of the stack's track, in screens. */
 export const totalPila = (n: number) =>
   PILA.ESPERA + Math.max(n - 1, 0) * (PILA.ENTRA + PILA.ESPERA);
 
 /**
- * Tarjetas ya posadas en la pila (0 … N-1) para `s` pantallas recorridas. La primera ya está posada al llegar; cada
- * una de las demás tarda `ENTRA` en llegar y `ESPERA` en dejarte mirarla. La parte decimal es la que va llegando.
+ * Cards already settled in the stack (0 … N-1) for `s` screens travelled. The first is already settled on arrival; each
+ * of the others takes `ENTRA` to arrive and `ESPERA` to let you look at it. The decimal part is the one arriving.
  */
 export function posicionPila(s: number, n: number): number {
   const seg = PILA.ENTRA + PILA.ESPERA;
@@ -88,8 +88,8 @@ export function posicionPila(s: number, n: number): number {
   return Math.min(Math.floor(x / seg) + lim((x % seg) / PILA.ENTRA), n - 1);
 }
 
-/** Giro de la tarjeta `i` de la pila, en grados: de 1,8° a 3,8°, con el signo alternado (la primera, a la izquierda). */
+/** Rotation of card `i` of the stack, in degrees: from 1.8° to 3.8°, with alternating sign (the first, to the left). */
 export const anguloPila = (i: number) => (i % 2 ? 1 : -1) * (1.8 + (((i * 53) % 10) / 10) * 2);
 
-/** Pequeño desvío horizontal de la tarjeta `i`, en px (de 0 a 9, signo alternado) para que asomen sus esquinas. */
+/** Small horizontal offset of card `i`, in px (from 0 to 9, alternating sign) so its corners peek out. */
 export const desvioPila = (i: number) => (i % 2 ? 1 : -1) * ((i * 37) % 10);

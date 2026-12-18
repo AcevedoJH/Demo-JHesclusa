@@ -72,7 +72,7 @@ describe("formato de las guías (lib/guias)", () => {
     expect(t.filter((x) => x.tipo === "negrita")).toHaveLength(1);
     const enlaces = t.filter((x) => x.tipo === "enlace");
     expect(enlaces.map((e) => e.tipo === "enlace" && e.externo)).toEqual([true, false]);
-    // Un enlace http (sin cifrar) o con javascript: NO se convierte en enlace.
+    // An http (unencrypted) link or one with javascript: is NOT turned into a link.
     const mal = trozosDe("[x](http://malo.com) [y](javascript:alert(1))");
     expect(mal.some((x) => x.tipo === "enlace")).toBe(false);
   });
@@ -113,7 +113,7 @@ describe("guías de «dónde consigo los datos» (tutoriales públicos)", () => 
         const texto = a.cuerpo[idioma].join("\n");
         expect(texto, `${id}/${idioma}`).not.toMatch(/\]\(http:\/\//);
         expect(texto, `${id}/${idioma}`).not.toMatch(/\]\((?!https:\/\/|\/)/);
-        // Ni un token de Meta (EAA…), ni uno de Telegram con 9+ cifras seguidas de «:», ni claves sk-/xkeysib-/re_.
+        // Neither a Meta token (EAA…), nor a Telegram one with 9+ digits followed by ":", nor sk-/xkeysib-/re_ keys.
         expect(texto, `${id}/${idioma}`).not.toMatch(
           /EAA[A-Za-z0-9]{10,}|\d{9,}:[A-Za-z0-9_-]{20,}|sk-|xkeysib-|re_[A-Za-z0-9]{10,}/,
         );
@@ -141,7 +141,7 @@ describe("guías de «dónde consigo los datos» (tutoriales públicos)", () => 
       expect(a.getAttribute("href")).toMatch(/^https:\/\//);
       expect(a.getAttribute("rel")).toContain("noopener");
     });
-    // Los nombres de campo coinciden con los del servidor multiuso.
+    // Field names match those of the multipurpose server.
     const cuerpo = container.textContent ?? "";
     expect(cuerpo).toContain("Token de acceso de Instagram");
     expect(cuerpo).toContain("ID de la cuenta de Instagram");

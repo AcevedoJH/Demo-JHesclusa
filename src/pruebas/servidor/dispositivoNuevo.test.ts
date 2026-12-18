@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Aviso de DISPOSITIVO NUEVO: cookie aleatoria por navegador, solo su huella en la base de datos, correo al entrar
-// desde un navegador desconocido (no en el primero de la cuenta) y nunca la IP ni el User-Agent entero.
+// NEW DEVICE notice: random cookie per browser, only its fingerprint in the database, email on signing in
+// from an unknown browser (not on the account's first) and never the IP nor the whole User-Agent.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAX_DISPOSITIVOS, resumirAgente } from "@/servidor/cuentas/dispositivos";
@@ -47,7 +47,7 @@ describe("aviso de dispositivo nuevo", () => {
   it("quien ya tenía una sesión abierta ANTES de que existiera el aviso (sin filas) sí avisa en su primer registro", async () => {
     const antiguo = new ClientePrueba(srv);
     await entrar(antiguo, FIREFOX);
-    // Se simula la situación previa al despliegue: la sesión sigue abierta pero no hay dispositivos guardados.
+    // The situation before deployment is simulated: the session is still open but there are no stored devices.
     await bd.delete(dispositivos);
     buzon.length = 0;
     await entrar(new ClientePrueba(srv), CHROME_WIN);
@@ -77,7 +77,7 @@ describe("aviso de dispositivo nuevo", () => {
     expect(m!.texto).toContain("Chrome en Windows");
     expect(m!.texto + m!.html).not.toContain("203.0.113.77");
     expect(m!.texto + m!.html).not.toContain("AppleWebKit");
-    expect(m!.texto).toContain("/forgot-password"); // el botón del HTML solo sale con https (producción)
+    expect(m!.texto).toContain("/forgot-password"); // the HTML button only appears with https (production)
     expect(await bd.select().from(dispositivos)).toHaveLength(2);
   });
 
@@ -138,7 +138,7 @@ describe("resumirAgente", () => {
     expect(resumirAgente("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit Safari/604")).toBe(
       "Safari en iOS",
     );
-    // Edge en móvil se anuncia como «EdgA» (Android) o «EdgiOS» (iPhone), no como «Edg».
+    // Edge on mobile announces itself as "EdgA" (Android) or "EdgiOS" (iPhone), not as "Edg".
     expect(
       resumirAgente(
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 EdgA/120.0",

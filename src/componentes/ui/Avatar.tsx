@@ -1,6 +1,6 @@
 /**
- * Avatar de una persona: el dibujo prediseñado que eligió o, si no eligió ninguno (o el id ya no existe), un círculo
- * con sus iniciales. Decorativo: el nombre siempre va escrito al lado, por eso `aria-hidden`.
+ * A person's avatar: the predesigned drawing they chose or, if they chose none (or the id no longer exists), a circle
+ * with their initials. Decorative: the name is always written beside it, hence `aria-hidden`.
  */
 import { svgAvatar, urlAvatar } from "@/lib/avatares";
 import { iniciales } from "@/lib/iniciales";
@@ -22,7 +22,7 @@ export function Avatar({
   if (imagen !== null)
     return (
       <div className={`${clases} avatar-dibujo`} aria-hidden="true" {...resto}>
-        {/* Imagen propia de marca (public/avatares): no hace falta el optimizador de Next. */}
+        {/* The brand's own image (public/avatares): the Next optimiser is not needed. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imagen} alt="" width="100%" height="100%" />
       </div>
@@ -38,7 +38,7 @@ export function Avatar({
       className={`${clases} avatar-dibujo`}
       aria-hidden="true"
       {...resto}
-      // Contenido propio de una lista cerrada (ver `svgAvatar`): nunca viene de la persona.
+      // Content from a closed list (see `svgAvatar`): it never comes from the person.
       dangerouslySetInnerHTML={{ __html: dibujo }}
     />
   );

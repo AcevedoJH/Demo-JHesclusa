@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pantalla de error inesperado (la muestra Next.js si algo falla al pintar una página).
- * No enseña detalles técnicos al usuario; ofrece reintentar.
+ * Unexpected-error screen (shown by Next.js if something fails while painting a page).
+ * It shows no technical details to the user; it offers to retry.
  */
 import { Boton } from "@/componentes/ui/Boton";
 import { SalidasPublicas } from "@/componentes/estructura/SalidasPublicas";

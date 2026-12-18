@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Pantalla de acceso (iniciar sesión). Es la versión real de la maqueta: mismo aspecto.
- * El acceso es SIMULADO (sin servidor): sirve cualquier correo con forma válida y una contraseña
- * no vacía. Cuando exista el backend, solo cambia la fuente de datos (datos/mock → API real).
+ * Sign-in screen. It is the real version of the mockup: same look.
+ * Sign-in is SIMULATED (no server): any email with a valid shape and a non-empty password
+ * works. When the backend exists, only the data source changes (datos/mock → real API).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,14 +43,14 @@ export default function PaginaLogin() {
   const datos = useDatos();
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
-  // Mensaje de error a mostrar (null = ninguno).
+  // Error message to show (null = none).
   const [error, setError] = useState<ClaveTexto | null>(null);
-  // Bloqueo por demasiados intentos: cuenta atrás de ESA cuenta. Sobrevive a recargar la página (sessionStorage) y
-  // solo se ve mientras el correo escrito sea el de la cuenta bloqueada: con otro correo, el formulario va normal.
+  // Block for too many attempts: countdown for THAT account. It survives reloading the page (sessionStorage) and
+  // is only seen while the email typed is that of the blocked account: with another email, the form works normally.
   const [bloqueo, setBloqueo] = useState<BloqueoGuardado | null>(null);
   useEffect(() => {
-    // Se restaura DESPUÉS de hidratar (en el servidor no existe sessionStorage): leerlo al renderizar daría un
-    // HTML distinto en servidor y navegador. Por eso aquí sí hace falta cambiar el estado desde el efecto.
+    // It is restored AFTER hydrating (sessionStorage does not exist on the server): reading it while rendering would give
+    // different HTML on server and browser. That is why changing the state from the effect is needed here.
     const guardado = leerBloqueo(Date.now());
     if (guardado) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restaurar lo guardado tras hidratar (ver arriba)
@@ -58,7 +58,7 @@ export default function PaginaLogin() {
       setCorreo(guardado.correo);
     }
   }, []);
-  // Si se llegó aquí porque el panel cerró la sesión por inactividad, se dice (una sola vez: se borra al leerlo).
+  // If the person got here because the panel closed the session for inactivity, it is said (only once: it is cleared when read).
   useEffect(() => {
     try {
       if (sessionStorage.getItem(CLAVE_MOTIVO_SALIDA) === "idle") {
@@ -66,7 +66,7 @@ export default function PaginaLogin() {
         avisar(t("idleClosed"));
       }
     } catch {
-      /* sin almacenamiento */
+      /* no storage */
     }
   }, [avisar, t]);
   const bloqueado = bloqueo !== null && normalizarCorreo(correo) === bloqueo.correo;
@@ -75,21 +75,21 @@ export default function PaginaLogin() {
     setBloqueo(null);
   }, []);
   const [enviando, setEnviando] = useState(false);
-  // Si se vuelve del proveedor sin haber entrado, el servidor deja aquí el motivo (`?social=`).
+  // If one returns from the provider without having signed in, the server leaves the reason here (`?social=`).
   const retornoSocial = mensajeSocial(useRetornoSocial());
-  // Segundo paso (2FA): la contraseña ya era correcta y falta el código de la app o uno de recuperación.
+  // Second step (2FA): the password was already correct and the app's code or a recovery one is missing.
   const [pideCodigo, setPideCodigo] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [conRecuperacion, setConRecuperacion] = useState(false);
-  // Quien eligió el código por correo no usa aplicación ni códigos de recuperación: se le manda el código al entrar.
+  // Whoever chose the email code uses neither app nor recovery codes: the code is sent on signing in.
   const [porCorreo, setPorCorreo] = useState(false);
 
-  // Si ya hay una sesión abierta, no tiene sentido ver el acceso: se va directamente a la bandeja.
+  // If a session is already open, seeing sign-in makes no sense: it goes straight to the inbox.
   useEffect(() => {
     if (sesion.estado === "autenticado") router.replace(destinoTrasLogin());
   }, [sesion.estado, router]);
 
-  /** Muestra el motivo del fallo; con «demasiados intentos» dice cuánto hay que esperar. */
+  /** Shows the reason for the failure; with "too many attempts" it says how long to wait. */
   function alFallar(err: unknown) {
     const segundos = err instanceof ErrorFuente ? err.detalle.esperarSegundos : undefined;
     if (err instanceof ErrorFuente && err.codigo === "demasiadas_peticiones") {
@@ -106,7 +106,7 @@ export default function PaginaLogin() {
     } else setError("errGeneric");
   }
 
-  // Envío del formulario de correo y contraseña (primer paso).
+  // Submission of the email and password form (first step).
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
     setError(null);
@@ -120,14 +120,14 @@ export default function PaginaLogin() {
         if (r.metodo === "email") void datos.acceso.enviarCodigoCorreo().catch(alFallar);
       } else setError("loginError");
     } catch (err) {
-      // Demasiados intentos (límite del servidor): se dice con claridad; el resto, como un fallo general.
+      // Too many attempts (server limit): said clearly; the rest, as a general failure.
       alFallar(err);
     } finally {
       setEnviando(false);
     }
   }
 
-  // Segundo paso: el código de 6 dígitos de la aplicación o un código de recuperación.
+  // Second step: the 6-digit code from the app or a recovery code.
   async function alEnviarCodigo(evento: FormEvent) {
     evento.preventDefault();
     setError(null);
@@ -149,7 +149,7 @@ export default function PaginaLogin() {
     }
   }
 
-  /** Vuelve al primer paso (por si se equivocó de cuenta). */
+  /** Back to the first step (in case they got the account wrong). */
   function volver() {
     setPideCodigo(false);
     setCodigo("");

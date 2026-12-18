@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-16 b4: las cuatro medidas manuales del titular (suspender, reactivar, bloquear, borrar) con sus EFECTOS reales.
+// The owner's four manual measures (suspend, reactivate, block, delete) with their real EFFECTS.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -58,7 +58,7 @@ async function entrarComo(correo: string): Promise<ClientePrueba> {
 const persona = async (id = ana) => (await bd.select().from(user).where(eq(user.id, id)))[0];
 
 const EXPL = "Hemos comprobado contenido que incumple las Condiciones de uso.";
-/** Una medida: el titular confirma su contraseña (se gasta con cada una) y la pide. */
+/** A measure: the owner confirms their password (spent with each one) and requests it. */
 async function medida(
   accion: "suspend" | "reactivate" | "block" | "delete",
   cuerpo: unknown,
@@ -159,10 +159,10 @@ describe("suspender", () => {
     const p = await persona();
     expect(p.estado).toBe("suspended");
     expect(p.suspendidoEn).toBeInstanceOf(Date);
-    // Su sesión ya no vale.
+    // Their session is no longer valid.
     expect((await sesionAna.pedir("GET /me")).status).toBe(401);
     expect(await bd.select().from(session).where(eq(session.userId, ana))).toHaveLength(0);
-    // Historial (solo añadir) con lo que vio la persona y la nota interna recortada; huella, no correo.
+    // History (append-only) with what the person saw and the internal note trimmed; fingerprint, not email.
     const [m] = await bd.select().from(medidasCuenta);
     expect(m).toMatchObject({
       cuenta: ana,
@@ -274,9 +274,9 @@ describe("reactivar", () => {
 
 describe("borrar", () => {
   it("solo si está bloqueada, y pide las dos casillas y el correo", async () => {
-    expect((await medida("delete", borr())).status).toBe(409); // activa
+    expect((await medida("delete", borr())).status).toBe(409); // active
     await medida("suspend", susp());
-    expect((await medida("delete", borr())).status).toBe(409); // suspendida
+    expect((await medida("delete", borr())).status).toBe(409); // suspended
     await medida("block", bloq());
     expect((await medida("delete", borr({ irreversible: false }))).status).toBe(422);
     expect((await medida("delete", borr({ evidence_considered: undefined }))).status).toBe(422);
@@ -293,7 +293,7 @@ describe("borrar", () => {
     expect(r.cuerpo).toMatchObject({ id: ana, deleted: true });
     expect(await persona()).toBeUndefined();
     expect(await bd.select().from(session).where(eq(session.userId, ana))).toHaveLength(0);
-    // Quedan el historial (sin FK) y la huella bloqueada; nunca el correo en claro.
+    // The history (without FK) and the blocked fingerprint remain; never the plaintext email.
     const historial = await bd.select().from(medidasCuenta);
     expect(historial.map((m) => m.tipo)).toEqual(
       expect.arrayContaining(["suspend", "block", "delete"]),
@@ -304,9 +304,9 @@ describe("borrar", () => {
     expect(bloqueado).toMatchObject({ huella: h, categoria: "fraud" });
     const todo = JSON.stringify([historial, bloqueado, await bd.select().from(auditoria)]);
     expect(todo.toLowerCase()).not.toContain("ana.lopez");
-    // La huella es la misma aunque el correo se escriba con otras mayúsculas…
+    // The fingerprint is the same even if the email is written with other capitals…
     expect(huellaCorreo(srv.claveSello, "ANA.LOPEZ@EJEMPLO.COM")).toBe(h);
-    // …y NO es un SHA-256 simple (no se puede «adivinar» sin la clave).
+    // …and it is NOT a plain SHA-256 (it cannot be "guessed" without the key).
     expect(h).not.toBe(
       (await import("node:crypto"))
         .createHash("sha256")
@@ -383,7 +383,7 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     expect((r.cuerpo as { servers_pending: number }).servers_pending).toBe(0);
     expect(mcp.pausados.has(perfil)).toBe(true);
     expect((await fila()).pausadoEn).not.toBeNull();
-    // Temporal: el servidor sigue ahí (no se cancela ni se borra).
+    // Temporary: the server is still there (neither cancelled nor deleted).
     expect(mcp.perfilesVivos.has(perfil)).toBe(true);
     expect((await medida("reactivate", reac())).status).toBe(200);
     expect(mcp.pausados.has(perfil)).toBe(false);
@@ -396,11 +396,11 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     expect(on.status).toBe(200);
     expect(mcp.pausados.has(perfil)).toBe(true);
     expect((await fila()).pausadoEn).not.toBeNull();
-    // Quitarla reanuda, salvo que la CUENTA esté suspendida (moderación manda).
+    // Lifting it resumes, unless the ACCOUNT is suspended (moderation rules).
     const off = await c.pedir("PUT /me/settings", { preferences: { pause: { active: false } } });
     expect(off.status).toBe(200);
     expect(mcp.pausados.has(perfil)).toBe(false);
-    // El reconciliador periódico también la aplica si el MCP no estaba al guardar.
+    // The periodic reconciler also applies it if the MCP was not up when saving.
     await c.pedir("PUT /me/settings", { preferences: { pause: { active: true } } });
     await bd.update(servidoresMcp).set({ pausadoEn: null });
     mcp.pausados.clear();
@@ -425,7 +425,7 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     expect((await fila()).pausadoEn).toBeNull();
     const acciones = (await bd.select().from(auditoria)).map((a) => a.accion);
     expect(acciones).toContain("cuenta.pausa_pendiente");
-    // El MCP vuelve (mismo puerto no se puede reutilizar: se arranca otro y se apunta el servicio a él).
+    // The MCP comes back (the same port cannot be reused: another is started and the service is pointed at it).
     const otro = new McpMultiusoFalso();
     otro.perfilesUnicos = true;
     await otro.iniciar();
@@ -435,7 +435,7 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     expect(hecho).toMatchObject({ pausados: 1, pendientes: 0 });
     expect(otro.pausados.has(perfil)).toBe(true);
     expect((await fila()).pausadoEn).not.toBeNull();
-    // Ya conciliado: otra pasada no llama a nadie.
+    // Already reconciled: another pass calls nobody.
     const antes = otro.peticiones.length;
     expect(await conciliarPausaTodas(srv)).toMatchObject({ pausados: 0, reanudados: 0 });
     expect(otro.peticiones.length).toBe(antes);
@@ -466,7 +466,7 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
     });
     const ext = async () =>
       (await bd.select().from(servidoresMcp)).find((x) => x.origen === "external");
-    // Suspender (temporal) no los toca.
+    // Suspending (temporary) does not touch them.
     await medida("suspend", susp());
     expect((await ext())?.desactivadoPorTitular).toBe(false);
     await medida("block", bloq());
@@ -491,8 +491,8 @@ describe("pausa de los servidores al suspender, bloquear o reactivar (P-1)", () 
 describe("concurrencia", () => {
   it("dos suspensiones a la vez sobre la misma cuenta: una gana y la otra recibe 409", async () => {
     await titular.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
-    // Dos «navegadores» del titular con su propia confirmación. (Con el 2FA activo el login pediría un segundo
-    // paso, así que se quita un instante solo para abrir la segunda sesión.)
+    // Two owner "browsers" with their own confirmation. (With 2FA on, login would ask for a second
+    // step, so it is removed for a moment just to open the second session.)
     await bd.update(user).set({ twoFactorEnabled: false }).where(eq(user.rol, "owner"));
     const otro = await entrarComo(CORREO_TITULAR);
     await activarDosFactoresDelTitular(bd);

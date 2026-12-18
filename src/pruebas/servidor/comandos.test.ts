@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Comandos de administración: crear al titular y registrar servidores MCP (con PGlite y un MCP falso).
+// Administration commands: create the owner and register MCP servers (with PGlite and a fake MCP).
 import { activarDosFactoresDelTitular } from "./ayudasHttp";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ function entorno(): EntornoCli {
   return {
     bd,
     boveda,
-    // En las pruebas «el teclado» es un diccionario por etiqueta.
+    // In tests "the keyboard" is a dictionary by label.
     secreto: async (etiqueta) => {
       const clave = Object.keys(secretos).find((k) => etiqueta.includes(k));
       if (!clave) throw new Error(`Secreto no previsto: ${etiqueta}`);
@@ -233,7 +233,7 @@ describe("comando servidor", () => {
       expect(boveda.descifrar(fila.tokenMcpCifrado!, `servidor:${fila.id}:token_mcp`)).toBe(
         TOKEN_MCP_PRUEBA,
       );
-      // El contexto ata cada valor a su uso: el token del MCP NO se puede leer como si fuera el de administración.
+      // The context binds each value to its use: the MCP's token CANNOT be read as if it were the administration one.
       expect(() =>
         boveda.descifrar(fila.tokenMcpCifrado!, `servidor:${fila.id}:token_admin`),
       ).toThrow();
@@ -393,7 +393,7 @@ describe("comando restablecer-clave (emergencia del titular)", () => {
 
   it("el 2FA se conserva salvo que se pida --quitar-2fa; entonces se desactiva y queda anotado", async () => {
     await titular();
-    // El helper activa el flag del usuario y le da UNA aplicación autenticadora confirmada (una fila en `two_factor`).
+    // The helper enables the user's flag and gives them ONE confirmed authenticator app (a row in `two_factor`).
     await activarDosFactoresDelTitular(bd);
     secretos.Contraseña = NUEVA;
 
@@ -438,7 +438,7 @@ describe("comando token-instagram (caducidad del token)", () => {
   it("--emitido anota o corrige la fecha sin pedir ningún secreto y queda en la auditoría", async () => {
     await titular();
     await servidor();
-    secretos = {}; // si pidiera un secreto, la prueba fallaría
+    secretos = {}; // if it asked for a secret, the test would fail
     await token("--emitido", hace(5));
     const [fila] = await bd.select().from(servidoresMcp);
     expect(fila.tokenExternoEmitidoEn).toBe(hace(5));

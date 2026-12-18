@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Pestañas en forma de píldora (filtros de la bandeja y secciones de una pantalla). Es una lista de botones con
- * la semántica de «tablist» para los lectores de pantalla.
+ * Pill-shaped tabs (inbox filters and sections of a screen). It is a list of buttons with
+ * the "tablist" semantics for screen readers.
  *
- * Si se da `idBase`, siguen el patrón completo de pestañas de WAI-ARIA: cada pestaña enlaza con su panel
- * (`aria-controls` → `<idBase>-panel-<valor>`, que lo pinta quien las usa con `idPanel`), solo la activa entra
- * en el orden del Tab y se navega con las flechas, Inicio y Fin (la pestaña se activa al enfocarla).
+ * If `idBase` is given, they follow the full WAI-ARIA tabs pattern: each tab links to its panel
+ * (`aria-controls` → `<idBase>-panel-<value>`, which whoever uses them renders with `idPanel`), only the active one enters
+ * the Tab order and navigation is with the arrows, Home and End (the tab activates on being focused).
  */
 import { useRef, type KeyboardEvent } from "react";
 
@@ -20,13 +20,13 @@ interface Props<T extends string> {
   activa: T;
   onCambio: (valor: T) => void;
   etiqueta: string;
-  /** Activa el patrón completo y fija los identificadores (`<idBase>-tab-<valor>` y `<idBase>-panel-<valor>`). */
+  /** Activates the full pattern and sets the identifiers (`<idBase>-tab-<value>` and `<idBase>-panel-<value>`). */
   idBase?: string;
 }
 
-/** Identificador del panel que controla la pestaña de un `valor` (para que el panel lo lleve como `id`). */
+/** Identifier of the panel controlled by the tab of a `valor` (so the panel carries it as `id`). */
 export const idPanel = (idBase: string, valor: string) => `${idBase}-panel-${valor}`;
-/** Identificador de la pestaña de un `valor` (para `aria-labelledby` del panel). */
+/** Identifier of the tab of a `valor` (for the panel's `aria-labelledby`). */
 export const idPestana = (idBase: string, valor: string) => `${idBase}-tab-${valor}`;
 
 export function Pestanas<T extends string>({

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// «Mis declaraciones» (BE-6, paso 6.7): listado y exportación propios, revocación visible y verificación de la cadena.
+// "My declarations": own listing and export, visible revocation and chain verification.
 import { eq, sql } from "drizzle-orm";
 import { comprobarServidor } from "@/servidor/mcp/salud";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

@@ -1,8 +1,8 @@
 /**
- * Plantilla automática del texto que verá la persona (doc 11 §12.2): saludo + hecho de la categoría + consecuencia de
- * la medida. Se rellena sola al elegir la categoría o el resultado; el titular puede editarla. Es una función pura:
- * recibe `t` (el traductor) para que sirva en español e inglés. Mismo contenido que la maqueta (`tplText`).
- * El sistema añade SIEMPRE, fuera de este texto, la categoría, que decide una persona y cómo reclamar.
+ * Automatic template of the text the person will see: greeting + the category's fact + the consequence of
+ * the measure. It fills itself in when the category or the outcome is chosen; the owner can edit it. It is a pure function:
+ * it receives `t` (the translator) so it works in Spanish and English. Same content as the mockup (`tplText`).
+ * The system ALWAYS adds, outside this text, the category, which a person decides, and how to appeal.
  */
 import type { ClaveTexto } from "@/i18n/es";
 import { CATEGORIAS_MODERACION } from "./categoriasModeracion";
@@ -13,7 +13,7 @@ export function plantillaMedida(
   t: Traductor,
   tipo: "suspend" | "block" | "reactivate",
   categoria: string,
-  /** Con `reactivate`: el aviso que se registra (1, 2…); 0 = reactivar sin aviso. */
+  /** With `reactivate`: the warning being recorded (1, 2…); 0 = reactivate without a warning. */
   avisoNuevo = 0,
 ): string {
   if (tipo === "reactivate") {

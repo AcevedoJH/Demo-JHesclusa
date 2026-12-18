@@ -1,12 +1,12 @@
 /**
- * «Descargar mis datos» en CSV (punto 14, 2026-12-16): el mismo contenido que el JSON, aplanado en dos columnas
- * (`campo`, `valor`) para abrirlo en una hoja de cálculo. Cada valor suelto del JSON es una fila y su `campo` es la
- * ruta hasta él: `cuenta.correo`, `servidores[0].nombre`, `tokens[2].estado`…
+ * "Download my data" as CSV: the same content as the JSON, flattened into two columns
+ * (`campo`, `valor`) to open it in a spreadsheet. Each loose value of the JSON is a row and its `campo` is the
+ * path to it: `cuenta.correo`, `servidores[0].nombre`, `tokens[2].estado`…
  *
- * Dos precauciones:
- *  - Comillas: todo campo con coma, comillas o salto de línea va entre comillas dobles (RFC 4180).
- *  - Inyección de fórmulas: una hoja de cálculo ejecuta como fórmula lo que empiece por `=`, `+`, `-`, `@`, tabulador
- *    o retorno de carro; esos valores se escriben con un apóstrofo delante, y así se ven como texto.
+ * Two precautions:
+ *  - Quotes: every field with a comma, quotes or line break goes between double quotes (RFC 4180).
+ *  - Formula injection: a spreadsheet runs as a formula whatever starts with `=`, `+`, `-`, `@`, tab
+ *    or carriage return; those values are written with an apostrophe in front, so they are seen as text.
  */
 
 function celda(valor: string): string {
@@ -14,7 +14,7 @@ function celda(valor: string): string {
   return /[",\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
 }
 
-/** Recorre el JSON y apunta una fila por cada valor suelto (los objetos y listas vacíos también, como `[]`/`{}`). */
+/** Walks the JSON and records a row for each loose value (empty objects and lists too, as `[]`/`{}`). */
 function aplanar(valor: unknown, ruta: string, filas: [string, string][]): void {
   if (Array.isArray(valor)) {
     if (valor.length === 0) filas.push([ruta, "[]"]);
@@ -28,7 +28,7 @@ function aplanar(valor: unknown, ruta: string, filas: [string, string][]): void 
   }
 }
 
-/** Convierte un objeto (el de «mis datos») en el texto de un CSV `campo,valor`, con saltos de línea CRLF. */
+/** Turns an object (that of "my data") into the text of a `campo,valor` CSV, with CRLF line breaks. */
 export function aCsv(contenido: unknown): string {
   const filas: [string, string][] = [];
   aplanar(contenido, "", filas);

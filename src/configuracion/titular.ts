@@ -1,9 +1,9 @@
 /**
- * Datos públicos del titular del servicio (para las páginas legales).
- * Es el ÚNICO sitio del código con datos del titular: al reutilizar el proyecto
- * como plantilla, solo se cambia este archivo (doc 09).
- * Domicilio con número de calle, sin piso ni puerta (decisión del titular, 2026-12-04; doc 09).
- * El NIF se publica por decisión del titular (2026-12-04; art. 10.1.e LSSI-CE).
+ * Public data of the service's owner (for the legal pages).
+ * It is the ONLY place in the code with the owner's data: when reusing the project
+ * as a template, only this file is changed.
+ * Address with street number, without floor or door (the owner's decision).
+ * The tax ID is published by the owner's decision (art. 10.1.e LSSI-CE).
  */
 export const TITULAR = {
   nombre: "Javier Acevedo Herrera",

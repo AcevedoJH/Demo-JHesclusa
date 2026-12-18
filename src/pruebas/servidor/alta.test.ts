@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Alta de servidores de la plataforma desde el panel (BE-5, paso 5.6): reautenticación reciente, comprobaciones antes
-// de guardar, tokens cifrados y solo para el titular.
+// Registering platform servers from the panel: recent re-authentication, checks before
+// saving, encrypted tokens and owner only.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaServidor } from "@/datos/http/esquemas";
@@ -47,7 +47,7 @@ async function entrar(): Promise<ClientePrueba> {
   await activarDosFactoresDelTitular(bd);
   return c;
 }
-/** Entra y confirma la contraseña (lo que hace la interfaz antes del alta). */
+/** Signs in and confirms the password (what the interface does before registering). */
 async function entrarConfirmado(): Promise<ClientePrueba> {
   const c = await entrar();
   expect((await c.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA })).status).toBe(204);
@@ -71,7 +71,7 @@ describe("POST /auth/reauth", () => {
     const c = await entrar();
     const mal = await c.pedir("POST /auth/reauth", { password: "incorrecta" });
     expect([mal.status, mal.cuerpo.code]).toEqual([403, "reauth_failed"]);
-    // Sin confirmar, el alta se rechaza.
+    // Without confirming, the registration is rejected.
     const sin = await c.pedir("POST /servers", cuerpo());
     expect([sin.status, sin.cuerpo.code]).toEqual([403, "reauth_required"]);
     const bien = await c.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
@@ -142,7 +142,7 @@ describe("POST /servers (servidor de la plataforma)", () => {
       TOKEN_ADMIN_PRUEBA,
     );
     expect(f.tokenExternoEmitidoEn).toBe("2026-11-20");
-    expect(f.ultimoEstado).toBe("online"); // ya comprobado al darlo de alta
+    expect(f.ultimoEstado).toBe("online"); // already checked on registering
     const reg = (await bd.select().from(auditoria)).find((a) => a.accion === "servidor.registrar");
     expect(reg?.detalles).toEqual({
       slug: "instagram-recuperafit",
@@ -150,7 +150,7 @@ describe("POST /servers (servidor de la plataforma)", () => {
       via: "panel",
     });
     expect(JSON.stringify(await bd.select().from(auditoria))).not.toContain(TOKEN_ADMIN_PRUEBA);
-    // Y aparece en la lista.
+    // And it appears in the list.
     const lista = await c.pedir("GET /servers");
     expect(lista.cuerpo.items.map((s: { id: string }) => s.id)).toContain(r.cuerpo.id);
   });
@@ -161,10 +161,10 @@ describe("POST /servers (servidor de la plataforma)", () => {
     delete minimo.category;
     delete minimo.mcp_url;
     delete minimo.mcp_token;
-    // Sin categoría: «redes sociales»; sin slug: sale del nombre.
+    // Without a category: "social networks"; without a slug: it comes from the name.
     const defecto = await c.pedir("POST /servers", minimo);
     expect(defecto.cuerpo).toMatchObject({ slug: "instagram-recuperafit", category: "social" });
-    // Con slug y categoría a mano.
+    // With a slug and category by hand.
     const r = await c.pedir("POST /servers", { ...minimo, slug: "mi-servidor", category: "otros" });
     expect(r.cuerpo).toMatchObject({ slug: "mi-servidor", category: "otros" });
     expect((await filas()).every((f) => f.urlMcp === null)).toBe(true);
@@ -195,7 +195,7 @@ describe("POST /servers (servidor de la plataforma)", () => {
       [{ token: "corto" }, "token"],
       [{ url: "ftp://interno" }, "url"],
       [{ url: "http://u:p@interno:3001" }, "url"],
-      [{ mcp_token: undefined }, "mcp_url"], // la dirección del MCP sin su token
+      [{ mcp_token: undefined }, "mcp_url"], // the MCP address without its token
       [{ mcp_token: "x".repeat(10) }, "mcp_token"],
       [{ mcp_token: TOKEN_ADMIN_PRUEBA }, "mcp_token"],
       [{ mcp_url: "no es una url" }, "mcp_url"],
@@ -251,7 +251,7 @@ describe("POST /servers (servidor de la plataforma)", () => {
     const [despues] = await filas();
     expect(despues.tokenAdminCifrado).toBe(antes.tokenAdminCifrado);
     expect(despues.nombre).toBe("Instagram RecuperaFit");
-    // Máximo por persona.
+    // Maximum per person.
     for (let i = 0; i < MAX_SERVIDORES_POR_PERSONA - 1; i++) {
       await registrarServidorCola(bd, srv.boveda, {
         propietario: idTitular,

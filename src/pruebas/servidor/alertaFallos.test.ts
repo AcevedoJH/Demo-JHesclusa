@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Correo cuando una publicación FALLA (Preferencias → Avisos): al instante, resumen diario o nada; sin repetir.
+// Email when a publication FAILS (Preferences → Notices): instantly, daily summary or nothing; without repeating.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { guardarAjustes } from "@/servidor/ajustes/servicio";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -83,10 +83,10 @@ describe("aviso de publicación fallida (por defecto: al instante)", () => {
     expect(m.texto).toContain("El token de Instagram no es válido");
     expect(JSON.stringify(m)).not.toContain("SECRETO-DEL-PIE");
     expect(JSON.stringify(m)).not.toContain(j.id);
-    // Segunda pasada: ya avisado.
+    // Second pass: already notified.
     await avisarFallosDePublicacion(srv);
     expect(correo.enviados).toHaveLength(1);
-    // Otro fallo nuevo → otro correo.
+    // Another new failure → another email.
     fallo();
     await avisarFallosDePublicacion(srv);
     expect(correo.enviados).toHaveLength(2);

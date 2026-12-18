@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Ajuste de la papelera: cuántos días se conserva una publicación en ella antes de eliminarse para
- * siempre (7, 14, 30, 60 o 90; por defecto 30; sin «nunca», RGPD art. 5.1.e). Se guarda al elegir.
- * El borrado automático lo ejecuta el servidor (doc 26, MCP-07); aquí solo se elige el plazo.
+ * Trash setting: how many days a publication is kept in it before being deleted for
+ * good (7, 14, 30, 60 or 90; default 30; no "never", GDPR art. 5.1.e). It is stored on choosing.
+ * The automatic deletion is run by the server; here only the period is chosen.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -17,7 +17,7 @@ export function AjustesPapelera() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando (el selector queda desactivado hasta saber el valor guardado).
+  // null = still loading (the selector stays disabled until the stored value is known).
   const [dias, setDias] = useState<DiasPapelera | null>(null);
 
   useEffect(() => {

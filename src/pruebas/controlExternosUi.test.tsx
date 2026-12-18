@@ -1,4 +1,4 @@
-// Control del titular sobre los servidores externos (BE-6, paso 6.8): lista de todos, desactivar, bloquear dominios.
+// Owner's control over external servers: list of all, deactivate, block domains.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +21,7 @@ const USUARIO = { correo: "usuario@ejemplo.com", nombre: "Usuario", rol: "user",
 
 function renderizar(pantalla: React.ReactNode, persona = TITULAR, fuente?: FuenteDatos) {
   sessionStorage.setItem("jah-sesion-demo", JSON.stringify(persona));
-  // La fuente de acceso lee la sesión al crearse: tiene que crearse DESPUÉS de dejarla guardada.
+  // The access source reads the session on creation: it has to be created AFTER saving it.
   const datos = fuente ?? crearFuenteDatosMock(0);
   return render(
     <Proveedores>
@@ -77,7 +77,7 @@ describe("pantalla Servidores", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Desactivar este servidor para todos",
     });
-    expect(within(modal).queryByRole("checkbox")).toBeNull(); // nunca «No volver a mostrar»
+    expect(within(modal).queryByRole("checkbox")).toBeNull(); // never "Do not show again"
     await usuario.click(within(modal).getByRole("button", { name: "Desactivar" }));
     expect(await within(region).findByText("Desactivado por el titular")).toBeInTheDocument();
     await usuario.click(within(region).getByRole("button", { name: "Reactivar: Notas de Marta" }));

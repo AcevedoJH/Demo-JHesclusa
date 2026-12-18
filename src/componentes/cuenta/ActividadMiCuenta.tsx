@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Mi cuenta → Seguridad → «Actividad de mi cuenta» (punto 10 del plan de ajustes, 2026-12-16). La persona ve los
- * últimos movimientos importantes de SU cuenta para detectar algo que no hizo ella: entradas, dispositivos nuevos,
- * cambios de correo o de verificación en dos pasos, sesiones cerradas, tokens y servidores. Es un resumen: sin IP
- * ni intentos fallidos (eso lo ve solo el titular; decisión 2026-12-12). Se carga al pulsar el botón.
+ * My account → Security → "My account activity". The person sees the latest
+ * important events of THEIR account to detect something they did not do: sign-ins, new devices,
+ * email or two-step verification changes, closed sessions, tokens and servers. It is a summary: no IP
+ * or failed attempts (only the owner sees those). It loads when the button is pressed.
  */
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -16,7 +16,7 @@ import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 
-/** Texto de cada acción que la persona puede ver (la lista cerrada del servidor). */
+/** Text of each action the person can see (the server's closed list). */
 const TEXTO_ACCION: Record<string, ClaveTexto> = {
   "acceso.login": "actLogin",
   "acceso.login_2fa": "actLogin2fa",

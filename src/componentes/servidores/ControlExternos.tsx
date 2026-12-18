@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Control del TITULAR sobre los servidores externos de toda la plataforma (BE-6, paso 6.8): ver los de todas las
- * personas, desactivar uno para todos y bloquear un dominio entero (con sus subdominios). Surte efecto al instante:
- * el gateway, «Explorar» y la salud dejan de contactar con él. Las confirmaciones nunca ofrecen «No volver a mostrar».
+ * The OWNER's control over the whole platform's external servers: see those of all
+ * people, disable one for everybody and block an entire domain (with its subdomains). It takes effect instantly:
+ * the gateway, "Explore" and health stop contacting it. Confirmations never offer "Do not show again".
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -37,7 +37,7 @@ export function ControlExternos() {
   const [motivo, setMotivo] = useState("");
   const [errorForm, setErrorForm] = useState<ClaveTexto | null>(null);
 
-  // Cada vez que cambia `version` se vuelve a leer (al abrir y después de cada acción).
+  // Each time `version` changes it is read again (on opening and after each action).
   const [version, setVersion] = useState(0);
   const cargar = useCallback(() => setVersion((v) => v + 1), []);
 

@@ -1,15 +1,15 @@
 /**
- * Un servidor MCP FALSO para las pruebas: un servidor HTTP de verdad (en un puerto libre) que cumple el
- * contrato de la API de administración del doc 05 con las mismas respuestas y errores que el MCP real
+ * A FAKE MCP server for tests: a real HTTP server (on a free port) that fulfils the
+ * administration API contract with the same responses and errors as the real MCP
  * (v1.3.0: `{ jobs, next_cursor }`, `{ error: "precondition_failed", current_version }`, SSE…).
- * Así se prueban de verdad `fetch`, las cabeceras y el flujo de eventos, sin Instagram ni Docker.
+ * This way `fetch`, headers and the event stream are really tested, without Instagram or Docker.
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
 export const TOKEN_ADMIN_PRUEBA = "t".repeat(40);
-/** `MCP_AUTH_TOKEN` del servidor falso (el de su endpoint MCP, DISTINTO del de administración). */
+/** `MCP_AUTH_TOKEN` of the fake server (that of its MCP endpoint, DIFFERENT from the administration one). */
 export const TOKEN_MCP_PRUEBA = "m".repeat(40);
 
 type Estado = "pending_approval" | "rejected" | "pending" | "processing" | "published" | "failed";
@@ -62,11 +62,11 @@ export interface Peticion {
 export class McpFalso {
   jobs: JobFalso[] = [];
   peticiones: Peticion[] = [];
-  /** Si se pone, TODAS las respuestas (menos SSE) devuelven este estado (para simular fallos del MCP). */
+  /** If set, ALL responses (except SSE) return this status (to simulate MCP failures). */
   forzarEstado: number | null = null;
-  /** Si se pone, «aprobar» responde 422 como el MCP real cuando el archivo ya no cumple (MCP-10). */
+  /** If set, "approve" answers 422 like the real MCP when the file no longer complies. */
   rechazarMedioAlAprobar = false;
-  /** Capacidades que dice tener el servidor en su manifiesto (para probar un servidor que no es de cola). */
+  /** Capabilities the server claims in its manifest (to test a server that is not a queue one). */
   capacidades: string[] = ["approval-queue"];
   private servidor!: Server;
   private sse = new Set<ServerResponse>();
@@ -93,7 +93,7 @@ export class McpFalso {
     await new Promise<void>((ok) => this.servidor.close(() => ok()));
   }
 
-  /** Añade una publicación de ejemplo y la devuelve. */
+  /** Adds a sample publication and returns it. */
   anadir(cambios: Partial<JobFalso> = {}): JobFalso {
     const ahora = new Date(Date.now() - this.jobs.length * 1000).toISOString();
     const job: JobFalso = {
@@ -121,7 +121,7 @@ export class McpFalso {
     return this.sse.size;
   }
 
-  /** Emite un evento SSE a todos los paneles conectados. */
+  /** Emits an SSE event to all connected panels. */
   emitir(nombre: string, job: JobFalso, estadoAnterior?: Estado): void {
     const carga = { job, ...(estadoAnterior ? { previous_status: estadoAnterior } : {}) };
     for (const r of this.sse) r.write(`event: ${nombre}\ndata: ${JSON.stringify(carga)}\n\n`);
@@ -162,8 +162,8 @@ export class McpFalso {
       cuerpo,
     });
 
-    // Endpoint MCP de los agentes (lo mínimo para las comprobaciones del alta): `/healthz` es público y
-    // `/sse` exige el MCP_AUTH_TOKEN y abre un canal de eventos que se queda abierto, como el MCP real.
+    // Agents' MCP endpoint (the minimum for the registration checks): `/healthz` is public and
+    // `/sse` requires the MCP_AUTH_TOKEN and opens an event channel that stays open, like the real MCP.
     if (metodo === "GET" && ruta === "/healthz") return this.responder(res, 200, { ok: true });
     if (metodo === "GET" && ruta === "/sse") {
       if (autorizacion !== `Bearer ${this.tokenMcp}`) {
@@ -249,7 +249,7 @@ export class McpFalso {
     const accion = m[2];
     if (metodo === "GET" && !accion) return this.conEtag(res, job);
 
-    // Desde aquí, todo exige If-Match y el actor.
+    // From here on, everything requires If-Match and the actor.
     const ifMatch = String(req.headers["if-match"] ?? "")
       .replace(/^W\//, "")
       .replace(/"/g, "");

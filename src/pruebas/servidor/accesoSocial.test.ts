@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-15 paso 3: reglas de seguridad del acceso con proveedores, con un proveedor SIMULADO (sin red ni claves).
+// Security rules of provider sign-in, with a SIMULATED provider (no network or keys).
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -47,7 +47,7 @@ beforeEach(async () => {
 });
 afterEach(() => cerrarBd());
 
-/** Crea una persona normal con contraseña (sin sesión abierta) y devuelve su id. */
+/** Creates a normal person with a password (no session open) and returns their id. */
 async function crearPersona(correo: string, nombre = "Ana"): Promise<string> {
   const abierta = crearAuth({ bd, secreto: SECRETO_PRUEBA, urlBase: ORIGEN, permitirAltas: true });
   const alta = await abierta.api.signUpEmail({
@@ -64,7 +64,7 @@ const entrarComo = async (correo: string) => {
   return c;
 };
 
-/** Recorre «Continuar con…»: POST start → (el proveedor identifica) → GET callback. Devuelve la respuesta del retorno. */
+/** Goes through "Continue with…": POST start → (the provider identifies) → GET callback. Returns the callback's response. */
 async function recorrer(
   c: ClientePrueba,
   prov: ProveedorSimulado,
@@ -96,18 +96,18 @@ describe("estado firmado y PKCE", () => {
   it("se abre lo bien firmado; lo manipulado, caducado o de otro tipo da null", () => {
     const t = sellar(clave, "estado", { a: 1 }, 10, 1000);
     expect(abrir(clave, "estado", t, 2000)).toEqual({ a: 1 });
-    expect(abrir(clave, "estado", t, 1000 + 11 * 60_000)).toBeNull(); // caducado
-    expect(abrir(clave, "identidad", t, 2000)).toBeNull(); // otro tipo: no se hace pasar por la otra cookie
+    expect(abrir(clave, "estado", t, 1000 + 11 * 60_000)).toBeNull(); // expired
+    expect(abrir(clave, "identidad", t, 2000)).toBeNull(); // another type: it does not pass for the other cookie
     expect(abrir(Buffer.from("otra-clave-de-32-bytes-o-mas-xxxxx"), "estado", t, 2000)).toBeNull();
     const [cuerpo, firma] = t.split(".");
     const otro = Buffer.from(JSON.stringify({ d: { a: 2 }, e: 9e15 })).toString("base64url");
-    expect(abrir(clave, "estado", `${otro}.${firma}`, 2000)).toBeNull(); // contenido cambiado
+    expect(abrir(clave, "estado", `${otro}.${firma}`, 2000)).toBeNull(); // content changed
     expect(abrir(clave, "estado", `${cuerpo}.`, 2000)).toBeNull();
     expect(abrir(clave, "estado", null)).toBeNull();
     expect(abrir(clave, "estado", "basura")).toBeNull();
   });
   it("la huella PKCE es la S256 del secreto", () => {
-    // Vector de la RFC 7636 (apéndice B)
+    // RFC 7636 vector (appendix B)
     expect(desafioPkce("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")).toBe(
       "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
     );
@@ -117,7 +117,7 @@ describe("estado firmado y PKCE", () => {
 describe("proveedores reales (con fetch simulado)", () => {
   const credenciales = { clientId: "id-cliente", clientSecret: "secreto-cliente" };
   const parametros = { codigo: "cod", codeVerifier: "ver", redirectUri: "https://x.test/cb" };
-  /** fetch falso: responde según la dirección y apunta a qué se llamó. */
+  /** Fake fetch: it answers according to the address and notes what was called. */
   function falso(respuestas: Record<string, unknown | number>) {
     const llamadas: { url: string; init?: RequestInit }[] = [];
     const f = (async (url: string, init?: RequestInit) => {
@@ -155,7 +155,7 @@ describe("proveedores reales (con fetch simulado)", () => {
       correoVerificado: true,
       nombre: "Ana",
     });
-    // el intercambio lleva el secreto PKCE y el del cliente; el token solo se usa en memoria
+    // the exchange carries the PKCE secret and the client's; the token is only used in memory
     expect(String(llamadas[0].init?.body)).toContain("code_verifier=ver");
     expect(JSON.stringify(await g.identidad.length)).not.toContain("tok-secreto");
   });
@@ -166,7 +166,7 @@ describe("proveedores reales (con fetch simulado)", () => {
       "https://graph.microsoft.com/oidc/userinfo": {
         sub: "m-1",
         email: "ana@empresa.com",
-        email_verified: true, // aunque lo dijera, no se fía
+        email_verified: true, // even if it said so, it is not trusted
         name: "Ana",
       },
     });
@@ -220,7 +220,7 @@ describe("proveedores reales (con fetch simulado)", () => {
       { "https://oauth2.googleapis.com/token": {} },
       {
         "https://oauth2.googleapis.com/token": { access_token: "t" },
-        "https://openidconnect.googleapis.com/v1/userinfo": { email: "a@b.c" }, // sin sub
+        "https://openidconnect.googleapis.com/v1/userinfo": { email: "a@b.c" }, // without sub
       },
     ]) {
       await expect(
@@ -258,7 +258,7 @@ describe("GET /auth/social/providers y POST /auth/social/start", () => {
     expect(u.searchParams.get("redirect_uri")).toBe(`${ORIGEN}/api/v1/auth/social/callback/google`);
     const set = r.cabeceras.getSetCookie().join("\n");
     expect(set).toMatch(/jah-social=.*Max-Age=600.*HttpOnly.*SameSite=Lax/i);
-    expect(set).not.toContain(u.searchParams.get("code_challenge")!); // el secreto PKCE no sale en claro
+    expect(set).not.toContain(u.searchParams.get("code_challenge")!); // the PKCE secret does not appear in clear
   });
 
   it("rechaza proveedores o intenciones raros (422) y cuerpos con campos de más", async () => {
@@ -302,7 +302,7 @@ describe("entrar con un proveedor (intent=login)", () => {
     const r = await recorrer(c, google, "login", ANA);
     expect(r.status).toBe(302);
     expect(destino(r)).toBe("/inbox");
-    // la cookie de sesión funciona igual que la del acceso normal
+    // the session cookie works the same as the normal sign-in's
     expect((await c.pedir("GET /me")).status).toBe(200);
     const [v] = await bd.select().from(cuentasVinculadas);
     expect(v.ultimoUsoEn).not.toBeNull();
@@ -311,17 +311,17 @@ describe("entrar con un proveedor (intent=login)", () => {
       .from(auditoria)
       .where(eq(auditoria.accion, "acceso.login_social"));
     expect(a).toMatchObject({ propietario: id });
-    // nada de tokens del proveedor en ninguna parte
+    // no provider tokens anywhere
     expect(JSON.stringify(await bd.select().from(account))).not.toContain("tok");
   });
 
   it("SIN vínculo no entra, aunque el correo del proveedor coincida con una cuenta (no se vincula por correo)", async () => {
     await crearPersona("ana@ejemplo.com");
     const c = new ClientePrueba(srv);
-    const r = await recorrer(c, google, "login", ANA); // mismo correo verificado, pero nunca vinculada
+    const r = await recorrer(c, google, "login", ANA); // same verified email, but never linked
     expect(destino(r)).toBe("/login?social=sin_cuenta");
     expect((await c.pedir("GET /me")).status).toBe(401);
-    expect(await bd.select().from(cuentasVinculadas)).toHaveLength(0); // y no se creó el vínculo solo
+    expect(await bd.select().from(cuentasVinculadas)).toHaveLength(0); // and the link was not created by itself
   });
 
   it("el titular (administración) NO entra con proveedor: debe usar contraseña y su segundo factor", async () => {
@@ -361,8 +361,8 @@ describe("entrar con un proveedor (intent=login)", () => {
       .values({ userId: id, proveedor: "google", idExterno: "g-ana" });
     const c = new ClientePrueba(srv);
     expect((await recorrer(c, google, "login", ANA)).status).toBe(302);
-    expect((await c.pedir("GET /me")).status).toBe(200); // ve su estado…
-    expect((await c.pedir("GET /sections")).status).toBe(403); // …pero nada más (account_suspended)
+    expect((await c.pedir("GET /me")).status).toBe(200); // sees their status…
+    expect((await c.pedir("GET /sections")).status).toBe(403); // …but nothing else (account_suspended)
   });
 
   it("un state que no es el de esta petición, sin cookie, de otro proveedor o repetido se rechaza", async () => {
@@ -370,13 +370,13 @@ describe("entrar con un proveedor (intent=login)", () => {
     await bd
       .insert(cuentasVinculadas)
       .values({ userId: id, proveedor: "google", idExterno: "g-ana" });
-    // state distinto
+    // different state
     let c = new ClientePrueba(srv);
     expect(destino(await recorrer(c, google, "login", ANA, { state: "falso" }))).toBe(
       "/login?social=estado_invalido",
     );
     expect((await c.pedir("GET /me")).status).toBe(401);
-    // sin la cookie de estado (otro navegador)
+    // without the state cookie (another browser)
     const otro = new ClientePrueba(srv);
     await new ClientePrueba(srv).pedir("POST /auth/social/start", {
       provider: "google",
@@ -388,7 +388,7 @@ describe("entrar con un proveedor (intent=login)", () => {
       crudo: true,
     });
     expect(destino(r1.respuesta!)).toBe("/login?social=estado_invalido");
-    // el estado se gasta: repetir el mismo retorno ya no vale
+    // the state is spent: repeating the same return no longer works
     c = new ClientePrueba(srv);
     await c.pedir("POST /auth/social/start", { provider: "google", intent: "login" });
     const state = google.ultimaUrl!.searchParams.get("state")!;
@@ -401,7 +401,7 @@ describe("entrar con un proveedor (intent=login)", () => {
     expect((await volver()).respuesta!.status).toBe(302);
     await c.pedir("POST /auth/logout");
     expect(destino((await volver()).respuesta!)).toBe("/login?social=estado_invalido");
-    // la cookie de Google no sirve en el retorno de GitHub
+    // Google's cookie does not work on GitHub's return
     const d = new ClientePrueba(srv);
     await d.pedir("POST /auth/social/start", { provider: "google", intent: "login" });
     const r2 = await d.pedir("GET /auth/social/callback/:proveedor", undefined, {
@@ -519,7 +519,7 @@ describe("vincular y desvincular (con sesión)", () => {
     await c.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
     await c.pedir("POST /auth/social/start", { provider: "google", intent: "link" });
     const state = google.ultimaUrl!.searchParams.get("state")!;
-    // en el mismo navegador alguien entra como Luis antes de que vuelva el proveedor
+    // in the same browser somebody signs in as Luis before the provider returns
     await c.pedir("POST /auth/logout");
     await c.pedir("POST /auth/login", { email: "luis@ejemplo.com", password: CLAVE_PRUEBA });
     const r = await c.pedir("GET /auth/social/callback/:proveedor", undefined, {
@@ -583,7 +583,7 @@ describe("vincular y desvincular (con sesión)", () => {
       .delete(account)
       .where(and(eq(account.userId, id), eq(account.providerId, "credential")));
     await c.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA }).catch(() => null);
-    // sin contraseña la reautenticación por contraseña ya no existe: se fuerza la marca para probar solo la regla
+    // without a password, password re-authentication no longer exists: the flag is forced to test only the rule
     const { marcarReautenticada } = await import("@/servidor/auth/reautenticacion");
     const s = await srv.auth.api.getSession({ headers: c.hucha.cabeceras() });
     marcarReautenticada(s!.session.token);
@@ -673,7 +673,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
     expect(reg.status).toBe(201);
     const [u] = await bd.select().from(user).where(eq(user.email, CORREO));
     expect(u.emailVerified).toBe(true);
-    expect(enviados).toHaveLength(0); // no hace falta el enlace de verificación
+    expect(enviados).toHaveLength(0); // the verification link is not needed
     const [v] = await bd.select().from(cuentasVinculadas);
     expect(v).toMatchObject({
       userId: u.id,
@@ -681,7 +681,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
       idExterno: "g-nueva",
       correoVerificado: true,
     });
-    // la prueba se gasta
+    // the proof is spent
     expect((await c.pedir("GET /auth/social/identity")).status).toBe(404);
   });
 
@@ -697,7 +697,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
     expect(r.status).toBe(422);
     expect(await bd.select().from(user).where(eq(user.email, CORREO))).toHaveLength(0);
     expect(await bd.select().from(cuentasVinculadas)).toHaveLength(0);
-    // y sin cookie de proveedor, el registro normal sigue igual
+    // and without a provider cookie, normal sign-up stays the same
     expect((await registrar(new ClientePrueba(srv), inv)).status).toBe(201);
     expect(await bd.select().from(cuentasVinculadas)).toHaveLength(0);
   });
@@ -743,7 +743,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
       .insert(cuentasVinculadas)
       .values({ userId: otra, proveedor: "google", idExterno: "g-nueva" });
     const c = new ClientePrueba(srv);
-    // ya vinculada: el retorno manda al login, sin dejar prueba
+    // already linked: the return sends to login, leaving no proof
     const r = await recorrer(c, google, "register", {
       idExterno: "g-nueva",
       correo: CORREO,
@@ -751,7 +751,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
     });
     expect(destino(r)).toBe("/login?social=ya_vinculada");
     expect((await c.pedir("GET /auth/social/identity")).status).toBe(404);
-    expect((await registrar(c, inv)).status).toBe(201); // normal, sin vínculo
+    expect((await registrar(c, inv)).status).toBe(201); // normal, without link
     expect(await bd.select().from(cuentasVinculadas)).toHaveLength(1);
   });
 
@@ -772,7 +772,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
       15,
     );
     const r = await registrar(c, inv, {});
-    expect(r.status).toBe(201); // sin prueba válida: registro normal
+    expect(r.status).toBe(201); // without a valid proof: normal sign-up
     const c2 = new ClientePrueba(srv);
     await c2.pedir("GET /csrf");
     expect(

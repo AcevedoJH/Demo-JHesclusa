@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Gateway, explorador y salud con servidores MCP EXTERNOS (BE-6, paso 6.5).
+// Gateway, explorer and health with EXTERNAL MCP servers.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { eq } from "drizzle-orm";
@@ -110,7 +110,7 @@ describe("gateway con un servidor externo", () => {
       expect(l.autorizacion).toBe(`Bearer ${TOKEN_EXTERNO_PRUEBA}`);
       expect(l.autorizacion).not.toContain(tokenGw);
     }
-    // Actividad: solo metadatos.
+    // Activity: metadata only.
     const act = await bd.select().from(actividadGateway);
     expect(act.map((a) => [a.accion, a.resultado])).toEqual(
       expect.arrayContaining([
@@ -206,7 +206,7 @@ describe("explorador y salud de un servidor externo", () => {
   });
 
   it("el botón «Comprobar» del panel funciona con un externo", async () => {
-    // El alta ya lo comprobó hace un instante: se «envejece» para que se vuelva a preguntar.
+    // Registration checked it a moment ago: it is "aged" so it is asked again.
     await bd
       .update(servidoresMcp)
       .set({ ultimaComprobacion: new Date(Date.now() - 60_000) })

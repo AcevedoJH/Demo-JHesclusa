@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Pestaña «Módulos» de un servidor MULTIUSO (F6 · 6.4): la persona activa los módulos que necesita y rellena sus datos.
- * El formulario de cada módulo SE GENERA desde el esquema que manda el MCP (`GET /servers/:id/modules`): ni el panel ni
- * el navegador conocen los campos de antemano, así que un módulo nuevo del MCP aparece aquí sin tocar el panel.
+ * "Modules" tab of a MULTIPURPOSE server: the person enables the modules they need and fills in their data.
+ * Each module's form IS GENERATED from the schema the MCP sends (`GET /servers/:id/modules`): neither the panel nor
+ * the browser knows the fields beforehand, so a new MCP module appears here without touching the panel.
  *
- * SECRETOS: un campo secreto nunca trae valor. Se muestra «Guardado» y el campo queda vacío; si se deja vacío se
- * CONSERVA el que hay, y si se escribe algo REEMPLAZA al anterior. Solo se envía lo que la persona ha tocado.
- * Un módulo ya activado no se puede «vaciar» a medias: o se guarda con sus datos o se desactiva (borra credenciales).
+ * SECRETS: a secret field never carries a value. "Stored" is shown and the field stays empty; if left empty the existing
+ * one is KEPT, and if something is typed it REPLACES the previous one. Only what the person touched is sent.
+ * An already enabled module cannot be half "emptied": it is either saved with its data or disabled (deleting credentials).
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -37,7 +37,7 @@ import {
 
 type Texto = string | boolean;
 
-/** Texto de un error de validación del MCP: dice QUÉ campo y, si se sabe, POR QUÉ (nunca el valor escrito). */
+/** Text of an MCP validation error: it says WHICH field and, if known, WHY (never the value typed). */
 const MOTIVOS: Record<
   string,
   "modFieldRequired" | "modFieldFormat" | "modNoMessages" | "modTelegramAuth" | "modCannotDetect"
@@ -49,7 +49,7 @@ const MOTIVOS: Record<
   cannot_detect: "modCannotDetect",
 };
 
-/** Un módulo: su ficha y su formulario. Vive con su propio estado (lo escrito se descarta al recargar). */
+/** A module: its card and its form. It lives with its own state (what is typed is discarded on reload). */
 function TarjetaModulo({
   servidorId,
   modulo,
@@ -60,20 +60,20 @@ function TarjetaModulo({
   servidorId: string;
   modulo: ModuloServidor;
   onCambio: (m: ModuloServidor | null) => void;
-  /** Se llama tras guardar con éxito (la página lleva a la persona a ver las herramientas ya activas). */
+  /** Called after saving successfully (the page takes the person to see the already active tools). */
   onGuardado?: () => void;
-  /** «Cancelar»: descarta lo escrito y sale de esta configuración (la página vuelve al resumen del servidor). */
+  /** "Cancel": discards what is typed and leaves this configuration (the page returns to the server summary). */
   onCancelar?: () => void;
 }) {
   const { idioma, t } = usePreferencias();
   const datos = useDatos();
   const avisar = useAviso();
-  // Solo lo que la persona toca: así un secreto sin tocar no se reenvía ni se pierde.
+  // Only what the person touches: so an untouched secret is neither resent nor lost.
   const [tocados, setTocados] = useState<Record<string, Texto>>({});
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [quitando, setQuitando] = useState(false);
-  // Solo en el módulo de Instagram: caducidad de su token (se carga con los datos del servidor).
+  // Instagram module only: its token's expiry (loaded with the server's data).
   const esInstagram = modulo.id === "instagram";
   const [caducidad, setCaducidad] = useState<EstadoCaducidadIg | null>(null);
   useEffect(() => {
@@ -87,11 +87,11 @@ function TarjetaModulo({
       activo = false;
     };
   }, [datos, esInstagram, servidorId]);
-  // Campo cuya ayuda («Detectar mi chat») se está ejecutando.
+  // Field whose help ("Detect my chat") is running.
   const [accionando, setAccionando] = useState<string | null>(null);
 
-  // Canales alternativos (p. ej. Telegram / ntfy): si el módulo trae campos con grupo, se elige UNO y solo se enseñan
-  // sus campos, para que no parezca que hay que rellenarlos todos. Se empieza por el que ya tiene datos guardados.
+  // Alternative channels (e.g. Telegram / ntfy): if the module has fields with a group, ONE is chosen and only
+  // its fields are shown, so it does not look like all must be filled in. It starts with the one that already has stored data.
   const grupos = modulo.campos.reduce<{ id: string; etiqueta: string }[]>(
     (lista, c) =>
       c.grupo && !lista.some((g) => g.id === c.grupo!.id) ? [...lista, c.grupo] : lista,
@@ -103,7 +103,7 @@ function TarjetaModulo({
       grupos[0]?.id ??
       null,
   );
-  // Campos que se ven ahora: los sin grupo (siempre) y los del grupo elegido.
+  // Fields seen now: those without a group (always) and those of the chosen group.
   const visibles = modulo.campos.filter((c) => !c.grupo || c.grupo.id === grupoElegido);
 
   const valorDe = (nombre: string, inicial: string | number | boolean | null): Texto =>
@@ -113,7 +113,7 @@ function TarjetaModulo({
         ? String(inicial)
         : (inicial ?? "");
 
-  /** Convierte un fallo del servidor en el mensaje que se enseña, señalando el campo y el motivo. */
+  /** Turns a server failure into the message shown, pointing out the field and the reason. */
   function errorDe(err: unknown): { texto: string; campo?: string } {
     if (err instanceof ErrorFuente && err.codigo === "validacion") {
       const campo = modulo.campos.find((c) => c.nombre === err.detalle.campo);
@@ -126,7 +126,7 @@ function TarjetaModulo({
     return { texto: t(claveDeError(err)) };
   }
 
-  /** Ayuda junto a un campo (p. ej. «Detectar mi chat»): usa lo escrito, rellena el campo y no guarda nada. */
+  /** Help next to a field (e.g. "Detect my chat"): it uses what is typed, fills in the field and stores nothing. */
   async function ejecutarAccion(c: CampoModulo) {
     if (!c.accion || accionando !== null) return;
     setError(null);
@@ -156,7 +156,7 @@ function TarjetaModulo({
     }
   }
 
-  /** Botón del módulo (p. ej. «Enviar aviso de prueba»): usa lo YA guardado, no lo escrito en el formulario. */
+  /** Module button (e.g. "Send test notice"): it uses what is ALREADY stored, not what is typed in the form. */
   async function ejecutarBoton(id: string) {
     if (accionando !== null) return;
     setError(null);
@@ -182,13 +182,13 @@ function TarjetaModulo({
     e.preventDefault();
     if (enviando) return;
     if (esInstagram && caducidad && !caducidadIgValida(caducidad)) return;
-    // Solo se envían los campos tocados (y, en un módulo nuevo, los que tengan valor).
+    // Only touched fields are sent (and, in a new module, those with a value).
     const valores: ValoresModulo = {};
-    // Solo se envía lo del canal que se está viendo: lo escrito en otro canal y abandonado no se guarda.
+    // Only the channel being viewed is sent: what was typed in another, abandoned channel is not stored.
     for (const c of visibles) {
       if (!(c.nombre in tocados)) continue;
       const v = tocados[c.nombre]!;
-      if (c.secreto && v === "") continue; // vacío = conservar el guardado
+      if (c.secreto && v === "") continue; // empty = keep what is stored
       valores[c.nombre] = c.tipo === "numero" && typeof v === "string" ? Number(v) : v;
     }
     setError(null);
@@ -365,7 +365,7 @@ function TarjetaModulo({
             alFinal
             disabled={enviando}
             onClick={() => {
-              // Nada de lo escrito se guarda: se vacía el formulario y se sale.
+              // Nothing typed is stored: the form is emptied and left.
               setTocados({});
               setError(null);
               onCancelar?.();
@@ -399,11 +399,11 @@ export function ModulosServidor({
   onGuardado,
 }: {
   servidorId: string;
-  /** Si se indica, solo se muestra la función elegida al crear el servidor (un servidor = una función). */
+  /** If given, only the function chosen on creating the server is shown (one server = one function). */
   soloModulo?: string;
-  /** Qué hacer al pulsar «Cancelar» en un módulo (la página vuelve al resumen del servidor). */
+  /** What to do on pressing "Cancel" in a module (the page returns to the server summary). */
   onCancelar?: () => void;
-  /** Qué hacer tras guardar un módulo con éxito. */
+  /** What to do after saving a module successfully. */
   onGuardado?: () => void;
 }) {
   const { idioma, t } = usePreferencias();
@@ -411,7 +411,7 @@ export function ModulosServidor({
   const [modulos, setModulos] = useState<ModuloServidor[] | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
-  // Qué módulo se está viendo: solo UNA tarjeta a la vez (no una lista interminable).
+  // Which module is being viewed: only ONE card at a time (not an endless list).
   const [vista, setVista] = useState<string | null>(null);
 
   useEffect(() => {
@@ -429,7 +429,7 @@ export function ModulosServidor({
     };
   }, [datos, servidorId, idioma, intento]);
 
-  // Tras guardar se vuelve a pedir el módulo entero (no se confía en lo escrito: manda el servidor).
+  // After saving the whole module is requested again (what was typed is not trusted: the server rules).
   const recargar = useCallback(() => setIntento((n) => n + 1), []);
 
   if (error)
@@ -450,9 +450,9 @@ export function ModulosServidor({
       </p>
     );
 
-  // El modo «un solo módulo» (llegada desde el catálogo con `?modulo=…`) dura SOLO mientras ese módulo siga sin
-  // activar: es la configuración guiada. Una vez activo, la URL conserva el parámetro pero hay que ver el resto de
-  // módulos (el desplegable «Activar más módulos»), con ese módulo como el seleccionado.
+  // "Single module" mode (arriving from the catalogue with `?modulo=…`) lasts ONLY while that module is not yet
+  // active: it is the guided configuration. Once active, the URL keeps the parameter but the rest of the
+  // modules must be seen (the "Enable more modules" dropdown), with that module as the selected one.
   const solo =
     soloModulo !== undefined && modulos.some((m) => m.id === soloModulo && !m.activado)
       ? soloModulo
@@ -460,7 +460,7 @@ export function ModulosServidor({
   const visibles = modulos.filter((m) => solo === undefined || m.id === solo);
   const activos = visibles.filter((m) => m.activado);
   const inactivos = visibles.filter((m) => !m.activado);
-  // Por defecto, el primer módulo activo (o el elegido en la URL si ya está activo); si la persona eligió otro, ese.
+  // By default, the first active module (or the one chosen in the URL if already active); if the person chose another, that one.
   const mostrado =
     visibles.find((m) => m.id === vista) ??
     (solo !== undefined ? visibles[0] : activos.find((m) => m.id === soloModulo)) ??
@@ -469,7 +469,7 @@ export function ModulosServidor({
   const mostradoInactivo = mostrado !== null && !mostrado.activado;
 
   return (
-    // Ancho acotado: cada función cabe en una columna legible (descripción entera, campos y botones), no a pantalla completa.
+    // Bounded width: each function fits in a readable column (whole description, fields and buttons), not full screen.
     <div style={{ maxWidth: 640 }}>
       <p className="muted">{t("modsIntro")}</p>
       {solo === undefined && activos.length > 1 && (
@@ -487,7 +487,7 @@ export function ModulosServidor({
         </div>
       )}
       {solo === undefined && inactivos.length > 0 && (
-        // Bien visible: botón azul que despliega la lista de módulos aún sin activar.
+        // Clearly visible: a blue button that unfolds the list of modules not yet enabled.
         <div style={{ marginBottom: 16, maxWidth: 360 }}>
           <Desplegable
             primario

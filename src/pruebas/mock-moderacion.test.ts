@@ -1,4 +1,4 @@
-// Pruebas de la cola de moderación de ejemplo y de las reglas del doc 11 §5.4 y §6.
+// Tests of the sample moderation queue and its rules.
 import { describe, expect, it } from "vitest";
 import { crearFuenteModeracionMock } from "@/datos/mock/moderacion";
 

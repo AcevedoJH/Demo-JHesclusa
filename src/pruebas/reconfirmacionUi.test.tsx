@@ -1,5 +1,5 @@
-// Reconfirmación de un servidor externo que cambió sus herramientas (BE-6, paso 6.6): fuente de ejemplo, insignia
-// en la lista, aviso en la página y ventana de reconfirmación (con la declaración de confianza).
+// Reconfirmation of an external server that changed its tools: sample source, badge
+// in the list, notice on the page and reconfirmation window (with the trust declaration).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -69,7 +69,7 @@ describe("fuente de ejemplo", () => {
     const despues = await f.reconfirmar("s-notas", { clave: "buena", idioma: "es" });
     expect(despues.requiereReconfirmacion).toBe(false);
     expect(despues.version).toBe(antes.version + 1);
-    // Ya no hace falta: otro intento es un error de estado.
+    // It is no longer needed: another attempt is a state error.
     await expect(f.reconfirmar("s-notas", { clave: "buena", idioma: "es" })).rejects.toBeInstanceOf(
       ErrorFuente,
     );
@@ -103,7 +103,7 @@ describe("lista y página del servidor", () => {
     expect(casilla).not.toBeChecked();
     expect(aceptar).toBeDisabled();
     await usuario.click(casilla);
-    expect(aceptar).toBeDisabled(); // falta la contraseña
+    expect(aceptar).toBeDisabled(); // password missing
     await usuario.type(
       within(modal).getByLabelText("Confirma con tu contraseña para firmar la declaración"),
       "mi-clave",

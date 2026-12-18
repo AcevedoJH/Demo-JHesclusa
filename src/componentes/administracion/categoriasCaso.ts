@@ -1,4 +1,4 @@
-/** Texto de cada categoría de un caso de moderación (doc 11 §5.2). */
+/** Text of each category of a moderation case. */
 import type { CategoriaCaso } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 

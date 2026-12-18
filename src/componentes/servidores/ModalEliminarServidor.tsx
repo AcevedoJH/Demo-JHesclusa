@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Eliminar un servidor (ADR-031): irreversible, con DOS confirmaciones que no se pueden desactivar:
- * 1) lo que se vería afectado (publicaciones pendientes, tokens revocados o recortados) y 2) escribir el nombre exacto.
+ * Delete a server: irreversible, with TWO confirmations that cannot be disabled:
+ * 1) what would be affected (pending publications, tokens revoked or trimmed) and 2) typing the exact name.
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useEffect, useState } from "react";
@@ -20,7 +20,7 @@ interface Props {
   abierto: boolean;
   servidor: ServidorMcp;
   onCerrar: () => void;
-  /** Se llama cuando el servidor ya está eliminado. */
+  /** Called when the server has already been deleted. */
   onEliminado: () => void;
 }
 

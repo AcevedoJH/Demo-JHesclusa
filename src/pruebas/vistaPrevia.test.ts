@@ -1,4 +1,4 @@
-// Vista previa al compartir el enlace (Open Graph): la imagen existe, mide 1200×630 y pesa poco (WhatsApp descarta las pesadas).
+// Preview when sharing the link (Open Graph): the image exists, measures 1200×630 and weighs little (WhatsApp discards heavy ones).
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { metadata } from "@/app/layout";
@@ -13,8 +13,8 @@ describe("vista previa del enlace", () => {
     const ruta = `public${imagen.url}`;
     expect(statSync(ruta).size).toBeLessThan(300 * 1024);
     const bytes = readFileSync(ruta);
-    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]); // cabecera JPEG
-    // Dimensiones del JPEG: se leen del marcador SOF0 (0xFFC0).
+    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]); // JPEG header
+    // Dimensions of the JPEG: read from the SOF0 marker (0xFFC0).
     const sof = bytes.indexOf(Buffer.from([0xff, 0xc0]));
     expect([bytes.readUInt16BE(sof + 7), bytes.readUInt16BE(sof + 5)]).toEqual([1200, 630]);
   });

@@ -1,5 +1,5 @@
 /**
- * Etiqueta de estado («pill»). El estado decide el color (ver componentes.css):
+ * Status label ("pill"). The state decides the colour (see componentes.css):
  * pending_approval, pending, published, rejected, failed, processing, online, offline.
  */
 import type { HTMLAttributes } from "react";
@@ -16,7 +16,7 @@ export type EstadoEtiqueta =
 
 interface Props extends HTMLAttributes<HTMLSpanElement> {
   estado: EstadoEtiqueta;
-  /** Muestra el punto de estado a la izquierda (online/offline). */
+  /** Shows the status dot on the left (online/offline). */
   punto?: boolean;
 }
 

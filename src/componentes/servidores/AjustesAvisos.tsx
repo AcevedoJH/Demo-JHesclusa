@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Preferencias → Avisos (2026-12-14): qué avisos salen en la campana, con cuánta antelación avisa la caducidad
- * del token de Instagram y si quiere correo cuando un servidor suyo se cae. Se guarda al cambiar. Lo CRÍTICO
- * (p. ej. un token que caduca en 3 días o menos) se ve siempre, aunque se silencie su tipo.
+ * Preferences → Notices: which notices appear in the bell, how far ahead the Instagram token's
+ * expiry is warned and whether they want an email when one of their servers goes down. It is stored on changing. What is CRITICAL
+ * (e.g. a token expiring in 3 days or less) is always seen, even if its type is muted.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -23,7 +23,7 @@ import { useTexto } from "@/i18n/proveedor";
 import { useEsTitular } from "./ConectarClaudeCode";
 import { SelectorServidoresCaida, type ServidorElegible } from "./SelectorServidoresCaida";
 
-/** Texto de cada tipo de aviso en la lista de opciones. */
+/** Text of each notice type in the options list. */
 const NOMBRE: Partial<Record<TipoAviso, ClaveTexto>> = {
   two_factor_missing: "avKindTwoFactor",
   server_offline: "avKindServerOffline",
@@ -39,13 +39,13 @@ export function AjustesAvisos() {
   const datos = useDatos();
   const avisar = useAviso();
   const esTitular = useEsTitular();
-  // null = todavía cargando (los controles quedan desactivados hasta saber lo guardado).
+  // null = still loading (the controls stay disabled until what is stored is known).
   const [prefs, setPrefs] = useState<PreferenciasAvisos | null>(null);
 
-  // ¿Hay algo de lo que avisar? Sin servidor con Instagram / sin tokens de gateway, la alerta no se puede activar.
+  // Is there anything to warn about? Without a server with Instagram / without gateway tokens, the alert cannot be enabled.
   const [hayInstagram, setHayInstagram] = useState(false);
   const [hayTokens, setHayTokens] = useState(false);
-  // Servidores entre los que elegir para el correo de «servidor caído».
+  // Servers to choose from for the "server down" email.
   const [elegibles, setElegibles] = useState<ServidorElegible[]>([]);
   useEffect(() => {
     let activo = true;
@@ -168,7 +168,7 @@ export function AjustesAvisos() {
         </div>
         <p className="muted small">{t("avSetFailedHint")}</p>
       </div>
-      {/* Ancla de «Activar el aviso por correo» (la campana de avisos enlaza aquí). */}
+      {/* Anchor of "Enable the email notice" (the notice bell links here). */}
       <div className="form" id="aviso-correo-caida" style={{ scrollMarginTop: 80 }}>
         <div className="cuenta-fila">
           <Interruptor

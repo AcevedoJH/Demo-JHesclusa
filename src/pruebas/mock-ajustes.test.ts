@@ -1,4 +1,4 @@
-// Ajustes de la persona de ejemplo: plazo de la papelera (aprobado 2026-11-29).
+// Settings of the sample person: bin retention period.
 import { describe, expect, it } from "vitest";
 import { crearFuenteAjustesMock } from "@/datos/mock/ajustes";
 import { DIAS_PAPELERA, DIAS_PAPELERA_DEFECTO, type DiasPapelera } from "@/datos/tipos";

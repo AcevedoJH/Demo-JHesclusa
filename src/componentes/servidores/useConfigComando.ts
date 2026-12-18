@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Las dos elecciones del comando de «Conectar Claude Code» (sistema operativo y tipo de comando).
- * Se recuerdan en este navegador (nada de esto es secreto) para que la ficha del servidor copie lo mismo que se
- * eligió en «Tokens y conexión». La primera vez el sistema se adivina por el navegador.
+ * The two choices of the "Connect Claude Code" command (operating system and command type).
+ * They are remembered in this browser (none of this is secret) so the server's page copies what was
+ * chosen in "Tokens and connection". The first time the system is guessed from the browser.
  */
 import { useCallback, useSyncExternalStore } from "react";
 import {
@@ -18,22 +18,22 @@ import {
 const CLAVE_SO = "jah-cc-sistema";
 const CLAVE_MODO = "jah-cc-modo";
 /**
- * Nombres antiguos (prefijo «jh-», que no era intencionado: el resto del almacenamiento usa «jah-»). Se migran al
- * leer para que nadie pierda su elección; cuando pase tiempo suficiente, esta tabla y su uso se pueden borrar.
+ * Old names (prefix "jh-", which was unintended: the rest of storage uses "jah-"). They are migrated on
+ * reading so nobody loses their choice; when enough time has passed, this table and its use can be deleted.
  */
 const CLAVES_ANTIGUAS: Record<string, string> = {
   [CLAVE_SO]: "jh-cc-sistema",
   [CLAVE_MODO]: "jh-cc-modo",
 };
 
-/** Copia en memoria: si el navegador bloquea el almacenamiento, la elección vale al menos mientras dure la visita. */
+/** In-memory copy: if the browser blocks storage, the choice lasts at least for the visit. */
 const memoria = new Map<string, string>();
 
 function leer(clave: string): string | null {
   try {
     const actual = localStorage.getItem(clave);
     if (actual !== null) return actual;
-    // Migración: si solo existe el nombre antiguo, se copia al nuevo y se borra el viejo.
+    // Migration: if only the old name exists, it is copied to the new one and the old one is deleted.
     const antigua = CLAVES_ANTIGUAS[clave];
     const valor = antigua ? localStorage.getItem(antigua) : null;
     if (antigua && valor !== null) {
@@ -51,7 +51,7 @@ function guardar(clave: string, valor: string) {
   try {
     localStorage.setItem(clave, valor);
   } catch {
-    /* sin almacenamiento: queda solo en memoria */
+    /* no storage: it stays in memory only */
   }
 }
 
@@ -66,7 +66,7 @@ function suscribirse(avisar: () => void) {
   };
 }
 
-/** «sistema|modo» como texto: así React compara por valor y no se vuelve a pintar sin motivo. */
+/** "system|mode" as text: so React compares by value and does not repaint for no reason. */
 function instantanea(): string {
   const so = leer(CLAVE_SO);
   const m = leer(CLAVE_MODO);
@@ -74,7 +74,7 @@ function instantanea(): string {
   return `${sistema}|${esModo(m) ? m : OPCIONES_POR_DEFECTO.modo}`;
 }
 
-/** En el servidor (y al hidratar) no hay navegador: valores por defecto. */
+/** On the server (and when hydrating) there is no browser: default values. */
 const instantaneaServidor = () => `${OPCIONES_POR_DEFECTO.sistema}|${OPCIONES_POR_DEFECTO.modo}`;
 
 export function useConfigComando() {

@@ -1,11 +1,11 @@
 /**
- * Comprobaciones de la dirección de un servidor MCP externo (doc 12 §5 y doc 06 T5).
- * En el navegador solo sirven para avisar rápido y para mostrar el dominio en la declaración;
- * el servidor real repite TODAS las comprobaciones (protección contra SSRF: ni redes internas,
- * ni direcciones privadas, ni redirecciones).
+ * Checks of an external MCP server's address.
+ * In the browser they only serve to warn quickly and to show the domain in the declaration;
+ * the real server repeats ALL the checks (SSRF protection: no internal networks,
+ * no private addresses, no redirects).
  */
 
-/** Devuelve el dominio (con puerto, si lo hay) de una dirección HTTPS válida; si no, una cadena vacía. */
+/** Returns the domain (with port, if any) of a valid HTTPS address; otherwise, an empty string. */
 export function dominioDe(texto: string): string {
   try {
     const url = new URL(texto.trim());
@@ -16,8 +16,8 @@ export function dominioDe(texto: string): string {
 }
 
 /**
- * true si el dominio parece de una red interna o una IP literal (no es un servidor público):
- * localhost, nombres sin punto, .local, .internal, direcciones IPv4 o IPv6.
+ * true if the domain looks like an internal network or a literal IP (not a public server):
+ * localhost, names without a dot, .local, .internal, IPv4 or IPv6 addresses.
  */
 export function esDominioInterno(host: string): boolean {
   const h = host.toLowerCase().replace(/:\d+$/, "");
@@ -32,18 +32,18 @@ export function esDominioInterno(host: string): boolean {
   return !h.includes(".");
 }
 
-/** true si la dirección es HTTPS, sin credenciales y apunta a un dominio público. */
+/** true if the address is HTTPS, without credentials and points to a public domain. */
 export function urlServidorPermitida(texto: string): boolean {
   const host = dominioDe(texto);
   return host !== "" && !esDominioInterno(host);
 }
 
-/** Convierte un nombre en un «slug» para la dirección del gateway: minúsculas, sin acentos, con guiones. */
+/** Turns a name into a "slug" for the gateway address: lowercase, without accents, with hyphens. */
 export function slugDe(nombre: string): string {
   return (
     nombre
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "") // quita los acentos
+      .replace(/[̀-ͯ]/g, "") // removes the accents
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")

@@ -1,4 +1,4 @@
-/** Ajustes → Preferencias: papelera, confirmaciones y las que se añadan. */
+/** Settings → Preferences: trash, confirmations and whatever is added. */
 import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
 
 export default function PaginaDePreferencias() {

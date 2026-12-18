@@ -1,4 +1,4 @@
-// Buzón de avisos (BE-9, ADR-032): presentación, avisos de la demo, y la campana con su panel (incluido el tiempo real).
+// Notice inbox: presentation, demo notices, and the bell with its panel (including real time).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -108,7 +108,7 @@ describe("presentar: del tipo del aviso al texto y la acción", () => {
   });
 });
 
-/** Fuente de ejemplo con el token lejos de caducar y sin servidores caídos, para controlar qué avisos hay. */
+/** Sample source with the token far from expiring and no servers down, to control which notices exist. */
 function fuenteLimpia(dosFactores: boolean) {
   const base = crearFuenteDatosMock(0);
   const f = {
@@ -143,13 +143,13 @@ describe("fuente de avisos de ejemplo", () => {
     expect(a).toMatchObject({ clave: "dos_factores", tipo: "two_factor_missing", visto: false });
     await f.avisos.marcarVistos();
     expect((await f.avisos.listar())[0]?.visto).toBe(true);
-    // Se resuelve sola…
+    // It resolves itself…
     dosFactores = true;
     expect(await f.avisos.listar()).toEqual([]);
-    // …y si vuelve, avisa como nuevo (sin ver).
+    // …and if it comes back, it warns as new (unseen).
     dosFactores = false;
     expect((await f.avisos.listar())[0]?.visto).toBe(false);
-    // Descartar lo oculta mientras la condición siga igual.
+    // Dismissing hides it while the condition stays the same.
     await f.avisos.descartar("dos_factores");
     expect(await f.avisos.listar()).toEqual([]);
   });
@@ -181,7 +181,7 @@ describe("campana de avisos", () => {
       "href",
       "/settings/account",
     );
-    // Visto: el nombre del botón ya no habla de «sin leer» y el aviso sigue en la lista.
+    // Seen: the button's name no longer speaks of "unread" and the notice stays in the list.
     expect(screen.getByRole("button", { name: "Avisos" })).toHaveAttribute("aria-expanded", "true");
     expect(within(panel).getByText(/verificación en dos pasos/)).toBeInTheDocument();
   });
@@ -215,7 +215,7 @@ describe("campana de avisos", () => {
 });
 
 describe("campana de avisos en tiempo real", () => {
-  /** Fuente cuyo buzón está vacío y que deja «empujar» eventos como si llegaran por el canal del servidor. */
+  /** Source whose inbox is empty and which lets events be "pushed" as if they arrived through the server channel. */
   function fuenteConCanal() {
     let oyente: ((e: EventoAvisos) => void) | null = null;
     const base = crearFuenteDatosMock(0);
@@ -266,7 +266,7 @@ describe("campana de avisos en tiempo real", () => {
       }),
     });
     expect(screen.getByRole("button", { name: "Avisos, 2 sin leer" })).toBeInTheDocument();
-    // Empeora: el mismo aviso cambia de gravedad.
+    // It gets worse: the same notice changes severity.
     await empujar({
       tipo: "actualizado",
       aviso: aviso({
@@ -280,7 +280,7 @@ describe("campana de avisos en tiempo real", () => {
     await userEvent.click(screen.getByRole("button", { name: /Avisos/ }));
     const panel = await screen.findByRole("region", { name: "Avisos" });
     expect(within(panel).getAllByRole("listitem")[0]).toHaveClass("critical");
-    // Se resuelve.
+    // It resolves.
     await empujar({ tipo: "resuelto", id: "n1" });
     expect(within(panel).getAllByRole("listitem")).toHaveLength(1);
   });

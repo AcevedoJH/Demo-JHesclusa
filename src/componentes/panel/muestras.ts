@@ -1,6 +1,6 @@
 /**
- * Colores de relleno de las miniaturas y la vista previa. SOLO son un marcador de posición de la
- * fuente de datos de ejemplo: el panel real muestra el medio desde su URL (no lo descarga; doc 02).
+ * Fill colours of thumbnails and the preview. They are ONLY a placeholder of the sample
+ * data source: the real panel shows the media from its URL (it does not download it).
  */
 export const GRADIENTES = [
   "linear-gradient(135deg,#ff9966,#ff5e62)",
@@ -10,7 +10,7 @@ export const GRADIENTES = [
   "linear-gradient(135deg,#00b4db,#0083b0)",
 ] as const;
 
-/** Degradado de una publicación (el primero si no tiene color asignado). */
+/** A publication's gradient (the first one if it has no colour assigned). */
 export function gradienteDe(indice: number | undefined): string {
   return GRADIENTES[(indice ?? 0) % GRADIENTES.length] ?? GRADIENTES[0];
 }

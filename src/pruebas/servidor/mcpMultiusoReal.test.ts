@@ -1,9 +1,9 @@
 // @vitest-environment node
-// F6 · 6.6: el panel contra el MCP multiuso REAL (el proceso `dist/index.js` del proyecto hermano), no contra el
-// falso. Comprueba lo que el falso solo imita: que los esquemas Zod del panel aceptan lo que el MCP de verdad
-// devuelve, y que el recorrido completo funciona (crear servidor, activar un módulo, proponer como agente, ver la
-// propuesta en la bandeja, rechazarla y que el MCP borre el contenido del correo).
-// Se SALTA solo si el MCP no está compilado (`npm run build` en ../Multipurpose-MCP): en CI del panel no existe.
+// The panel against the REAL multipurpose MCP (the `dist/index.js` process of the sibling project), not the
+// fake one. It checks what the fake only imitates: that the panel's Zod schemas accept what the real MCP
+// returns, and that the complete path works (create server, activate a module, propose as an agent, see the
+// proposal in the inbox, reject it and the MCP deleting the email's content).
+// It SKIPS itself if the MCP is not compiled (`npm run build` in ../Multipurpose-MCP): it does not exist in the panel's CI.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
@@ -26,7 +26,7 @@ const DIST = resolve(process.cwd(), "../Multipurpose-MCP/dist/index.js");
 const hayMcp = existsSync(DIST);
 const ADMIN_TOKEN = "t".repeat(40);
 
-/** Un puerto libre (se abre y se cierra enseguida). */
+/** A free port (opened and closed right away). */
 const puertoLibre = () =>
   new Promise<number>((ok) => {
     const s = createServer().listen(0, "127.0.0.1", () => {
@@ -40,7 +40,7 @@ async function esperar(url: string) {
     try {
       if ((await fetch(url)).status < 500) return;
     } catch {
-      /* aún no escucha */
+      /* not listening yet */
     }
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -91,7 +91,7 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       await c.pedir("POST /auth/login", { email: CORREO_TITULAR, password: CLAVE_PRUEBA });
       await activarDosFactoresDelTitular(bd);
 
-      // 1. Alta desde el catálogo (crea el perfil en el MCP real).
+      // 1. Registration from the catalogue (creates the profile in the real MCP).
       const alta = await c.pedir(
         "POST /catalog/:id/activate",
         { name: "Correo real" },
@@ -100,13 +100,13 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       expect(alta.status).toBe(201);
       const sid = alta.cuerpo.id as string;
 
-      // 2. El catálogo de módulos real llega entero y con los secretos solo como «guardado».
+      // 2. The real module catalogue arrives whole and with the secrets only as "stored".
       const lista = await c.pedir("GET /servers/:sid/modules", undefined, { params: { sid } });
       expect(lista.status).toBe(200);
       const ids = (lista.cuerpo.modules as { id: string }[]).map((m) => m.id).sort();
       expect(ids).toEqual(expect.arrayContaining(["email", "instagram", "webhook"]));
 
-      // 2b. En español y en inglés (el idioma viaja hasta el MCP real).
+      // 2b. In Spanish and English (the language travels to the real MCP).
       const nombreEn = async (lang: string) => {
         const r = await c.pedir("GET /servers/:sid/modules", undefined, {
           params: { sid },
@@ -118,7 +118,7 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       expect(await nombreEn("es")).toBe("Correo saliente");
       expect(await nombreEn("en")).toBe("Outgoing email");
 
-      // 3. Activa el correo con una clave falsa (nunca se envía nada sin aprobación).
+      // 3. Activates email with a fake key (nothing is ever sent without approval).
       const guardado = await c.pedir(
         "PUT /servers/:sid/modules/:mid",
         {
@@ -133,7 +133,7 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       expect(guardado.status).toBe(200);
       expect(JSON.stringify(guardado.cuerpo)).not.toContain("clave-falsa-123456");
 
-      // 4. El AGENTE propone un correo por la puerta MCP real, con el token del servidor.
+      // 4. The AGENT proposes an email through the real MCP door, with the server's token.
       const [fila] = await bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, sid));
       const token = srv.boveda.descifrar(fila!.tokenMcpCifrado!, contextoTokenMcp(sid));
       const r = await fetch(`http://127.0.0.1:${puertoMcp}/mcp`, {
@@ -155,7 +155,7 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       });
       expect(r.status).toBe(200);
 
-      // 5. La bandeja del panel la ve (esquemas validados contra el MCP de verdad).
+      // 5. The panel's inbox sees it (schemas validated against the real MCP).
       const bandeja = await c.pedir("GET /servers/:sid/posts", undefined, { params: { sid } });
       expect(bandeja.status).toBe(200);
       const items = bandeja.cuerpo.items as Record<string, unknown>[];
@@ -174,7 +174,7 @@ describe.skipIf(!hayMcp)("el panel contra el MCP multiuso real", () => {
       });
       expect(resumen.cuerpo).toMatchObject({ pending_approval: 1, published: 0 });
 
-      // 6. Rechazar: el MCP borra el contenido del correo.
+      // 6. Reject: the MCP deletes the email's content.
       const rechazado = await c.pedir(
         "POST /servers/:sid/posts/:id/reject",
         { reason: "No lo esperaba" },

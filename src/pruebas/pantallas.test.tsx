@@ -1,4 +1,4 @@
-// Pruebas de las pantallas de registro y cuenta suspendida (con la fuente de datos de ejemplo).
+// Tests of the sign-up and suspended-account screens (with the sample data source).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -15,7 +15,7 @@ import { ProveedorDatos, type FuenteDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { INVITACION_DEMO } from "@/datos/mock/datosDemo";
 
-// --- Simulación de la navegación de Next.js (en las pruebas no hay enrutador real) ---
+// --- Simulation of Next.js navigation (in tests there is no real router) ---
 const empujar = vi.fn();
 const reemplazar = vi.fn();
 let parametros = new URLSearchParams();
@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => parametros,
 }));
 
-/** Envuelve la pantalla con los proveedores y una fuente de datos de ejemplo sin pausas. */
+/** Wraps the screen with the providers and a sample data source without pauses. */
 function renderizar(pantalla: ReactNode, fuente?: FuenteDatos) {
   const f = fuente ?? crearFuenteDatosMock(0);
   return render(
@@ -34,7 +34,7 @@ function renderizar(pantalla: ReactNode, fuente?: FuenteDatos) {
   );
 }
 
-/** Rellena el formulario de registro con datos válidos (cambiando lo que se indique). */
+/** Fills in the sign-up form with valid data (changing what is indicated). */
 async function rellenarRegistro(
   usuario: ReturnType<typeof userEvent.setup>,
   extra: { codigo?: string; nacimiento?: string } = {},
@@ -336,7 +336,7 @@ describe("CuentaSuspendida", () => {
       await screen.findByRole("heading", { name: "Cuenta suspendida temporalmente" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Cuenta bloqueada")).not.toBeInTheDocument();
-    // Motivo (DSA art. 17): categoría, explicación, quién decidió y cómo reclamar.
+    // Reason (DSA art. 17): category, explanation, who decided and how to appeal.
     expect(screen.getByText(/Datos personales de terceros/)).toBeInTheDocument();
     expect(screen.getByText(/Hemos comprobado contenido con datos personales/)).toBeInTheDocument();
     expect(screen.getByText(/Decisión tomada por una persona/)).toBeInTheDocument();
@@ -395,13 +395,13 @@ describe("Reactivar (baja programada)", () => {
     expect(
       await screen.findByRole("heading", { name: "Tu cuenta está pendiente de baja" }),
     ).toBeInTheDocument();
-    // El título sale al instante; los botones, cuando llega la ficha (en una máquina lenta tarda más).
+    // The title appears at once; the buttons, when the page arrives (on a slow machine it takes longer).
     expect(await screen.findByRole("button", { name: "Reactivar cuenta" })).toBeInTheDocument();
     await userEvent
       .setup()
       .click(await screen.findByRole("button", { name: "Seguir con la baja y salir" }));
     await waitFor(() => expect(reemplazar).toHaveBeenCalledWith("/login"));
-    // La baja sigue programada.
+    // The deletion is still scheduled.
     expect((await fuente.cuenta.obtener()).bajaProgramadaPara).not.toBeNull();
   });
 

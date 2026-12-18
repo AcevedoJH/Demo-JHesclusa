@@ -37,10 +37,10 @@ describe("comandoConectar: todas las combinaciones de sistema y tipo", () => {
           expect(c).toContain(`${URL_PUBLICA}/mcp/instagram`);
           expect(c).toContain("--scope user --transport http jhesclusa-instagram");
           expect(c).toContain('--header "Authorization: Bearer ');
-          // Cloudflare solo para el titular.
+          // Cloudflare only for the owner.
           expect(c.includes("CF-Access-Client-Id")).toBe(titular);
           expect(c.includes("CF-Access-Client-Secret")).toBe(titular);
-          // Nunca una clave de Anthropic ni un valor real de secreto.
+          // Never an Anthropic key nor a real secret value.
           expect(c).not.toMatch(/ANTHROPIC|sk-ant|jhes_/i);
         }
       });
@@ -65,11 +65,11 @@ describe("comandoConectar: todas las combinaciones de sistema y tipo", () => {
       });
       expect(oculto).not.toContain("\n");
       expect(oculto).not.toMatch(/<TOKEN>|<CF_CLIENT/);
-      // El valor de cada secreto solo aparece como variable, nunca escrito.
+      // The value of each secret appears only as a variable, never written out.
       expect(oculto).toContain("$JH_TOKEN");
       expect(oculto).toContain("$JH_CF_ID");
       expect(oculto).toContain("$JH_CF_SECRETO");
-      // Todo va aislado (subshell / bloque de script) y las variables se borran al terminar.
+      // Everything is isolated (subshell / script block) and the variables are deleted at the end.
       expect(oculto).toMatch(/^(\( trap 'stty echo; exit 130' INT; |& \{ )/);
       expect(oculto).toMatch(
         /unset JH_CF_ID JH_CF_SECRETO JH_TOKEN|Remove-Variable JH_CF_ID, JH_CF_SECRETO, JH_TOKEN/,
@@ -107,10 +107,9 @@ describe("comandoConectar: todas las combinaciones de sistema y tipo", () => {
 });
 
 /**
- * Ejecución REAL en bash con un `claude` falso que anota los argumentos que recibe: comprueba que el comando
- * (sencillo con los marcadores sustituidos, y oculto leyendo los secretos de la entrada) llama a `claude` con
- * exactamente lo esperado. Se omite si no hay bash. (zsh y PowerShell se verifican aparte, en una terminal real:
- * ver doc 25.)
+ * REAL execution in bash with a fake `claude` that records the arguments it receives: it checks that the command
+ * (simple with the placeholders replaced, and hidden reading the secrets from input) calls `claude` with
+ * exactly what is expected. It is skipped if there is no bash. (zsh and PowerShell are verified separately, in a real terminal.)
  */
 const hayBash = spawnSync("bash", ["-c", "true"]).status === 0;
 
@@ -166,7 +165,7 @@ describe.skipIf(!hayBash)("comandoConectar ejecutado de verdad en bash", () => {
         expect(args).toContain(`CF-Access-Client-Id: ${SECRETO_ID}`);
         expect(args).toContain(`CF-Access-Client-Secret: ${SECRETO_CF}`);
       }
-      // Ninguno de los argumentos lleva una variable sin expandir.
+      // None of the arguments carries an unexpanded variable.
       expect(args.join("\n")).not.toContain("$");
     });
   }

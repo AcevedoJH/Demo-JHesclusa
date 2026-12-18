@@ -1,18 +1,18 @@
 /**
- * PREGUNTAS FRECUENTES (FAQ), públicas (se ven sin cuenta): pantalla `/faq` y columna izquierda de
- * la página de contacto, por si la respuesta ya está aquí y no hace falta escribir.
+ * FREQUENTLY ASKED QUESTIONS (FAQ), public (seen without an account): the `/faq` screen and the left column of
+ * the contact page, in case the answer is already here and there is no need to write.
  *
- * Reglas:
- *  - Solo lo que cualquiera puede saber antes de tener cuenta (nada de administración).
- *  - Cada respuesta describe cómo está DISEÑADO el servicio (docs 06, 10, 12, 20, 23); si algo de
- *    lo prometido cambia, hay que actualizar esta lista (checklist del doc 25).
- *  - Lo detallado, paso a paso, va en la Ayuda (dentro de la aplicación); aquí, respuestas breves.
+ * Rules:
+ *  - Only what anybody can know before having an account (nothing about administration).
+ *  - Each answer describes how the service is DESIGNED; if something of
+ *    what is promised changes, this list must be updated.
+ *  - The detailed, step-by-step material goes in Help (inside the application); here, short answers.
  */
 export interface PreguntaFrecuente {
   id: string;
   pregunta: { es: string; en: string };
   respuesta: { es: string; en: string };
-  /** Enlace opcional a más información. */
+  /** Optional link to more information. */
   enlace?: { ruta: string; texto: { es: string; en: string } };
 }
 

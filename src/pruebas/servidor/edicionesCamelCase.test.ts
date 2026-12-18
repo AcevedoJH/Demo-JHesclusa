@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { EsquemaJobMcp } from "@/servidor/mcp/clienteCola";
 
-// Fallo real (15/12/2026): el MCP envía las ediciones con `publishAt`/`altText` (camelCase) y el panel exigía
-// snake_case, así que una edición de fecha hacía inválida TODA la lista de la bandeja.
+// Real failure: the MCP sends edits with `publishAt`/`altText` (camelCase) and the panel required
+// snake_case, so a date edit made the WHOLE inbox list invalid.
 const base = {
   id: "6915e4d6-c9ef-4439-85e7-9723d282a6f6",
   status: "rejected",

@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-15 paso 2 (migración 0038): cuentas de proveedores (Google, Microsoft, GitHub) vinculadas a una cuenta.
-// Se prueba contra PostgreSQL de verdad (PGlite): las reglas las impone la BASE DE DATOS, no solo el código.
+// Provider accounts (Google, Microsoft, GitHub) linked to an account (migration 0038).
+// Tested against real PostgreSQL (PGlite): the rules are enforced by the DATABASE, not just the code.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cuentasVinculadas, PROVEEDORES_ACCESO, user } from "@/servidor/bd/esquema";
@@ -12,7 +12,7 @@ let cerrar: () => Promise<void>;
 beforeEach(async () => ({ bd, cerrar } = await crearBdPrueba()));
 afterEach(() => cerrar());
 
-/** Drizzle envuelve el error de la base de datos («Failed query»): el motivo real está en `cause`. */
+/** Drizzle wraps the database error ("Failed query"): the real reason is in `cause`. */
 async function motivoDelRechazo(operacion: PromiseLike<unknown>): Promise<string> {
   try {
     await operacion;
@@ -47,7 +47,7 @@ describe("cuentas vinculadas (tabla cuentas_vinculadas)", () => {
         "userId",
         "vinculadaEn",
       ].sort(),
-    ); // ni tokens ni imagen de perfil: no hay dónde guardarlos
+    ); // neither tokens nor profile picture: there is nowhere to store them
     expect(fila).toMatchObject({ correoVerificado: true, ultimoUsoEn: null });
   });
 
@@ -74,7 +74,7 @@ describe("cuentas vinculadas (tabla cuentas_vinculadas)", () => {
     expect(await motivoDelRechazo(vincular({ userId: "u2" }))).toMatch(
       /cuentas_vinculadas_proveedor_id/,
     );
-    // el mismo identificador en OTRO proveedor es otra persona distinta: sí se permite
+    // the same identifier at ANOTHER provider is a different person: allowed
     await vincular({ userId: "u2", proveedor: "github" });
   });
 

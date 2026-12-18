@@ -1,4 +1,4 @@
-// Bandeja de un servidor multiuso (6.5b): insignia de módulo, detalle de solo lectura de correo y webhook.
+// Inbox of a multipurpose server: module badge, read-only detail of an email and a webhook.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

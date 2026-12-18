@@ -1,4 +1,4 @@
-// Pantalla de acceso: correo y contraseña y, con 2FA activado, el segundo paso (código o recuperación).
+// Sign-in screen: email and password and, with 2FA enabled, the second step (code or recovery).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -203,17 +203,17 @@ describe("acceso", () => {
       const { unmount } = renderizar(fuenteBloqueada(300, 5));
       await enviarClave(usuario, "Titular@ejemplo.com");
       await screen.findByTestId("aviso-espera");
-      unmount(); // «recargar»: se destruye la pantalla pero queda lo guardado en la pestaña
+      unmount(); // "reload": the screen is destroyed but what is stored in the tab remains
       renderizar(fuenteBloqueada(300, 5));
       expect(await screen.findByTestId("aviso-espera")).toHaveTextContent("5 intentos fallidos");
       expect(screen.getByLabelText("Correo electrónico")).toHaveValue("titular@ejemplo.com");
-      // Otra cuenta: sin cuenta atrás y con el botón activo.
+      // Another account: no countdown and the button enabled.
       const campo = screen.getByLabelText("Correo electrónico");
       await usuario.clear(campo);
       await usuario.type(campo, "otra@ejemplo.com");
       expect(screen.queryByTestId("aviso-espera")).toBeNull();
       expect(screen.getByRole("button", { name: "Iniciar sesión" })).toBeEnabled();
-      // Vuelve a la primera: la cuenta atrás sigue.
+      // Back to the first: the countdown continues.
       await usuario.clear(campo);
       await usuario.type(campo, "TITULAR@ejemplo.com");
       expect(screen.getByTestId("aviso-espera")).toBeInTheDocument();

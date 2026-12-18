@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de servidores, catálogo y ajustes (FE-4).
+// End-to-end tests of servers, catalogue and settings.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -10,13 +10,13 @@ test.beforeEach(async ({ page }) => {
 test("servidores: lista, explora herramientas y añade uno externo con declaración", async ({
   page,
 }) => {
-  // Para añadir un servidor EXTERNO hace falta tener el 2FA (doc 20 §3.5): se activa en «Mi cuenta» y
-  // se navega por el menú (sin recargar, porque los datos de ejemplo viven en memoria).
+  // To add an EXTERNAL server you need 2FA: it is enabled in "My account" and
+  // one navigates through the menu (without reloading, because the sample data lives in memory).
   await page.goto("/settings/account");
-  // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+  // 2FA is a switch; the owner is only allowed the app, so it goes straight to the password.
   await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
-  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  // First the password (re-authentication); then the key and the code appear.
   await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
@@ -26,11 +26,11 @@ test("servidores: lista, explora herramientas y añade uno externo con declaraci
   await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
   await expect(page.getByText("Plataforma").first()).toBeVisible();
 
-  // Explorar herramientas y ver el esquema.
+  // Explore tools and see the schema.
   await page.getByRole("button", { name: "Explorar" }).first().click();
   await expect(page.getByText("schedule_instagram_post")).toBeVisible();
 
-  // Añadir servidor: el botón queda desactivado hasta cumplir la declaración.
+  // Add server: the button stays disabled until the declaration is fulfilled.
   await page.getByRole("button", { name: "+ Añadir servidor" }).click();
   const modal = page.getByRole("dialog", { name: "Añadir servidor MCP" });
   await expect(modal.getByRole("button", { name: "Aceptar y añadir" })).toBeDisabled();
@@ -52,7 +52,7 @@ test("sin 2FA: el buzón de avisos lo recomienda y no deja añadir un servidor e
   page,
 }) => {
   await page.goto("/servers");
-  // La recomendación ya no es una franja: vive en el buzón de avisos (ADR-032).
+  // The recommendation is no longer a banner: it lives in the notice inbox.
   await page.getByRole("button", { name: /^Avisos/ }).click();
   await expect(
     page.getByRole("region", { name: "Avisos" }).getByText(/activa la verificación en dos pasos/),
@@ -80,7 +80,7 @@ test("catálogo: solo el servidor multiuso; se configura por módulos", async ({
   await expect(page.getByText("Servidor multiuso")).toBeVisible();
   await expect(page.getByText(/RecuperaFit/)).toHaveCount(0);
   await page.getByRole("button", { name: "Configurar" }).click();
-  // Cada multiuso hace UNA cosa: nombre + función (con el servidor real, al crearlo se abre su pestaña «Módulos»).
+  // Each multipurpose server does ONE thing: name + function (with the real server, creating it opens its "Modules" tab).
   const modal = page.getByRole("dialog", { name: "Configurar servidor multiuso" });
   await modal.getByLabel("Nombre del servidor").fill("Mis notas");
   await modal.getByLabel("Qué hará este servidor").selectOption({ label: "Notas y recordatorios" });
@@ -90,22 +90,22 @@ test("catálogo: solo el servidor multiuso; se configura por módulos", async ({
 });
 
 test("tokens: crear un token lo muestra una sola vez y revocar uno existente", async ({ page }) => {
-  // Sin 2FA no se puede crear un token (doc 20 §3.5): primero se muestra el motivo.
+  // Without 2FA a token cannot be created: the reason is shown first.
   await page.goto("/settings/tokens");
   await page.getByRole("button", { name: "+ Nuevo token" }).click();
   await expect(
     page.getByRole("dialog").getByText(/debes activar antes la verificación en dos pasos/),
   ).toBeVisible();
   await expect(page.getByRole("dialog").getByLabel("Nombre del token")).toHaveCount(0);
-  // Se activa el 2FA en «Mi cuenta» y se vuelve por el menú (sin recargar: los datos viven en memoria).
+  // 2FA is enabled in "My account" and one returns through the menu (without reloading: the data lives in memory).
   await page
     .getByRole("dialog")
     .getByRole("link", { name: /Mi cuenta/ })
     .click();
-  // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+  // 2FA is a switch; the owner is only allowed the app, so it goes straight to the password.
   await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
-  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  // First the password (re-authentication); then the key and the code appear.
   await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await dosPasos.getByRole("button", { name: "Continuar" }).click();
   await dosPasos.getByLabel("Código de 6 dígitos").fill("123456");
@@ -116,7 +116,7 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
   await page.getByRole("dialog").getByRole("button", { name: "Crear token" }).click();
   const valorNuevo = page.getByRole("dialog", { name: "Token creado" });
   await expect(valorNuevo.getByTestId("token-nuevo")).toHaveText(/^jah_ejemplo_[0-9a-f]{32}$/);
-  // La «X» de cierre se VE (tiene tamaño) y cabe dentro de la ventana, también en un móvil estrecho.
+  // The closing "X" is VISIBLE (it has size) and fits inside the window, also on a narrow phone.
   for (const ancho of [1280, 360]) {
     await page.setViewportSize({ width: ancho, height: 700 });
     const caja = await valorNuevo.getByRole("button", { name: "Cerrar" }).boundingBox();
@@ -125,7 +125,7 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
     expect(caja && ventana && caja.x + caja.width <= ventana.x + ventana.width).toBe(true);
     expect(caja && caja.x + caja.width <= ancho).toBe(true);
   }
-  // Lo que destaca es «Copiar token»; «Ya lo he copiado» es el cierre, sin protagonismo.
+  // What stands out is "Copy token"; "I have copied it" is the close, without prominence.
   await expect(valorNuevo.getByRole("button", { name: "Copiar token" })).toHaveClass(/primary/);
   await expect(valorNuevo.getByRole("button", { name: "Ya lo he copiado" })).not.toHaveClass(
     /primary/,
@@ -133,7 +133,7 @@ test("tokens: crear un token lo muestra una sola vez y revocar uno existente", a
   await valorNuevo.getByRole("button", { name: "Ya lo he copiado" }).click();
   await expect(page.getByTestId("token-nuevo")).toHaveCount(0);
   await page.getByRole("button", { name: /Revocar: Claude Code/ }).click();
-  // Segunda confirmación antes de revocar.
+  // Second confirmation before revoking.
   const confirmar = page.getByRole("dialog", { name: "Revocar token" });
   await expect(confirmar).toContainText("Dejará de valer al instante");
   await confirmar.getByRole("button", { name: "Revocar" }).click();
@@ -183,7 +183,7 @@ test.describe("página de un servidor", () => {
       page.getByRole("heading", { level: 2, name: "Instagram RecuperaFit" }),
     ).toBeVisible();
     await expect(page.getByText("/mcp/instagram").first()).toBeVisible();
-    // La barra lateral sigue marcando «Servidores MCP» y la cabecera, su título.
+    // The sidebar still marks "MCP servers" and the header, its title.
     await expect(page.getByRole("heading", { level: 1, name: "Servidores MCP" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Mis servidores MCP" }).first()).toHaveAttribute(
       "aria-current",
@@ -203,7 +203,7 @@ test.describe("página de un servidor", () => {
       "aria-selected",
       "true",
     );
-    // Volver a la lista.
+    // Back to the list.
     await page.getByRole("link", { name: "← Mis servidores MCP" }).click();
     await expect(page).toHaveURL(/\/servers$/);
   });
@@ -309,10 +309,10 @@ test.describe("página de un servidor", () => {
 });
 
 test.describe("reconfirmar un servidor externo que cambió (BE-6, 6.6)", () => {
-  /** Activa el 2FA en «Mi cuenta» y vuelve a la lista por el menú (los datos de ejemplo viven en memoria). */
+  /** Enable 2FA in "My account" and return to the list through the menu (the sample data lives in memory). */
   async function conDosPasos(page: import("@playwright/test").Page) {
     await page.goto("/settings/account");
-    // El 2FA es un interruptor; al titular solo se le permite la aplicación, así que va directo a la contraseña.
+    // 2FA is a switch; the owner is only allowed the app, so it goes straight to the password.
     await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
     const dosPasos = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
     await dosPasos.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
@@ -367,7 +367,7 @@ test.describe("control del titular sobre los externos (BE-6, 6.8)", () => {
     await page.getByLabel("Dominio a bloquear").fill("ejemplo.org");
     await page.getByRole("button", { name: "Bloquear dominio" }).click();
     await expect(page.getByRole("region", { name: "Dominios bloqueados" })).toBeVisible();
-    // El servidor «Ejemplo genérico» (mcp.ejemplo.org) queda marcado en la lista.
+    // The "Generic example" server (mcp.ejemplo.org) is marked in the list.
     await expect(
       page.getByRole("row").filter({ hasText: "Ejemplo genérico" }).getByText("Dominio bloqueado"),
     ).toBeVisible();

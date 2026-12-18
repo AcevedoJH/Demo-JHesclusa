@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Explorador de herramientas (desde la lista de servidores): una tarjeta por servidor abierto, con su título y su
- * botón de cerrar. La lista en sí (y los permisos por herramienta) está en `ListaHerramientas`, que también usa la
- * página de cada servidor. Aquí no hay interruptores: solo se mira.
+ * Tool explorer (from the server list): one card per open server, with its title and its
+ * close button. The list itself (and the per-tool permissions) is in `ListaHerramientas`, which the
+ * page of each server also uses. There are no switches here: it is only for looking.
  */
 import { Boton } from "@/componentes/ui/Boton";
 import { IconoCerrar } from "@/componentes/ui/Iconos";
@@ -17,7 +17,7 @@ export function ExploradorHerramientas({
   onCerrar,
 }: {
   servidor: ServidorMcp;
-  /** Cierra esta lista (cada servidor abierto tiene la suya, con su botón de cerrar). */
+  /** Closes this list (each open server has its own, with its close button). */
   onCerrar: () => void;
 }) {
   const t = useTexto();

@@ -1,4 +1,4 @@
-// Grupo plegable «Ajustes» del menú lateral: Mi cuenta, Preferencias, Tokens y conexión, Privacidad y datos.
+// Collapsible "Settings" group of the side menu: My account, Preferences, Tokens and connection, Privacy and data.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -54,7 +54,7 @@ describe("menú «Ajustes» desplegable", () => {
       expect(within(nav).getByRole("link", { name: nombre })).toBeInTheDocument();
     }
     expect(localStorage.getItem("jah-grupo-ajustes")).toBe("open");
-    // Al volver a abrir la aplicación sigue desplegado.
+    // On reopening the application it stays unfolded.
     unmount();
     renderizar();
     expect(await screen.findByRole("button", { name: "Ajustes" })).toHaveAttribute(
@@ -85,7 +85,7 @@ describe("menú «Ajustes» desplegable", () => {
     await usuario.click(boton);
     expect(boton).toHaveAttribute("aria-expanded", "false");
     expect(localStorage.getItem("jah-grupo-ajustes")).toBe("closed");
-    // Navegar a otra página del grupo lo vuelve a abrir.
+    // Navigating to another page of the group opens it again.
     ruta = "/settings/preferences";
     rerender(
       <Proveedores>

@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Pausa general («modo vacaciones», punto 5): preferencia `pause`, aprobación bloqueada con 409 `paused`, fin por
-// fecha y pausa/reanudación de los servidores multiuso en el MCP (igualación con el estado deseado).
+// General pause ("holiday mode"): `pause` preference, approval blocked with 409 `paused`, end by
+// date and pausing/resuming of the multipurpose servers in the MCP (matching the desired state).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ajustesUsuario, user } from "@/servidor/bd/esquema";

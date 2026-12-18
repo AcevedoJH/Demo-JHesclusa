@@ -1,4 +1,4 @@
-// Pruebas del sitio público (doc 35): portada, documentación, tutoriales y reglas de contenido.
+// Public site tests: home page, documentation, tutorials and content rules.
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -45,7 +45,7 @@ describe("cabecera con la sesión abierta", () => {
     expect(within(nav).queryByRole("link", { name: "Iniciar sesión" })).toBeNull();
     const boton = within(nav).getByRole("button", { name: "Menú de usuario: Ana" });
     expect(boton).toHaveTextContent("Ana");
-    expect(boton.querySelector("svg")).not.toBeNull(); // el avatar elegido
+    expect(boton.querySelector("svg")).not.toBeNull(); // the chosen avatar
     expect(boton).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(boton);
     const menu = screen.getByTestId("menu-usuario");
@@ -87,7 +87,7 @@ describe("portada", () => {
       "href",
       "/login",
     );
-    // «Demo» lleva a la página provisional /demo, sin la etiqueta «Próximamente».
+    // "Demo" leads to the provisional /demo page, without the "Coming soon" label.
     expect(within(nav).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "/demo");
     expect(within(nav).queryByText(/Próximamente/)).not.toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Sobre nosotros" })).toHaveAttribute(
@@ -108,7 +108,7 @@ describe("portada", () => {
     expect(principal.getByRole("heading", { name: "Hoja de ruta" })).toBeInTheDocument();
     const hoja = document.querySelector("#hoja-de-ruta")?.textContent ?? "";
     expect(hoja).not.toMatch(/\b20\d{2}\b/);
-    // Varias fases (no tres tarjetas gigantes) y de los tres estados, cada una con su etiqueta escrita.
+    // Several phases (not three giant cards) and of the three states, each with its written label.
     const fases = document.querySelectorAll("#hoja-de-ruta .sitio-linea > .fase");
     expect(fases.length).toBeGreaterThanOrEqual(8);
     for (const e of ["hoy", "preparacion", "despues"])
@@ -134,10 +134,10 @@ describe("portada", () => {
     renderizar(<Portada />);
     await usuario.click(screen.getByRole("button", { name: /Menú/ }));
     expect(screen.getByRole("button", { name: /Cerrar/ })).toHaveAttribute("aria-expanded", "true");
-    // Tocar fuera de la cabecera (en el contenido) lo cierra.
+    // Touching outside the header (in the content) closes it.
     await usuario.click(screen.getByRole("main"));
     expect(screen.getByRole("button", { name: /Menú/ })).toHaveAttribute("aria-expanded", "false");
-    // Con Escape también.
+    // With Escape too.
     await usuario.click(screen.getByRole("button", { name: /Menú/ }));
     await usuario.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: /Menú/ })).toHaveAttribute("aria-expanded", "false");
@@ -252,7 +252,7 @@ describe("esquema de protección y página «Seguridad y privacidad» (2026-12-1
     expect(texto).not.toMatch(
       /Cloudflare|Worker|R2\b|Brevo|Resend|Docker|Postgre|Next|Node|GitHub|GHCR|KeePass|age\b|argon|AES|HMAC|SHA|túnel|tunnel|puerto|port\b|red interna|VPS|servidor propio|\bIP\b|\d+\s*(secretos|servicios|componentes|workers)/i,
     );
-    // Solo conceptos: cada elemento es una frase corta.
+    // Concepts only: each element is a short sentence.
     for (const n of [...ESQUEMA_PROTECCION.cadena, ...ESQUEMA_PROTECCION.bandas]) {
       expect(n.linea.es.length).toBeLessThan(60);
     }
@@ -272,7 +272,7 @@ describe("reglas de contenido del sitio público (doc 35 §5 y §8)", () => {
   it("no promete lo que no se puede prometer", () => {
     expect(todo).not.toMatch(/open[ -]source|código abierto/i);
     expect(todo).not.toMatch(/\b\d+\s*(usuarios|users)\b/i);
-    // Nada operativo: redes, puertos, direcciones internas ni herramientas de infraestructura.
+    // Nothing operational: no networks, ports, internal addresses or infrastructure tools.
     expect(todo).not.toMatch(/iptables|172\.\d+\.\d+\.\d+|127\.0\.0\.1|localhost|:\d{4}\b/);
     expect(todo).not.toMatch(/Cloudflare|Docker|PostgreSQL/);
   });
@@ -339,7 +339,7 @@ describe("portada viva (2026-12-17)", () => {
     const orbita = screen.getByRole("img", { name: /JHesclusa en el centro/ });
     expect(orbita.querySelector("image")).toHaveAttribute("href", "/avatares/jh2.webp");
     expect(orbita.textContent).toMatch(/Correo electrónico[\s\S]*Próximamente/);
-    // Fondo, ondas, paquetes, halo y «✓ aprobado» son decorativos: el lector de pantalla no los lee.
+    // Background, waves, packets, halo and "✓ approved" are decorative: the screen reader does not read them.
     expect(container.querySelector(".portada-fondo")).toHaveAttribute("aria-hidden", "true");
     const ondas = container.querySelectorAll(".portada-onda");
     expect(ondas.length).toBeGreaterThanOrEqual(4);
@@ -348,13 +348,13 @@ describe("portada viva (2026-12-17)", () => {
       ".diagrama-paquete, .diagrama-halo, .diagrama-aprobado",
     ))
       expect(el).toHaveAttribute("aria-hidden", "true");
-    // Los avisos al móvil muestran sus dos canales (Telegram y ntfy) en el esquema, en la órbita y en el texto.
+    // Mobile notices show their two channels (Telegram and ntfy) in the diagram, in the orbit and in the text.
     expect(screen.getByRole("img", { name: "Flujo de una acción" }).textContent).toContain(
       "Telegram / ntfy",
     );
     expect(orbita.textContent).toContain("Telegram / ntfy");
     expect(screen.getByText(/avisos al móvil por Telegram o ntfy/)).toBeInTheDocument();
-    // Dos paquetes, hacia los dos primeros servicios disponibles.
+    // Two packets, towards the first two available services.
     expect(container.querySelectorAll(".diagrama-paquete")).toHaveLength(2);
   });
 

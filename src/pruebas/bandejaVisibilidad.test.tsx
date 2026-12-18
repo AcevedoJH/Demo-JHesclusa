@@ -1,4 +1,4 @@
-// Pruebas de la bandeja: lo editable se nota, el lápiz de la vista previa y la vista ampliada del escritorio.
+// Inbox tests: what is editable is noticeable, the preview's pencil and the desktop enlarged view.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,7 +52,7 @@ describe("Bandeja: se nota lo que se puede editar", () => {
       /Describe la imagen para quien no puede verla/,
     );
     expect(campo("Fecha y hora de publicación")).toHaveClass("editable");
-    // El medio no se edita: sin lápiz y deshabilitado.
+    // The media is not edited: no pencil and disabled.
     const medio = campo("Medio (no editable)");
     expect(medio).not.toHaveClass("editable");
     expect(within(medio).getByRole("textbox")).toBeDisabled();
@@ -81,7 +81,7 @@ describe("Bandeja: se nota lo que se puede editar", () => {
     Element.prototype.scrollIntoView = aDesplazar;
     await usuario.click(screen.getByRole("button", { name: "Editar el texto de la publicación" }));
     expect(screen.getByLabelText(ETIQUETA)).toHaveFocus();
-    expect(aDesplazar).toHaveBeenCalledTimes(1); // acción explícita de la persona: aquí sí se desplaza
+    expect(aDesplazar).toHaveBeenCalledTimes(1); // explicit action by the person: here it does scroll
   });
 });
 

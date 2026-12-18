@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Texto versionado de la declaración de confianza (BE-6, 6.3).
+// Versioned text of the trust declaration.
 import { describe, expect, it } from "vitest";
 import {
   VERSION_ACTUAL_DECLARACION,
@@ -11,20 +11,20 @@ import { huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { comprobarDeclaracion, huellaTexto, huellasPublicadas } from "@/servidor/confianza/texto";
 
 /**
- * HUELLAS CONGELADAS de las versiones ya publicadas. Si esta prueba falla es porque se EDITÓ un texto
- * publicado: no se edita, se AÑADE una versión nueva en `declaracionConfianza.ts` (y aquí su fila).
+ * FROZEN FINGERPRINTS of the already published versions. If this test fails it is because a published text was
+ * EDITED: it is not edited, a new version is ADDED in `declaracionConfianza.ts` (and its row here).
  */
 const CONGELADAS: Record<string, { es: string; en: string }> = {
   "2026-12-02.1": {
     es: "487ee9739b2ec1d652ab2578589ea5ee23ffbe013ee114e9cee3f64f5f15e0c6",
     en: "bdb6b9611c9d14dc0063b0cf708569501eb6d63eac87f685f829886c75df3ab0",
   },
-  // Corrige el nombre de la marca (JHesclusa); la versión anterior queda congelada, sin editar.
+  // Corrects the brand name (JHesclusa); the previous version stays frozen, unedited.
   "2026-12-04.1": {
     es: "842bee44a8565ee913d952d07efdc94e0915a6bb032f64bad7b2e27a0cde7fc5",
     en: "0ca5909891bc0486cba770a2cc3ca50ed03b699cdd632784b5caf4c24390d226",
   },
-  // Texto al día con las páginas legales: no es encargado, podemos bloquearlo, qué se registra y cuánto se conserva.
+  // Text up to date with the legal pages: it is not a processor, we can block it, what is recorded and how long it is kept.
   "2026-12-04.2": {
     es: "daab532631843f82d45e16941eeb6bc27f2a5a7dd889b3c601f3a3b017564105",
     en: "e6996fae62dbd35205255520842f106de10410bd84b102618bfacaee46fa9fac",

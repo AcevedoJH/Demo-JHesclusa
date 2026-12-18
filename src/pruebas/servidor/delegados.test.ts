@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-13 paso 2: administradores DELEGADOS. Matriz persona × permiso sobre las rutas `/admin/*`:
-// sin permiso, caducado y revocado reciben 403; con permiso solo se abre lo suyo; nadie se asciende solo.
+// DELEGATED administrators. Person × permission matrix over the `/admin/*` routes:
+// without permission, expired and revoked get 403; with permission only their own is open; nobody promotes themself.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { concederPermisos, revocarPermisos, type PermisoAdmin } from "@/servidor/admin/permisos";
@@ -192,7 +192,7 @@ describe("BE-16 bis · levantar el bloqueo de un correo NO es delegable", () => 
     expect(inv.cuerpo.code).toBe("email_blocked");
     expect(inv.cuerpo.blocked_category).toBeUndefined();
     expect(inv.cuerpo.blocked_since).toBeUndefined();
-    // Aunque confirme su contraseña y mande un cuerpo correcto.
+    // Even if they confirm their password and send a correct body.
     expect((await delegada.pedir("POST /auth/reauth", { password: CLAVE })).status).toBe(204);
     const r = await delegada.pedir("POST /admin/blocked-emails/unblock", {
       email: "malo@gmail.com",

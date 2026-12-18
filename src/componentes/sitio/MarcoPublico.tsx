@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Marco de las páginas públicas que no son la portada (legales, contacto, denuncias, preguntas frecuentes,
- * documentación y tutoriales): la MISMA cabecera que la portada (marca que vuelve al inicio, menú, preferencias y
- * botón «Iniciar sesión» / «Ir al panel»), el contenido y el pie legal. Así, estés donde estés, siempre hay una
- * salida a cualquier otra parte (pedido del titular, 2026-12-04).
+ * Frame of the public pages that are not the home page (legal, contact, reports, frequently asked questions,
+ * documentation and tutorials): the SAME header as the home page (brand that returns to the start, menu, preferences and
+ * "Sign in" / "Go to the panel" button), the content and the legal footer. This way, wherever you are, there is always
+ * a way out to any other part.
  *
- * `ancho` ensancha el contenido (el contacto lleva dos columnas).
+ * `ancho` widens the content (contact has two columns).
  */
 import type { ReactNode } from "react";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
@@ -28,7 +28,7 @@ export function MarcoPublico({
         {children}
       </main>
       <PieLegal />
-      {/* Accesibilidad a mano en todo el sitio público (2026-12-17). */}
+      {/* Accessibility by hand across the whole public site. */}
       <BotonAccesibilidad />
     </div>
   );

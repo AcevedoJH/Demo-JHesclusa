@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Inactividad de 12 meses (doc 20 §3.8b): aviso a los 11 meses SOLO si se entrega, baja a los 12 con 14 días de gracia.
+// 12-month inactivity: notice at 11 months ONLY if delivered, deletion at 12 with 14 days of grace.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -29,7 +29,7 @@ let cerrarBd: () => Promise<void>;
 let ana: string;
 const CORREO = "ana@ejemplo.com";
 
-/** Enviador de mentira: apunta lo que se manda y entrega o no según se le diga. */
+/** Fake sender: it notes what is sent and delivers or not as it is told. */
 class CorreoFalso implements EnviadorCorreo {
   enviados: MensajeCorreo[] = [];
   entrega = true;
@@ -48,7 +48,7 @@ beforeEach(async () => {
   ana = (
     await abierta.api.signUpEmail({ body: { email: CORREO, password: CLAVE_PRUEBA, name: "Ana" } })
   ).user.id;
-  // Sin sesiones: lo que cuenta aquí es `ultimo_acceso_en`.
+  // Without sessions: what counts here is `ultimo_acceso_en`.
   await bd.delete(session).where(eq(session.userId, ana));
 });
 afterEach(async () => {
@@ -78,7 +78,7 @@ describe("aviso a los 11 meses", () => {
     const m = correo.enviados[0]!;
     expect(m.tipo).toBe("inactivity");
     expect(m.para).toBe(CORREO);
-    // Inactiva desde hace 335 días: cumple 365 dentro de 30 días → límite = hoy + 30 días.
+    // Inactive for 335 days: reaches 365 within 30 days → deadline = today + 30 days.
     expect(m.texto).toContain("2027-01-08");
     expect(m.texto).toContain("14 días");
     expect(m.texto).toContain("14 more days");
@@ -94,7 +94,7 @@ describe("aviso a los 11 meses", () => {
   it("si la cuenta lleva MÁS de 11 meses, la fecha límite respeta igualmente los 30 días de antelación", async () => {
     await inactivaDesde(364);
     await revisarInactividad(srv, AHORA);
-    expect(correo.enviados[0]!.texto).toContain("2027-01-08"); // hoy + 30, no «mañana»
+    expect(correo.enviados[0]!.texto).toContain("2027-01-08"); // today + 30, not "tomorrow"
   });
 
   it("NO se anota el aviso si el correo no se entregó: la cuenta se reintenta mañana y se cuenta para el titular", async () => {
@@ -202,7 +202,7 @@ describe("volver cancela todo", () => {
     await inactivaDesde(340);
     await revisarInactividad(srv, AHORA);
     expect((await fila()).avisoInactividadEn).not.toBeNull();
-    // Entra: la sesión más reciente es posterior al aviso.
+    // Signs in: the most recent session is later than the notice.
     await bd.insert(session).values({
       id: "s1",
       token: "t1",
@@ -237,7 +237,7 @@ describe("volver cancela todo", () => {
       .update(user)
       .set({ avisoInactividadEn: hace(31), bajaProgramadaEn: new Date(AHORA.getTime() + 5 * DIA) })
       .where(eq(user.id, ana));
-    // Entra (el inicio de sesión anota el acceso) y pulsa «Reactivar».
+    // Signs in (the sign-in records the access) and presses "Reactivate".
     await bd.update(user).set({ ultimoAccesoEn: AHORA }).where(eq(user.id, ana));
     expect(await cancelarBajaPendiente(srv, ana, "127.0.0.1")).toBe(true);
     const f = await fila();
@@ -265,18 +265,18 @@ describe("volver cancela todo", () => {
 
 describe("quién queda fuera", () => {
   it("el titular, las cuentas penalizadas y las no activas no reciben aviso ni baja", async () => {
-    // Titular.
+    // Owner.
     const [titular] = await bd.select().from(user).where(eq(user.rol, "owner"));
     await inactivaDesde(900, titular!.id);
     await revisarInactividad(srv, AHORA);
     expect(correo.enviados).toHaveLength(0);
     expect(await contarSinAviso(bd, AHORA)).toBe(0);
     await inactivaDesde(900);
-    // Con avisos de moderación.
+    // With moderation notices.
     await bd.update(user).set({ avisosN: 1 }).where(eq(user.id, ana));
     await revisarInactividad(srv, AHORA);
     expect(correo.enviados).toHaveLength(0);
-    // Con una suspensión pasada en el historial.
+    // With a past suspension in the history.
     await bd.update(user).set({ avisosN: 0 }).where(eq(user.id, ana));
     await bd.insert(medidasCuenta).values({
       cuenta: ana,
@@ -288,7 +288,7 @@ describe("quién queda fuera", () => {
     });
     await revisarInactividad(srv, AHORA);
     expect(correo.enviados).toHaveLength(0);
-    // Suspendida ahora.
+    // Suspended now.
     await bd.update(user).set({ estado: "suspended", suspendidoEn: AHORA }).where(eq(user.id, ana));
     await revisarInactividad(srv, AHORA);
     expect(correo.enviados).toHaveLength(0);

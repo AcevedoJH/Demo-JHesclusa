@@ -1,15 +1,15 @@
-/** Campo de texto de varias líneas: etiqueta + área + ayuda opcional, enlazados para accesibilidad. */
+/** Multi-line text field: label + area + optional help, linked for accessibility. */
 import { useId, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
 import { IconoLapiz } from "./Iconos";
 
 interface Props extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
   etiqueta: ReactNode;
   ayuda?: ReactNode;
-  /** Pie con varios elementos repartidos en la fila (p. ej. contadores de caracteres y de hashtags). */
+  /** Footer with several elements spread across the row (e.g. character and hashtag counters). */
   pie?: ReactNode;
-  /** Marca el campo como editable con un lápiz junto a su etiqueta. */
+  /** Marks the field as editable with a pencil next to its label. */
   editable?: boolean;
-  /** Referencia al área (para llevar el foco a ella desde otro sitio). */
+  /** Reference to the area (to move focus to it from elsewhere). */
   ref?: Ref<HTMLTextAreaElement>;
 }
 

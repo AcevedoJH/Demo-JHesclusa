@@ -1,17 +1,17 @@
 /**
- * Selector segmentado: un grupo de botones del que solo uno está activo
- * (se usa para elegir tema e idioma). Es un «radiogroup» para que los lectores
- * de pantalla lo anuncien como una elección única.
+ * Segmented selector: a group of buttons of which only one is active
+ * (used to choose theme and language). It is a "radiogroup" so screen readers
+ * announce it as a single choice.
  */
 import type { ReactNode } from "react";
 
 export interface OpcionSegmento<T extends string> {
   valor: T;
-  /** Contenido visible del botón (icono o texto corto). */
+  /** Visible content of the button (icon or short text). */
   contenido: ReactNode;
-  /** Nombre accesible completo («Claro», «Español»…). */
+  /** Full accessible name ("Light", "Spanish"…). */
   etiqueta: string;
-  /** Código de idioma del texto de la opción, si difiere del de la página. */
+  /** Language code of the option's text, if it differs from the page's. */
   lang?: string;
 }
 
@@ -19,7 +19,7 @@ interface Props<T extends string> {
   opciones: OpcionSegmento<T>[];
   valor: T;
   onCambio: (valor: T) => void;
-  /** Nombre del grupo para lectores de pantalla («Tema», «Idioma»). */
+  /** Name of the group for screen readers ("Theme", "Language"). */
   etiquetaGrupo: string;
 }
 

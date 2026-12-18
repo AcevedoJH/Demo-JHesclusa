@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pestaña «Ajustes» de un servidor (BE-5, paso 5.8): nombre y categoría, fecha de emisión del token de Instagram
- * (sin terminal) y cambio de las credenciales cifradas (solo la persona titular, con su contraseña de nuevo).
+ * A server's "Settings" tab: name and category, the Instagram token's issue date
+ * (no terminal) and changing the encrypted credentials (only the owner, with their password again).
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { useEffect, useState, type FormEvent } from "react";
@@ -31,9 +31,9 @@ import { CATEGORIAS_SERVIDOR, type CategoriaServidor } from "@/lib/categoriasSer
 
 interface Props {
   servidor: ServidorMcp;
-  /** Se llama con el servidor ya actualizado (trae la versión nueva). */
+  /** Called with the server already updated (it brings the new version). */
   onCambio: (servidor: ServidorMcp) => void;
-  /** Solo servidores multiuso: lleva a la pestaña «Módulos», donde se cambian los tokens de cada función. */
+  /** Multipurpose servers only: leads to the "Modules" tab, where each function's tokens are changed. */
   onIrAModulos?: () => void;
 }
 
@@ -49,23 +49,23 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
   const { sesion } = useSesion();
   const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
   const conCola = servidor.tipo === "approval-queue";
-  // Con cola o multiuso: tienen fecha de emisión, «válido por» y aviso del token de Instagram (el multiuso solo
-  // tiene el token de Instagram si el módulo está en uso; el servidor decide con `tokenEmitidoEn`).
+  // With queue or multipurpose: they have an issue date, "valid for" and Instagram token warning (the multipurpose one only
+  // has the Instagram token if the module is in use; the server decides with `tokenEmitidoEn`).
   const conTokenIg = conCola || servidor.tipo === "multipurpose";
 
-  // — Datos generales
+  // — General data
   const [nombre, setNombre] = useState(servidor.nombre);
   const [categoria, setCategoria] = useState<CategoriaServidor>(servidor.categoria);
   const [falloGeneral, setFalloGeneral] = useState<Fallo>(null);
   const [guardando, setGuardando] = useState(false);
 
-  // — Fecha del token
+  // — Token date
   const [cad, setCad] = useState<EstadoCaducidadIg>(estadoInicialIg(servidor));
   const [falloFecha, setFalloFecha] = useState<Fallo>(null);
-  // «Guardar» se apaga mientras lo escrito sea lo que ya tiene el servidor (también justo tras guardar).
+  // "Save" turns off while what is typed is what the server already has (also right after saving).
   const sinCambiosIg = caducidadIgIgual(cad, estadoInicialIg(servidor));
 
-  // Servidor multiuso: solo tiene token de Instagram si ese módulo está activado.
+  // Multipurpose server: it only has an Instagram token if that module is enabled.
   const [igActivo, setIgActivo] = useState(false);
   useEffect(() => {
     if (servidor.tipo !== "multipurpose" || !servidor.conectado) return;
@@ -79,7 +79,7 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
     };
   }, [datos, servidor.id, servidor.tipo, servidor.conectado]);
 
-  // — Credenciales
+  // — Credentials
   const [tokenAdmin, setTokenAdmin] = useState("");
   const [tokenMcp, setTokenMcp] = useState("");
   const [clave, setClave] = useState("");
@@ -96,7 +96,7 @@ export function AjustesServidor({ servidor, onCambio, onIrAModulos }: Props) {
     setGuardando(true);
     try {
       const nuevo = await datos.servidores.editar(servidor.id, servidor.version, cambios);
-      // Cambiar la categoría mueve el servidor de sección: el menú debe enterarse.
+      // Changing the category moves the server to another section: the menu must find out.
       recargarSecciones();
       onCambio(nuevo);
       avisar(t(aviso));

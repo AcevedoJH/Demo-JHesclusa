@@ -1,4 +1,4 @@
-// La página 404 y la pantalla de error no dejan a nadie sin salida: enlaces a las zonas principales.
+// The 404 page and the error screen leave nobody without an exit: links to the main areas.
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import NoEncontrada from "@/app/not-found";

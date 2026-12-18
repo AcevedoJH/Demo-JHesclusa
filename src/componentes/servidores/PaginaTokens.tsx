@@ -1,6 +1,6 @@
 "use client";
 
-/** Ajustes → Tokens y conexión: tokens de gateway y cómo conectar Claude Code. */
+/** Settings → Tokens and connection: gateway tokens and how to connect Claude Code. */
 import { ConectarClaudeCode } from "./ConectarClaudeCode";
 import { TokensGateway } from "./TokensGateway";
 

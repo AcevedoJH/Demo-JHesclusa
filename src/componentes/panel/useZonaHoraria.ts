@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Devuelve un número que cambia cuando la persona cambia su zona horaria o su formato de hora (Preferencias → Fecha y
- * hora). Quien lo use se vuelve a pintar; el diseño lo emplea además como `key` para repintar toda la pantalla.
+ * Returns a number that changes when the person changes their time zone or time format (Preferences → Date and
+ * time). Whoever uses it repaints; the layout also uses it as a `key` to repaint the whole screen.
  */
 import { useSyncExternalStore } from "react";
 import { suscribirHora, versionHora } from "@/lib/zonaHoraria";

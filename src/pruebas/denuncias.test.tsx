@@ -1,4 +1,4 @@
-// Pruebas de la página pública de denuncias (sin sesión, con la fuente de datos de ejemplo).
+// Tests of the public reports page (without a session, with the sample data source).
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,7 +18,7 @@ function renderizar() {
   );
 }
 
-/** Rellena lo imprescindible. */
+/** Fills in the essentials. */
 async function rellenar(usuario: ReturnType<typeof userEvent.setup>) {
   await usuario.type(
     screen.getByLabelText("¿Qué contenido es?"),
@@ -31,7 +31,7 @@ async function rellenar(usuario: ReturnType<typeof userEvent.setup>) {
   );
 }
 
-/** Rellena también nombre y correo (obligatorios salvo en abuso sexual infantil). */
+/** Also fills in name and email (mandatory except for child sexual abuse). */
 async function rellenarConDatos(usuario: ReturnType<typeof userEvent.setup>) {
   await rellenar(usuario);
   await usuario.type(screen.getByLabelText("Tu nombre"), "Ana Pérez");
@@ -51,7 +51,7 @@ describe("Denuncias (página pública)", () => {
     expect(
       screen.getByRole("checkbox", { name: /explotación sexual de menores/ }),
     ).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: /Declaro de buena fe/ })).not.toBeChecked(); // nunca premarcada
+    expect(screen.getByRole("checkbox", { name: /Declaro de buena fe/ })).not.toBeChecked(); // never pre-ticked
     expect(screen.getByText(/mala fe reiterados pueden ser ignorados/)).toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe("Denuncias (página pública)", () => {
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("has leído y aceptas");
     expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
-    // Los enlaces van a nuestras páginas, no a Google; y el aviso de reCAPTCHA no enlaza a Google.
+    // The links go to our pages, not to Google; and the reCAPTCHA notice does not link to Google.
     const casilla = screen.getByRole("checkbox", { name: /He leído y acepto/ }).closest(".check")!;
     const enlaces = Array.from(casilla.querySelectorAll("a")).map((x) => x.getAttribute("href"));
     expect(enlaces).toEqual(["/legal/privacidad", "/legal/terminos"]);
@@ -104,7 +104,7 @@ describe("Denuncias (página pública)", () => {
     await usuario.click(screen.getByRole("button", { name: "Enviar notificación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("tu nombre y tu correo");
     expect(screen.queryByTestId("referencia-denuncia")).not.toBeInTheDocument();
-    // Con la excepción marcada, los campos pasan a ser opcionales y el aviso se envía sin ellos.
+    // With the exception ticked, the fields become optional and the report is sent without them.
     await usuario.click(screen.getByRole("checkbox", { name: /explotación sexual de menores/ }));
     expect(screen.getByLabelText("Tu nombre (opcional)")).toBeInTheDocument();
     expect(screen.getByLabelText("Tu correo (opcional)")).toBeInTheDocument();

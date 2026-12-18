@@ -1,22 +1,22 @@
 "use client";
 
 /**
- * Bloque de «Permisos de administrador» (doc 20 §3.10). Tres ÁREAS (usuarios, moderación e invitaciones) y, dentro
- * de cada una, dos NIVELES que se eligen con botones de opción sangrados y plegables:
- *   usuarios      → solo ver · ver y gestionar (suspender, reactivar, 2FA, registro)
- *   moderación    → solo ver · ver y gestionar (decidir y responder)
- *   invitaciones  → solo invitar · invitar y gestionar (regenerar código, revocar, borrar)
- * Marcar el área por fuera marca el nivel más alto («gestionar» incluye el de abajo); se puede bajar al de «solo…».
+ * "Administrator permissions" block. Three AREAS (users, moderation and invitations) and, within
+ * each, two LEVELS chosen with indented, collapsible radio buttons:
+ *   users         → view only · view and manage (suspend, reactivate, 2FA, log)
+ *   moderation    → view only · view and manage (decide and reply)
+ *   invitations   → invite only · invite and manage (regenerate code, revoke, delete)
+ * Ticking the area outside ticks the highest level ("manage" includes the one below); it can be lowered to "only…".
  *
- * La caducidad es un MOMENTO exacto. Se elige en un desplegable «El permiso caduca en»: 1, 4, 8 o 12 horas, 1 día,
- * 1 semana, 1 mes, 3 meses, «Sin caducidad» o «Personalizar»; solo con «Personalizar» aparecen la fecha y la hora
- * (zona horaria de la persona, Madrid por defecto). Hacia fuera se entrega siempre un instante ISO (o vacío = no
- * caduca). Si se pone solo el día, vale hasta las 23:59.
- * La flecha de plegar de cada área sale pegada a su texto y está SIEMPRE visible: se puede abrir un área sin marcarla
- * para ver sus niveles (elegir uno la marca).
+ * The expiry is an exact MOMENT. It is chosen in an "The permission expires in" dropdown: 1, 4, 8 or 12 hours, 1 day,
+ * 1 week, 1 month, 3 months, "No expiry" or "Customise"; only with "Customise" do the date and time appear
+ * (the person's time zone, Madrid by default). Outwards an ISO instant is always delivered (or empty = does not
+ * expire). If only the day is given, it is valid until 23:59.
+ * Each area's fold arrow sits next to its text and is ALWAYS visible: an area can be opened without ticking it
+ * to see its levels (choosing one ticks it).
  *
- * Lo comparten la ventana de invitar y la de gestionar un usuario. Lo que se pone dentro (`children`) se muestra al
- * final del bloque (avisos).
+ * It is shared by the invite window and the manage-user window. What is put inside (`children`) is shown at the
+ * end of the block (notices).
  */
 import { useId, useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
@@ -28,7 +28,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { expandirPermisos } from "@/lib/permisos";
 import { inputLocalAIso, isoAInputLocal } from "@/lib/zonaHoraria";
 
-/** Las áreas, con el nivel bajo y el alto y los textos de cada cosa. */
+/** The areas, with the low and high level and the texts of each thing. */
 const AREAS: {
   id: "users" | "moderation" | "invitations";
   bajo: PermisoAdmin;
@@ -63,7 +63,7 @@ const AREAS: {
   },
 ];
 
-/** Las opciones del desplegable de caducidad: minutos desde ahora (0 = sin caducidad; -1 = personalizar). */
+/** The expiry dropdown's options: minutes from now (0 = no expiry; -1 = customise). */
 const PLAZOS: { valor: string; minutos: number; texto: ClaveTexto }[] = [
   { valor: "60", minutos: 60, texto: "permQ1h" },
   { valor: "240", minutos: 240, texto: "permQ4h" },
@@ -80,7 +80,7 @@ const PLAZOS: { valor: string; minutos: number; texto: ClaveTexto }[] = [
 interface Props {
   permisos: PermisoAdmin[];
   onPermisos: (permisos: PermisoAdmin[]) => void;
-  /** Momento de caducidad como instante ISO, o vacío si no caduca. */
+  /** Expiry moment as an ISO instant, or empty if it does not expire. */
   caduca: string;
   onCaduca: (iso: string) => void;
   children?: ReactNode;
@@ -88,24 +88,24 @@ interface Props {
 
 export function CamposPermisos({ permisos, onPermisos, caduca, onCaduca, children }: Props) {
   const { t } = usePreferencias();
-  // Qué áreas están plegadas (solo afecta a lo que se ve, no a lo que se concede).
-  // Sin elección propia, un área está abierta si está marcada y cerrada si no.
+  // Which areas are folded (it only affects what is seen, not what is granted).
+  // Without its own choice, an area is open if ticked and closed if not.
   const [abiertasA, setAbiertasA] = useState<Record<string, boolean | undefined>>({});
-  // Qué plazo hay elegido; si ya viene una fecha (editar), es «Personalizar».
+  // Which period is chosen; if a date already comes (editing), it is "Customise".
   const [plazo, setPlazo] = useState(caduca ? "custom" : "none");
   const idPlazo = useId();
-  // Fecha y hora tal como las escribe la persona; la hora puede estar vacía mientras escribe.
+  // Date and time as the person types them; the time may be empty while they type.
   const inicial = caduca ? isoAInputLocal(caduca) : "";
   const [fecha, setFecha] = useState(inicial.slice(0, 10));
   const [hora, setHora] = useState(inicial.slice(11, 16));
-  // «Hoy» se fija al abrir el bloque: no se puede elegir un día pasado.
+  // "Today" is fixed when the block opens: a past day cannot be chosen.
   const [hoy] = useState(() => isoAInputLocal(new Date().toISOString()).slice(0, 10));
 
   const efectivos = expandirPermisos(permisos);
   const nivelDe = (a: (typeof AREAS)[number]): "none" | "bajo" | "alto" =>
     efectivos.includes(a.alto) ? "alto" : efectivos.includes(a.bajo) ? "bajo" : "none";
 
-  /** Cambia el nivel de UN área y deja las demás como estaban. */
+  /** Changes the level of ONE area and leaves the others as they were. */
   function ponerNivel(a: (typeof AREAS)[number], nivel: "none" | "bajo" | "alto") {
     const resto = permisos.filter((p) => p !== a.bajo && p !== a.alto);
     onPermisos(
@@ -113,7 +113,7 @@ export function CamposPermisos({ permisos, onPermisos, caduca, onCaduca, childre
     );
   }
 
-  /** Recalcula el instante a partir de lo escrito (sin hora = 23:59) y se lo pasa a quien lo usa. */
+  /** Recomputes the instant from what was typed (no time = 23:59) and hands it to whoever uses it. */
   function actualizarCaducidad(nuevaFecha: string, nuevaHora: string) {
     setFecha(nuevaFecha);
     setHora(nuevaHora);
@@ -121,11 +121,11 @@ export function CamposPermisos({ permisos, onPermisos, caduca, onCaduca, childre
     onCaduca(inputLocalAIso(`${nuevaFecha}T${nuevaHora === "" ? "23:59" : nuevaHora}`) ?? "");
   }
 
-  /** Elige un plazo del desplegable: calcula el momento (o lo vacía, o deja escribir uno a mano). */
+  /** Chooses a period from the dropdown: computes the moment (or empties it, or lets one be typed by hand). */
   function elegirPlazo(valor: string) {
     setPlazo(valor);
     const minutos = PLAZOS.find((p) => p.valor === valor)?.minutos ?? 0;
-    if (minutos < 0) return; // Personalizar: lo que ya hubiera se queda y se edita a mano.
+    if (minutos < 0) return; // Customise: what was already there stays and is edited by hand.
     if (minutos === 0) return actualizarCaducidad("", "");
     const cuando = new Date();
     cuando.setMinutes(cuando.getMinutes() + minutos);
@@ -146,7 +146,7 @@ export function CamposPermisos({ permisos, onPermisos, caduca, onCaduca, childre
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Casilla
                 checked={nivel !== "none"}
-                // Marcar por fuera = el nivel más alto; desmarcar = nada de esa área.
+                // Ticking outside = the highest level; unticking = nothing of that area.
                 onChange={(e) => {
                   ponerNivel(a, e.target.checked ? "alto" : "none");
                   setAbiertasA((p) => ({ ...p, [a.id]: undefined }));
@@ -154,7 +154,7 @@ export function CamposPermisos({ permisos, onPermisos, caduca, onCaduca, childre
               >
                 {nombre}
               </Casilla>
-              {/* Siempre visible y pegada al texto: sirve para ver los niveles sin marcar nada. */}
+              {/* Always visible and stuck to the text: it serves to see the levels without ticking anything. */}
               <Boton
                 pequeno
                 type="button"

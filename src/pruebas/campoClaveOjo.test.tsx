@@ -1,4 +1,4 @@
-// El «ojito» de las contraseñas: todo Campo type=password lo lleva, empieza oculto y se alterna a mano.
+// The password "eye": every Campo type=password carries it, it starts hidden and is toggled by hand.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

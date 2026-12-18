@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Correo de «una publicación falló» con el servidor MULTIUSO: Instagram, webhook y correo, con su motivo.
+// "A publication failed" email with the MULTIPURPOSE server: Instagram, webhook and email, with their reason.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { servidoresMcp } from "@/servidor/bd/esquema";
@@ -105,7 +105,7 @@ describe("aviso de fallos con el servidor multiuso", () => {
           reason: "El proveedor rechazó el envío",
         }),
       },
-      // Uno que no ha fallado: no cuenta.
+      // One that has not failed: it does not count.
       {
         ...base("44444444-4444-4444-8444-444444444444", "webhook", {
           event: "x",
@@ -135,7 +135,7 @@ describe("aviso de fallos con el servidor multiuso", () => {
       "alguien@ejemplo.com",
     ])
       expect(JSON.stringify(m)).not.toContain(privado);
-    // No se repite.
+    // It is not repeated.
     await avisarFallosDePublicacion(srv);
     expect(correo.enviados).toHaveLength(1);
   });

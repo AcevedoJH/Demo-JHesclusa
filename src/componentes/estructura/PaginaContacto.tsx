@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Contacto con soporte técnico (`/contact`, público: con o sin sesión). Para dudas, problemas o
- * sugerencias. Pide un correo válido para poder responder y devuelve un acuse con referencia.
- * Es distinto del canal de DENUNCIAS (contenido ilícito, `/legal/denuncias`): cada uno tiene su
- * propia página y su propia cola. Anti-spam: campo trampa invisible y límite de envíos seguidos.
+ * Contact with technical support (`/contact`, public: with or without a session). For doubts, problems or
+ * suggestions. It asks for a valid email so it can reply and returns an acknowledgement with a reference.
+ * It is different from the REPORTS channel (unlawful content, `/legal/denuncias`): each has its
+ * own page and its own queue. Anti-spam: invisible honeypot field and a limit of consecutive sends.
  */
 import { claveDeError } from "@/i18n/errores";
 import Link from "next/link";
@@ -39,7 +39,7 @@ export function PaginaContacto() {
   const [mensaje, setMensaje] = useState("");
   const [correo, setCorreo] = useState("");
   const [trampa, setTrampa] = useState("");
-  // Casilla «he leído y acepto» (nunca premarcada).
+  // "I have read and accept" checkbox (never pre-ticked).
   const [acepta, setAcepta] = useState(false);
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -74,13 +74,13 @@ export function PaginaContacto() {
     <MarcoPublico ancho>
       <div className="contacto-pagina">
         <div className="contacto-grid">
-          {/* Izquierda: preguntas frecuentes, por si la respuesta ya está y no hace falta escribir. */}
+          {/* Left: frequently asked questions, in case the answer is already there and there is no need to write. */}
           <Tarjeta relleno>
             <h2>{t("conFaqTitle")}</h2>
             <PreguntasFrecuentes limite={6} />
           </Tarjeta>
 
-          {/* Derecha: el formulario. */}
+          {/* Right: the form. */}
           <Tarjeta relleno>
             <h1>{t("conTitle")}</h1>
             {acuse ? (
@@ -103,7 +103,7 @@ export function PaginaContacto() {
                 <p className="muted">
                   {t("conIntro")} <Link href="/help">{t("conHelpLink")}</Link>
                 </p>
-                {/* Plazo orientativo (TODO-TITULAR: lo fija el titular; no es una promesa legal). */}
+                {/* Indicative period (TODO-OWNER: set by the owner; it is not a legal promise). */}
                 <p className="muted small" data-testid="plazo-respuesta">
                   {t("conReplyTime")}
                 </p>
@@ -145,7 +145,7 @@ export function PaginaContacto() {
                     onChange={(e) => setCorreo(e.target.value)}
                   />
 
-                  {/* «He leído y acepto»: nunca premarcada; los enlaces se abren en otra pestaña para no perder lo escrito. */}
+                  {/* "I have read and accept": never pre-ticked; links open in another tab so what was typed is not lost. */}
                   <Casilla checked={acepta} onChange={(e) => setAcepta(e.target.checked)}>
                     {t("conAcceptPre")}{" "}
                     <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer">
@@ -158,7 +158,7 @@ export function PaginaContacto() {
                     .
                   </Casilla>
 
-                  {/* Campo trampa anti-spam: fuera de pantalla y sin foco; una persona no lo rellena, un robot sí. */}
+                  {/* Anti-spam honeypot field: off-screen and without focus; a person does not fill it in, a robot does. */}
                   <div
                     aria-hidden="true"
                     style={{
@@ -183,12 +183,12 @@ export function PaginaContacto() {
                   {error && <Alerta tipo="err">{t(error)}</Alerta>}
                 </div>
                 {/*
-                  reCAPTCHA es INVISIBLE (no pide resolver nada). Si se oculta su insignia, Google solo
-                  exige dejar constancia de que se usa: «This site is protected by reCAPTCHA.». Desde
-                  el 2 de abril de 2026 Google recomienda NO enlazar a su política ni a sus condiciones
-                  (ya no hace falta: el responsable es este sitio); la información de privacidad va en
-                  NUESTRA política de privacidad y de cookies (doc 06 y doc 10).
-                */}
+                 * reCAPTCHA is INVISIBLE (it asks to solve nothing). If its badge is hidden, Google only
+                 * requires stating that it is used: "This site is protected by reCAPTCHA.". Since
+                 * 2 April 2026 Google recommends NOT linking to its policy or its terms
+                 * (no longer needed: the controller is this site); the privacy information goes in
+                 * OUR privacy and cookies policy.
+                 */}
                 <p className="muted small" style={{ marginTop: 12 }} data-testid="aviso-recaptcha">
                   {t("conRecaptcha")}
                 </p>

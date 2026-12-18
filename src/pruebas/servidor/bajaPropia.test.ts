@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-14 · b1: la baja de la cuenta por la propia persona (`DELETE /me`, `POST /me/cancel-deletion`).
+// The person's own account deletion (`DELETE /me`, `POST /me/cancel-deletion`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -40,7 +40,7 @@ beforeEach(async () => {
 });
 afterEach(() => cerrarBd());
 
-/** El ayudante común activa el 2FA de TODAS las cuentas; aquí solo el del titular, para que Ana entre sin segundo paso. */
+/** The common helper enables 2FA on ALL accounts; here only on the owner's, so Ana signs in without a second step. */
 const activarDosFactoresSoloDelTitular = async () => {
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.email, CORREO_TITULAR));
   const [t] = await bd.select({ id: user.id }).from(user).where(eq(user.email, CORREO_TITULAR));
@@ -73,7 +73,7 @@ describe("pedir la baja", () => {
   it("pedirla otra vez no mueve la fecha ni duplica la auditoría", async () => {
     await pedirBaja();
     const antes = (await fila()).bajaProgramadaEn!.getTime();
-    // La petición cerró las sesiones: repetirla sin volver a entrar da 401 y no mueve nada.
+    // The request closed the sessions: repeating it without signing in again gives 401 and moves nothing.
     const r = await ana.pedir("DELETE /me", { password: CLAVE_PRUEBA });
     expect(r.status).toBe(401);
     expect((await fila()).bajaProgramadaEn!.getTime()).toBe(antes);
@@ -103,11 +103,11 @@ describe("cancelar la baja", () => {
     expect(r.status).toBe(200);
     expect(r.cuerpo.deletion_scheduled_for).toBe(enDias(DIAS_DE_GRACIA_BAJA));
     expect((await fila()).bajaProgramadaEn).not.toBeNull();
-    // Todo lo demás exige reactivar primero.
+    // Everything else requires reactivating first.
     const otra = await ana.pedir("GET /servers");
     expect([otra.status, otra.cuerpo.code]).toEqual([403, "deletion_pending"]);
     expect((await ana.pedir("GET /me")).status).toBe(200);
-    // «Seguir con la baja»: cerrar sesión no toca la fecha.
+    // "Continue with the deletion": signing out does not touch the date.
     expect((await ana.pedir("POST /auth/logout", {})).status).toBeLessThan(300);
     expect((await fila()).bajaProgramadaEn).not.toBeNull();
   });
@@ -185,7 +185,7 @@ describe("quien tiene o tuvo una penalización no se da de baja solo (doc 11 §1
     );
     expect(m.status).toBe(200);
     expect((await fila()).bajaProgramadaEn).toBeNull();
-    // La suspensión cierra sus sesiones; al entrar de nuevo tiene sesión limitada y todo lo demás da 403.
+    // The suspension closes their sessions; on signing in again they have a limited session and everything else gives 403.
     const otra = new ClientePrueba(srv);
     await otra.pedir("POST /auth/login", { email: CORREO_ANA, password: CLAVE_PRUEBA });
     const r = await otra.pedir("DELETE /me", { password: CLAVE_PRUEBA });

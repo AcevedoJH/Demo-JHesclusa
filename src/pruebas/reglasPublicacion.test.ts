@@ -1,4 +1,4 @@
-// Pruebas de las reglas de una publicación (las mismas que el servidor MCP).
+// Tests of the rules of a publication (the same as the MCP server's).
 import { describe, expect, it } from "vitest";
 import { contarHashtags, validarCambios } from "@/lib/reglasPublicacion";
 

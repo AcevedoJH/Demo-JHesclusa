@@ -1,4 +1,4 @@
-// Pruebas del orden de la lista de la bandeja (funciones puras y orden recordado).
+// Tests of the inbox list order (pure functions and remembered order).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Publicacion } from "@/datos/tipos";
 import { guardarOrden, leerOrden, ordenar, ordenEfectivo, urgencia } from "@/lib/ordenBandeja";

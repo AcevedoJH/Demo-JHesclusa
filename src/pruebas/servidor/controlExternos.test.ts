@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Control del titular sobre los servidores externos (BE-6, paso 6.8): desactivar uno para todos, bloquear un dominio
-// y cuentas suspendidas. Todo surte efecto al instante en el gateway, en «Explorar», en la salud y en la reconfirmación.
+// Owner's control over external servers: deactivate one for everyone, block a domain
+// and suspended accounts. Everything takes effect instantly in the gateway, in "Explore", in health and in reconfirmation.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VERSION_ACTUAL_DECLARACION } from "@/contenido/declaracionConfianza";
@@ -288,7 +288,7 @@ describe("cuentas suspendidas", () => {
     ext.llamadas.length = 0;
     await comprobarTodos(srv, Date.now());
     expect(ext.llamadas).toHaveLength(0);
-    // Al levantar la suspensión todo vuelve.
+    // On lifting the suspension everything returns.
     await bd
       .update(user)
       .set({ estado: "active", suspendidoEn: null })
@@ -301,7 +301,7 @@ describe("cuentas suspendidas", () => {
 describe("tope por persona hacia externos (6.9)", () => {
   it("suma todos sus tokens: pasado el tope, 429 con Retry-After y queda en Actividad una sola vez", async () => {
     fijarLimitadorExternos(srv, new LimitadorGateway(2));
-    // Tres tokens distintos de la misma persona: cada uno tendría su propio cupo de 120, pero el tope es por persona.
+    // Three different tokens of the same person: each would have its own quota of 120, but the cap is per person.
     const estados: number[] = [];
     for (let i = 0; i < 4; i++) estados.push((await llamarGateway()).status);
     expect(estados.slice(0, 2).every((e) => e !== 429)).toBe(true);

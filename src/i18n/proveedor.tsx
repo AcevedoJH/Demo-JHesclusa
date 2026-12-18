@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Proveedor de preferencias: reúne el IDIOMA y el TEMA y los ofrece a toda la
- * aplicación mediante un «contexto» de React (así cualquier componente puede
- * pedirlos con useTexto() sin pasárselos de padre a hijo).
+ * Preferences provider: gathers the LANGUAGE and the THEME and offers them to the whole
+ * application through a React "context" (so any component can
+ * ask for them with useTexto() without passing them from parent to child).
  */
 import {
   createContext,
@@ -29,15 +29,15 @@ import {
   type Tema,
 } from "@/lib/preferencias";
 
-/** Diccionarios por idioma. */
+/** Dictionaries by language. */
 const DICCIONARIOS: Record<Idioma, Record<ClaveTexto, string>> = { es, en };
 
-/** Variables que se pueden insertar en un texto: t("agoS", { n: 12 }). */
+/** Variables that can be inserted in a text: t("agoS", { n: 12 }). */
 export type Variables = Record<string, string | number>;
 
 /**
- * Traduce una clave a un idioma y rellena los huecos «{nombre}».
- * Función pura (sin React) para poder probarla fácilmente.
+ * Translates a key to a language and fills in the "{name}" placeholders.
+ * Pure function (no React) so it is easy to test.
  */
 export function traducir(idioma: Idioma, clave: ClaveTexto, variables?: Variables): string {
   let texto: string = DICCIONARIOS[idioma][clave] ?? es[clave] ?? clave;
@@ -49,29 +49,29 @@ export function traducir(idioma: Idioma, clave: ClaveTexto, variables?: Variable
   return texto;
 }
 
-/** Lo que ofrece el contexto a los componentes. */
+/** What the context offers to components. */
 interface ValorPreferencias {
   idioma: Idioma;
   tema: Tema;
   setIdioma: (idioma: Idioma) => void;
   setTema: (tema: Tema) => void;
-  /** Traduce una clave usando el idioma actual. */
+  /** Translates a key using the current language. */
   t: (clave: ClaveTexto, variables?: Variables) => string;
 }
 
 const ContextoPreferencias = createContext<ValorPreferencias | null>(null);
 
-// useLayoutEffect solo existe en el navegador; en el servidor usamos useEffect para evitar avisos.
+// useLayoutEffect exists only in the browser; on the server we use useEffect to avoid warnings.
 const useEfectoTemprano = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function ProveedorPreferencias({ children }: { children: ReactNode }) {
-  // En el servidor no se conocen las preferencias del usuario: se empieza con los valores
-  // por defecto y se corrigen al montar (ver abajo).
+  // The server does not know the user's preferences: it starts with the default
+  // values and they are corrected on mounting (see below).
   const [idioma, setIdiomaEstado] = useState<Idioma>("es");
   const [tema, setTemaEstado] = useState<Tema>("system");
 
-  // Al montar: leer lo guardado y mostrar la página (estaba oculta para evitar
-  // que se vea un instante el idioma equivocado; ver app.css, «data-listo»).
+  // On mounting: read what is stored and show the page (it was hidden to avoid
+  // a flash of the wrong language; see app.css, "data-listo").
   useEfectoTemprano(() => {
     setIdiomaEstado(normalizarIdioma(leerAlmacen(CLAVE_IDIOMA)));
     setTemaEstado(normalizarTema(leerAlmacen(CLAVE_TEMA)));
@@ -81,7 +81,7 @@ export function ProveedorPreferencias({ children }: { children: ReactNode }) {
   const setIdioma = useCallback((nuevo: Idioma) => {
     setIdiomaEstado(nuevo);
     guardarAlmacen(CLAVE_IDIOMA, nuevo);
-    document.documentElement.lang = nuevo; // el lector de pantalla usa este atributo
+    document.documentElement.lang = nuevo; // the screen reader uses this attribute
   }, []);
 
   const setTema = useCallback((nuevo: Tema) => {
@@ -104,14 +104,14 @@ export function ProveedorPreferencias({ children }: { children: ReactNode }) {
   return <ContextoPreferencias.Provider value={valor}>{children}</ContextoPreferencias.Provider>;
 }
 
-/** Acceso a idioma, tema y traducciones desde cualquier componente de cliente. */
+/** Access to language, theme and translations from any client component. */
 export function usePreferencias(): ValorPreferencias {
   const contexto = useContext(ContextoPreferencias);
   if (!contexto) throw new Error("usePreferencias debe usarse dentro de <ProveedorPreferencias>");
   return contexto;
 }
 
-/** Atajo cuando solo hace falta traducir: const t = useTexto(); t("login")… */
+/** Shortcut when only translating is needed: const t = useTexto(); t("login")… */
 export function useTexto() {
   return usePreferencias().t;
 }

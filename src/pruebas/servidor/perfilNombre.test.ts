@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Perfil (punto 12): `PUT /me/profile` — nombre de usuario, nombre completo (con declaración) y avatar.
+// Profile: `PUT /me/profile` — username, full name (with declaration) and avatar.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { auditoria } from "@/servidor/bd/esquema";

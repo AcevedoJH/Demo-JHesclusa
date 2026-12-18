@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-18: SUITE DE AISLAMIENTO. Una persona normal («la intrusa») intenta, por todas las vías de la API, ver o tocar lo
-// que es del titular. Y una prueba recorre la TABLA ENTERA de rutas para que ninguna ruta nueva se quede sin clasificar.
+// ISOLATION SUITE. A normal person ("the intruder") tries, through every route of the API, to see or touch what
+// belongs to the owner. And a test walks the ENTIRE route TABLE so no new route is left unclassified.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { servidoresMcp, tokensGateway, user } from "@/servidor/bd/esquema";
@@ -61,7 +61,7 @@ beforeEach(async () => {
   await activarDosFactoresDelTitular(bd);
   anonimo = new ClientePrueba(srv);
 
-  // La intrusa se registra con una invitación del titular, como cualquier persona real.
+  // The intruder signs up with an invitation from the owner, like any real person.
   const inv = await titular.pedir("POST /admin/invitations", {
     email: CORREO_INTRUSA,
     note: "",
@@ -98,7 +98,7 @@ beforeEach(async () => {
     tokenAdmin: TOKEN_ADMIN_PRUEBA,
   }));
 
-  // Un token de gateway del titular (por la API, que es como nace de verdad).
+  // An owner's gateway token (through the API, which is how it is really born).
   const t = await titular.pedir("POST /gateway-tokens", {
     name: "token del titular",
     scope: "all",
@@ -111,12 +111,12 @@ afterEach(async () => {
   await cerrarBd();
 });
 
-/** Clasificación de TODAS las rutas: así una ruta nueva obliga a decidir quién puede usarla. */
+/** Classification of ALL routes: so a new route forces deciding who may use it. */
 const PUBLICAS: ClaveRuta[] = [
   "GET /csrf",
   "POST /auth/login",
   "POST /auth/login/2fa",
-  "POST /auth/logout", // idempotente: sin sesión responde 204 sin hacer nada
+  "POST /auth/logout", // idempotent: without a session it answers 204 doing nothing
   "POST /auth/invitation/validate",
   "POST /auth/register",
   "POST /auth/verify-email",
@@ -126,15 +126,15 @@ const PUBLICAS: ClaveRuta[] = [
   "POST /auth/email-change/revert",
   "POST /auth/recovery-email/confirm",
   "POST /internal/forms",
-  // Acceso con proveedores (BE-15): quien entra aún no tiene sesión; cada ruta comprueba su propia cookie firmada.
+  // Provider sign-in: whoever enters has no session yet; each route checks its own signed cookie.
   "GET /auth/social/providers",
-  "POST /auth/social/start", // «vincular» exige sesión dentro del manejador; entrar y registrarse no
+  "POST /auth/social/start", // "link" requires a session inside the handler; signing in and signing up do not
   "GET /auth/social/callback/:proveedor",
   "GET /auth/social/identity",
 ];
 const esAdmin = (k: string) => k.split(" ")[1]!.startsWith("/admin/");
 const conServidor = (k: string) => k.includes(":sid");
-/** Rutas con la forma `/servers/:sid/...` que dependen de que el servidor sea de quien llama. */
+/** Routes shaped `/servers/:sid/...` that depend on the server belonging to the caller. */
 const rutasDeServidor = (Object.keys(RUTAS) as ClaveRuta[]).filter(
   (k) => conServidor(k) && !k.includes("/admin/"),
 );
@@ -193,8 +193,8 @@ describe("los servidores del titular son invisibles para la intrusa", () => {
         params: parametros(clave, UUID_CUALQUIERA),
         version: 1,
       });
-      // Algunas acciones sensibles piden antes una verificación reciente (403): vale mientras
-      // la respuesta sea IDÉNTICA para «ajeno» y «no existe» (nada que enumerar).
+      // Some sensitive actions first ask for a recent verification (403): it works as long as
+      // the response is IDENTICAL for "someone else's" and "does not exist" (nothing to enumerate).
       const sinId = (c: unknown) => JSON.stringify({ ...(c as object), request_id: undefined });
       if (![403, 404].includes(r.status) || r.status !== inexistente.status)
         fallos.push(`${clave} → ${r.status}/${inexistente.status}`);

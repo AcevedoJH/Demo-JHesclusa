@@ -1,6 +1,6 @@
 /**
- * Minutos de inactividad tras los que se cierra la sesión (Preferencias → Seguridad; `null` = nunca). Estado de módulo
- * con suscripción, como `zonaHoraria.ts`: `PanelLayout` lo carga al entrar y la pantalla de Preferencias lo cambia.
+ * Minutes of inactivity after which the session is closed (Preferences → Security; `null` = never). Module state
+ * with subscription, like `zonaHoraria.ts`: `PanelLayout` loads it on entering and the Preferences screen changes it.
  */
 let minutos: number | null = null;
 const oyentes = new Set<() => void>();
@@ -18,9 +18,9 @@ export function suscribirInactividad(f: () => void): () => void {
   };
 }
 
-/** Clave (localStorage) con el instante de la última actividad: así todas las pestañas abiertas comparten el reloj. */
+/** Key (localStorage) with the instant of the last activity: this way all open tabs share the clock. */
 export const CLAVE_ACTIVIDAD = "jah-ultima-actividad";
-/** Clave (sessionStorage) con el motivo de la última salida automática, para decirlo en el acceso. */
+/** Key (sessionStorage) with the reason for the last automatic sign-out, to say so on the sign-in screen. */
 export const CLAVE_MOTIVO_SALIDA = "jah-motivo-salida";
-/** Segundos de aviso antes de cerrar la sesión. */
+/** Seconds of warning before the session is closed. */
 export const SEGUNDOS_AVISO_INACTIVIDAD = 60;

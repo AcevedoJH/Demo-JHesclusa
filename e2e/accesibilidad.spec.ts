@@ -1,4 +1,4 @@
-// Accesibilidad (axe, WCAG 2.2 AA) de todas las pantallas públicas, en tema claro y oscuro.
+// Accessibility (axe, WCAG 2.2 AA) of all public screens, in light and dark theme.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -28,7 +28,7 @@ for (const tema of ["light", "dark"] as const) {
   test.describe(`accesibilidad (${tema})`, () => {
     for (const ruta of PANTALLAS) {
       test(`${ruta}`, async ({ page }) => {
-        // Se fija el tema guardado antes de cargar la página.
+        // The stored theme is set before the page loads.
         await page.addInitScript((t) => localStorage.setItem("jah-theme", t), tema);
         await page.goto(ruta);
         await page.waitForSelector("html[data-listo]");
@@ -44,7 +44,7 @@ for (const tema of ["light", "dark"] as const) {
   });
 }
 
-// Pantallas del panel (exigen sesión): se abre una sesión de ejemplo antes de cargar cada una.
+// Panel screens (they require a session): a sample session is opened before loading each one.
 const PANTALLAS_PANEL = [
   "/inbox",
   "/history",

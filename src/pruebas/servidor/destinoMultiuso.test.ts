@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destinoDeServidor } from "../../servidor/gateway/traductor";
 
-// El MCP multiuso habla Streamable HTTP en `/mcp`: el destino debe llevar `fetch` (si no, el pool usaría el SSE antiguo).
+// The multipurpose MCP speaks Streamable HTTP at `/mcp`: the destination must carry `fetch` (otherwise the pool would use the old SSE).
 const srv = { boveda: { descifrar: () => "tok" }, bd: {}, fetchExterno: undefined } as never;
 const base = { id: "s1", urlMcp: "http://m:3000/mcp", tokenMcpCifrado: "x", host: null };
 

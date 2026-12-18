@@ -1,11 +1,11 @@
-/** Diseño de las pantallas del panel: todas comparten el marco con barra lateral y exigen sesión. */
+/** Layout of the panel screens: they all share the frame with a sidebar and require a session. */
 import { Suspense, type ReactNode } from "react";
 import { PanelLayout } from "@/componentes/estructura/PanelLayout";
 
 /**
- * El marco lee la ruta actual (`usePathname`). En las pantallas con un parámetro en la dirección
- * (`/servers/<id>`) esa ruta solo se conoce al recibir la petición, así que Next exige un `Suspense` por encima:
- * mientras llega, se ve un «cargando» sencillo. Las demás pantallas se prerrenderizan igual que siempre.
+ * The frame reads the current route (`usePathname`). On screens with a parameter in the address
+ * (`/servers/<id>`) that route is only known when the request arrives, so Next requires a `Suspense` above:
+ * while it arrives, a simple "loading" is shown. The other screens are prerendered as always.
  */
 export default function DisenoPanel({ children }: { children: ReactNode }) {
   return (

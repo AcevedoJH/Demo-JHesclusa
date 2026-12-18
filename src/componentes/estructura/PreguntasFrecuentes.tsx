@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Lista desplegable de preguntas frecuentes. La usan la página `/faq` y la columna izquierda de
- * la página de contacto. Cada pregunta se abre y se cierra con su botón (aria-expanded).
+ * Expandable list of frequently asked questions. Used by the `/faq` page and the left column of
+ * the contact page. Each question opens and closes with its button (aria-expanded).
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -15,10 +15,10 @@ export function PreguntasFrecuentes({
   limite,
 }: {
   nivel?: 2 | 3;
-  /** Si se indica, solo se muestran las primeras `limite` preguntas y al final un enlace «Ver más» a /faq. */
+  /** If given, only the first `limite` questions are shown and at the end a "See more" link to /faq. */
   limite?: number;
 }) {
-  // Encabezado de cada pregunta: h3 si la lista va bajo un h2 (contacto) o h2 si va bajo el h1 (página de FAQ).
+  // Heading of each question: h3 if the list sits under an h2 (contact) or h2 if under the h1 (FAQ page).
   const Encabezado = nivel === 2 ? "h2" : "h3";
   const { idioma, t } = usePreferencias();
   const visibles = limite ? PREGUNTAS_FRECUENTES.slice(0, limite) : PREGUNTAS_FRECUENTES;
@@ -51,7 +51,7 @@ export function PreguntasFrecuentes({
           </div>
         );
       })}
-      {/* Con límite, la última línea lleva a la página completa de preguntas frecuentes. */}
+      {/* With a limit, the last line leads to the full frequently-asked-questions page. */}
       {limite && PREGUNTAS_FRECUENTES.length > limite && (
         <Link href="/faq" className="faq-mas">
           {t("faqMore")}

@@ -1,4 +1,4 @@
-// Pruebas de quién ve y usa qué en la administración (doc 20 §3.10).
+// Tests of who sees and uses what in administration.
 import { describe, expect, it } from "vitest";
 import { menuAdminPara, rutaPermitida } from "@/componentes/estructura/navegacion";
 import type { Usuario } from "@/datos/tipos";
@@ -13,7 +13,7 @@ const titular: Usuario = {
 const normal: Usuario = { ...base, rol: "user", permisos: [] };
 const moderador: Usuario = { ...base, rol: "admin", permisos: ["moderation_manage"] };
 const invitador: Usuario = { ...base, rol: "admin", permisos: ["invitations_manage"] };
-/** Caso raro: un usuario normal con permisos «colados» en los datos NO debe ganar acceso. */
+/** Odd case: a normal user with permissions "slipped" into the data must NOT gain access. */
 const colado: Usuario = {
   ...base,
   rol: "user",
@@ -58,7 +58,7 @@ describe("permisos de administración", () => {
     expect(rutaPermitida(invitador, "/admin/moderation")).toBe(false);
     expect(rutaPermitida(moderador, "/admin/otra-cosa")).toBe(false);
     expect(rutaPermitida(titular, "/admin/otra-cosa")).toBe(true);
-    // Fuera de /admin cualquiera con sesión puede entrar.
+    // Outside /admin anyone with a session can enter.
     expect(rutaPermitida(normal, "/inbox")).toBe(true);
   });
 });

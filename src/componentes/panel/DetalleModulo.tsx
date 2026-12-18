@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Detalle de una propuesta de un módulo que NO es Instagram (webhook o correo) en la bandeja de un
- * servidor multiuso. Es SOLO LECTURA: no hay nada que editar. Si algo no convence, se rechaza con un
- * motivo y el agente propone otra. Se puede aprobar (se envía de inmediato) o rechazar.
+ * Detail of a proposal from a module that is NOT Instagram (webhook or email) in a multipurpose
+ * server's inbox. It is READ-ONLY: there is nothing to edit. If something does not convince, it is rejected with a
+ * reason and the agent proposes another. It can be approved (it is sent immediately) or rejected.
  *
- * Privacidad: del correo el servidor borra el contenido al rechazarlo, al caducar y a los 30 días; entonces
- * aquí solo queda la nota «contenido borrado». Nunca se muestra la dirección del webhook ni claves.
+ * Privacy: for emails the server deletes the content on rejecting, on expiry and after 30 days; then
+ * only the note "content deleted" remains here. The webhook's address and keys are never shown.
  */
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -40,7 +40,7 @@ export function DetalleModulo({ publicacion: p, onAlerta, onReiniciar }: Props) 
   const [ocupado, setOcupado] = useState(false);
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState("");
-  // La versión que se vio al abrir: si otra persona cambió algo, el servidor responde con conflicto.
+  // The version seen on opening: if someone else changed something, the server answers with a conflict.
   const [versionBase] = useState(p.version);
   const d = p.datosModulo ?? {};
   const pendiente = p.estado === "pending_approval";

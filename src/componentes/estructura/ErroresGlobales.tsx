@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Reacciona a los errores que afectan a toda la aplicación (ver datos/eventosGlobales.ts):
- *  - Sesión caducada (401): se olvida la sesión local; el diseño del panel lleva solo a /login.
- *  - Baja programada (`deletion_pending`): se lleva a /reactivate para elegir entre reactivar o seguir con la baja.
- *  - Cuenta suspendida: se lleva a la pantalla de cuenta suspendida (salvo que ya esté en ella).
+ * Reacts to errors that affect the whole application (see datos/eventosGlobales.ts):
+ *  - Expired session (401): the local session is forgotten; the panel layout leads to /login by itself.
+ *  - Scheduled deletion (`deletion_pending`): it leads to /reactivate to choose between reactivating or continuing with the deletion.
+ *  - Suspended account: it leads to the suspended-account screen (unless already on it).
  */
 import { useEffect } from "react";
 import {
@@ -20,12 +20,12 @@ export function ErroresGlobales() {
   useEffect(() => {
     const alCaducar = () => caducar();
     const alSuspender = () => {
-      // Navegación completa a propósito: así se descarta todo el estado local de la sesión anterior.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a propósito (ver arriba)
+      // Full navigation on purpose: so all the previous session's local state is discarded.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose (see above)
       if (window.location.pathname !== "/suspended") window.location.href = "/suspended";
     };
     const alBajaPendiente = () => {
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a propósito (ver arriba)
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose (see above)
       if (window.location.pathname !== "/reactivate") window.location.href = "/reactivate";
     };
     window.addEventListener(EVENTO_BAJA_PENDIENTE, alBajaPendiente);

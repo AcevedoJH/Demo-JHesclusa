@@ -1,10 +1,10 @@
 /**
- * reCAPTCHA v3 en el navegador (solo para los formularios de contacto y de denuncias).
+ * reCAPTCHA v3 in the browser (only for the contact and report forms).
  *
- * El script de Google se carga SOLO cuando alguien envía uno de esos formularios (no al abrir la página ni en el
- * resto del sitio) y solo si el Worker de formularios tiene clave de sitio (`GET {NEXT_PUBLIC_FORMS_URL}/config`, doc 43).
- * Sin clave no se carga nada y el envío va sin token (el Worker lo rechazará: falla cerrado). La clave de sitio es
- * pública; el secreto vive solo en el Worker y nunca llega aquí.
+ * Google's script is loaded ONLY when somebody submits one of those forms (not on opening the page nor in the
+ * rest of the site) and only if the forms Worker has a site key (`GET {NEXT_PUBLIC_FORMS_URL}/config`).
+ * Without a key nothing is loaded and the submission goes without a token (the Worker will reject it: it fails closed). The site key is
+ * public; the secret lives only in the Worker and never reaches here.
  */
 type Grecaptcha = {
   ready(f: () => void): void;
@@ -14,7 +14,7 @@ type Grecaptcha = {
 let claveEnCache: Promise<string | null> | null = null;
 let scriptCargado: Promise<void> | null = null;
 
-/** Dirección del Worker de formularios (se fija al compilar). Sin ella no hay formularios reales. */
+/** Address of the forms Worker (set at build time). Without it there are no real forms. */
 export const urlFormularios = (): string =>
   (process.env.NEXT_PUBLIC_FORMS_URL ?? "").replace(/\/+$/, "");
 
@@ -38,7 +38,7 @@ function cargarScript(clave: string): Promise<void> {
     s.async = true;
     s.onload = () => ok();
     s.onerror = () => {
-      scriptCargado = null; // permite reintentar
+      scriptCargado = null; // allows retrying
       fallo(new Error("recaptcha_no_cargado"));
     };
     document.head.appendChild(s);
@@ -46,7 +46,7 @@ function cargarScript(clave: string): Promise<void> {
   return scriptCargado;
 }
 
-/** Token para `accion` (`contact` o `abuse`), o `undefined` si no hay reCAPTCHA configurado o no se pudo obtener. */
+/** Token for `accion` (`contact` or `abuse`), or `undefined` if reCAPTCHA is not configured or one could not be obtained. */
 export async function obtenerTokenRecaptcha(accion: string): Promise<string | undefined> {
   const clave = await pedirClave();
   if (clave === null) return undefined;
@@ -61,7 +61,7 @@ export async function obtenerTokenRecaptcha(accion: string): Promise<string | un
   }
 }
 
-/** Solo para pruebas: olvida la clave y el script cargados. */
+/** For tests only: forgets the loaded key and script. */
 export function reiniciarRecaptchaParaPruebas(): void {
   claveEnCache = null;
   scriptCargado = null;

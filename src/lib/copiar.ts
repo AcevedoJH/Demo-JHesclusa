@@ -1,13 +1,13 @@
 /**
- * Copia un texto al portapapeles. Devuelve true si se pudo.
- * Usa la API moderna y, si el navegador la bloquea (p. ej. conexión no segura), un método antiguo.
+ * Copies a text to the clipboard. Returns true if it worked.
+ * It uses the modern API and, if the browser blocks it (e.g. insecure connection), an old method.
  */
 export async function copiarAlPortapapeles(texto: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(texto);
     return true;
   } catch {
-    // Método de reserva: un campo de texto temporal y el comando «copiar».
+    // Fallback method: a temporary text field and the "copy" command.
     try {
       const area = document.createElement("textarea");
       area.value = texto;

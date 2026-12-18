@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Bóveda (cifrado de sobre): la clave de datos se guarda envuelta y solo vive en RAM.
+// Vault (envelope encryption): the data key is stored wrapped and lives only in RAM.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { almacenClaveDatosBd } from "@/servidor/bd/almacenClaveDatos";
@@ -38,7 +38,7 @@ describe("Boveda", () => {
     const a = nueva(clave);
     await a.iniciar();
     const cifrado = a.cifrar("secreto", "c");
-    const b = nueva(clave); // «reinicio»: otra bóveda, misma base de datos y misma clave maestra
+    const b = nueva(clave); // "restart": another vault, same database and same master key
     await b.iniciar();
     expect(b.descifrar(cifrado, "c")).toBe("secreto");
     expect(await bd.select().from(clavesDatos)).toHaveLength(1);
@@ -70,7 +70,7 @@ describe("Boveda", () => {
     await a.iniciar();
     const cifrado = a.cifrar("secreto", "c");
     await a.rotarClaveMaestra(nuevaClave);
-    // Con la maestra nueva sigue funcionando el MISMO valor cifrado; con la vieja, ya no arranca.
+    // With the new master key the SAME encrypted value still works; with the old one, it no longer starts.
     const b = nueva(nuevaClave);
     await b.iniciar();
     expect(b.descifrar(cifrado, "c")).toBe("secreto");

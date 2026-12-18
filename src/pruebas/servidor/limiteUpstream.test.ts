@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Límite de llamadas del panel al servidor MCP, por persona (BE-5, endurecimiento del 2026-12-02).
+// Limit on panel calls to the MCP server, per person.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { user } from "@/servidor/bd/esquema";
 import type { Bd } from "@/servidor/bd/tipos";
@@ -53,12 +53,12 @@ describe("límite de llamadas del panel al servidor MCP", () => {
     const c = new ClientePrueba(srv);
     await c.pedir("POST /auth/login", { email: CORREO_TITULAR, password: CLAVE_PRUEBA });
     const ruta = { params: { sid: idServidor } };
-    // Dentro del tope, todo responde.
+    // Within the cap, everything responds.
     for (let i = 0; i < MAX_LLAMADAS_AL_SERVIDOR_POR_MINUTO; i++) {
       const r = await c.pedir("GET /servers/:sid/tools", undefined, ruta);
       expect(r.status).toBe(200);
     }
-    // La siguiente se frena sin llegar al servidor MCP.
+    // The next one is held back without reaching the MCP server.
     const frenada = await c.pedir("GET /servers/:sid/tools", undefined, ruta);
     expect(frenada.status).toBe(429);
     expect(frenada.cuerpo.code ?? frenada.cuerpo.type ?? JSON.stringify(frenada.cuerpo)).toContain(

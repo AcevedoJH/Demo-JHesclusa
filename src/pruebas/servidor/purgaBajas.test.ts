@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-14 · b2: la purga real de las cuentas que pidieron la baja y ya cumplieron los 14 días.
+// The real purge of accounts that requested deletion and have completed the 14 days.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -82,7 +82,7 @@ describe("purga de bajas vencidas", () => {
       versionTerminos: "v1",
       versionPrivacidad: "v1",
     });
-    // Una reactivación sin penalización previa deja historial pero no bloquea la baja.
+    // A reactivation without a prior penalty leaves history but does not block the deletion.
     await bd.insert(medidasCuenta).values({
       cuenta: ana,
       huellaCorreo: huellaCorreo(srv.claveSello, CORREO),
@@ -107,7 +107,7 @@ describe("purga de bajas vencidas", () => {
     await pedirBaja(AYER);
     expect(await purgarBajasVencidas(srv)).toEqual({ purgadas: 0, pendientes: 0, omitidas: 1 });
     expect(await existe()).toBe(true);
-    // Y con una suspensión en el historial, también.
+    // And with a suspension in the history, too.
     await bd.update(user).set({ avisosN: 0 }).where(eq(user.id, ana));
     await bd.insert(medidasCuenta).values({
       cuenta: ana,
@@ -160,7 +160,7 @@ describe("purga de bajas vencidas", () => {
     const caido = await purgarBajasVencidas(srv);
     expect(caido).toEqual({ purgadas: 0, pendientes: 1, omitidas: 0 });
     expect(await existe()).toBe(true);
-    // Vuelve el MCP (en otro puerto, de ahí que se vuelva a registrar su dirección): la siguiente pasada ya puede.
+    // The MCP comes back (on another port, hence its address is registered again): the next pass can proceed.
     const perfiles = [...mcp.perfilesVivos];
     mcp = new McpMultiusoFalso();
     mcp.perfilesUnicos = true;

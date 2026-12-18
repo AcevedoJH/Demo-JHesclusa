@@ -1,4 +1,4 @@
-// Botones de entrada con Google, Microsoft y GitHub (BE-15, paso 4) y su aviso legal.
+// Sign-in buttons with Google, Microsoft and GitHub, and their legal notice.
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +6,7 @@ import { AccesoSocial, irA } from "@/componentes/estructura/AccesoSocial";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 
-/** Fuente de demostración con proveedores «activos» (la real los pide al servidor). */
+/** Demonstration source with "active" providers (the real one asks the server for them). */
 function fuenteConProveedores(activos: ("google" | "microsoft" | "github")[]) {
   const fuente = crearFuenteDatosMock(0);
   fuente.acceso.proveedoresSociales = async () => activos;

@@ -16,7 +16,7 @@ interface Llamada {
   url: string;
   init: RequestInit;
 }
-/** `fetch` de mentira que contesta lo que se le diga, en orden, y apunta cada llamada. */
+/** Fake `fetch` that answers whatever it is told, in order, and notes each call. */
 function servidorFalso(...respuestas: (() => Response | Error)[]) {
   const llamadas: Llamada[] = [];
   const peticion = ((url: string, init: RequestInit) => {
@@ -26,7 +26,7 @@ function servidorFalso(...respuestas: (() => Response | Error)[]) {
   }) as unknown as typeof fetch;
   return { peticion, llamadas };
 }
-/** Fábrica: cada llamada recibe una respuesta NUEVA (una respuesta solo se puede leer una vez). */
+/** Factory: each call receives a NEW response (a response can only be read once). */
 const json = (estado: number, cuerpo: unknown) => () =>
   new Response(JSON.stringify(cuerpo), {
     status: estado,
@@ -135,7 +135,7 @@ describe("EnviadorWorker", () => {
     const { peticion, llamadas } = servidorFalso(() => new TypeError("red caída"));
     const { e } = enviador(peticion);
     expect(await e.enviar(MENSAJE)).toEqual({ entregado: false });
-    expect(llamadas).toHaveLength(2); // nunca más de dos intentos
+    expect(llamadas).toHaveLength(2); // never more than two attempts
   });
 
   it("no reintenta cuando podría duplicarse o no serviría: 502 incierto, 409, 429, 503, 401, 422", async () => {

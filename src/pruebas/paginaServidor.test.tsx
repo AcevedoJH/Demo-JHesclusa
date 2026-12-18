@@ -1,5 +1,5 @@
-// Página de un servidor (BE-5, paso 5.7, primera entrega): cabecera, pestañas accesibles, resumen y herramientas
-// con permisos por herramienta. Con la fuente de ejemplo.
+// Server page: header, accessible tabs, summary and tools
+// with per-tool permissions. With the sample source.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +27,7 @@ function renderizar(id = "s-instagram", fuente: FuenteDatos = crearFuenteDatosMo
     </Proveedores>,
   );
 }
-/** Fuente de ejemplo con algo de `servidores` sustituido. */
+/** Sample source with something of `servidores` replaced. */
 function conServidores(cambios: Partial<FuenteDatos["servidores"]>): FuenteDatos {
   const base = crearFuenteDatosMock(0);
   return { ...base, servidores: { ...base.servidores, ...cambios } };
@@ -154,7 +154,7 @@ describe("pestañas (patrón accesible)", () => {
     await usuario.keyboard("{ArrowRight}");
     const ajustes = within(lista).getByRole("tab", { name: "Ajustes" });
     expect(ajustes).toHaveFocus();
-    await usuario.keyboard("{ArrowRight}"); // da la vuelta
+    await usuario.keyboard("{ArrowRight}"); // wraps around
     expect(resumen).toHaveFocus();
     await usuario.keyboard("{End}");
     expect(ajustes).toHaveFocus();
@@ -270,7 +270,7 @@ describe("herramientas y permisos", () => {
       }),
     );
     await usuario.click(await screen.findByRole("tab", { name: "Herramientas" }));
-    // Un fallo general (servidor caído) se explica con su causa; el botón permite reintentar.
+    // A general failure (server down) is explained with its cause; the button allows retrying.
     const aviso = await screen.findByRole("alert");
     expect(aviso).toHaveTextContent(/El servidor no ha podido responder/);
     expect(within(aviso).getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
@@ -337,7 +337,7 @@ describe("ajustes del servidor", () => {
   const largo = "a".repeat(40);
   async function abrirAjustes(rol = "owner") {
     sessionStorage.setItem("jah-sesion-demo", JSON.stringify({ ...TITULAR, rol }));
-    const fuente = crearFuenteDatosMock(0); // después de fijar la sesión: la lee al crearse
+    const fuente = crearFuenteDatosMock(0); // after setting the session: it reads it on creation
     const usuario = userEvent.setup();
     render(
       <Proveedores>
@@ -458,7 +458,7 @@ describe("conectar, desconectar y eliminar", () => {
     const borrar = within(dialogo).getByRole("button", { name: "Eliminar para siempre" });
     expect(borrar).toBeDisabled();
     await usuario.type(within(dialogo).getByLabelText(/Escribe/), "instagram recuperafit");
-    expect(borrar).toBeDisabled(); // distingue mayúsculas
+    expect(borrar).toBeDisabled(); // case-sensitive
     await usuario.clear(within(dialogo).getByLabelText(/Escribe/));
     await usuario.type(within(dialogo).getByLabelText(/Escribe/), "Instagram RecuperaFit");
     expect(borrar).toBeEnabled();

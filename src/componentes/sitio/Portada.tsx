@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Portada (`/`, doc 35): lo primero que ve cualquier visitante. Cabecera, héroe, cómo funciona,
- * qué incluye, principios y cierre. Todo el texto sale de `contenido/sitio.ts` (ES/EN).
+ * Home page (`/`): the first thing any visitor sees. Header, hero, how it works,
+ * what it includes, principles and closing. All the text comes from `contenido/sitio.ts` (ES/EN).
  */
 import Link from "next/link";
 import { useRef } from "react";
@@ -27,7 +27,7 @@ import { useSesion } from "@/datos/sesion";
 import { usePreferencias } from "@/i18n/proveedor";
 import { seguirLinterna } from "@/componentes/sitio/linterna";
 
-/** Enlace pequeño dentro de una tarjeta hacia su tutorial (la tarjeta entera NO es clicable). */
+/** Small link inside a card to its tutorial (the whole card is NOT clickable). */
 function MasInfo({ slug }: { slug: string }) {
   const { idioma: i } = usePreferencias();
   return (
@@ -42,11 +42,11 @@ export function Portada() {
   const { sesion } = useSesion();
   const autenticado = sesion.estado === "autenticado";
   const es = i === "es";
-  // Adornos de la portada (2026-12-17): aparición de tarjetas al bajar y barra de luz en la hoja de ruta.
+  // Home-page decorations: cards appearing on scroll and light bar on the roadmap.
   const principal = useRef<HTMLElement>(null);
   const lineaHoja = useRef<HTMLOListElement>(null);
   useRevelar(principal);
-  // Efectos de scroll solo en móvil (17/12): «Qué incluye» como pila de tarjetas y «Hoja de ruta» con la sección fijada.
+  // Scroll effects on mobile only: "What it includes" as a stack of cards and "Roadmap" with the section pinned.
   const seccionPila = useRef<HTMLElement>(null);
   const seccionHoja = useRef<HTMLElement>(null);
   usePilaTarjetas(seccionPila, i);
@@ -104,7 +104,7 @@ export function Portada() {
             }
             aprobadoPorTi={es ? "✓ aprobado por ti" : "✓ approved by you"}
           />
-          {/* Enlace al esquema de protección (solo conceptos), justo debajo del esquema del flujo. */}
+          {/* Link to the protection diagram (concepts only), right below the flow diagram. */}
           <p className="sitio-esquema-enlace">
             <Link href="/docs/seguridad-y-privacidad" className="faq-mas">
               {ESQUEMA_PROTECCION.enlace[i]} →
@@ -167,10 +167,10 @@ export function Portada() {
         </section>
 
         {/*
-          «Qué incluye». En móvil las tarjetas forman una pila (usePilaTarjetas): la sección se fija y la onda de luz
-          entra con ella en la «escena» para seguir a la vista. En escritorio `pila-pista` y `pila-escena` no hacen nada
-          (display: contents) y el resultado es el de siempre: onda, título y rejilla.
-        */}
+         *           "What it includes". On mobile the cards form a stack (usePilaTarjetas): the section is pinned and the light wave
+         *           enters with it into the "scene" to stay in view. On desktop `pila-pista` and `pila-escena` do nothing
+         *           (display: contents) and the result is the usual one: wave, title and grid.
+         */}
         <section
           className="sitio-seccion sitio-pila"
           aria-labelledby="funciones-titulo"
@@ -201,17 +201,17 @@ export function Portada() {
           ref={seccionHoja}
         >
           {/*
-            En móvil la sección se fija y el scroll avanza las tarjetas (useHojaFijada); `hoja-pista` y `hoja-escena`
-            no hacen nada en escritorio (display: contents). La nota final queda FUERA de la pista.
-          */}
+           *             On mobile the section is pinned and scrolling advances the cards (useHojaFijada); `hoja-pista` and `hoja-escena`
+           *             do nothing on desktop (display: contents). The final note stays OUTSIDE the track.
+           */}
           <div className="hoja-pista">
             <div className="hoja-escena">
               <h2 id="hoja-titulo">{P.hojaTitulo[i]}</h2>
               <p>{P.hojaIntro[i]}</p>
               {/*
-                Línea de tiempo en zigzag: una «columna vertebral» con un nodo por fase y las tarjetas alternando
-                izquierda/derecha. Lo hecho está encendido; lo que está en preparación, a medias; lo futuro, apagado.
-              */}
+               *                 Zigzag timeline: a "backbone" with a node per phase and the cards alternating
+               *                 left/right. What is done is lit; what is in preparation, half; what is future, off.
+               */}
               <div className="sitio-linea-marco">
                 <ProgresoHoja linea={lineaHoja} />
                 <span className="hoja-soga" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function Portada() {
           <p className="muted small">{P.hojaNota[i]}</p>
         </section>
 
-        {/* Sin onda antes de «Principios»: el escudo ya hace de transición (decisión del titular, 17/12). */}
+        {/* No wave before "Principles": the shield already acts as a transition. */}
         <section className="sitio-seccion portada-img-escudo" aria-labelledby="confianza-titulo">
           <h2 id="confianza-titulo">{P.confianzaTitulo[i]}</h2>
           <ul className="sitio-principios">
@@ -285,7 +285,7 @@ export function Portada() {
         </section>
       </main>
       <PieLegal />
-      {/* Accesibilidad a mano (tamaño, contraste, animaciones), también sin sesión (2026-12-17). */}
+      {/* Accessibility by hand (size, contrast, animations), also without a session. */}
       <BotonAccesibilidad />
     </div>
   );

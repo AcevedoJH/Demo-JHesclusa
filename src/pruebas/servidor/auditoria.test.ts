@@ -1,5 +1,5 @@
 // @vitest-environment node
-// La auditoría es de SOLO AÑADIR: lo protege la propia base de datos (disparador), no solo el código.
+// The audit log is APPEND-ONLY: the database itself (a trigger) protects it, not just the code.
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria } from "@/servidor/bd/esquema";
@@ -11,7 +11,7 @@ let cerrar: () => Promise<void>;
 beforeEach(async () => ({ bd, cerrar } = await crearBdPrueba()));
 afterEach(() => cerrar());
 
-/** Drizzle envuelve el error de la base de datos («Failed query»): el motivo real está en `cause`. */
+/** Drizzle wraps the database error ("Failed query"): the real reason is in `cause`. */
 async function motivoDelRechazo(operacion: PromiseLike<unknown>): Promise<string> {
   try {
     await operacion;

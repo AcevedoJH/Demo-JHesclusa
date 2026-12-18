@@ -1,5 +1,5 @@
-// Menú lateral colapsable (solo pantallas anchas): colapsado deja solo iconos, el contenido ocupa
-// todo el ancho y NO se abre al pasar el ratón; la doble flecha lo abre o lo cierra.
+// Collapsible sidebar (wide screens only): collapsed it leaves only icons, the content takes
+// the whole width and it does NOT open on mouse hover; the double arrow opens or closes it.
 import { expect, test } from "@playwright/test";
 import { conSesion } from "./ayudas";
 
@@ -15,7 +15,7 @@ test("al colapsar, el menú queda en iconos y el contenido ocupa todo el ancho q
   const anchoContenidoAbierto = await ancho(page, "#contenido");
   await page.getByRole("button", { name: "Contraer el menú" }).click();
   await expect.poll(() => ancho(page, "#barra-lateral")).toBeLessThan(100);
-  // El contenido se ensancha (toma el sitio del menú) y empieza justo a la derecha de los iconos.
+  // The content widens (takes the menu's place) and starts right after the icons.
   await expect.poll(() => ancho(page, "#contenido")).toBeGreaterThan(anchoContenidoAbierto + 100);
   const menu = (await page.locator("#barra-lateral").boundingBox())!;
   const contenido = (await page.locator("#contenido").boundingBox())!;
@@ -32,7 +32,7 @@ test("colapsado NO se abre al pasar el ratón: los iconos se pulsan tal cual", a
   await page.waitForTimeout(400);
   expect(await ancho(page, "#barra-lateral")).toBeLessThan(100);
   expect((await page.locator("#contenido").boundingBox())!.x).toBe(xAntes);
-  // Cada icono tiene su nombre al dejar el ratón encima y se pulsa directamente.
+  // Each icon shows its name on hover and is clicked directly.
   const historial = page.getByRole("link", { name: /Historial/ });
   await expect(historial).toHaveAttribute("title", "Historial");
   await historial.click();

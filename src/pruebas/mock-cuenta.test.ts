@@ -1,4 +1,4 @@
-// Pruebas de la cuenta de ejemplo y de sus reglas (doc 20 §3).
+// Tests of the sample account and its rules.
 import { describe, expect, it } from "vitest";
 import { crearFuenteCuentaMock, CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
 import type { RolUsuario } from "@/datos/tipos";
@@ -50,7 +50,7 @@ describe("cuenta de ejemplo", () => {
     await expect(f.cambiarClave("una-clave-larga-1", "una-clave-larga-1")).rejects.toMatchObject({
       codigo: "validacion",
     });
-    // Por defecto se cierran TODAS las sesiones (también esta): no hay estado que devolver.
+    // By default ALL sessions are closed (this one too): there is no state to return.
     expect(await f.cambiarClave("vieja", "una-clave-larga-1")).toBeNull();
   });
 
@@ -65,8 +65,8 @@ describe("cuenta de ejemplo", () => {
     const f = nueva();
     await expect(f.confirmarDosFactores(CODIGO_2FA_DEMO)).rejects.toMatchObject({
       codigo: "validacion",
-    }); // sin iniciar
-    // Antes de dar la clave pide la contraseña (reautenticación).
+    }); // not started
+    // Before giving the key it asks for the password (re-authentication).
     await expect(f.iniciarDosFactores("incorrecta")).rejects.toMatchObject({ codigo: "clave" });
     expect((await f.iniciarDosFactores("bien")).secreto).toMatch(/^[A-Z2-7]+$/);
     await expect(f.confirmarDosFactores("000000")).rejects.toMatchObject({ codigo: "validacion" });
@@ -76,7 +76,7 @@ describe("cuenta de ejemplo", () => {
     expect(r.codigosRecuperacion).toHaveLength(10);
     expect(new Set(r.codigosRecuperacion).size).toBe(10);
     expect(r.codigosRecuperacion[0]).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    // Los códigos no vuelven a aparecer en el estado de la cuenta.
+    // The codes do not appear again in the account state.
     expect(JSON.stringify(await f.obtener())).not.toContain(r.codigosRecuperacion[0]!);
   });
 

@@ -1,5 +1,5 @@
-// Cierre de la sesión por inactividad en el navegador (punto 4): el aviso un minuto antes, «Seguir conectado»,
-// el cierre y que el aviso/ping solo ocurren si la persona lo activó.
+// Session closing due to inactivity in the browser: the warning one minute before, "Stay connected",
+// the closing, and that the warning/ping only happen if the person enabled it.
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,20 +81,20 @@ describe("CierrePorInactividad", () => {
     await act(async () => {
       fijarInactividad(15);
     });
-    expect(ping).toHaveBeenCalledTimes(1); // al activarlo cuenta como actividad
-    // A los 14 min ya queda poco: sale el aviso.
+    expect(ping).toHaveBeenCalledTimes(1); // on enabling it counts as activity
+    // At 14 min little is left: the warning appears.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(14 * 60_000 + 10_000);
     });
     const aviso = screen.getByRole("dialog", { name: "¿Sigues ahí?" });
     expect(aviso).toHaveTextContent(/en \d+ segundos/);
-    // Seguir conectado: desaparece y el plazo vuelve a empezar.
+    // Stay connected: it disappears and the deadline starts over.
     await act(async () => {
       screen.getAllByRole("button", { name: "Seguir conectado" })[0]!.click();
       await vi.advanceTimersByTimeAsync(6000);
     });
     expect(screen.queryByRole("dialog")).toBeNull();
-    // Sin tocar nada hasta pasar los 15 min: cierra y deja el motivo para el acceso.
+    // Touching nothing until 15 min pass: it closes and leaves the reason for the sign-in screen.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15 * 60_000 + 10_000);
     });

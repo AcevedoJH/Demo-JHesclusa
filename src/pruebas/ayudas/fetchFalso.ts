@@ -1,6 +1,6 @@
 /**
- * `fetch` de mentira para probar la capa HTTP sin red: se le dice qué responder a cada ruta y
- * guarda todas las llamadas para poder comprobar método, cabeceras y cuerpo.
+ * Fake `fetch` to test the HTTP layer without a network: it is told what to answer for each route and
+ * it stores all calls so method, headers and body can be checked.
  */
 export interface Llamada {
   url: string;
@@ -24,7 +24,7 @@ export function crearFetchFalso(rutas: Record<string, Manejador | Manejador[]> =
       cuerpo: init.body ? JSON.parse(init.body as string) : undefined,
     };
     llamadas.push(l);
-    // Se busca primero «MÉTODO ruta-completa» y luego «MÉTODO ruta-sin-consulta».
+    // It looks first for "METHOD full-route" and then "METHOD route-without-query".
     const clave = `${l.metodo} ${l.url}`;
     const clave2 = `${l.metodo} ${l.url.split("?")[0]}`;
     const cola = colas.get(clave) ?? colas.get(clave2);

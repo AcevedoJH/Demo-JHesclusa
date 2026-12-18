@@ -1,4 +1,4 @@
-/** Documentación pública: índice (doc 35). */
+/** Public documentation: index. */
 import { IndiceDocs } from "@/componentes/sitio/PaginaDocs";
 
 export default function Pagina() {

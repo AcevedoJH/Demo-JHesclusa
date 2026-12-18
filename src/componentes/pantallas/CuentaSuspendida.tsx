@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Pantalla de CUENTA SUSPENDIDA O BLOQUEADA (doc 11 §6 y §12; maqueta «cuenta suspendida»).
+ * SUSPENDED OR BLOCKED ACCOUNT screen.
  *
- * Es lo único que ve una persona con una penalización: la sesión es LIMITADA (el servidor da 403 `account_suspended`
- * a todo lo demás). Le cuenta, como exige el DSA art. 17: la categoría, la explicación que escribió el titular, que la
- * decisión la tomó UNA PERSONA y cómo reclamar. Desde aquí puede enviar su declaración (hasta 3 por decisión) para la
- * revisión humana. Mientras dure la medida no puede cambiar sus datos ni borrar la cuenta: si quiere otro medio de
- * contacto, lo escribe en la declaración y lo pide expresamente.
+ * It is the only thing a person with a penalty sees: the session is LIMITED (the server gives 403 `account_suspended`
+ * to everything else). It tells them, as DSA art. 17 requires: the category, the explanation the owner wrote, that the
+ * decision was taken by A PERSON and how to appeal. From here they can send their statement (up to 3 per decision) for the
+ * human review. While the measure lasts they cannot change their data or delete the account: if they want another means of
+ * contact, they write it in the statement and ask for it expressly.
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -28,7 +28,7 @@ import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { claveDeCategoria } from "@/lib/categoriasModeracion";
 
-/** Estado de ejemplo para ver cada versión de la pantalla en modo demo (`?estado=suspended|blocked`). */
+/** Sample state to see each version of the screen in demo mode (`?estado=suspended|blocked`). */
 const medidaDemo = (estado: "suspended" | "blocked"): EstadoCuentaSuspendida => ({
   estado,
   avisos: 0,
@@ -58,7 +58,7 @@ export function CuentaSuspendida() {
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
 
-  // En modo demo se puede forzar la versión con ?estado=suspended|blocked.
+  // In demo mode the version can be forced with ?estado=suspended|blocked.
   const forzado = MODO_DEMO ? parametros.get("estado") : null;
   const demo = forzado === "suspended" || forzado === "blocked" ? medidaDemo(forzado) : null;
 
@@ -126,7 +126,7 @@ export function CuentaSuspendida() {
             </Alerta>
             <p className="small">{t(bloqueada ? "susBodyMan3" : "susBodyMan1")}</p>
 
-            {/* Motivo de la decisión (DSA art. 17): categoría, explicación, quién decidió y cómo reclamar. */}
+            {/* Reason for the decision (DSA art. 17): category, explanation, who decided and how to appeal. */}
             {actual.medida && (
               <section aria-labelledby="sus-motivo">
                 <h2 id="sus-motivo" className="small" style={{ margin: "12px 0 4px" }}>

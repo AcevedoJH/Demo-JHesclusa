@@ -1,9 +1,9 @@
 /**
- * Cuenta atrás de los bloqueos por «demasiados intentos» (pedido del titular, 2026-12-11): la persona ve cuánto falta
- * para poder volver a probar, en vez de adivinar. Aquí solo el formato y el cálculo (funciones puras, fáciles de probar).
+ * Countdown for the "too many attempts" blocks: the person sees how long remains
+ * before they can try again, instead of guessing. Only the format and calculation here (pure functions, easy to test).
  */
 
-/** «4:59», «0:07» o, si pasa de una hora, «1:00:00». Siempre hacia ARRIBA: nunca dice 0 si aún falta algo. */
+/** "4:59", "0:07" or, beyond an hour, "1:00:00". Always rounded UP: it never says 0 while something remains. */
 export function formatoCuentaAtras(segundos: number): string {
   const s = Math.max(0, Math.ceil(segundos));
   const h = Math.floor(s / 3600);
@@ -13,7 +13,7 @@ export function formatoCuentaAtras(segundos: number): string {
   return h > 0 ? `${h}:${dos(m)}:${dos(r)}` : `${m}:${dos(r)}`;
 }
 
-/** Frase para lectores de pantalla (no cambia cada segundo): «5 minutos», «1 hora»… redondeada hacia arriba. */
+/** Sentence for screen readers (it does not change every second): "5 minutes", "1 hour"… rounded up. */
 export function textoEspera(segundos: number, idioma: "es" | "en"): string {
   const s = Math.max(1, Math.ceil(segundos));
   const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -26,24 +26,24 @@ export function textoEspera(segundos: number, idioma: "es" | "en"): string {
   return idioma === "es" ? plural(h, "hora", "horas") : plural(h, "hour", "hours");
 }
 
-/** Segundos que faltan hasta `hastaMs` (0 si ya pasó o no hay). */
+/** Seconds remaining until `hastaMs` (0 if already past or none). */
 export function segundosRestantes(hastaMs: number | null, ahoraMs: number): number {
   return hastaMs === null ? 0 : Math.max(0, Math.ceil((hastaMs - ahoraMs) / 1000));
 }
 
-/* ---- Memoria en la pestaña: sobrevive a recargar la página, no a cerrar la pestaña ---- */
+/* ---- Memory in the tab: it survives reloading the page, not closing the tab ---- */
 
 export interface BloqueoGuardado {
-  /** Correo en minúsculas al que pertenece la cuenta atrás: otro correo no la ve. */
+  /** Lowercase email the countdown belongs to: another email does not see it. */
   correo: string;
-  /** Instante (ms Unix) en que se puede volver a intentar. */
+  /** Instant (Unix ms) when trying again is allowed. */
   hasta: number;
-  /** Intentos fallidos que dijo el servidor, si los dijo. */
+  /** Failed attempts the server reported, if it did. */
   intentos: number | null;
 }
 
 const CLAVE = "jah-bloqueo-login";
-/** Nombre antiguo (prefijo «jh-»): se lee y se migra para no perder una cuenta atrás en curso. */
+/** Old name ("jh-" prefix): it is read and migrated so as not to lose a countdown in progress. */
 const CLAVE_ANTIGUA = "jh-bloqueo-login";
 export const normalizarCorreo = (c: string) => c.trim().toLowerCase();
 
@@ -51,7 +51,7 @@ export function guardarBloqueo(b: BloqueoGuardado): void {
   try {
     sessionStorage.setItem(CLAVE, JSON.stringify(b));
   } catch {
-    // Sin almacenamiento (modo privado estricto): la cuenta atrás sigue en pantalla, solo no sobrevive a recargar.
+    // No storage (strict private mode): the countdown continues on screen, it just does not survive a reload.
   }
 }
 
@@ -59,11 +59,11 @@ export function olvidarBloqueo(): void {
   try {
     sessionStorage.removeItem(CLAVE);
   } catch {
-    /* nada */
+    /* nothing */
   }
 }
 
-/** El bloqueo guardado, solo si sigue vigente y tiene la forma esperada (lo guardado en el navegador no es de fiar). */
+/** The stored block, only if still in force and with the expected shape (what is stored in the browser cannot be trusted). */
 export function leerBloqueo(ahoraMs: number): BloqueoGuardado | null {
   try {
     let bruto = sessionStorage.getItem(CLAVE);

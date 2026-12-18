@@ -1,7 +1,7 @@
 /**
- * Un MCP MULTIUSO FALSO para las pruebas del cliente: un servidor HTTP de verdad que cumple el contrato del doc 37
- * y que COMPRUEBA el token derivado igual que el MCP real (ámbito = perfil o `service`). Si el cliente enviara otro
- * token (o el maestro tal cual), contesta 403 y la prueba falla.
+ * A FAKE MULTIPURPOSE MCP for the client tests: a real HTTP server that fulfils the contract
+ * and CHECKS the derived token just like the real MCP (scope = profile or `service`). If the client sent another
+ * token (or the master as-is), it answers 403 and the test fails.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -26,14 +26,14 @@ export interface PeticionVista {
 
 export class McpMultiusoFalso {
   readonly peticiones: PeticionVista[] = [];
-  /** Respuesta forzada para la siguiente petición (para probar errores). */
+  /** Forced response for the next request (to test errors). */
   forzar: { status: number; cuerpo?: unknown; cabeceras?: Record<string, string> } | undefined;
   /**
-   * `true`: cada alta crea un perfil NUEVO con id propio y solo existen los dados de alta (borrar o rotar uno que no
-   * existe da 404), como el MCP real. `false` (por defecto): siempre `PERFIL_A`, para las pruebas del cliente.
+   * `true`: each registration creates a NEW profile with its own id and only registered ones exist (deleting or rotating one that does not
+   * exist gives 404), like the real MCP. `false` (default): always `PERFIL_A`, for the client tests.
    */
   perfilesUnicos = false;
-  /** Lo que responde `GET /status` (se cambia en las pruebas de avisos y de rotación). */
+  /** What `GET /status` answers (changed in the notice and rotation tests). */
   estadoToken = {
     rotated_at: "2026-12-01T00:00:00.000Z" as string | null,
     age_days: 7 as number | null,
@@ -44,12 +44,12 @@ export class McpMultiusoFalso {
   };
   enVuelo = { total: 0, instagram: 0, webhook: 0, email: 0 };
   readonly perfilesVivos = new Set<string>();
-  /** Perfiles pausados por moderación (`POST /profiles/{id}/pause`). */
+  /** Profiles paused by moderation (`POST /profiles/{id}/pause`). */
   readonly pausados = new Set<string>();
   private contador = 0;
-  /** Propuestas por perfil (vistas públicas del MCP: `module`, `status`, `version`…), para la cola. */
+  /** Proposals per profile (the MCP's public views: `module`, `status`, `version`…), for the queue. */
   readonly trabajos = new Map<string, Record<string, unknown>[]>();
-  /** Módulo guardado por perfil (los secretos se «guardan» pero NUNCA se devuelven). */
+  /** Module stored per profile (secrets are "stored" but NEVER returned). */
   readonly modulos = new Map<
     string,
     { id: string; config: Record<string, unknown>; secretos: string[] }[]
@@ -103,7 +103,7 @@ export class McpMultiusoFalso {
       return;
     }
 
-    // Autenticación: el mismo cálculo de ámbito que el MCP real.
+    // Authentication: the same scope calculation as the real MCP.
     const enRuta = /^\/profiles\/([^/]+)/.exec(ruta)?.[1];
     const esServicio = ruta === "/status" || ruta === "/profiles";
     const candidato = enRuta ?? vista.perfil;
@@ -159,7 +159,7 @@ export class McpMultiusoFalso {
         return;
       }
     }
-    // Como el MCP real: las rutas de un perfil que no existe dan 404 (tras comprobar el token).
+    // Like the real MCP: routes of a profile that does not exist give 404 (after checking the token).
     if (
       this.perfilesUnicos &&
       vista.perfil !== undefined &&
@@ -168,7 +168,7 @@ export class McpMultiusoFalso {
       this.json(res, 404, { error: { code: "not_found", params: {}, message: "nf" } });
       return;
     }
-    // Cola de propuestas (`/jobs`): lo justo del contrato real (If-Match → 412, webhook/correo no se editan).
+    // Proposal queue (`/jobs`): just enough of the real contract (If-Match → 412, webhook/email are not edited).
     const mj = /^\/jobs(?:\/([^/]+?)(?:\/(approve|reject))?)?$/.exec(ruta);
     if (mj) {
       const lista = this.trabajos.get(vista.perfil ?? "") ?? [];
@@ -256,7 +256,7 @@ export class McpMultiusoFalso {
       });
       return;
     }
-    // Ayuda de configuración «detectar mi chat»: el token «sinmensajes» no tiene chats; «invalido», no lo reconoce Telegram.
+    // "Detect my chat" configuration help: the token "sinmensajes" has no chats; "invalido" is not recognised by Telegram.
     if (ruta === "/profile/modules/notify/actions/detect_telegram_chat" && req.method === "POST") {
       const campos =
         (vista.cuerpo as { fields?: Record<string, unknown> } | undefined)?.fields ?? {};

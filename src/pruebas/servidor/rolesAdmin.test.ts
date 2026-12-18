@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-13 paso 3: `PUT /admin/users/:id/admin-role` (el titular da, cambia y quita permisos de delegado).
+// `PUT /admin/users/:id/admin-role` (the owner grants, changes and removes delegate permissions).
 import { fechaHoraCorreo } from "@/servidor/correo/fechaHora";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -308,7 +308,7 @@ describe("invitación de administrador: los permisos entran en vigor al activar 
   it("la concesión nace con la cuenta, pero no vale hasta que activa el 2FA", async () => {
     const { nueva, id } = await registrarAdmin();
     expect(await permisosVigentes(bd, id)).toEqual(["invitations_send", "invitations_manage"]);
-    expect((await nueva.pedir("GET /admin/invitations")).status).toBe(403); // sin 2FA
+    expect((await nueva.pedir("GET /admin/invitations")).status).toBe(403); // without 2FA
     await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, id));
     await ponerAplicacion2fa(bd, id);
     expect((await nueva.pedir("GET /admin/invitations")).status).toBe(200);
@@ -336,21 +336,21 @@ describe("aviso al titular 7 días antes de que caduque un permiso", () => {
     expect(buzon[0]!.para).toBe(CORREO_TITULAR);
     expect(buzon[0]!.html).toBeTruthy();
     expect(buzon[0]!.texto).not.toMatch(/http/);
-    expect(await avisarCaducidades(srv)).toBe(0); // una sola vez por concesión
+    expect(await avisarCaducidades(srv)).toBe(0); // only once per grant
 
     await poner(titular, idDelegada, {
       role: "admin",
       permissions: ["invitations_manage"],
       expires_at: enDias(30),
     });
-    expect(await avisarCaducidades(srv)).toBe(0); // lejana
+    expect(await avisarCaducidades(srv)).toBe(0); // far away
     await poner(titular, idDelegada, {
       role: "admin",
       permissions: ["moderation_manage"],
       expires_at: enDias(2),
     });
     await poner(titular, idDelegada, { role: "user" });
-    expect(await avisarCaducidades(srv)).toBe(0); // revocada
+    expect(await avisarCaducidades(srv)).toBe(0); // revoked
   });
 
   it("si el correo no sale, se reintenta en la siguiente pasada", async () => {

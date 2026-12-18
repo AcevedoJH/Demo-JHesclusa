@@ -1,4 +1,4 @@
-// Pruebas del contacto con soporte de ejemplo.
+// Tests of the sample support contact.
 import { describe, expect, it } from "vitest";
 import { crearFuenteContactoMock, MAX_MENSAJES_SEGUIDOS } from "@/datos/mock/contacto";
 import type { SolicitudContacto } from "@/datos/tipos";

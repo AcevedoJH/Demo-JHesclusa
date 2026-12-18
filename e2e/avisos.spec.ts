@@ -1,4 +1,4 @@
-// Buzón de avisos (BE-9, ADR-032): campana arriba a la derecha, numerito rojo, panel, accesibilidad y sin franjas.
+// Notice inbox: bell at the top right, red badge, panel, accessibility and no banners.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -12,7 +12,7 @@ test.describe("buzón de avisos", () => {
   test("la campana cuenta los avisos, al abrirla se ven y se marcan como vistos", async ({
     page,
   }) => {
-    // En la demo: 2FA sin activar, token de Instagram a 9 días y el servidor de ejemplo sin conexión → 3 avisos.
+    // In the demo: 2FA not enabled, Instagram token at 9 days and the sample server offline → 3 notices.
     const campana = page.getByRole("button", { name: "Avisos, 3 sin leer" });
     await expect(campana).toBeVisible();
     await expect(campana).toHaveAttribute("aria-expanded", "false");
@@ -21,12 +21,12 @@ test.describe("buzón de avisos", () => {
     await expect(panel.getByText(/verificación en dos pasos/)).toBeVisible();
     await expect(panel.getByText(/está caído desde/)).toBeVisible();
     await expect(panel.getByText(/caduca en/)).toContainText("9 días");
-    // Vistos: el contador desaparece, pero los avisos siguen ahí.
+    // Seen: the counter disappears, but the notices are still there.
     await expect(page.getByRole("button", { name: "Avisos", exact: true })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
-    // Recargar: siguen vistos (se recuerda en el navegador) y no hay número.
+    // Reload: they stay seen (remembered in the browser) and there is no number.
     await page.reload();
     await expect(page.getByRole("button", { name: "Avisos", exact: true })).toBeVisible();
   });
@@ -38,10 +38,10 @@ test.describe("buzón de avisos", () => {
   });
 
   test("descartar quita el aviso y «Ver servidor» lleva a su página", async ({ page }) => {
-    // Se espera a que lleguen los 3 avisos (el del token llega con la bandeja) antes de abrir.
+    // Wait for the 3 notices to arrive (the token one arrives with the inbox) before opening.
     await page.getByRole("button", { name: "Avisos, 3 sin leer" }).click();
     const panel = page.getByRole("region", { name: "Avisos" });
-    // El de servidor caído va el primero: se descarta el último (el del token) para seguir con «Ver servidor».
+    // The down-server one comes first: the last one (the token's) is dismissed to continue with "View server".
     await panel.getByRole("button", { name: "Descartar" }).last().click();
     await expect(panel.getByRole("listitem")).toHaveCount(2);
     await panel.getByRole("link", { name: "Ver servidor" }).click();

@@ -1,18 +1,18 @@
 "use client";
 
 /**
- * Interruptor «Izquierda ◯━ Derecha» del lado de los controles (doc 35, 2026-12-17; lógica en `lib/ladoControles.ts`).
- * Sale al final del menú móvil («Lado del menú») y en el panel de accesibilidad («Posición del botón»): los dos mueven
- * lo mismo y se mantienen sincronizados.
+ * "Left ◯━ Right" switch for the controls' side (logic in `lib/ladoControles.ts`).
+ * It appears at the end of the mobile menu ("Menu side") and in the accessibility panel ("Button position"): both move
+ * the same thing and stay in sync.
  *
- * Accesible: es un `role="switch"` cuyo nombre dice qué significa «activado» («… a la derecha»); las palabras
- * «Izquierda» y «Derecha» de los lados son solo visuales (`aria-hidden`) y la del lado activo se resalta (CSS).
+ * Accessible: it is a `role="switch"` whose name says what "on" means ("… on the right"); the words
+ * "Left" and "Right" of the sides are visual only (`aria-hidden`) and the active side's is highlighted (CSS).
  */
 import { useSyncExternalStore } from "react";
 import { usePreferencias } from "@/i18n/proveedor";
 import { cambiarLado, ladoActual, suscribirLado, type Lado } from "@/lib/ladoControles";
 
-/** Lado actual, al día en todos los interruptores. En el servidor (y al hidratar) se asume «derecha». */
+/** Current side, up to date in all switches. On the server (and when hydrating) "right" is assumed. */
 function useLado(): Lado {
   return useSyncExternalStore(suscribirLado, ladoActual, () => "derecha");
 }
@@ -37,7 +37,7 @@ export function InterruptorLado({ titulo, nota }: { titulo: string; nota?: strin
           aria-label={`${titulo}: ${es ? "a la derecha" : "on the right"}`}
           onClick={(e) => {
             cambiarLado(derecha ? "izquierda" : "derecha");
-            e.currentTarget.focus(); // el menú o el panel siguen abiertos y el foco no se pierde
+            e.currentTarget.focus(); // the menu or panel stay open and focus is not lost
           }}
         />
         <span className="sitio-lado-der" aria-hidden="true">

@@ -1,4 +1,4 @@
-// Pruebas de los componentes de interfaz: que se comporten bien con teclado y lectores de pantalla.
+// UI component tests: that they behave well with keyboard and screen readers.
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -41,7 +41,7 @@ describe("Modal", () => {
       </Modal>,
     );
     expect(screen.getByRole("dialog", { name: "Título" })).toBeInTheDocument();
-    // El foco empieza en el primer botón; con Tab pasa al segundo y vuelve al primero.
+    // Focus starts on the first button; with Tab it moves to the second and returns to the first.
     expect(screen.getByText("Uno")).toHaveFocus();
     await usuario.tab();
     expect(screen.getByText("Dos")).toHaveFocus();

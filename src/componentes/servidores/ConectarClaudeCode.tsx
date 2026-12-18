@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * «Conectar Claude Code»: los pasos y el comando listo para copiar (la persona elige su sistema operativo y si
- * quiere el comando sencillo o el de secretos ocultos; la generación está en `lib/comandoClaudeCode.ts`). Claude Code usa SU PROPIA
- * suscripción de Claude; el panel solo le da un token de gateway (ADR-011): nunca pide claves de
- * Anthropic.
+ * "Connect Claude Code": the steps and the command ready to copy (the person chooses their operating system and whether they
+ * want the simple command or the hidden-secrets one; generation is in `lib/comandoClaudeCode.ts`). Claude Code uses ITS OWN
+ * Claude subscription; the panel only gives it a gateway token: it never asks for
+ * Anthropic keys.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -19,7 +19,7 @@ import { copiarAlPortapapeles } from "@/lib/copiar";
 import { comandoConectar, esModo, esSistema, terminalDe } from "@/lib/comandoClaudeCode";
 import { useConfigComando } from "./useConfigComando";
 
-/** ¿Es la persona con sesión el titular? Solo él necesita las cabeceras de Cloudflare Access. */
+/** Is the signed-in person the owner? Only they need the Cloudflare Access headers. */
 export function useEsTitular(): boolean {
   const { sesion } = useSesion();
   return sesion.estado === "autenticado" && sesion.usuario.rol === "owner";

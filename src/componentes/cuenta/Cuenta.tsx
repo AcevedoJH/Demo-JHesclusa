@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Páginas de la cuenta (doc 20 §3), dentro de «Ajustes»:
- *  - «Mi cuenta» (`seccion="cuenta"`): perfil (correo y declaración de edad) y seguridad
- *    (contraseña, verificación en dos pasos, passkeys y sesiones).
- *  - «Privacidad y datos» (`seccion="privacidad"`): mis declaraciones de confianza y mis datos
- *    (descargarlos o darme de baja con 14 días de gracia).
- * Comparten la carga de la cuenta y las ventanas, por eso son un solo componente.
+ * Account pages, inside "Settings":
+ *  - "My account" (`seccion="cuenta"`): profile (email and age declaration) and security
+ *    (password, two-step verification, passkeys and sessions).
+ *  - "Privacy and data" (`seccion="privacidad"`): my trust declarations and my data
+ *    (download it or delete my account with 14 days of grace).
+ * They share the account loading and the windows, which is why they are a single component.
  *
- * Es de CUALQUIER persona con sesión (no es de administración).
+ * It is for ANY signed-in person (it is not administration).
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -44,7 +44,7 @@ import {
   ModalDosFactores,
 } from "./ModalesCuenta";
 
-/** Qué ventana está abierta (ninguna a la vez que otra). */
+/** Which window is open (never one at the same time as another). */
 type Ventana =
   | "correo"
   | "recuperacion"
@@ -65,11 +65,11 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
   const [declaraciones, setDeclaraciones] = useState<DeclaracionFirmada[]>([]);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
-  /** Vista previa de «mis datos»: se cargan, se enseñan y solo se descargan si la persona lo decide. */
+  /** Preview of "my data": it is loaded, shown and only downloaded if the person decides. */
   const [vistaDatos, setVistaDatos] = useState<unknown>(null);
   const [ventana, setVentana] = useState<Ventana>(null);
-  // Segunda confirmación antes de cerrar sesiones (un dedo mal puesto no debe echar a nadie de un dispositivo).
-  // Passkey que se va a quitar (se pide confirmación: no se puede deshacer).
+  // Second confirmation before closing sessions (a misplaced finger must not throw anybody out of a device).
+  // Passkey about to be removed (confirmation is asked: it cannot be undone).
   const [quitandoPasskey, setQuitandoPasskey] = useState<{ id: string; nombre: string } | null>(
     null,
   );
@@ -112,10 +112,10 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     );
   }
 
-  // Quien administra (titular o delegado) tiene el 2FA obligatorio: no puede desactivarlo.
+  // Whoever administers (owner or delegate) has 2FA mandatory: they cannot disable it.
   const dosFactoresObligatorio = sesion.usuario.rol !== "user";
 
-  /** Cierra la ventana y guarda el estado nuevo de la cuenta. */
+  /** Closes the window and stores the account's new state. */
   const cambio = (estado: EstadoCuenta) => setCuenta(estado);
   const cerrar = () => setVentana(null);
 
@@ -137,7 +137,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     }
   }
 
-  /** Carga los datos y abre la vista previa (no descarga nada todavía). */
+  /** Loads the data and opens the preview (nothing is downloaded yet). */
   async function verMisDatos() {
     try {
       setVistaDatos(
@@ -150,21 +150,21 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
     }
   }
 
-  /** Descarga lo que se está viendo en la vista previa. */
+  /** Downloads what is being seen in the preview. */
   function descargarMisDatos() {
     descargarJson("mis-datos-jhesclusa.json", vistaDatos);
     setVistaDatos(null);
     avisar(t("accExported"));
   }
 
-  /** Descarga lo mismo en CSV (`campo,valor`), para abrirlo en una hoja de cálculo. */
+  /** Downloads the same in CSV (`field,value`), to open in a spreadsheet. */
   function descargarMisDatosCsv() {
     descargarCsv("mis-datos-jhesclusa.csv", aCsv(vistaDatos));
     setVistaDatos(null);
     avisar(t("accExported"));
   }
 
-  /** Descarga el registro sellado completo (texto aceptado, IP, sellos y estado de la cadena). */
+  /** Downloads the full sealed record (accepted text, IP, seals and chain state). */
   async function exportarRegistro() {
     try {
       descargarJson(
@@ -217,7 +217,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 {t("accEmailPending", { correo: cuenta.correoPendiente })}
               </Alerta>
             )}
-            {/* Correo de recuperación (opcional): solo un aviso suave aquí, sin franjas ni avisos en el buzón. */}
+            {/* Recovery email (optional): only a soft notice here, no banners or notices in the inbox. */}
             {cuenta.correoRecuperacion === null ? (
               <Alerta tipo="warn" data-testid="rec-sin-configurar">
                 {t("recNone")}{" "}
@@ -238,7 +238,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
                 </Boton>
               </p>
             )}
-            {/* El titular no hace declaración de edad: sin fecha, no se muestra la frase. */}
+            {/* The owner makes no age declaration: without a date, the sentence is not shown. */}
             {cuenta.edadDeclaradaEl !== "" && (
               <p className="small muted" style={{ margin: "6px 0" }}>
                 {t("accAgeDecl", { fecha: cuenta.edadDeclaradaEl })}
@@ -256,7 +256,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
             </div>
             <div className="cuenta-bloque small">
               <span className="cuenta-etiqueta">{t("acc2fa")}</span>
-              {/* Apagado: pulsarlo abre la ventana para elegir el método. Encendido: pulsarlo pide la contraseña para apagarlo. */}
+              {/* Off: pressing it opens the window to choose the method. On: pressing it asks for the password to turn it off. */}
               <div className="cuenta-fila">
                 <Interruptor
                   activado={cuenta.dosFactores}
@@ -323,7 +323,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
               <span className="cuenta-etiqueta">
                 {t("accSessions")}: {cuenta.sesiones.length}
               </span>
-              {/* Caducidad por inactividad: se elige aquí, justo antes de la lista de sesiones a las que afecta. */}
+              {/* Inactivity expiry: chosen here, right before the list of sessions it affects. */}
               <AjustesSeguridad />
               <ul className="cuenta-sesiones">
                 {cuenta.sesiones.map((s) => (
@@ -364,7 +364,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
         </>
       )}
 
-      {/* Vista previa de los datos: se lee primero y se descarga desde aquí si se quiere. */}
+      {/* Data preview: read first and downloaded from here if wanted. */}
       <Modal
         abierto={vistaDatos !== null}
         titulo={t("accPreviewTitle")}
@@ -408,7 +408,7 @@ export function Cuenta({ seccion }: { seccion: "cuenta" | "privacidad" }) {
         </p>
       </ModalConfirmar>
 
-      {/* Segunda confirmación al cerrar sesiones: acción de seguridad, sin «No volver a mostrar». */}
+      {/* Second confirmation on closing sessions: a security action, without "Do not show again". */}
       <ModalConfirmar
         abierto={cerrando !== null}
         titulo={t(cerrando?.tipo === "otras" ? "confCloseOthersTitle" : "confCloseSessionTitle")}

@@ -1,18 +1,18 @@
 "use client";
 
 /**
- * Proveedor del buzón de avisos (BE-9, ADR-032). Ya NO decide qué avisos hay: eso lo hace el servidor (o, en la
- * demo, la fuente de ejemplo). Este proveedor solo:
- *   1. pide la lista (`avisos.listar()`) al entrar, al cambiar de pantalla y al volver a la pestaña;
- *   2. escucha el tiempo real (`avisos.suscribir`): un aviso nuevo, cambiado o resuelto se refleja al instante;
- *   3. lleva la cuenta de cuáles están sin ver y gestiona «abrir el buzón» (marcar vistos) y «descartar»;
- *   4. enciende el destello de la campana unos segundos cuando llega algo sin ver.
+ * Notice inbox provider. It no longer decides which notices exist: the server does that (or, in the
+ * demo, the sample source). This provider only:
+ *   1. asks for the list (`avisos.listar()`) on entering, on changing screen and on returning to the tab;
+ *   2. listens to real time (`avisos.suscribir`): a new, changed or resolved notice is reflected instantly;
+ *   3. keeps count of which are unseen and handles "open the inbox" (mark seen) and "dismiss";
+ *   4. turns on the bell's flash for a few seconds when something unseen arrives.
  *
- * «Optimista»: al marcar vistos o descartar, la pantalla se actualiza YA y la petición va detrás (si falla, se
- * vuelve a pedir la lista para quedar como el servidor).
+ * "Optimistic": on marking seen or dismissing, the screen updates NOW and the request follows (if it fails, the
+ * list is asked for again to match the server).
  *
- * El destello es CORTO y se apaga solo (accesibilidad, WCAG 2.2.2: nada que se mueva más de 5 s sin poder
- * pararlo). Con «reducir movimiento» el CSS ni siquiera lo anima.
+ * The flash is SHORT and turns itself off (accessibility, WCAG 2.2.2: nothing that moves for more than 5 s without being able to
+ * stop it). With "reduce motion" the CSS does not even animate it.
  */
 import {
   createContext,
@@ -28,12 +28,12 @@ import { useDatos } from "@/datos/fuente";
 import type { AvisoBuzon, EventoAvisos } from "@/datos/tipos";
 import { ordenarAvisos } from "@/lib/avisos";
 
-/** Cuánto dura el destello y cada cuánto se repite como recordatorio mientras haya avisos sin ver. */
+/** How long the flash lasts and how often it repeats as a reminder while there are unseen notices. */
 const DURACION_DESTELLO_MS = 4000;
 const RECORDATORIO_MS = 5 * 60_000;
 const ordenar = (l: AvisoBuzon[]) => ordenarAvisos(l);
 
-/** Aplica un cambio de tiempo real a la lista (creado/actualizado: sustituye o añade; resuelto: quita). */
+/** Applies a real-time change to the list (created/updated: replaces or adds; resolved: removes). */
 function aplicar(lista: AvisoBuzon[], e: EventoAvisos): AvisoBuzon[] {
   if (e.tipo === "resuelto") return lista.filter((a) => a.id !== e.id);
   const resto = lista.filter((a) => a.id !== e.aviso.id);
@@ -44,7 +44,7 @@ interface ValorAvisos {
   avisos: AvisoBuzon[];
   sinVer: number;
   destello: boolean;
-  /** `true` si el aviso estaba sin ver al abrir el buzón (se resalta mientras el panel siga abierto). */
+  /** `true` if the notice was unseen when the inbox was opened (highlighted while the panel stays open). */
   esNuevo(id: string): boolean;
   marcarVistos(): void;
   descartar(id: string): void;
@@ -57,15 +57,15 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const [avisos, setAvisos] = useState<AvisoBuzon[]>([]);
 
-  // 1) Pedir la lista: al entrar, al cambiar de pantalla (así se nota enseguida que activaste el 2FA, etc.) y
-  //    al volver a la pestaña.
+  // 1) Ask for the list: on entering, on changing screen (so it is noticed right away that you enabled 2FA, etc.) and
+  //    on returning to the tab.
   const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let activo = true;
     datos.avisos
       .listar()
       .then((l) => activo && setAvisos(ordenar(l)))
-      .catch(() => undefined); // sin buzón no pasa nada grave: la campana queda como estaba
+      .catch(() => undefined); // without an inbox nothing serious happens: the bell stays as it was
     return () => {
       activo = false;
     };
@@ -78,13 +78,13 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", alVolver);
   }, []);
 
-  // 2) Tiempo real.
+  // 2) Real time.
   useEffect(() => datos.avisos.suscribir((e) => setAvisos((l) => aplicar(l, e))), [datos]);
 
   const sinVer = avisos.filter((a) => !a.visto).length;
 
-  // 3) Destello acotado: se enciende al subir el número de avisos sin ver (comparando «al pintar», sin efectos)
-  //    y se APAGA solo con un temporizador; además, un recordatorio cada pocos minutos.
+  // 3) Bounded flash: it turns on when the number of unseen notices rises (comparing "at paint", without effects)
+  //    and turns OFF by itself with a timer; plus a reminder every few minutes.
   const [destello, setDestello] = useState(false);
   const [anterior, setAnterior] = useState(0);
   if (sinVer !== anterior) {
@@ -102,7 +102,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [sinVer]);
 
-  // Ids que estaban sin ver cuando se abrió la campana: se resaltan mientras la lista siga abierta.
+  // Ids that were unseen when the bell was opened: highlighted while the list stays open.
   const [nuevosAlAbrir, setNuevosAlAbrir] = useState<string[]>([]);
 
   const marcarVistos = useCallback(() => {

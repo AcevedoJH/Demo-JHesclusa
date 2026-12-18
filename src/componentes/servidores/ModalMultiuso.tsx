@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Ventana para CREAR un servidor multiuso desde el catálogo (decisión del titular, 2026-12-08):
- * UN servidor multiuso = UNA función. La persona le pone un NOMBRE y elige en un desplegable «Qué hará
- * este servidor» (Instagram, webhook, avisos al móvil, API, correo, notas). Para otra función se crea
- * OTRO servidor. Al crearlo, el panel abre su pestaña «Módulos» con los campos de esa función (los genera
- * el servidor MCP: así nunca se desincronizan) y allí se rellenan y se guardan; los secretos se cifran.
+ * Window to CREATE a multipurpose server from the catalogue:
+ * ONE multipurpose server = ONE function. The person gives it a NAME and chooses in a "What will
+ * this server do" dropdown (Instagram, webhook, phone notices, API, email, notes). For another function
+ * ANOTHER server is created. On creating it, the panel opens its "Modules" tab with that function's fields (generated
+ * by the MCP server: so they never get out of sync) and there they are filled in and saved; secrets are encrypted.
  */
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -15,7 +15,7 @@ import { Modal } from "@/componentes/ui/Modal";
 import { useTexto } from "@/i18n/proveedor";
 import type { ClaveTexto } from "@/i18n/es";
 
-/** Las funciones que ofrece el MCP (los `id` son los del catálogo de módulos del MCP). */
+/** The functions the MCP offers (the `id`s are those of the MCP's module catalogue). */
 export const FUNCIONES_MULTIUSO: {
   id: string;
   nombre: ClaveTexto;
@@ -53,15 +53,15 @@ export const FUNCIONES_MULTIUSO: {
 interface Props {
   abierto: boolean;
   onCerrar: () => void;
-  /** Se llama al crear, con la función elegida (id del módulo) y el nombre. */
+  /** Called on creating, with the chosen function (module id) and the name. */
   onGuardar: (modulo: string, nombre: string) => void;
-  /** Error del servidor sobre el nombre (p. ej. repetido), para enseñarlo junto al campo. */
+  /** Server error about the name (e.g. repeated), to show next to the field. */
   errorNombre?: ClaveTexto | null;
-  /** Mientras se crea (evita pulsar dos veces). */
+  /** While creating (avoids pressing twice). */
   ocupado?: boolean;
 }
 
-/** Contenido: vive dentro del Modal, así que su estado se descarta al cerrarse. */
+/** Content: it lives inside the Modal, so its state is discarded on closing. */
 function Formulario({ onCerrar, onGuardar, errorNombre, ocupado }: Omit<Props, "abierto">) {
   const t = useTexto();
   const [modulo, setModulo] = useState("");
@@ -100,7 +100,7 @@ function Formulario({ onCerrar, onGuardar, errorNombre, ocupado }: Omit<Props, "
           </Alerta>
         )}
       </div>
-      {/* Resumen en vivo (se anuncia a lectores de pantalla). */}
+      {/* Live summary (announced to screen readers). */}
       <p className="small" style={{ margin: "12px 0 0" }} role="status" aria-live="polite">
         <b>{t("multiYourTools")}</b> {funcion?.herramientas.length ?? 0}
         <br />

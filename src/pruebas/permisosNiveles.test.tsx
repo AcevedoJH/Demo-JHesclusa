@@ -1,5 +1,5 @@
-// Permisos por ÁREA y NIVEL (18/12/2026): el formulario del titular (niveles sangrados, plegables, con fecha y hora) y
-// lo que ve un delegado en Usuarios e Invitaciones según el nivel que tenga. El servidor repite todo esto (otra suite).
+// Permissions by AREA and LEVEL: the owner's form (indented, collapsible levels, with date and time) and
+// what a delegate sees in Users and Invitations according to their level. The server repeats all this (another suite).
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -65,7 +65,7 @@ describe("CamposPermisos: niveles, plegado y hora", () => {
     expect(within(grupo).getByRole("radio", { name: /Ver y gestionar/ })).toBeChecked();
     await usuario.click(within(grupo).getByRole("radio", { name: /Solo ver/ }));
     expect(cambios).toHaveBeenLastCalledWith(["users_view"], "");
-    // Otra área no se toca.
+    // Another area is not touched.
     await usuario.click(screen.getByRole("checkbox", { name: "Puede invitar a gente" }));
     expect(cambios).toHaveBeenLastCalledWith(
       ["users_view", "invitations_send", "invitations_manage"],
@@ -105,7 +105,7 @@ describe("CamposPermisos: niveles, plegado y hora", () => {
     expect(screen.getByRole("radiogroup", { name: "Puede ver usuarios" })).toBeVisible();
     expect(screen.getByRole("checkbox", { name: "Puede ver usuarios" })).not.toBeChecked();
     expect(cambios).not.toHaveBeenCalled();
-    // Elegir un nivel marca el área.
+    // Choosing a level ticks the area.
     await usuario.click(screen.getByRole("radio", { name: /^Solo ver/ }));
     expect(screen.getByRole("checkbox", { name: "Puede ver usuarios" })).toBeChecked();
   });
@@ -119,14 +119,14 @@ describe("CamposPermisos: niveles, plegado y hora", () => {
     const cambios = vi.fn();
     const usuario = userEvent.setup();
     render(<Caja alCambiar={cambios} />);
-    // Fecha y hora solo aparecen con «Personalizar».
+    // Date and time appear only with "Customise".
     expect(screen.queryByLabelText("Fecha")).toBeNull();
     await usuario.selectOptions(screen.getByLabelText("El permiso caduca en:"), "Personalizar");
     const hora = screen.getByLabelText("Hora") as HTMLInputElement;
-    expect(hora).toBeDisabled(); // sin fecha no hay hora
+    expect(hora).toBeDisabled(); // without a date there is no time
     await usuario.type(screen.getByLabelText("Fecha"), "2030-06-15");
     expect(hora).toBeEnabled();
-    // Sin hora: 23:59 de Madrid (verano, UTC+2) = 21:59 UTC.
+    // Without a time: 23:59 Madrid (summer, UTC+2) = 21:59 UTC.
     expect(cambios).toHaveBeenLastCalledWith([], "2030-06-15T21:59:00.000Z");
     await usuario.type(hora, "15:30");
     expect(cambios).toHaveBeenLastCalledWith([], "2030-06-15T13:30:00.000Z");
@@ -172,7 +172,7 @@ describe("Usuarios vistos por un delegado", () => {
     expect(within(modal).queryByRole("button", { name: "Ver registro" })).toBeNull();
     expect(within(modal).queryByTestId("reinicio-2fa")).toBeNull();
     expect(within(modal).queryByRole("button", { name: /^Suspender/ })).toBeNull();
-    // Y el nombre real no se muestra.
+    // And the real name is not shown.
     expect(within(modal).queryByText(/solo para moderación/)).toBeNull();
   });
 
@@ -189,7 +189,7 @@ describe("Usuarios vistos por un delegado", () => {
     expect(within(modal).queryByRole("button", { name: /^Bloquear/ })).toBeNull();
     expect(within(modal).queryByRole("button", { name: /^Borrar/ })).toBeNull();
     expect(within(modal).getByText(/solo el titular/i)).toBeInTheDocument();
-    // Nunca cambia roles de administrador.
+    // It never changes administrator roles.
     expect(within(modal).queryByRole("radio", { name: "Administrador" })).toBeNull();
   });
 

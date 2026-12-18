@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Devuelve una función que escribe el rol de una cuenta con sus permisos y caducidad:
- * «Usuario», «Titular» o «Administrador (Moderación + Invitaciones · hasta 2026-12-27)».
+ * Returns a function that writes an account's role with its permissions and expiry:
+ * "User", "Owner" or "Administrator (Moderation + Invitations · until 2026-12-27)".
  */
 import type { PermisoAdmin, RolUsuario } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
@@ -10,7 +10,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { expandirPermisos } from "@/lib/permisos";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 
-/** Cómo se nombra cada permiso en una línea: solo el nivel más alto de cada área. */
+/** How each permission is named on one line: only the highest level of each area. */
 const CORTO: Record<PermisoAdmin, ClaveTexto> = {
   users_view: "permUsersShortView",
   users_manage: "permUsersShortManage",
@@ -34,7 +34,7 @@ export function useTextoRol() {
     const lista = todos
       .filter((p) => {
         const alto = BAJO_DE[p];
-        return !(alto && todos.includes(alto)); // el nivel bajo va implícito en el alto
+        return !(alto && todos.includes(alto)); // the low level is implicit in the high one
       })
       .map((p) => t(CORTO[p]))
       .join(" + ");

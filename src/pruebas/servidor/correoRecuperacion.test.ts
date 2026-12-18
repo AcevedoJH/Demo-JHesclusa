@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Correo de recuperación opcional (2026-12-11, doc 20 §3.3): ponerlo, confirmarlo, quitarlo y usarlo al recuperar la clave.
+// Optional recovery email: set it, confirm it, remove it and use it when recovering the password.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { user, verification } from "@/servidor/bd/esquema";

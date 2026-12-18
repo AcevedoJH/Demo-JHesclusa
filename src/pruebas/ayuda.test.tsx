@@ -1,4 +1,4 @@
-// Pruebas de la ayuda: buscador, artículos según permisos y enlace al soporte.
+// Help tests: search, articles according to permissions and support link.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,7 +40,7 @@ function renderizar(persona: keyof typeof personas = "normal") {
   );
 }
 
-// El título es el primer texto del botón de cada tema (el segundo es su resumen).
+// The title is the first text of each topic's button (the second is its summary).
 const titulos = () =>
   screen
     .getAllByRole("heading", { level: 2 })
@@ -59,8 +59,8 @@ describe("buscador de la ayuda (lógica)", () => {
   it("una palabra clave encuentra el tema aunque no esté en el título", () => {
     const ids = (q: string) => buscarAyuda(ARTICULOS_AYUDA, q, "es").map((a) => a.id);
     expect(ids("claude")[0]).toBe("conectar-claude-code");
-    expect(ids("CLAU")).toContain("conectar-claude-code"); // comienzo de palabra
-    expect(ids("contrasena")).toContain("mi-cuenta"); // sin tilde
+    expect(ids("CLAU")).toContain("conectar-claude-code"); // start of a word
+    expect(ids("contrasena")).toContain("mi-cuenta"); // without accent
     expect(ids("2fa")).toContain("mi-cuenta");
     expect(ids("revocar")).toContain("tokens-gateway");
   });

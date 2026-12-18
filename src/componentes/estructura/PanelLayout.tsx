@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Marco de todas las pantallas del panel (las que exigen sesión): barra lateral, cabecera con
- * el título y la zona horaria, contenido y pie legal.
+ * Frame of all panel screens (those that require a session): sidebar, header with
+ * the title and time zone, content and legal footer.
  *
- * Detalles de accesibilidad:
- *  - Enlace «Saltar al contenido» para quien navega con teclado.
- *  - El botón de menú móvil indica si el menú está abierto (aria-expanded) y se cierra con Escape
- *    o al cambiar de pantalla; también al pulsar el velo de fondo o la X del propio cajón.
+ * Accessibility details:
+ *  - "Skip to content" link for keyboard navigation.
+ *  - The mobile menu button indicates whether the menu is open (aria-expanded) and closes with Escape
+ *    or on changing screen; also on pressing the background scrim or the drawer's own X.
  */
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -40,7 +40,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const { sesion, cerrar } = useSesion();
   const datosFuente = useDatos();
-  // Zona horaria y formato de hora de la persona: se cargan al entrar y, si cambian, se repinta la pantalla.
+  // The person's time zone and time format: loaded on entering and, if they change, the screen is repainted.
   const versionHora = useVersionHora();
   const autenticada = sesion.estado === "autenticado";
   useEffect(() => {
@@ -62,10 +62,10 @@ export function PanelLayout({ children }: { children: ReactNode }) {
       fijarPausaGeneral({ activa: false, hasta: null });
     };
   }, [autenticada, datosFuente]);
-  // Se guarda EN QUÉ pantalla se abrió el menú: así se cierra solo al navegar, sin efectos.
+  // It stores ON WHICH screen the menu was opened: so it closes by itself on navigating, without effects.
   const [menuAbiertoEn, setMenuAbiertoEn] = useState<string | null>(null);
   const menuAbierto = menuAbiertoEn === ruta;
-  // Menú lateral colapsado (solo iconos). Se recuerda entre visitas; por defecto, fijo y abierto.
+  // Collapsed sidebar (icons only). It is remembered between visits; by default, fixed and open.
   const [colapsado, setColapsado] = useState(() => leerAlmacen(CLAVE_MENU) === "collapsed");
   function alternarColapso() {
     const siguiente = !colapsado;
@@ -73,26 +73,26 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     guardarAlmacen(CLAVE_MENU, siguiente ? "collapsed" : "fixed");
   }
 
-  // ¿Puede esta persona ver esta pantalla? Si no, NO se pinta nada de ella (ni su título): para quien
-  // no tiene permiso, las pantallas de administración no existen (doc 20 §3.10).
+  // Can this person see this screen? If not, NOTHING of it is painted (not even its title): for whoever
+  // has no permission, the administration screens do not exist.
   const permitida = sesion.estado === "autenticado" && rutaPermitida(sesion.usuario, ruta);
   const elemento = elementoDeRuta(ruta);
   const titulo = permitida && elemento ? t(elemento.titulo) : "";
 
-  // Sin sesión → al acceso. Sin el permiso que pide la pantalla de administración → a la bandeja.
+  // No session → to sign-in. Without the permission the administration screen asks for → to the inbox.
   useEffect(() => {
     if (sesion.estado === "anonimo") router.replace("/login");
     else if (sesion.estado === "autenticado" && !rutaPermitida(sesion.usuario, ruta))
       router.replace("/inbox");
   }, [sesion, ruta, router]);
 
-  // El título de la pestaña del navegador sigue a la pantalla actual.
+  // The browser tab's title follows the current screen.
   useEffect(() => {
     document.title = titulo ? `${titulo} · JHesclusa` : "JHesclusa";
   }, [titulo]);
 
-  // La cabecera (menú + título) queda fija arriba en móvil y tableta; su altura la usan las barras que se
-  // pegan justo debajo (p. ej. el selector de publicaciones de la bandeja) mediante --topbar-h.
+  // The header (menu + title) stays pinned at the top on mobile and tablet; its height is used by the bars that
+  // stick right below (e.g. the inbox's publication selector) via --topbar-h.
   const cabecera = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = cabecera.current;
@@ -106,7 +106,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     return () => o.disconnect();
   }, [permitida]);
 
-  // Escape cierra el menú móvil.
+  // Escape closes the mobile menu.
   useEffect(() => {
     if (!menuAbierto) return;
     const alPulsar = (e: KeyboardEvent) => {
@@ -116,8 +116,8 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", alPulsar);
   }, [menuAbierto]);
 
-  // Mientras se lee la sesión (o se redirige) no se pinta el panel, y la pantalla de una ruta sin
-  // permiso ni siquiera llega a montarse (así no pide datos que no le corresponden).
+  // While the session is read (or redirected) the panel is not painted, and the screen of a route without
+  // permission is not even mounted (so it does not request data that is not theirs).
   if (sesion.estado !== "autenticado" || !permitida) {
     return (
       <main className="login-wrap">
@@ -150,7 +150,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                 onCerrarSesion={salir}
                 onCerrarMenu={() => setMenuAbiertoEn(null)}
               />
-              {/* Velo oscuro tras el cajón (solo móvil): pulsar fuera del panel lo cierra. */}
+              {/* Dark scrim behind the drawer (mobile only): clicking outside the panel closes it. */}
               {menuAbierto && (
                 <div
                   className="menu-velo"
@@ -169,7 +169,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                       aria-controls="barra-lateral"
                       onClick={() => setMenuAbiertoEn(menuAbierto ? null : ruta)}
                     >
-                      {/* La hamburguesa se convierte en una X mientras el menú está abierto. */}
+                      {/* The hamburger turns into an X while the menu is open. */}
                       {menuAbierto ? <IconoCerrar /> : <IconoMenu />}
                     </Boton>
                     <h1>{titulo}</h1>
@@ -178,7 +178,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                     <span className="muted small">
                       {t("tz")} <b>{zonaActual()}</b>
                     </span>
-                    {/* Buzón de avisos (ADR-032): sustituye a las franjas amarillas. */}
+                    {/* Notice inbox: it replaces the yellow banners. */}
                     <CampanaAvisos />
                   </div>
                 </div>

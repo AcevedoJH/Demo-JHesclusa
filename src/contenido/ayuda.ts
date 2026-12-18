@@ -1,16 +1,16 @@
 /**
- * Artículos de la AYUDA de la aplicación (pantalla «Ayuda», con buscador).
+ * Articles of the application's HELP ("Help" screen, with search).
  *
- * Reglas para escribirlos (para no caer en redundancia):
- *  - Una sola fuente de verdad: lo que una pantalla ya explica de sobra (p. ej. el botón «Volver a
- *    pendiente») no se repite en un aviso de esa pantalla; la ayuda explica el «por qué» y el
- *    «cómo se hace paso a paso». Si una pantalla necesita una pista, enlaza aquí.
- *  - El comando de «Conectar Claude Code» vive SOLO en «Tokens y conexión» (es lo que se copia); aquí
- *    se explica cómo funciona el token y cómo se gestiona.
- *  - Los artículos de administración llevan `requiere`: quien no tiene el permiso NO los ve (ni
- *    sabe que existen), igual que el menú (doc 20 §3.10).
- *  - Cada artículo tiene `palabras` (en ambos idiomas) para que el buscador lo encuentre con otras
- *    palabras: «claude», «token», «contraseña»…
+ * Rules for writing them (to avoid redundancy):
+ *  - A single source of truth: what a screen already explains well enough (e.g. the "Back to
+ *    pending" button) is not repeated in a notice on that screen; help explains the "why" and the
+ *    "how to do it step by step". If a screen needs a hint, it links here.
+ *  - The "Connect Claude Code" command lives ONLY in "Tokens and connection" (it is what gets copied); here
+ *    it is explained how the token works and how it is managed.
+ *  - Administration articles carry `requiere`: whoever lacks the permission does NOT see them (nor
+ *    knows they exist), just like the menu.
+ *  - Each article has `palabras` (in both languages) so search finds it with other
+ *    words: "claude", "token", "password"…
  */
 import type { Requisito } from "@/lib/permisos";
 
@@ -22,15 +22,15 @@ export interface TextoDoble {
 export interface ArticuloAyuda {
   id: string;
   titulo: TextoDoble;
-  /** Frase corta que aparece bajo el título en la lista. */
+  /** Short phrase that appears under the title in the list. */
   resumen: TextoDoble;
-  /** Párrafos del artículo (cada elemento es un párrafo). */
+  /** Paragraphs of the article (each element is a paragraph). */
   cuerpo: { es: string[]; en: string[] };
-  /** Palabras clave extra para el buscador (se buscan en español e inglés). */
+  /** Extra keywords for search (searched in Spanish and English). */
   palabras: string;
-  /** Enlace a la pantalla de la que habla. */
+  /** Link to the screen it talks about. */
   enlace?: { ruta: string; texto: TextoDoble };
-  /** Si es de administración, qué hace falta para verlo. */
+  /** If it is administration, what is needed to see it. */
   requiere?: Requisito;
 }
 

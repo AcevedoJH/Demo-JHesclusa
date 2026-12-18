@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Pestaña «Ajustes» del servidor (BE-5, paso 5.8): rotar las credenciales cifradas y anotar la fecha de emisión del
-// token de Instagram sin usar la terminal.
+// The server's "Settings" tab: rotate the encrypted credentials and note the issue date of the
+// Instagram token without using the terminal.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, servidoresMcp, user } from "@/servidor/bd/esquema";
@@ -60,7 +60,7 @@ const fila = async () =>
 describe("PUT /servers/:sid/credentials", () => {
   it("rota el token de administración: lo comprueba antes, lo guarda cifrado y no lo devuelve", async () => {
     const c = await entrar();
-    mcp.token = NUEVO_ADMIN; // el servidor ya usa el nuevo
+    mcp.token = NUEVO_ADMIN; // the server already uses the new one
     const antes = await fila();
     const r = await c.pedir("PUT /servers/:sid/credentials", { admin_token: NUEVO_ADMIN }, ruta());
     expect(r.status).toBe(200);
@@ -71,7 +71,7 @@ describe("PUT /servers/:sid/credentials", () => {
     expect(
       srv.boveda.descifrar(despues.tokenAdminCifrado ?? "", contextoTokenAdmin(idServidor)),
     ).toBe(NUEVO_ADMIN);
-    // El del MCP no se tocó.
+    // The MCP's was not touched.
     expect(despues.tokenMcpCifrado).toBe(antes.tokenMcpCifrado);
     const a = (await bd.select().from(auditoria)).find((f) => f.accion === "servidor.credenciales");
     expect(a?.detalles).toEqual({ campos: ["admin_token"] });
@@ -110,7 +110,7 @@ describe("PUT /servers/:sid/credentials", () => {
       422,
       { field: "admin_token", code: "too_short" },
     ]);
-    // El nuevo del MCP no puede ser igual al de administración vigente.
+    // The new MCP one cannot equal the current administration one.
     const igual = await c.pedir(
       "PUT /servers/:sid/credentials",
       { mcp_token: TOKEN_ADMIN_PRUEBA },

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Pantalla «Ayuda»: buscador y lista de temas. Cada tema se abre y se cierra con su botón
- * (aria-expanded); si la búsqueda deja un solo tema, se muestra abierto. Los temas de
- * administración solo aparecen a quien tiene el permiso (doc 20 §3.10).
+ * "Help" screen: search and list of topics. Each topic opens and closes with its button
+ * (aria-expanded); if the search leaves a single topic, it is shown open. Administration
+ * topics only appear to whoever has the permission.
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -21,7 +21,7 @@ export function Ayuda() {
   const { idioma, t } = usePreferencias();
   const { sesion } = useSesion();
   const [consulta, setConsulta] = useState("");
-  // Temas abiertos a mano (por su id).
+  // Topics opened by hand (by their id).
   const [abiertos, setAbiertos] = useState<string[]>([]);
 
   if (sesion.estado !== "autenticado") return null;
@@ -59,7 +59,7 @@ export function Ayuda() {
 
       <div style={{ display: "grid", gap: 8 }}>
         {resultados.map((a) => {
-          // Con un único resultado de búsqueda se muestra abierto.
+          // With a single search result it is shown open.
           const abierto = abiertos.includes(a.id) || (hayBusqueda && resultados.length === 1);
           const idCuerpo = `ayuda-${a.id}`;
           return (
@@ -76,7 +76,7 @@ export function Ayuda() {
                   <span className="muted small" style={{ fontWeight: 400 }}>
                     {a.resumen[idioma]}
                   </span>
-                  {/* Punta de flecha: avisa de que el tema se despliega y gira al abrirse. */}
+                  {/* Arrowhead: signals that the topic expands and it rotates on opening. */}
                   <IconoDesplegar />
                 </button>
               </h2>
@@ -97,7 +97,7 @@ export function Ayuda() {
         })}
       </div>
 
-      {/* Sobre una tarjeta blanca para que el enlace tenga contraste suficiente (WCAG AA). */}
+      {/* On a white card so the link has enough contrast (WCAG AA). */}
       <Tarjeta relleno style={{ marginTop: 16 }}>
         <p className="small" style={{ margin: 0 }}>
           {t("helpContactCta")} <Link href="/contact">{t("helpContactLink")}</Link>

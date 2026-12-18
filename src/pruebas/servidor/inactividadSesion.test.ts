@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Cierre de la sesión por inactividad (punto 4 de Preferencias): lo decide el SERVIDOR con el reloj que renueva
-// `POST /me/activity`; las peticiones automáticas no cuentan.
+// Session closing due to inactivity (Preferences): the SERVER decides it with the clock renewed by
+// `POST /me/activity`; automatic requests do not count.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { session } from "@/servidor/bd/esquema";
@@ -80,12 +80,12 @@ describe("cierre por inactividad", () => {
   it("POST /me/activity renueva el reloj (204); sin sesión es 401; y las demás peticiones NO lo renuevan", async () => {
     const c = await entrar();
     await c.pedir("PUT /me/settings", { preferences: { security: { idle_timeout_minutes: 15 } } });
-    // Peticiones automáticas: no renuevan.
+    // Automatic requests: they do not renew.
     await bd.update(session).set({ ultimaActividad: hace(14) });
     await c.pedir("GET /me/settings");
     const antes = (await filaSesion())!.ultimaActividad!.getTime();
     expect(Date.now() - antes).toBeGreaterThan(13 * 60_000);
-    // La actividad de la persona sí.
+    // The person's activity does.
     const r = await c.pedir("POST /me/activity");
     expect(r.status).toBe(204);
     expect(Date.now() - (await filaSesion())!.ultimaActividad!.getTime()).toBeLessThan(5000);

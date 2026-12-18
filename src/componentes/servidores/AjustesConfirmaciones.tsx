@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Preferencias de «segunda confirmación»: la persona elige antes de qué acciones la app le pide
- * confirmar (revocar un token, revocar una invitación, enviar a la papelera). Aquí se reactivan las
- * que desactivó con «No volver a mostrar esta ventana». Se guarda al marcar. Las acciones que no se
- * pueden deshacer no aparecen: siempre piden confirmación.
+ * "Second confirmation" preferences: the person chooses before which actions the app asks
+ * for confirmation (revoking a token, revoking an invitation, sending to the trash). Here the ones they
+ * disabled with "Do not show this window again" are re-enabled. It is stored on ticking. Actions that cannot
+ * be undone do not appear: they always ask for confirmation.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -16,7 +16,7 @@ import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { CLAVES_CONFIRMACION, type ClaveConfirmacion, type Confirmaciones } from "@/datos/tipos";
 
-/** Texto de cada opción (el orden es el de la pantalla). */
+/** Text of each option (the order is the screen's). */
 const OPCIONES: Record<ClaveConfirmacion, ClaveTexto> = {
   revocarToken: "confOptToken",
   revocarInvitacion: "confOptInvitation",
@@ -28,7 +28,7 @@ export function AjustesConfirmaciones() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando (las casillas quedan desactivadas hasta saber lo guardado).
+  // null = still loading (the checkboxes stay disabled until what is stored is known).
   const [conf, setConf] = useState<Confirmaciones | null>(null);
 
   useEffect(() => {

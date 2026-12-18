@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-12 · a3: validar el enlace de invitación y registrarse (`/auth/invitation/validate`, `/auth/register`).
+// Validating the invitation link and signing up (`/auth/invitation/validate`, `/auth/register`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -37,7 +37,7 @@ const hace = (anios: number, dias = 0) => {
 };
 const MAYOR = hace(30);
 
-/** El titular crea una invitación y devuelve su token, código e id. */
+/** The owner creates an invitation and returns its token, code and id. */
 async function invitar(extra: Record<string, unknown> = {}) {
   const r = await titular.pedir("POST /admin/invitations", {
     email: CORREO,
@@ -99,26 +99,26 @@ describe("POST /auth/invitation/validate", () => {
       const resto = { ...r.cuerpo, request_id: undefined };
       respuestas.push(resto);
     };
-    await ver("x".repeat(43)); // desconocido
+    await ver("x".repeat(43)); // unknown
 
     const a = await invitar({ email: "a@ejemplo.com" });
     await titular.pedir("DELETE /admin/invitations/:id", undefined, { params: { id: a.id } });
-    await ver(a.token); // revocado
+    await ver(a.token); // revoked
 
     const b = await invitar({ email: "b@ejemplo.com" });
     await bd
       .update(invitaciones)
       .set({ caducaEn: new Date(Date.now() - 1000) })
       .where(eq(invitaciones.id, b.id));
-    await ver(b.token); // caducado
+    await ver(b.token); // expired
 
     const c = await invitar({ email: "c@ejemplo.com" });
     await bd.update(invitaciones).set({ estado: "locked" }).where(eq(invitaciones.id, c.id));
-    await ver(c.token); // bloqueado
+    await ver(c.token); // blocked
 
     const d = await invitar({ email: "d@ejemplo.com" });
     await bd.update(invitaciones).set({ estado: "used" }).where(eq(invitaciones.id, d.id));
-    await ver(d.token); // usado
+    await ver(d.token); // used
 
     expect(respuestas.every((x) => JSON.stringify(x) === JSON.stringify(respuestas[0]))).toBe(true);
     expect(respuestas[0]).toMatchObject({ code: "invalid_invitation" });
@@ -142,7 +142,7 @@ describe("POST /auth/register: el camino feliz", () => {
     expect(r.status).toBe(201);
     const [u] = await bd.select().from(user).where(eq(user.email, CORREO));
     expect(u).toMatchObject({ rol: "user", emailVerified: false, estado: "active" });
-    // Nombre real declarado (solo moderación) y nombre de usuario por defecto = parte local del correo.
+    // Declared real name (moderation only) and default username = the email's local part.
     expect(u).toMatchObject({ nombreCompleto: "Persona de Prueba", name: CORREO.split("@")[0] });
     expect(u!.nombreDeclaradoEn).toBeInstanceOf(Date);
     const [cuenta] = await bd.select().from(account).where(eq(account.userId, u!.id));
@@ -155,7 +155,7 @@ describe("POST /auth/register: el camino feliz", () => {
     expect(edad).toMatchObject({ fechaNacimiento: MAYOR });
     const [fila] = await bd.select().from(invitaciones).where(eq(invitaciones.id, inv.id));
     expect(fila).toMatchObject({ estado: "used", usadaPor: u!.id });
-    // La cuenta funciona: se puede entrar con ella.
+    // The account works: one can sign in with it.
     const nueva = new ClientePrueba(srv);
     expect(
       (await nueva.pedir("POST /auth/login", { email: CORREO, password: CLAVE_NUEVA })).status,
@@ -188,7 +188,7 @@ describe("POST /auth/register: el camino feliz", () => {
 
   it("dos registros a la vez con la misma invitación: solo uno crea la cuenta", async () => {
     const inv = await invitar();
-    const otro = new ClientePrueba(srv); // cada petición con su propio cliente (cookies y CSRF propios)
+    const otro = new ClientePrueba(srv); // each request with its own client (own cookies and CSRF)
     const dos = await Promise.all([
       registrarCon(inv),
       otro.pedir("POST /auth/register", {
@@ -218,7 +218,7 @@ describe("POST /auth/register: el código y el bloqueo", () => {
     }
     const quinto = await registrarCon({ token: inv.token, codigo: "JAH-AAAA-AAAA" });
     expect(quinto.cuerpo.code).toBe("invitation_locked");
-    // Bloqueada: ni siquiera el código correcto sirve.
+    // Blocked: not even the correct code works.
     const bueno = await registrarCon(inv);
     expect(bueno.cuerpo.code).toBe("invitation_locked");
     expect(await bd.select().from(user).where(eq(user.email, CORREO))).toHaveLength(0);
@@ -250,14 +250,14 @@ describe("POST /auth/register: el código y el bloqueo", () => {
 describe("POST /auth/register: edad y datos", () => {
   it("un menor recibe «underage» y NO se guarda nada: ni cuenta, ni constancia, ni intento", async () => {
     const inv = await invitar();
-    const r = await registrarCon(inv, { birth_date: hace(17, 1) }); // cumple 18 mañana
+    const r = await registrarCon(inv, { birth_date: hace(17, 1) }); // turns 18 tomorrow
     expect(r.status).toBe(422);
     expect(r.cuerpo.code).toBe("underage");
     expect(await bd.select().from(user).where(eq(user.email, CORREO))).toHaveLength(0);
     expect(await bd.select().from(declaracionesEdad)).toHaveLength(0);
     const [fila] = await bd.select().from(invitaciones).where(eq(invitaciones.id, inv.id));
     expect(fila).toMatchObject({ estado: "pending", intentos: 0 });
-    // Y la invitación sigue sirviendo para quien sí es mayor.
+    // And the invitation still works for someone who is of age.
     expect((await registrarCon(inv)).status).toBe(201);
   });
 
@@ -293,7 +293,7 @@ describe("POST /auth/register: edad y datos", () => {
       expect(r.status, JSON.stringify(mal)).toBe(422);
       expect(r.cuerpo.code).toBe("validation_failed");
     }
-    // Nada de eso gastó intentos ni consumió la invitación.
+    // None of that spent attempts or consumed the invitation.
     const [fila] = await bd.select().from(invitaciones).where(eq(invitaciones.id, inv.id));
     expect(fila).toMatchObject({ estado: "pending", intentos: 0 });
   });
@@ -301,7 +301,7 @@ describe("POST /auth/register: edad y datos", () => {
 
 describe("POST /auth/register: casos que no deben registrar (respuesta neutra)", () => {
   it("correo que ya tiene cuenta, correo bloqueado, invitación caducada y beta llena", async () => {
-    // Correo bloqueado DESPUÉS de invitar.
+    // Email blocked AFTER inviting.
     const a = await invitar();
     await bd
       .insert(correosBloqueados)
@@ -310,7 +310,7 @@ describe("POST /auth/register: casos que no deben registrar (respuesta neutra)",
     expect(bloq.cuerpo.code).toBe("invalid_invitation");
     await bd.delete(correosBloqueados);
 
-    // Caducada.
+    // Expired.
     await bd
       .update(invitaciones)
       .set({ caducaEn: new Date(Date.now() - 1000) })
@@ -319,7 +319,7 @@ describe("POST /auth/register: casos que no deben registrar (respuesta neutra)",
     const [fila] = await bd.select().from(invitaciones).where(eq(invitaciones.id, a.id));
     expect(fila!.estado).toBe("expired");
 
-    // Beta llena (el titular + 19 más).
+    // Beta full (the owner + 19 more).
     const b = await invitar({ email: "b@ejemplo.com" });
     const ahora = new Date();
     await bd.insert(user).values(

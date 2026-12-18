@@ -1,23 +1,23 @@
 /**
- * Validaciones sencillas de formularios (solo comprueban el FORMATO en el navegador).
- * Importante: el servidor repite siempre estas comprobaciones; las del navegador solo
- * sirven para avisar rápido al usuario.
+ * Simple form validations (they only check the FORMAT in the browser).
+ * Important: the server always repeats these checks; the browser ones only
+ * serve to warn the user quickly.
  */
 
-/** Longitud mínima de la contraseña (doc 20: política del NIST, sin reglas de composición). */
+/** Minimum password length (NIST policy, no composition rules). */
 export const CLAVE_MINIMA = 12;
 
-/** true si el texto tiene forma de correo (algo@algo.algo, sin espacios). */
+/** true if the text has the shape of an email (something@something.something, no spaces). */
 export function correoValido(correo: string): boolean {
   return /^\S+@\S+\.\S+$/.test(correo.trim());
 }
 
-/** true si la contraseña tiene la longitud mínima. */
+/** true if the password has the minimum length. */
 export function claveValida(clave: string): boolean {
   return clave.length >= CLAVE_MINIMA;
 }
 
-/** Normaliza un código de invitación: sin espacios y en mayúsculas (JAH-XXXX-XXXX). */
+/** Normalises an invitation code: without spaces and uppercase (JAH-XXXX-XXXX). */
 export function normalizarCodigo(codigo: string): string {
   return codigo.trim().toUpperCase();
 }

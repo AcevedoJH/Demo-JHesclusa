@@ -1,6 +1,6 @@
 /**
- * Casilla de verificación con su texto. Nunca viene premarcada (doc 11 §3.1):
- * el usuario debe marcarla él mismo. El texto es un «children» para poder incluir enlaces.
+ * Checkbox with its text. It never comes pre-ticked:
+ * the user must tick it themself. The text is a "children" so links can be included.
  */
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 

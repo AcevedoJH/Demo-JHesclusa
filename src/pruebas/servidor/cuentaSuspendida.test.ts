@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-16 b5: una cuenta suspendida o bloqueada PUEDE entrar, ve su motivo y da su versión, y NADA más.
+// A suspended or blocked account CAN sign in, sees its reason and gives its version, and NOTHING else.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -80,7 +80,7 @@ describe("cuenta activa", () => {
 describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
   beforeEach(async () => {
     expect((await medida("suspend", susp())).status).toBe(200);
-    // La suspensión cierra sus sesiones; entra de nuevo (el acceso SÍ se permite).
+    // The suspension closes their sessions; they sign in again (sign-in IS allowed).
     clienteAna = await entrarComo(CORREO_ANA);
   });
 
@@ -111,7 +111,7 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
     const PERMITIDAS = new Set([
       "GET /csrf",
       "POST /auth/login",
-      // Públicas (antes de tener cuenta): no dependen de la sesión.
+      // Public (before having an account): they do not depend on the session.
       "POST /auth/invitation/validate",
       "POST /auth/register",
       "POST /auth/verify-email",
@@ -121,8 +121,8 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/email-change/revert",
       "POST /auth/recovery-email/confirm",
       "POST /internal/forms",
-      // Acceso con proveedor externo (BE-15): son previas a la sesión, como el login con contraseña;
-      // la cuenta suspendida SÍ puede entrar (y ver su motivo). Lo demás (vincular/desvincular) da 403.
+      // Sign-in with an external provider: they come before the session, like password login;
+      // the suspended account CAN enter (and see its reason). The rest (link/unlink) gives 403.
       "GET /auth/social/providers",
       "POST /auth/social/start",
       "GET /auth/social/callback/:proveedor",
@@ -131,7 +131,7 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
       "POST /auth/login/2fa/email/send",
       "POST /auth/logout",
       "GET /me",
-      "GET /me/export", // derecho de acceso: también con la cuenta suspendida (doc 10 §9)
+      "GET /me/export", // right of access: also with the suspended account
       "GET /account/status",
       "POST /account/statement",
     ]);
@@ -164,7 +164,7 @@ describe("cuenta suspendida: ve su motivo, da su versión y nada más", () => {
     expect(ok.status).toBe(201);
     const st = (await clienteAna.pedir("GET /account/status")).cuerpo;
     expect(st.statements).toHaveLength(1);
-    expect(st.statements[0].text).toBe(TEXTO); // sin los espacios sobrantes
+    expect(st.statements[0].text).toBe(TEXTO); // without the extra spaces
   });
 
   it("como mucho 3 por medida (409 limit_reached) y la auditoría no guarda el texto", async () => {

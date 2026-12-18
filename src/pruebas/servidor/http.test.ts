@@ -1,6 +1,6 @@
 // @vitest-environment node
-// API de acceso y cuenta (`/api/v1`): CSRF, login, 2FA, sesiones, contraseña y ajustes — y que sus
-// respuestas CUMPLEN el contrato que valida el frontend.
+// Sign-in and account API (`/api/v1`): CSRF, login, 2FA, sessions, password and settings — and that its
+// responses MEET the contract the frontend validates.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -35,7 +35,7 @@ afterEach(() => cerrar());
 
 const credenciales = { email: CORREO_TITULAR, password: CLAVE_PRUEBA };
 
-/** Entra como el titular y devuelve el cliente con sesión abierta. */
+/** Signs in as the owner and returns the client with an open session. */
 async function entrar(): Promise<ClientePrueba> {
   const c = new ClientePrueba(srv);
   const r = await c.pedir("POST /auth/login", credenciales);
@@ -43,7 +43,7 @@ async function entrar(): Promise<ClientePrueba> {
   return c;
 }
 
-/** Activa el 2FA del titular y devuelve su secreto y los códigos de recuperación. */
+/** Enables the owner's 2FA and returns their secret and the recovery codes. */
 async function activar2FA(c: ClientePrueba) {
   const inicio = await c.pedir("POST /auth/2fa/start", { password: CLAVE_PRUEBA });
   const secreto = inicio.cuerpo.secret as string;
@@ -72,7 +72,7 @@ describe("CSRF y origen", () => {
       expect(r.status, JSON.stringify(opciones)).toBe(403);
       expect(r.cuerpo.code).toBe("csrf_invalid");
     }
-    // Un token inventado tampoco vale.
+    // An invented token is not valid either.
     const falso = await manejar(
       new Request("http://localhost:3000/api/v1/auth/login", {
         method: "POST",
@@ -107,7 +107,7 @@ describe("login", () => {
     expect(
       r.cabeceras.getSetCookie().some((x) => /session_token/.test(x) && /HttpOnly/i.test(x)),
     ).toBe(true);
-    // Con la cookie, GET /me devuelve a la misma persona.
+    // With the cookie, GET /me returns the same person.
     const yo = await c.pedir("GET /me");
     expect(yo.status).toBe(200);
     expect(yo.cuerpo.email).toBe(CORREO_TITULAR);
@@ -158,8 +158,8 @@ describe("login", () => {
 describe("límite de intentos", () => {
   it("tras 5 fallos seguidos bloquea la cuenta (429 + Retry-After) incluso con la contraseña correcta, y se libera con el tiempo", async () => {
     const c = new ClientePrueba(srv);
-    // Los 4 primeros fallos son 401; el 5.º es el que activa el bloqueo y ya responde 429
-    // (con el tiempo de espera, para que la pantalla pueda mostrar la cuenta atrás).
+    // The first 4 failures are 401; the 5th is the one that triggers the block and already answers 429
+    // (with the wait time, so the screen can show the countdown).
     for (let i = 0; i < 5; i++) {
       expect(
         (await c.pedir("POST /auth/login", { ...credenciales, password: "mala-clave-larga-1" }))
@@ -196,7 +196,7 @@ describe("límite de intentos", () => {
     }
     const r = await c.pedir("POST /auth/login", credenciales, { ip: "203.0.113.9" });
     expect(r.status).toBe(429);
-    // Otra IP distinta no se ve afectada.
+    // Another, different IP is not affected.
     expect((await c.pedir("POST /auth/login", credenciales, { ip: "203.0.113.10" })).status).toBe(
       200,
     );
@@ -284,7 +284,7 @@ describe("contraseña y sesiones", () => {
 
   it("por defecto al cambiarla se cierran TODAS las sesiones (también esta) y la nueva contraseña ya es la válida", async () => {
     const a = await entrar();
-    const b = await entrar(); // otro dispositivo
+    const b = await entrar(); // another device
     const r = await a.pedir("POST /auth/password/change", {
       current_password: CLAVE_PRUEBA,
       new_password: "una-clave-nueva-1",
@@ -458,7 +458,7 @@ describe("ajustes", () => {
       confirmations: { eliminar_para_siempre: false },
     });
     expect(b.status).toBe(422);
-    // Las preferencias de avisos también se validan por HTTP y señalan el campo.
+    // Notice preferences are also validated over HTTP and point out the field.
     const d = await c.pedir("PUT /me/settings", {
       preferences: { notices: { token_alerts: { instagram: "si" } } },
     });
@@ -535,7 +535,7 @@ describe("rutas de Next", () => {
   it("cada ruta de la tabla tiene su archivo `route.ts` con el método correcto", () => {
     for (const clave of Object.keys(RUTAS)) {
       const [metodo, ruta] = clave.split(" ");
-      // `/servers/:sid/posts` → carpeta `servers/[sid]/posts`
+      // `/servers/:sid/posts` → folder `servers/[sid]/posts`
       const archivo = join(
         process.cwd(),
         "src/app/api/v1",

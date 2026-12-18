@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-16 b2: listado y ficha de usuarios para el TITULAR (la base de la sección «Medidas»).
+// User listing and page for the OWNER (the basis of the "Measures" section).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -23,7 +23,7 @@ let bd: Bd;
 let cerrarBd: () => Promise<void>;
 let titular: ClientePrueba;
 
-/** Crea una persona con contraseña (como lo haría el registro) y le quita la sesión que abre el alta. */
+/** Creates a person with a password (as sign-up would) and removes the session the registration opens. */
 async function crearPersona(
   correo: string,
   nombre: string,
@@ -73,7 +73,7 @@ describe("quién puede verlo", () => {
   it("un delegado de moderación o invitaciones TAMBIÉN: 403 (solo el titular)", async () => {
     const id = await crearPersona("deleg@ejemplo.com", "Deleg");
     const deleg = await entrarComo("deleg@ejemplo.com");
-    // El 2FA y el rol se ponen DESPUÉS de entrar (con el 2FA activo el login pediría un segundo paso).
+    // 2FA and role are set AFTER signing in (with 2FA active the login would ask for a second step).
     await bd.update(user).set({ rol: "admin", twoFactorEnabled: true }).where(eq(user.id, id));
     await ponerAplicacion2fa(bd, id);
     expect((await deleg.pedir("GET /admin/users")).status).toBe(403);
@@ -89,7 +89,7 @@ describe("quién puede verlo", () => {
 describe("listado", () => {
   it("por orden alfabético, con lo justo y SIN secretos", async () => {
     await crearPersona("zoe@ejemplo.com", "Zoe");
-    await crearPersona("ana@ejemplo.com", "ana"); // minúscula a propósito: el orden no distingue mayúsculas
+    await crearPersona("ana@ejemplo.com", "ana"); // lowercase on purpose: the order is case-insensitive
     const r = await listar();
     expect(r.status).toBe(200);
     expect(r.cuerpo.items.map((u: { name: string }) => u.name)).toEqual(["ana", "Titular", "Zoe"]);
@@ -114,14 +114,14 @@ describe("listado", () => {
       ].sort(),
     );
     expect(ana).toMatchObject({ role: "user", status: "active", warnings: 0, last_seen_at: null });
-    // Nada de hashes, tokens ni contraseñas en ninguna parte de la respuesta.
+    // No hashes, tokens or passwords anywhere in the response.
     expect(JSON.stringify(r.cuerpo)).not.toMatch(/password|hash|token|secret/i);
   });
 
   it("distingue el método del 2FA: aplicación (totp), código por correo (email) o ninguno", async () => {
     const idApp = await crearPersona("app@ejemplo.com", "App", { twoFactorEnabled: true });
     await ponerAplicacion2fa(bd, idApp);
-    await crearPersona("correo@ejemplo.com", "Correo", { twoFactorEnabled: true }); // activado, sin clave de aplicación
+    await crearPersona("correo@ejemplo.com", "Correo", { twoFactorEnabled: true }); // enabled, without an app key
     await crearPersona("nada@ejemplo.com", "Nada");
     const r = await listar();
     const metodo = (n: string) =>
@@ -129,7 +129,7 @@ describe("listado", () => {
     expect(metodo("App")).toBe("totp");
     expect(metodo("Correo")).toBe("email");
     expect(metodo("Nada")).toBeNull();
-    expect(metodo("Titular")).toBe("totp"); // el titular siempre usa aplicación
+    expect(metodo("Titular")).toBe("totp"); // the owner always uses an app
   });
 
   it("la última conexión sale de la sesión más reciente (el titular acaba de entrar)", async () => {
@@ -169,7 +169,7 @@ describe("buscador", () => {
   it("los comodines de SQL no son comodines: «%» y «_» se buscan tal cual", async () => {
     expect(await nombres("%")).toEqual([]);
     expect(await nombres("a_b")).toEqual(["Ab"]);
-    expect(await nombres("a_")).toEqual(["Ab"]); // solo el correo a_b@…; ningún otro tiene «a_» literal
+    expect(await nombres("a_")).toEqual(["Ab"]); // only the email a_b@…; no other has a literal "a_"
   });
 
   it("una inyección es solo texto: no rompe ni devuelve a todos", async () => {
@@ -196,7 +196,7 @@ describe("paginación por cursor", () => {
       cursor = r.cuerpo.next_cursor;
       paginas++;
     } while (cursor && paginas < 10);
-    expect(paginas).toBe(4); // 7 personas (6 + titular) de 2 en 2
+    expect(paginas).toBe(4); // 7 people (6 + owner), 2 at a time
     expect(new Set(vistos).size).toBe(7);
     expect(vistos).toHaveLength(7);
   });
@@ -288,7 +288,7 @@ describe("registro de actividad de una cuenta (solo el titular, 2026-12-12)", ()
       (e: { action: string }) => e.action === "acceso.login_fallido",
     );
     expect(fallo.actor).toBe("unknown");
-    // Consultarlo deja rastro (sale en la siguiente consulta, hecha por «owner»).
+    // Querying it leaves a trace (it appears in the next query, made by "owner").
     const otra = await registro(titular, id);
     expect(
       otra.cuerpo.entries.find((e: { action: string }) => e.action === "titular.ver_registro")

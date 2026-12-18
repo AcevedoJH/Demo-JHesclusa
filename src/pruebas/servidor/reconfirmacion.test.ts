@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Reconfirmación de servidores externos (BE-6, paso 6.6): si cambian sus herramientas, el gateway los rechaza hasta
-// que la persona lea lo que cambió y vuelva a firmar.
+// Reconfirmation of external servers: if their tools change, the gateway rejects them until
+// the person reads what changed and signs again.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { eq } from "drizzle-orm";
@@ -179,7 +179,7 @@ describe("detección de cambios", () => {
     await poolDe(srv).cerrarTodo();
     await expect(c.listTools()).rejects.toThrow(/reconfírmalo/);
     expect((await fila()).requiereReconfirmacion).toBe(true);
-    // A partir de ahí el acceso se rechaza de entrada.
+    // From then on, access is rejected at the outset.
     await expect(c.listTools()).rejects.toThrow();
   });
 
@@ -210,7 +210,7 @@ describe("GET /servers/:sid/reconfirmation (leer qué cambió)", () => {
       tools_count: 2,
     });
     expect((await fila()).requiereReconfirmacion).toBe(true);
-    // Nunca devuelve descripciones ni esquemas (texto de un tercero).
+    // It never returns descriptions or schemas (a third party's text).
     expect(JSON.stringify(r.cuerpo)).not.toContain("Otra descripción");
   });
   it("sin cambios dice que no hace falta", async () => {
@@ -240,7 +240,7 @@ describe("GET /servers/:sid/reconfirmation (leer qué cambió)", () => {
 
 describe("POST /servers/:sid/reconfirm", () => {
   async function marcar() {
-    ext.herramientas = [herr("leer", "Lee notas (nueva redacción)"), herr("borrar")]; // modifica una, quita «crear», añade «borrar»
+    ext.herramientas = [herr("leer", "Lee notas (nueva redacción)"), herr("borrar")]; // modifies one, removes "create", adds "delete"
     await comprobarServidor(srv, await fila(), Date.now());
     expect((await fila()).requiereReconfirmacion).toBe(true);
   }
@@ -252,10 +252,10 @@ describe("POST /servers/:sid/reconfirm", () => {
     expect(r.cuerpo).toMatchObject({ requires_reconfirmation: false, tools_count: 2 });
     const f = await fila();
     expect(f.requiereReconfirmacion).toBe(false);
-    expect(f.herramientasPermitidas).toEqual(["leer"]); // «crear» ya no existe; «borrar» queda BLOQUEADA
+    expect(f.herramientasPermitidas).toEqual(["leer"]); // "create" no longer exists; "delete" stays BLOCKED
     expect(f.herramientasAceptadas?.map((x) => x.n)).toEqual(["borrar", "leer"]);
     expect(f.version).toBeGreaterThan(1);
-    // Declaración nueva, encadenada y sellada.
+    // New declaration, chained and sealed.
     const ds = await bd.select().from(declaracionesConfianza);
     expect(ds.map((d) => [d.secuencia, d.motivo]).sort()).toEqual([
       [1, "alta"],
@@ -263,7 +263,7 @@ describe("POST /servers/:sid/reconfirm", () => {
     ]);
     expect((await verificarCadena(bd, srv.claveSello)).ok).toBe(true);
     expect(await acciones()).toContain("servidor.reconfirmar");
-    // El gateway vuelve a servir, pero solo lo permitido.
+    // The gateway serves again, but only what is allowed.
     const c = await conectar(await tokenGateway());
     expect((await c.listTools()).tools.map((t) => t.name)).toEqual(["leer"]);
     await expect(c.callTool({ name: "borrar", arguments: {} })).rejects.toThrow(

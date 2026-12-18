@@ -1,25 +1,25 @@
 /**
- * Cálculo de la edad a partir de la fecha de nacimiento (doc 11, sección 3).
- * La edad NO se pide al usuario: se calcula de la fecha. Son funciones puras
- * (reciben «hoy» como parámetro) para poder probarlas con cualquier fecha.
+ * Age calculation from the date of birth.
+ * The age is NOT asked of the user: it is computed from the date. They are pure functions
+ * (they receive "today" as a parameter) so they can be tested with any date.
  */
 
-/** Edad mínima para registrarse (decisión del titular, 2026-11-27). */
+/** Minimum age to sign up (owner's decision). */
 export const EDAD_MINIMA = 18;
 
 /**
- * Devuelve los años cumplidos en la fecha `hoy`, o null si la fecha no es válida
- * (formato distinto de AAAA-MM-DD, fecha inexistente o futura).
+ * Returns the completed years on date `hoy`, or null if the date is not valid
+ * (format other than YYYY-MM-DD, nonexistent or future date).
  */
 export function calcularEdad(fechaNacimiento: string, hoy: Date = new Date()): number | null {
-  // Solo se acepta el formato exacto que da <input type="date">: AAAA-MM-DD.
+  // Only the exact format given by <input type="date"> is accepted: YYYY-MM-DD.
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaNacimiento);
   if (!partes) return null;
   const anio = Number(partes[1]);
   const mes = Number(partes[2]);
   const dia = Number(partes[3]);
 
-  // Se construye la fecha y se comprueba que no se «corrigió» sola (p. ej. 31 de febrero).
+  // The date is built and checked that it was not "corrected" by itself (e.g. 31 February).
   const nacimiento = new Date(anio, mes - 1, dia);
   const existe =
     nacimiento.getFullYear() === anio &&
@@ -27,24 +27,24 @@ export function calcularEdad(fechaNacimiento: string, hoy: Date = new Date()): n
     nacimiento.getDate() === dia;
   if (!existe) return null;
 
-  // Una fecha de nacimiento futura no es válida.
+  // A future date of birth is not valid.
   if (nacimiento.getTime() > hoy.getTime()) return null;
 
   let edad = hoy.getFullYear() - anio;
-  // Si todavía no ha llegado el cumpleaños de este año, aún no ha cumplido ese año.
+  // If this year's birthday has not come yet, they have not completed that year.
   const aunSinCumplir =
     hoy.getMonth() < mes - 1 || (hoy.getMonth() === mes - 1 && hoy.getDate() < dia);
   if (aunSinCumplir) edad -= 1;
   return edad;
 }
 
-/** true si la fecha es válida y la persona tiene 18 años o más. */
+/** true if the date is valid and the person is 18 or older. */
 export function esMayorDeEdad(fechaNacimiento: string, hoy: Date = new Date()): boolean {
   const edad = calcularEdad(fechaNacimiento, hoy);
   return edad !== null && edad >= EDAD_MINIMA;
 }
 
-/** Fecha de hoy en formato AAAA-MM-DD (útil como límite máximo del campo de fecha). */
+/** Today's date in YYYY-MM-DD format (useful as the maximum limit of the date field). */
 export function hoyIso(hoy: Date = new Date()): string {
   const mes = String(hoy.getMonth() + 1).padStart(2, "0");
   const dia = String(hoy.getDate()).padStart(2, "0");

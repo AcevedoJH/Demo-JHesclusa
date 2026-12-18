@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Servidores multiuso de una persona (6.2c): un servidor del panel = un perfil del MCP, con nombre obligatorio y
-// único por persona (sin distinguir mayúsculas), y sin perfiles huérfanos en el MCP.
+// A person's multipurpose servers: one panel server = one MCP profile, with a mandatory name that is
+// unique per person (case-insensitive), and without orphan profiles in the MCP.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { servidoresMcp, user } from "@/servidor/bd/esquema";
@@ -102,7 +102,7 @@ describe("alta de un servidor multiuso", () => {
     });
     expect(fila?.servicioId).toBeTruthy();
     expect(mcp.perfilesVivos.has(r.perfilMcp)).toBe(true);
-    // El token del agente está cifrado y atado a SU fila y a su uso: el gateway lo descifra con ese contexto.
+    // The agent's token is encrypted and bound to ITS row and its use: the gateway decrypts it with that context.
     const token = srv.boveda.descifrar(fila!.tokenMcpCifrado!, contextoTokenMcp(r.id));
     expect(token).toMatch(/^mpm_agente_1_/);
     expect(JSON.stringify(fila)).not.toContain(token);
@@ -176,7 +176,7 @@ describe("alta de un servidor multiuso", () => {
     const e = await fallo(crear("Tienda"));
     expect([e.status, e.code]).toEqual([502, "upstream_error"]);
     expect(await filas()).toHaveLength(0);
-    mcp = new McpMultiusoFalso(); // para que `afterEach` pueda cerrar
+    mcp = new McpMultiusoFalso(); // so `afterEach` can close
     await mcp.iniciar();
   });
 });

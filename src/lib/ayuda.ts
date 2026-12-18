@@ -1,23 +1,23 @@
 /**
- * Buscador de la ayuda. Funciona así:
- *  - Se quitan tildes y mayúsculas («Contraseña» = «contrasena»).
- *  - La consulta se parte en palabras y TODAS tienen que aparecer en el artículo (en el título, las
- *    palabras clave, el resumen o el texto), también como comienzo de otra palabra: «clau» encuentra
- *    «Claude».
- *  - Se ordenan por relevancia: título (3) › palabras clave (2) › resumen (1,5) › texto (1).
- *  - Los artículos de administración solo se tienen en cuenta si la persona tiene el permiso: los
- *    demás no existen para ella (ni en la lista ni en las búsquedas).
+ * Help search. It works like this:
+ *  - Accents and capitals are removed ("Contraseña" = "contrasena").
+ *  - The query is split into words and ALL of them must appear in the article (in the title, the
+ *    keywords, the summary or the text), also as the start of another word: "clau" finds
+ *    "Claude".
+ *  - They are sorted by relevance: title (3) › keywords (2) › summary (1.5) › text (1).
+ *  - Administration articles are only considered if the person has the permission: the
+ *    others do not exist for them (neither in the list nor in searches).
  */
 import type { ArticuloAyuda } from "@/contenido/ayuda";
 import type { Usuario } from "@/datos/tipos";
 import { cumple } from "@/lib/permisos";
 
-/** Minúsculas y sin tildes. */
+/** Lowercase and without accents. */
 export function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-/** Artículos que esta persona puede ver. */
+/** Articles this person can see. */
 export function articulosVisibles(
   articulos: readonly ArticuloAyuda[],
   usuario: Usuario,
@@ -25,7 +25,7 @@ export function articulosVisibles(
   return articulos.filter((a) => !a.requiere || cumple(usuario, a.requiere));
 }
 
-/** Puntos de un artículo para una palabra (0 = no aparece). */
+/** Points of an article for a word (0 = does not appear). */
 function puntos(a: ArticuloAyuda, idioma: "es" | "en", palabra: string): number {
   const dentro = (texto: string) => normalizar(texto).includes(palabra);
   if (dentro(a.titulo[idioma]) || dentro(a.titulo[idioma === "es" ? "en" : "es"])) return 3;
@@ -35,7 +35,7 @@ function puntos(a: ArticuloAyuda, idioma: "es" | "en", palabra: string): number 
   return 0;
 }
 
-/** Busca en la ayuda. Sin consulta devuelve todos, en su orden. */
+/** Searches the help. Without a query it returns all, in their order. */
 export function buscarAyuda(
   articulos: readonly ArticuloAyuda[],
   consulta: string,
@@ -46,7 +46,7 @@ export function buscarAyuda(
   return articulos
     .map((a, orden) => {
       const cada = palabras.map((p) => puntos(a, idioma, p));
-      // Todas las palabras deben aparecer.
+      // All words must appear.
       return { a, orden, total: cada.every((x) => x > 0) ? cada.reduce((s, x) => s + x, 0) : 0 };
     })
     .filter((r) => r.total > 0)

@@ -1,9 +1,9 @@
 /**
- * «Volver tras entrar» (2026-12-12): desde la portada o un tutorial se puede enlazar a una pantalla del panel. Si la
- * persona no tiene sesión, va a `/login?volver=/ruta` y, al entrar, aterriza en esa pantalla (si no, en la bandeja).
+ * "Return after signing in": from the home page or a tutorial one can link to a panel screen. If the
+ * person has no session, they go to `/login?volver=/route` and, on signing in, land on that screen (otherwise, on the inbox).
  *
- * Solo se aceptan rutas INTERNAS (empiezan por «/», no por «//», sin «\», sin esquema) y nunca el propio acceso: así
- * `volver` no puede usarse para mandar a nadie a otro sitio (redirección abierta).
+ * Only INTERNAL routes are accepted (they start with "/", not "//", without "\", without a scheme) and never the sign-in itself: this way
+ * `volver` cannot be used to send anybody to another site (open redirect).
  */
 const POR_DEFECTO = "/inbox";
 
@@ -15,13 +15,13 @@ export function rutaVolverSegura(valor: string | null | undefined): string {
   return valor;
 }
 
-/** Destino tras entrar, leído de la dirección actual (solo en el navegador). */
+/** Destination after signing in, read from the current address (in the browser only). */
 export function destinoTrasLogin(): string {
   if (typeof window === "undefined") return POR_DEFECTO;
   return rutaVolverSegura(new URLSearchParams(window.location.search).get("volver"));
 }
 
-/** Enlace a una pantalla del panel: directo si hay sesión; si no, pasa por el acceso y vuelve. */
+/** Link to a panel screen: direct if there is a session; otherwise, it goes through sign-in and comes back. */
 export function enlaceAlPanel(ruta: string, autenticado: boolean): string {
   return autenticado ? ruta : `/login?volver=${encodeURIComponent(ruta)}`;
 }

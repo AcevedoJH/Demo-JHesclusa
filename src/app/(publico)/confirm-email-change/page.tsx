@@ -1,4 +1,4 @@
-/** Enlace del correo para confirm el cambio de correo. useSearchParams exige un «Suspense» alrededor (norma de Next.js). */
+/** Link from the email to confirm the email change. useSearchParams requires a "Suspense" around it (Next.js rule). */
 import { Suspense } from "react";
 import { EnlaceCambioCorreo } from "@/componentes/pantallas/EnlaceCambioCorreo";
 

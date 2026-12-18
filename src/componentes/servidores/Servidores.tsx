@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Pantalla «Servidores MCP»: los servidores registrados en la cuenta. Cada uno lleva una insignia
- * que indica quién lo opera: «Plataforma» (el titular) o «Externo» (un tercero, con declaración de
- * confianza firmada; doc 12). Desde aquí se exploran sus herramientas, se reintenta la conexión y
- * se añaden servidores externos.
+ * "MCP servers" screen: the servers registered on the account. Each carries a badge
+ * indicating who operates it: "Platform" (the owner) or "External" (a third party, with a signed
+ * trust declaration). From here their tools are explored, the connection is retried and
+ * external servers are added.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -32,16 +32,16 @@ export function Servidores() {
   const datos = useDatos();
   const avisar = useAviso();
   const { hace, refrescar } = useHace();
-  // null = cargando.
+  // null = loading.
   const [servidores, setServidores] = useState<ServidorMcp[] | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
-  // Servidores cuyas herramientas se están viendo, en el orden en que se abrieron (el último, abajo).
+  // Servers whose tools are being viewed, in the order they were opened (the last one, below).
   const [explorandoIds, setExplorandoIds] = useState<string[]>([]);
   const [comprobando, setComprobando] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalMioAbierto, setModalMioAbierto] = useState(false);
-  // Ventana para elegir qué tipo de servidor añadir (solo móvil estrecho y solo el titular).
+  // Window to choose which type of server to add (narrow mobile only and only the owner).
   const [modalElegirAbierto, setModalElegirAbierto] = useState(false);
   const { sesion } = useSesion();
   const esTitular = sesion.estado === "autenticado" && sesion.usuario.rol === "owner";
@@ -61,7 +61,7 @@ export function Servidores() {
     };
   }, [datos, intento]);
 
-  /** Vuelve a comprobar la conexión de un servidor y actualiza su fila. */
+  /** Checks a server's connection again and updates its row. */
   async function reintentar(id: string) {
     setComprobando(id);
     try {
@@ -94,11 +94,11 @@ export function Servidores() {
       </p>
     );
   }
-  /** Abre el explorador de un servidor debajo de los que ya están abiertos (si ya estaba, no se repite). */
+  /** Opens a server's explorer below those already open (if it was already open, it is not repeated). */
   function abrirExplorador(id: string) {
     setExplorandoIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
   }
-  // La columna «Alerta» solo existe mientras haya algún servidor caído.
+  // The "Alert" column only exists while some server is down.
   const hayCaidos = servidores.some(estaCaido);
   const explorando = explorandoIds
     .map((id) => servidores.find((s) => s.id === id))
@@ -119,8 +119,10 @@ export function Servidores() {
         <p className="muted" style={{ margin: 0 }}>
           {t("serversIntro")}
         </p>
-        {/* Escritorio: dos botones claros (el nuestro y el de un tercero). En móvil estrecho el titular ve UNO solo
-            («Añadir servidor») que abre una ventana para elegir cuál; quien no es titular solo tiene el externo. */}
+        {/*
+         * Desktop: two clear buttons (ours and a third party's). On narrow mobile the owner sees a SINGLE one
+         *             ("Add server") that opens a window to choose which; whoever is not the owner only has the external one.
+         */}
         <div className="srv-botones">
           {esTitular && (
             <Boton className="srv-solo-ancho" onClick={() => setModalMioAbierto(true)}>
@@ -192,7 +194,7 @@ export function Servidores() {
                 <td data-label={t("colType")}>{s.tipo}</td>
                 <td data-label={t("colStatus")}>
                   {!s.conectado ? (
-                    // Desconectado por la persona (ADR-031): manda sobre el resultado de la última comprobación.
+                    // Disconnected by the person: it prevails over the result of the last check.
                     <Etiqueta estado="pending" punto>
                       {t("srvDisconnected")}
                     </Etiqueta>
@@ -205,7 +207,7 @@ export function Servidores() {
                       {t("noResp")}
                     </Etiqueta>
                   )}
-                  {/* Un externo que cambió lo que se firmó no se puede usar hasta reconfirmarlo (BE-6, 6.6). */}
+                  {/* An external server that changed what was signed cannot be used until re-confirmed. */}
                   {s.desactivadoPorTitular && (
                     <div style={{ marginTop: 4 }}>
                       <Etiqueta estado="rejected">{t("ctlBadgeDisabled")}</Etiqueta>
@@ -233,7 +235,7 @@ export function Servidores() {
                 </td>
                 <td className="celda-acciones">
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {/* Un servidor desconectado no se consulta (409): solo se ofrece «Gestionar» para volver a conectarlo. */}
+                    {/* A disconnected server is not queried (409): only "Manage" is offered to connect it again. */}
                     {!s.conectado ? null : s.estado === "online" ? (
                       <Boton pequeno onClick={() => abrirExplorador(s.id)}>
                         {t("explore")}

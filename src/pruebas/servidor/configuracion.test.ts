@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Configuración del servidor: validada al arrancar, con errores claros.
+// Server configuration: validated on startup, with clear errors.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

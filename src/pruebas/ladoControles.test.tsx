@@ -1,5 +1,5 @@
-// Lado de los controles del sitio público: menú móvil y botón de accesibilidad a la derecha o a la izquierda
-// (doc 35, 2026-12-17). La parte visual (espejo de la cabecera, caja del menú) es CSS y se comprueba en el e2e.
+// Side of the public site's controls: mobile menu and accessibility button on the right or the left.
+// The visual part (header mirror, menu box) is CSS and is checked in the e2e.
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -50,9 +50,9 @@ describe("lado de los controles", () => {
     expect(localStorage.getItem(CLAVE_LADO)).toBe("izquierda");
     expect(delPanel).toHaveAttribute("aria-checked", "false");
     expect(delMenu).toHaveAttribute("aria-checked", "false");
-    expect(delPanel).toHaveFocus(); // el panel sigue abierto y el foco no se pierde
+    expect(delPanel).toHaveFocus(); // the panel stays open and focus is not lost
 
-    // «Restablecer» de accesibilidad no toca el lado.
+    // Accessibility "Reset" does not touch the side.
     await usuario.click(within(panel).getByRole("button", { name: "Restablecer" }));
     expect(html()).toHaveAttribute("data-menu-lado", "izquierda");
 

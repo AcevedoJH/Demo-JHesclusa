@@ -1,4 +1,4 @@
-// Tema e idioma en la cuenta (punto 6): al entrar se aplica lo guardado y al cambiarlos se guardan.
+// Theme and language in the account: on entering, what is stored is applied and on changing them they are stored.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

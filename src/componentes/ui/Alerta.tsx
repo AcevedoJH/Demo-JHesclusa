@@ -1,6 +1,6 @@
 /**
- * Alerta en línea. Tipos: warn (aviso), err (error), ok (correcto), info (información).
- * Los errores se anuncian al instante (role="alert"); el resto con calma (role="status").
+ * Inline alert. Types: warn (warning), err (error), ok (correct), info (information).
+ * Errors are announced at once (role="alert"); the rest calmly (role="status").
  */
 import type { HTMLAttributes } from "react";
 

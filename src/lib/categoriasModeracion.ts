@@ -1,7 +1,7 @@
 /**
- * Las 9 categorías de motivo de una medida sobre una cuenta (doc 11 §12.1). Debe coincidir SIEMPRE con
- * `CATEGORIAS` del servidor (`src/servidor/moderacion/transiciones.ts`) y con la maqueta; una prueba lo comprueba.
- * La gravedad decide qué se recomienda y si se puede bloquear directamente (solo las críticas).
+ * The 9 reason categories of a measure on an account. It must ALWAYS match
+ * `CATEGORIAS` on the server (`src/servidor/moderacion/transiciones.ts`) and the mockup; a test checks it.
+ * Severity decides what is recommended and whether it can be blocked directly (only the critical ones).
  */
 export type GravedadCategoria = "critical" | "grave" | "light";
 
@@ -21,7 +21,7 @@ export type CategoriaModeracion = (typeof CATEGORIAS_MODERACION)[number]["id"];
 export type ClaveHecho = (typeof CATEGORIAS_MODERACION)[number]["hecho"];
 export type ClaveCategoria = (typeof CATEGORIAS_MODERACION)[number]["clave"];
 
-/** La clave de texto de una categoría, o la de «Otro incumplimiento» si el servidor manda una que no conocemos. */
+/** The text key of a category, or that of "Other breach" if the server sends one we do not know. */
 export function claveDeCategoria(id: string | null | undefined): ClaveCategoria {
   return CATEGORIAS_MODERACION.find((c) => c.id === id)?.clave ?? "mcOther";
 }

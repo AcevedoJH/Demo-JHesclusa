@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Cabecera del sitio público (doc 35 §3): marca, menú (Cómo funciona · Documentación · Aprender · Demo · Sobre nosotros),
- * preferencias de tema e idioma y el botón de entrada (con la sesión abierta: «Ir al panel» más el avatar y el nombre
- * de la persona, que abren su menú de cuenta). «Demo» lleva a la página `/demo` (provisional mientras la demo se
- * desarrolla; ahí se ofrece el enlace a la demo real cuando exista `NEXT_PUBLIC_URL_DEMO`, doc 29).
+ * Public site header: brand, menu (How it works · Documentation · Learn · Demo · About us),
+ * theme and language preferences and the sign-in button (with a session open: "Go to the panel" plus the person's
+ * avatar and name, which open their account menu). "Demo" leads to the `/demo` page (provisional while the demo is
+ * being developed; there the link to the real demo is offered when `NEXT_PUBLIC_URL_DEMO` exists).
  *
- * En móvil (17/12) el menú es una caja flotante pegada al botón ☰, con las opciones alineadas a su lado, que se abre
- * con una animación desde esa esquina; al final lleva el interruptor «Lado del menú» (`InterruptorLado`). Todo el
- * aspecto está en `app.css` («Menú móvil a su lado»).
+ * On mobile the menu is a floating box attached to the ☰ button, with the options aligned beside it, which opens
+ * with an animation from that corner; at the end it carries the "Menu side" switch (`InterruptorLado`). The whole
+ * look is in `app.css` ("Mobile menu beside it").
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ export function CabeceraSitio() {
   const cerrar = () => setAbierto(false);
   const cabecera = useRef<HTMLElement>(null);
 
-  // Con el menú desplegado (móvil): tocar fuera de la cabecera o pulsar Escape lo cierra.
+  // With the menu unfolded (mobile): tapping outside the header or pressing Escape closes it.
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => {
@@ -94,14 +94,14 @@ export function CabeceraSitio() {
           >
             {autenticado ? E.irAlPanel[idioma] : E.entrar[idioma]}
           </Link>
-          {/* Con la sesión abierta: avatar y nombre de la persona, con su menú de cuenta. */}
+          {/* With a session open: the person's avatar and name, with their account menu. */}
           <MenuUsuarioSitio alElegir={cerrar} />
-          {/* El tema vive dentro del menú: en móvil sale al desplegarlo; en escritorio queda en la fila. */}
+          {/* The theme lives inside the menu: on mobile it appears on unfolding; on desktop it stays in the row. */}
           <Preferencias variante="tema" />
-          {/* Lado del menú (17/12): solo se ve en móvil; el mismo ajuste que «Posición del botón» de accesibilidad. */}
+          {/* Menu side: only seen on mobile; the same setting as accessibility's "Button position". */}
           <InterruptorLado titulo={idioma === "es" ? "Lado del menú" : "Menu side"} />
         </nav>
-        {/* El idioma siempre a la vista, también en móvil (junto al botón «Menú»). */}
+        {/* The language is always in view, also on mobile (next to the "Menu" button). */}
         <Preferencias variante="idioma" className="sitio-prefs" />
       </div>
     </header>

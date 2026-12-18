@@ -1,6 +1,6 @@
 /**
- * Servidor MCP EXTERNO falso (Streamable HTTP, respuestas JSON) que se inyecta como `fetch`: así las pruebas no
- * abren puertos ni dependen del DNS. Registra lo que recibe para comprobar a qué host y con qué credencial se llamó.
+ * FAKE EXTERNAL MCP server (Streamable HTTP, JSON responses) injected as `fetch`: so tests do not
+ * open ports or depend on DNS. It records what it receives to check which host was called and with what credential.
  */
 export interface HerramientaFalsa {
   name: string;
@@ -23,18 +23,18 @@ export class McpExternoFalso {
       inputSchema: { type: "object", properties: { t: { type: "string" } } },
     },
   ];
-  /** Credencial que acepta; otra → 401. */
+  /** Credential it accepts; another → 401. */
   tokenAceptado: string | null = TOKEN_EXTERNO_PRUEBA;
-  /** Si se define, se responde con este estado HTTP a todo (p. ej. 500, 404). */
+  /** If set, everything is answered with this HTTP status (e.g. 500, 404). */
   estadoForzado: number | null = null;
-  /** Si es true, responde algo que NO es MCP. */
+  /** If true, it answers something that is NOT MCP. */
   respuestaBasura = false;
-  /** Si se define, la petición falla con este error (p. ej. de destino). */
+  /** If set, the request fails with this error (e.g. a destination one). */
   error: Error | null = null;
-  /** Paginación: lista de páginas; si no, una sola. */
+  /** Pagination: list of pages; otherwise, a single one. */
   paginas: unknown[][] | null = null;
   llamadas: Array<{ url: string; metodo: string; autorizacion: string | null; rpc?: string }> = [];
-  /** Lo que recibió `tools/call` (nombre y argumentos). */
+  /** What `tools/call` received (name and arguments). */
   ejecuciones: Array<{ name: string; args: unknown }> = [];
 
   readonly fetch: typeof fetch = async (entrada, init) => {

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Mi cuenta → Seguridad: (1) correo al entrar desde un dispositivo nuevo (punto 10: se puede apagar; la entrada se anota
- * igualmente en «Actividad de mi cuenta») y (2) cerrar la sesión tras un tiempo sin actividad (de 15 min a 24 h, o nunca). Lo hace cumplir
- * el servidor (`POST /me/activity` renueva el reloj) y el navegador avisa un minuto antes (`CierrePorInactividad`).
+ * My account → Security: (1) email on signing in from a new device (it can be turned off; the sign-in is recorded
+ * anyway in "My account activity") and (2) close the session after a time without activity (15 min to 24 h, or never). The server
+ * enforces it (`POST /me/activity` renews the clock) and the browser warns a minute before (`CierrePorInactividad`).
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -28,9 +28,9 @@ export function AjustesSeguridad() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // `undefined` = todavía cargando; `null` = nunca.
+  // `undefined` = still loading; `null` = never.
   const [minutos, setMinutos] = useState<number | null | undefined>(undefined);
-  // `undefined` = todavía cargando.
+  // `undefined` = still loading.
   const [avisoNuevo, setAvisoNuevo] = useState<boolean | undefined>(undefined);
   const [sesiones, setSesiones] = useState<ModoSesionesClave | undefined>(undefined);
 

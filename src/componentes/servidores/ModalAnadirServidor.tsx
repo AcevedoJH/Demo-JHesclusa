@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Ventana para AÑADIR un servidor MCP EXTERNO (uno que no opera el titular).
+ * Window to ADD an EXTERNAL MCP server (one the owner does not operate).
  *
- * Como el servidor es de un tercero y no está revisado ni avalado, antes de guardarlo se muestra un
- * AVISO y la persona debe hacer una DECLARACIÓN DE CONFIANZA (doc 12 §3):
- *   - casilla sin premarcar con la dirección exacta,
- *   - confirmación con su contraseña (firma electrónica simple),
- *   - el botón de aceptar está desactivado hasta cumplirlo todo.
- * El servidor guarda un registro de esa declaración (usuario, dirección, texto, IP, fecha).
+ * As the server belongs to a third party and is neither reviewed nor endorsed, before saving it a
+ * NOTICE is shown and the person must make a TRUST DECLARATION:
+ *   - unticked checkbox with the exact address,
+ *   - confirmation with their password (simple electronic signature),
+ *   - the accept button is disabled until everything is fulfilled.
+ * The server stores a record of that declaration (user, address, text, IP, date).
  */
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
 import { claveDeError } from "@/i18n/errores";
@@ -32,11 +32,11 @@ import { dominioDe } from "@/lib/urlServidor";
 interface Props {
   abierto: boolean;
   onCerrar: () => void;
-  /** Se llama cuando el servidor ya se guardó. */
+  /** Called when the server has already been saved. */
   onAnadido: (servidor: ServidorMcp) => void;
 }
 
-/** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta y se limpia solo. */
+/** Form content. It lives inside the Modal: on closing, its state is discarded and it clears itself. */
 function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const t = useTexto();
   const { idioma } = usePreferencias();
@@ -51,9 +51,9 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  // El dominio (solo HTTPS) que se muestra en el aviso y en la casilla de la declaración.
+  // The domain (HTTPS only) shown in the notice and in the declaration's checkbox.
   const host = dominioDe(url);
-  // El botón solo se activa con una dirección HTTPS válida, la casilla marcada y la contraseña escrita.
+  // The button only activates with a valid HTTPS address, the checkbox ticked and the password typed.
   const puedeAceptar = host !== "" && acepta && clave.length > 0 && !enviando;
 
   async function alEnviar(evento: FormEvent) {
@@ -74,7 +74,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
       onAnadido(servidor);
       onCerrar();
     } catch (err) {
-      // Primero el motivo concreto que da el servidor (dirección, token, herramientas, texto desfasado…).
+      // First the specific reason the server gives (address, token, tools, outdated text…).
       const concreto = claveErrorAltaExterna(err);
       if (concreto) setError(concreto);
       else if (err instanceof ErrorFuente && err.codigo === "url_no_permitida")
@@ -82,7 +82,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
       else if (err instanceof ErrorFuente && err.codigo === "estado") setError("extErrExists");
       else if (err instanceof ErrorFuente && err.codigo === "clave") setError("errReauth");
       else if (err instanceof ErrorFuente && err.codigo === "limite") setError("extErrLimit");
-      // El servidor repite la exigencia del 2FA aunque la interfaz ya la haya comprobado.
+      // The server repeats the 2FA requirement even though the interface already checked it.
       else if (err instanceof ErrorFuente && err.codigo === "sin_2fa") setError("need2fa");
       else if (err instanceof ErrorFuente && err.codigo === "confianza") setError("errTrust");
       else if (err instanceof ErrorFuente && err.codigo === "validacion")
@@ -118,7 +118,7 @@ function Formulario({ onCerrar, onAnadido }: Omit<Props, "abierto">) {
           placeholder={t("tokenPh")}
         />
 
-        {/* Aviso de seguridad: se muestra completo (no tras un enlace) antes de la declaración. */}
+        {/* Security notice: it is shown in full (not behind a link) before the declaration. */}
         <AvisoDeclaracion host={host} acepta={acepta} onCambioAcepta={setAcepta} />
         <Campo
           etiqueta={t("trustPw")}
@@ -142,7 +142,7 @@ export function ModalAnadirServidor({ abierto, onCerrar, onAnadido }: Props) {
   const t = useTexto();
   return (
     <Modal abierto={abierto} titulo={t("addTitle")} onCerrar={onCerrar}>
-      {/* Para añadir un servidor EXTERNO hace falta el 2FA (doc 20 §3.5 y doc 12 §3.3). */}
+      {/* To add an EXTERNAL server 2FA is required. */}
       <ExigeDosFactores motivo="need2fa" onCerrar={onCerrar}>
         <Formulario onCerrar={onCerrar} onAnadido={onAnadido} />
       </ExigeDosFactores>

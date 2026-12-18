@@ -1,18 +1,18 @@
 /**
- * Contenido de las páginas públicas «Sobre nosotros» (`/about`) y «Demo» (`/demo`), en español e inglés.
+ * Content of the public "About us" (`/about`) and "Demo" (`/demo`) pages, in Spanish and English.
  *
- * REGLAS (informe de auditoría, bloques A4 y B3):
- *  - Nada de lo que solo conoce el titular se inventa aquí: la historia, el objetivo, los colaboradores y sus nombres los
- *    aporta él. Donde falta, el texto lleva el marcador visible «TODO-TITULAR» (se ve en la página a propósito, para que
- *    no se publique por descuido). Cuando el titular aporte el texto, se sustituye el marcador y se borra de `PENDIENTES`.
- *  - «Sobre nosotros» no repite los datos del aviso legal (nombre, NIF, domicilio): enlaza a él. El aviso identifica como
- *    titular a UNA PERSONA FÍSICA; si se nombra a un colaborador, no puede contradecirlo ni trasladarle la responsabilidad
- *    del servicio (LSSI-CE, art. 10), y solo con su permiso expreso.
- *  - «Demo» no promete fechas ni funciones concretas: la hoja de ruta de la portada ya dice que son intenciones.
+ * RULES:
+ *  - Nothing only the owner knows is invented here: the story, the goal, the collaborators and their names are
+ *    supplied by them. Where missing, the text carries the visible "TODO-TITULAR" marker (seen on the page on purpose, so it
+ *    is not published by oversight). When the owner supplies the text, the marker is replaced and removed from `PENDIENTES`.
+ *  - "About us" does not repeat the legal notice's data (name, tax ID, address): it links to it. The notice identifies as
+ *    owner A NATURAL PERSON; if a collaborator is named, it cannot contradict it nor shift the responsibility for
+ *    the service onto them (LSSI-CE, art. 10), and only with their express permission.
+ *  - "Demo" promises no dates or specific functions: the home page's roadmap already says they are intentions.
  */
 export type TextoDoble = { es: string; en: string };
 
-/** Marcador visible de un dato que solo conoce el titular. */
+/** Visible marker for a datum only the owner knows. */
 export const MARCADOR_TITULAR = "TODO-TITULAR";
 
 export const SOBRE_NOSOTROS = {
@@ -21,7 +21,7 @@ export const SOBRE_NOSOTROS = {
     es: "Quién hay detrás de JHesclusa, por qué existe y qué pretende (y qué no).",
     en: "Who is behind JHesclusa, why it exists and what it aims to be (and what it does not).",
   },
-  /** Tarjeta de presentación de arriba: los MISMOS datos que el aviso legal (salen de configuracion/titular.ts). */
+  /** Introduction card at the top: the SAME data as the legal notice (it comes from configuracion/titular.ts). */
   tarjeta: {
     titulo: { es: "Quién hay detrás", en: "Who is behind it" },
     rol: {
@@ -39,9 +39,9 @@ export const SOBRE_NOSOTROS = {
       en: "These are the same details that appear in the [legal notice](/legal/aviso).",
     },
   },
-  // Colaboradores: de momento no hay (decisión del titular, 2026-12-16); si los hubiera, solo con su permiso expreso.
-  // Las tres secciones siguientes están redactadas a partir de la historia que contó el titular (2026-12-16): no añadir
-  // hechos que él no haya dicho.
+  // Collaborators: there are none for now (owner's decision); if there were, only with their express permission.
+  // The next three sections are written from the story the owner told: do not add
+  // facts they have not stated.
   secciones: [
     {
       id: "por-que",
@@ -101,5 +101,5 @@ export const DEMO = {
   },
 } as const;
 
-/** Lo que falta por aportar o aprobar por el titular en estas dos páginas (se ve en el informe de auditoría). */
+/** What is still to be supplied or approved by the owner on these two pages (shown in the audit report). */
 export const PENDIENTES = ["demo: texto final"] as const;

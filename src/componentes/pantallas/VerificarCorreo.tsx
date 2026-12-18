@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Pantalla de CONFIRMACIÓN DEL CORREO (BE-12 a4). La persona llega desde el enlace del correo:
- * /verify-email?t=<token>. Igual que en el registro, el token se lee una vez y se QUITA de la barra de
- * direcciones; después se gasta contra el servidor, que da un único resultado: bien, o «no vale»
- * (desconocido, caducado o ya usado: no se distingue).
+ * EMAIL CONFIRMATION screen. The person arrives from the email link:
+ * /verify-email?t=<token>. As in sign-up, the token is read once and REMOVED from the address
+ * bar; then it is spent against the server, which gives a single result: fine, or "not valid"
+ * (unknown, expired or already used: no distinction).
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -24,10 +24,10 @@ export function VerificarCorreo() {
   const t = useTexto();
   const datos = useDatos();
   const parametros = useSearchParams();
-  // El token se lee UNA vez (valor inicial) y se conserva aunque se quite de la dirección.
+  // The token is read ONCE (initial value) and kept even if removed from the address.
   const [token] = useState<string | null>(() => parametros.get("t"));
   const [estado, setEstado] = useState<Estado>(token ? "comprobando" : "mal");
-  // En desarrollo React ejecuta los efectos dos veces: el enlace es de un solo uso, así que se gasta una sola.
+  // In development React runs effects twice: the link is single-use, so it is spent only once.
   const enviado = useRef(false);
 
   useEffect(() => {

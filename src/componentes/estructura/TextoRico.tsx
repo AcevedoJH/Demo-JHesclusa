@@ -1,16 +1,16 @@
 /**
- * Texto con formato mínimo, compartido por las páginas legales y la documentación pública
- * (solo texto, nunca HTML): párrafos separados por una línea en blanco, listas con «• », listas numeradas («1. ») y enlaces
- * internos con la forma `[texto](/ruta)` y enlaces externos seguros con la forma `[texto](https://…)` (se abren en otra
- * pestaña con `noopener noreferrer`; solo se admite https).
+ * Text with minimal formatting, shared by the legal pages and the public documentation
+ * (text only, never HTML): paragraphs separated by a blank line, lists with "• ", numbered lists ("1. ") and internal
+ * links with the form `[text](/path)` and safe external links with the form `[text](https://…)` (they open in another
+ * tab with `noopener noreferrer`; only https is accepted).
  */
 import Link from "next/link";
 
 /**
- * Convierte el texto de una sección en párrafos y listas. Formato (solo texto, nunca HTML):
- * los párrafos se separan con una línea en blanco y las líneas que empiezan por «• » forman una lista.
+ * Turns a section's text into paragraphs and lists. Format (text only, never HTML):
+ * paragraphs are separated by a blank line and lines starting with "• " form a list.
  */
-/** Convierte `[texto](/ruta)` en enlaces internos dentro de un párrafo o elemento de lista. */
+/** Turns `[text](/path)` into internal links inside a paragraph or list item. */
 function Enlazado({ texto }: { texto: string }) {
   const partes = texto.split(/(\[[^\]]+\]\((?:\/|https:\/\/)[^)\s]*\))/g);
   return (

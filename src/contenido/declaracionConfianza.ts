@@ -1,27 +1,27 @@
 /**
- * Texto de la DECLARACIÓN DE CONFIANZA para añadir un servidor MCP externo (doc 12 §3, BE-6 paso 6.3).
+ * Text of the TRUST DECLARATION for adding an external MCP server.
  *
- * REGLAS (es un repositorio de textos de SOLO AÑADIR):
- *  - Cada versión es un literal CONGELADO: nunca se edita una versión ya publicada. Para cambiar una
- *    palabra se AÑADE una versión nueva al final de `VERSIONES_DECLARACION`. Así se puede mostrar siempre
- *    el texto exacto que aceptó cada persona.
- *  - La interfaz y el servidor leen de AQUÍ (una sola copia). El servidor guarda la versión y la huella
- *    SHA-256 (`src/servidor/confianza/texto.ts`); la prueba `declaracionTexto.test.ts` fija las huellas
- *    de las versiones ya publicadas y falla si alguien edita una en lugar de añadir otra.
- *  - BORRADOR pendiente de revisión profesional (doc 10): los textos legales los revisa un abogado antes
- *    de invitar a nadie.
+ * RULES (it is an APPEND-ONLY repository of texts):
+ *  - Each version is a FROZEN literal: an already published version is never edited. To change a
+ *    word a new version is ADDED at the end of `VERSIONES_DECLARACION`. This way the exact text each
+ *    person accepted can always be shown.
+ *  - The interface and the server read from HERE (a single copy). The server stores the version and the SHA-256
+ *    fingerprint (`src/servidor/confianza/texto.ts`); the `declaracionTexto.test.ts` test pins the fingerprints
+ *    of the already published versions and fails if someone edits one instead of adding another.
+ *  - DRAFT pending professional review: legal texts are reviewed by a lawyer before
+ *    inviting anybody.
  */
 import type { Idioma } from "@/lib/preferencias";
 
 export interface TextoDeclaracion {
   titulo: string;
-  /** Qué puede pasar y qué asume la persona. */
+  /** What may happen and what the person assumes. */
   puntos: readonly string[];
-  /** Introduce la dirección a la que se conectará. */
+  /** Introduces the address it will connect to. */
   donde: string;
-  /** Constancia: qué se guarda. */
+  /** Record: what is stored. */
   registro: string;
-  /** Texto de la casilla; termina en «:» y va seguido del dominio. */
+  /** Text of the checkbox; it ends in ":" and is followed by the domain. */
   casilla: string;
 }
 
@@ -132,7 +132,7 @@ export const VERSIONES_DECLARACION: readonly VersionDeclaracion[] = [
 export const VERSION_ACTUAL_DECLARACION =
   VERSIONES_DECLARACION[VERSIONES_DECLARACION.length - 1].version;
 
-/** Versión de los Términos vigente al firmar (se guarda con la declaración). BORRADOR hasta la revisión legal. */
+/** Version of the Terms in force when signing (stored with the declaration). DRAFT until the legal review. */
 export const VERSION_TERMINOS = "2026-12-16-borrador";
 
 export function versionDeclaracion(
@@ -146,8 +146,8 @@ export function textoDeclaracion(idioma: Idioma, version?: string): TextoDeclara
 }
 
 /**
- * Forma canónica del texto (lo que se firma y se resume con SHA-256). La dirección es un hueco
- * (`{url}`, `{host}`): así la huella identifica el TEXTO, y la dirección se guarda aparte.
+ * Canonical form of the text (what is signed and summarised with SHA-256). The address is a placeholder
+ * (`{url}`, `{host}`): so the fingerprint identifies the TEXT, and the address is stored separately.
  */
 export function textoCanonico(t: TextoDeclaracion): string {
   return [
@@ -160,8 +160,8 @@ export function textoCanonico(t: TextoDeclaracion): string {
 }
 
 /**
- * SHA-256 (hex) del texto canónico, calculado en el NAVEGADOR con Web Crypto. El servidor recalcula la suya con
- * su copia del texto y solo acepta la firma si coinciden: así consta que la persona vio ESE texto exacto.
+ * SHA-256 (hex) of the canonical text, computed in the BROWSER with Web Crypto. The server recomputes its own with
+ * its copy of the text and only accepts the signature if they match: so it is on record that the person saw THAT exact text.
  */
 export async function huellaTextoNavegador(idioma: Idioma, version?: string): Promise<string> {
   const t = textoDeclaracion(idioma, version);

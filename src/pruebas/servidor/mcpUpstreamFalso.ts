@@ -1,7 +1,7 @@
 /**
- * Un servidor MCP FALSO que habla el transporte SSE antiguo, construido con el propio SDK de MCP (igual que
- * tu servidor de Instagram real): `GET /sse` (canal de eventos, con Bearer) + `POST /messages?sessionId=…`.
- * Sirve para probar el traductor del gateway de punta a punta, con el protocolo de verdad.
+ * A FAKE MCP server that speaks the old SSE transport, built with the MCP SDK itself (like
+ * a real Instagram server): `GET /sse` (event channel, with Bearer) + `POST /messages?sessionId=…`.
+ * It serves to test the gateway's translator end to end, with the real protocol.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -11,11 +11,11 @@ import { z } from "zod";
 import { TOKEN_MCP_PRUEBA } from "./mcpFalso";
 
 export class UpstreamSdkFalso {
-  /** Cuántas conexiones SSE se han abierto en total (para comprobar que se reutiliza una sola). */
+  /** How many SSE connections have been opened in total (to check that a single one is reused). */
   conexiones = 0;
-  /** Lo que ha recibido cada herramienta. */
+  /** What each tool has received. */
   llamadas: { nombre: string; args: unknown }[] = [];
-  /** Cabeceras `Authorization` que han llegado a `/sse` y a `/messages`. */
+  /** `Authorization` headers that have arrived at `/sse` and `/messages`. */
   autorizaciones: string[] = [];
   private servidor!: Server;
   private activas = new Map<string, SSEServerTransport>();
@@ -42,7 +42,7 @@ export class UpstreamSdkFalso {
     await new Promise<void>((ok) => this.servidor.close(() => ok()));
   }
 
-  /** Cierra los canales SSE abiertos (como si se reiniciara el contenedor del MCP). */
+  /** Closes the open SSE channels (as if the MCP's container restarted). */
   cortarConexiones(): void {
     for (const t of this.activas.values()) void t.close().catch(() => undefined);
     this.activas.clear();
@@ -70,7 +70,7 @@ export class UpstreamSdkFalso {
         isError: true,
       }),
     );
-    // Una acción que «se ejecuta» pero cuya respuesta se pierde porque la conexión se corta a mitad.
+    // An action that "runs" but whose response is lost because the connection is cut midway.
     mcp.registerTool("corta", { description: "Se ejecuta y corta la conexión" }, async () => {
       this.llamadas.push({ nombre: "corta", args: {} });
       this.cortarConexiones();

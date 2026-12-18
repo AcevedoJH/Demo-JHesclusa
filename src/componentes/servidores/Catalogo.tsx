@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Catálogo de servidores de la PLATAFORMA: los crea y opera el titular, agrupados por tareas.
- * Se activan con un clic y NO piden declaración de confianza (a diferencia de los externos, doc 12).
- * Los nombres y descripciones los envía el servidor en cada idioma.
+ * Catalogue of PLATFORM servers: created and operated by the owner, grouped by task.
+ * They are activated with one click and ask for NO trust declaration (unlike external ones).
+ * The names and descriptions are sent by the server in each language.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -30,7 +30,7 @@ export function Catalogo() {
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
   const [activando, setActivando] = useState<string | null>(null);
-  // Servidor multiuso cuya ventana de configuración está abierta (null = ninguna).
+  // Multipurpose server whose configuration window is open (null = none).
   const [configurando, setConfigurando] = useState<string | null>(null);
   const [errorNombre, setErrorNombre] = useState<ClaveTexto | null>(null);
 
@@ -62,11 +62,11 @@ export function Catalogo() {
       setSecciones(r.secciones);
       avisar(t(aviso));
       setConfigurando(null);
-      // Un servidor multiuso recién creado se abre en su pestaña «Módulos», con la función elegida.
+      // A newly created multipurpose server opens on its "Modules" tab, with the chosen function.
       if (r.servidorId && modulo)
         router.push(`/servers/${r.servidorId}?modulo=${encodeURIComponent(modulo)}`);
     } catch (err) {
-      // Los errores del nombre se enseñan junto al campo y la ventana sigue abierta para corregirlo.
+      // Name errors are shown next to the field and the window stays open to correct it.
       if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "estado")
         setErrorNombre("multiNameTaken");
       else if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "validacion")

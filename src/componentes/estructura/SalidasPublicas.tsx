@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Salidas para no dejar a nadie perdido: lista de enlaces a las zonas principales (portada, panel o acceso,
- * documentación, «Sobre nosotros», preguntas frecuentes y contacto). La usan la página 404 y la pantalla de error.
+ * Exits so nobody is left lost: a list of links to the main areas (home, panel or sign-in,
+ * documentation, "About us", frequently asked questions and contact). Used by the 404 page and the error screen.
  */
 import Link from "next/link";
 import { ETIQUETAS_CABECERA as E } from "@/contenido/sitio";

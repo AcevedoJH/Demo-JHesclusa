@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Preferencias → Caducidad por defecto de los tokens nuevos (punto 9, 2026-12-16): con qué caducidad y aviso se
- * rellena el formulario al crear un token de gateway y cuánto dura («válido por») un token de Instagram nuevo.
- * Solo es el valor inicial: cada token se puede crear con otra caducidad. No toca los que ya existen.
- * Se guarda con el botón (los días personalizados se escriben a mano, no se guarda tecla a tecla).
+ * Preferences → Default expiry of new tokens: with what expiry and warning the
+ * form is filled in when creating a gateway token and how long ("valid for") a new Instagram token lasts.
+ * It is only the initial value: each token can be created with another expiry. It does not touch existing ones.
+ * It is stored with the button (custom days are typed by hand, not stored key by key).
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -30,7 +30,7 @@ export function AjustesTokens() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando.
+  // null = still loading.
   const [guardado, setGuardado] = useState<PreferenciasTokens | null>(null);
   const [gateway, setGateway] = useState<ValorVigencia>(
     valorVigenciaDe(90, OPCIONES_CADUCIDAD_GATEWAY),
@@ -60,7 +60,7 @@ export function AjustesTokens() {
   const diasGateway = diasDeVigencia(gateway);
   const diasIg = diasDeVigencia(instagram);
   const valido = diasGateway !== "invalido" && typeof diasIg === "number";
-  // Sin caducidad no hay aviso posible.
+  // Without an expiry there is no possible warning.
   const avisoFinal = diasGateway === null ? null : aviso;
   const cambiado =
     guardado !== null &&

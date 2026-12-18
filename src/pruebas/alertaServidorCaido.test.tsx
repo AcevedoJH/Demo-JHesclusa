@@ -1,4 +1,4 @@
-// Columna «Alerta» y botón «¿Qué hacer?» de un servidor caído: abre el buzón de avisos.
+// "Alert" column and "What to do?" button of a down server: it opens the notice inbox.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

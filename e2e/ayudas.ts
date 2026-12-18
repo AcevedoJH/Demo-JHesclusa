@@ -1,7 +1,7 @@
-// Ayudas comunes de las pruebas de navegador.
+// Common helpers for the browser tests.
 import type { Page } from "@playwright/test";
 
-/** Tipos de sesión de ejemplo (doc 20 §3.10). */
+/** Sample session types. */
 export type TipoSesion = "owner" | "user" | "moderador" | "invitador" | "lector";
 
 const SESIONES = {
@@ -31,7 +31,7 @@ const SESIONES = {
     rol: "admin",
     permisos: ["invitations_send", "invitations_manage"],
   },
-  // Administrador que solo puede VER la lista de usuarios (sin gestionar).
+  // Administrator who can only VIEW the users list (without managing).
   lector: {
     correo: "lector@ejemplo.com",
     nombre: "Lector",
@@ -41,8 +41,8 @@ const SESIONES = {
 } as const;
 
 /**
- * Deja una sesión de ejemplo abierta ANTES de cargar la página (equivale a haber iniciado sesión).
- * Por defecto es el titular; también hay usuario normal y administradores con un solo permiso.
+ * Leaves a sample session open BEFORE loading the page (equivalent to having signed in).
+ * By default it is the owner; there are also a regular user and administrators with a single permission.
  */
 export async function conSesion(page: Page, tipo: TipoSesion = "owner") {
   await page.addInitScript(

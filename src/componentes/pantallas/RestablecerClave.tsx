@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Pantalla «ELEGIR CONTRASEÑA NUEVA» (BE-14). Se llega desde el enlace del correo: /reset-password?t=<token>.
- * Como en la verificación y el registro, el token se lee UNA vez y se QUITA de la barra de direcciones (no queda en el
- * historial ni se filtra en un «Referer»). El enlace se gasta al guardar, no al abrir la página.
+ * "CHOOSE NEW PASSWORD" screen. It is reached from the email link: /reset-password?t=<token>.
+ * As with verification and sign-up, the token is read ONCE and REMOVED from the address bar (it stays out of the
+ * history and does not leak in a "Referer"). The link is spent on saving, not on opening the page.
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -30,7 +30,7 @@ export function RestablecerClave() {
   const [token] = useState<string | null>(() => parametros.get("t"));
   const [clave, setClave] = useState("");
   const [clave2, setClave2] = useState("");
-  // Por defecto desmarcada: se cierran todas las sesiones abiertas de la cuenta.
+  // Unticked by default: all the account's open sessions are closed.
   const [mantener, setMantener] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<"ok" | "mal" | null>(token ? null : "mal");

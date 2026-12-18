@@ -1,4 +1,4 @@
-/** Ajustes → Privacidad y datos: mis declaraciones, descargar mis datos y darme de baja. */
+/** Settings → Privacy and data: my declarations, download my data and delete my account. */
 import { Cuenta } from "@/componentes/cuenta/Cuenta";
 
 export default function PaginaPrivacidad() {

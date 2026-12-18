@@ -1,4 +1,4 @@
-/** Dirección antigua («Mi cuenta y privacidad»): ahora vive en Ajustes → Mi cuenta. */
+/** Old address ("My account and privacy"): it now lives in Settings → My account. */
 import { redirect } from "next/navigation";
 
 export default function PaginaCuentaAntigua() {

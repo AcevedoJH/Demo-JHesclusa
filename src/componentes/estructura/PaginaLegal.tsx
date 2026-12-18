@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Página legal (aviso, privacidad, cookies o términos). Muestra el contenido de
- * contenido/legal.ts en el idioma elegido y convierte cada norma citada en un enlace
- * directo al texto oficial (regla del titular; doc 10 §15).
+ * Legal page (notice, privacy, cookies or terms). It shows the content of
+ * contenido/legal.ts in the chosen language and turns each cited rule into a direct
+ * link to the official text.
  */
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
@@ -16,9 +16,9 @@ import { usePreferencias } from "@/i18n/proveedor";
 export function PaginaLegal({ clave }: { clave: ClaveLegal }) {
   const { idioma, t } = usePreferencias();
   const pagina = contenidoLegal(idioma)[clave];
-  /** Las páginas largas llevan índice al principio (las cortas no lo necesitan). */
+  /** Long pages carry an index at the start (short ones do not need it). */
   const conIndice = pagina.secciones.length > 4;
-  // Fecha de versión de ESTE documento (la misma en ES y EN; solo cambia el formato al mostrarla).
+  // Version date of THIS document (the same in ES and EN; only the format changes when shown).
   const iso = FECHAS_LEGALES[clave];
   const fecha = iso
     ? new Date(`${iso}T12:00:00Z`).toLocaleDateString(idioma === "en" ? "en-GB" : "es-ES", {

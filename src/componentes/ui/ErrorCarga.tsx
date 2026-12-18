@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Aviso de «no se ha podido cargar esta pantalla», con botón para reintentar. Si el fallo es de los
- * generales (sin conexión, sesión caducada, servidor caído…) se dice la causa; si no, el mensaje propio
- * de la pantalla.
+ * "This screen could not be loaded" notice, with a retry button. If the failure is one of the
+ * general ones (no connection, expired session, server down…) the cause is stated; otherwise, the screen's own
+ * message.
  */
 import { usePreferencias } from "@/i18n/proveedor";
 import { ErrorFuente } from "@/datos/errores";
@@ -17,14 +17,14 @@ export function ErrorCarga({
   error,
   onReintentar,
 }: {
-  /** Mensaje de la pantalla cuando el fallo no tiene una causa general conocida. */
+  /** The screen's message when the failure has no known general cause. */
   mensaje: ClaveTexto;
   error?: unknown;
   onReintentar: () => void;
 }) {
   const { t } = usePreferencias();
-  // Una pantalla ENTERA que responde «no existe» es una sección que aún no está construida: se dice
-  // «en desarrollo», no «ya no existe» (que suena a definitivo). Los elementos sueltos no pasan por aquí.
+  // An ENTIRE screen answering "does not exist" is a section not built yet: it says
+  // "in development", not "no longer exists" (which sounds final). Loose elements do not go through here.
   if (error instanceof ErrorFuente && error.codigo === "no_existe") {
     return (
       <Alerta tipo="info" data-testid="en-desarrollo">
@@ -37,7 +37,7 @@ export function ErrorCarga({
     <Alerta tipo="err">
       {t(claveDeError(error, mensaje))}{" "}
       {accesoCaducado && (
-        // Abre una página de administración: Access pide el acceso de nuevo y deja la cookie; luego «Reintentar».
+        // Opens an administration page: Access asks for access again and leaves the cookie; then "Retry".
         <a href="/admin/users" target="_blank" rel="noopener noreferrer">
           {t("renewAccess")}
         </a>

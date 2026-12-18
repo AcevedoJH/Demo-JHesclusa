@@ -1,5 +1,5 @@
-// Página de un servidor MULTIUSO: lo recién creado y vacío se puede configurar o cancelar sin dejar un servidor
-// huérfano, y desde el resumen y «Ajustes» se llega a «Módulos» (donde se cambian los tokens).
+// Page of a MULTIPURPOSE server: a newly created, empty one can be configured or cancelled without leaving an
+// orphan server, and from the summary and "Settings" one reaches "Modules" (where tokens are changed).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -67,10 +67,10 @@ describe("servidor multiuso: configurar y editar", () => {
     await u.click(within(f).getByRole("button", { name: "Cancelar" }));
     const dialogo = await screen.findByRole("dialog");
     expect(within(dialogo).getByText(/se eliminará/)).toBeInTheDocument();
-    // Cancelar en la ventana: se queda y no se borra.
+    // Cancel in the window: it stays and is not deleted.
     await u.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
     expect((await fuente.servidores.listar()).some((s) => s.id === "s-multiuso")).toBe(true);
-    // Confirmar: se elimina y se vuelve a la lista.
+    // Confirm: it is removed and the list is shown again.
     await u.click(within(f).getByRole("button", { name: "Cancelar" }));
     await u.click(
       within(await screen.findByRole("dialog")).getByRole("button", {

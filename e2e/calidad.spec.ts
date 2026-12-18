@@ -1,5 +1,5 @@
-// FE-6 · Calidad transversal: barrido de TODAS las pantallas (sin desbordes horizontales y sin NINGUNA
-// incidencia de axe, ni siquiera las menores) en escritorio y móvil, claro/oscuro y español/inglés.
+// Cross-cutting quality: a sweep of ALL screens (no horizontal overflow and NO
+// axe issue, not even minor ones) on desktop and mobile, light/dark and Spanish/English.
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -63,8 +63,8 @@ const COMBINACIONES = [
 async function revisar(page: Page, ruta: string) {
   await page.goto(ruta);
   await page.waitForSelector("html[data-listo]");
-  // Con sesión abierta, «/login» redirige a la bandeja: se espera a que la pantalla de destino esté pintada
-  // (si no, el análisis podría pillar el instante en blanco de la redirección).
+  // With a session open, "/login" redirects to the inbox: wait for the destination screen to be painted
+  // (otherwise the analysis could catch the blank instant of the redirect).
   await page.waitForSelector("main", { timeout: 4000 }).catch(() => undefined);
   await page.waitForTimeout(150);
   const ancho = await page.evaluate(() => ({

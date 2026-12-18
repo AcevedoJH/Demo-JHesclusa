@@ -1,33 +1,33 @@
 /**
- * BUZÓN DE AVISOS (BE-9, ADR-032) — lógica de la interfaz, sin pantalla.
+ * NOTICE INBOX: interface logic, without a screen.
  *
- * Idea en una frase: en vez de franjas amarillas que ocupan la pantalla de trabajo, hay una CAMPANA arriba a la
- * derecha. Cada «cosa que conviene saber» es un AVISO y la campana cuenta los que no has visto.
+ * Idea in one sentence: instead of yellow strips taking up the work screen, there is a BELL at the top
+ * right. Each "thing worth knowing" is a NOTICE and the bell counts those you have not seen.
  *
- * Dónde se decide qué avisos hay:
- *   - En producción lo decide el SERVIDOR (tabla `avisos`, `GET /notices`, eventos `notice.*`): así es fiable entre
- *     dispositivos y funciona aunque no tengas el panel abierto. Aquí solo se PRESENTAN.
- *   - En la demo (datos de ejemplo) `derivarAvisos` calcula los mismos avisos con los datos simulados, con la misma
- *     regla que el servidor (`servidor/avisos/servicio.ts`: una condición = un aviso, sin duplicados).
+ * Where it is decided which notices exist:
+ *   - In production the SERVER decides (`avisos` table, `GET /notices`, `notice.*` events): this way it is reliable across
+ *     devices and works even if you do not have the panel open. Here they are only PRESENTED.
+ *   - In the demo (sample data) `derivarAvisos` computes the same notices with the simulated data, with the same
+ *     rule as the server (`servidor/avisos/servicio.ts`: one condition = one notice, no duplicates).
  *
- * `presentar` convierte un aviso (tipo + datos) en lo que se pinta: el texto del diccionario (traducible), sus
- * variables y el botón de acción. Así el servidor nunca manda frases y el idioma lo decide la interfaz.
+ * `presentar` turns a notice (type + data) into what is painted: the dictionary text (translatable), its
+ * variables and the action button. This way the server never sends sentences and the interface decides the language.
  */
 import type { ClaveTexto } from "@/i18n/es";
 import type { AvisoBuzon, AvisosBandeja, SeccionServidores, TipoAviso } from "@/datos/tipos";
 
-/** Cómo se pinta un aviso. */
+/** How a notice is painted. */
 export interface PresentacionAviso {
   texto: ClaveTexto;
   variables?: Record<string, string | number>;
-  /** Botón de acción («Activar ahora», «Ver servidor»): a dónde lleva y con qué texto. */
+  /** Action button ("Activate now", "View server"): where it leads and with what text. */
   accion?: { ruta: string; texto: ClaveTexto };
 }
 
-/** Convierte un aviso en lo que se pinta (texto, variables y acción). */
+/** Turns a notice into what is painted (text, variables and action). */
 export function presentar(
   a: Pick<AvisoBuzon, "tipo" | "datos">,
-  /** Para «servidor caído»: la hora de la caída y el tiempo que lleva, ya escritos en el idioma de la persona. */
+  /** For "server down": the time of the outage and how long it has lasted, already written in the person's language. */
   caida?: { desde: string; tiempo: string },
 ): PresentacionAviso {
   switch (a.tipo) {
@@ -84,8 +84,8 @@ export function presentar(
 }
 
 /**
- * Orden del buzón. Un servidor caído es una emergencia: SIEMPRE arriba, y entre varios caídos el que cayó
- * más tarde (el último en llegar) va el primero. Después, lo más grave primero; a igualdad, se conserva el orden.
+ * Inbox order. A server down is an emergency: ALWAYS on top, and among several down the one that fell
+ * latest (the last to arrive) goes first. Then, the most serious first; on a tie, the order is kept.
  */
 const GRAVEDAD = { critical: 0, warn: 1, info: 2 } as const;
 export function ordenarAvisos(lista: readonly AvisoBuzon[]): AvisoBuzon[] {
@@ -108,27 +108,27 @@ export function ordenarAvisos(lista: readonly AvisoBuzon[]): AvisoBuzon[] {
     .map((x) => x.a);
 }
 
-/** Minutos que lleva caído un servidor, a partir de la hora de la caída (`null` si no se sabe). */
+/** Minutes a server has been down, from the time of the outage (`null` if unknown). */
 export function minutosCaido(a: Pick<AvisoBuzon, "datos">, ahora: number): number | null {
   const t = Date.parse(String(a.datos["since"] ?? ""));
   return Number.isNaN(t) ? null : Math.max(0, Math.floor((ahora - t) / 60_000));
 }
 
-/** Días antes de la caducidad del token de Instagram a partir de los cuales se avisa (y cuándo es crítico). */
+/** Days before the Instagram token expires from which a notice is raised (and when it is critical). */
 export const AVISO_TOKEN_DIAS = 14;
 export const AVISO_TOKEN_CRITICO_DIAS = 3;
 
-/** Una condición detectada ahora mismo (sin id ni «visto»: eso lo pone quien guarda los avisos). */
+/** A condition detected right now (without id or "seen": whoever stores the notices adds that). */
 export type CondicionAviso = Pick<AvisoBuzon, "clave" | "tipo" | "severidad" | "datos">;
 
-/** Lo que hace falta saber para deducir los avisos de la DEMO. `null` = «todavía no lo sé» (no se avisa). */
+/** What is needed to deduce the DEMO's notices. `null` = "I do not know yet" (no notice). */
 export interface EntradaAvisos {
   dosFactores: boolean | null;
   bandeja: AvisosBandeja | null;
   secciones: SeccionServidores[] | null;
 }
 
-/** Convierte lo que sabemos en la lista de condiciones activas. Función pura. */
+/** Turns what we know into the list of active conditions. Pure function. */
 export function derivarAvisos(e: EntradaAvisos): CondicionAviso[] {
   const lista: CondicionAviso[] = [];
   const nueva = (

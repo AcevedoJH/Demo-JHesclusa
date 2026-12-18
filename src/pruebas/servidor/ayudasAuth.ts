@@ -1,18 +1,18 @@
 /**
- * Ayudas para probar el acceso SIN navegador: una «hucha de cookies» y un generador de códigos
- * TOTP (RFC 6238) escrito aparte de la librería, para comprobar que sus códigos son los de verdad
- * (los mismos que calcularía Google Authenticator o Microsoft Authenticator).
+ * Helpers to test sign-in WITHOUT a browser: a "cookie jar" and a TOTP code
+ * generator (RFC 6238) written separately from the library, to check that its codes are the real ones
+ * (the same ones Google Authenticator or Microsoft Authenticator would compute).
  */
 import { createHmac } from "node:crypto";
 import { crearAuth, type Auth } from "@/servidor/auth/auth";
 import { session } from "@/servidor/bd/esquema";
 import { crearBdPrueba } from "./bdPrueba";
 
-/** Guarda las cookies que el servidor manda (`Set-Cookie`) y las reenvía en la siguiente petición. */
+/** Keeps the cookies the server sends (`Set-Cookie`) and resends them on the next request. */
 export class HuchaCookies {
   private cookies = new Map<string, string>();
 
-  /** Absorbe las cookies de una respuesta. Una cookie con `Max-Age=0` o vacía se borra. */
+  /** Absorbs the cookies of a response. A cookie with `Max-Age=0` or empty is deleted. */
   absorber(respuesta: Response): void {
     for (const linea of respuesta.headers.getSetCookie()) {
       const [par, ...atributos] = linea.split(";");
@@ -49,7 +49,7 @@ function decodificarBase32(texto: string): Buffer {
   return Buffer.from(bytes);
 }
 
-/** Código TOTP de 6 dígitos para el instante dado (por defecto, ahora), con paso de 30 s y SHA-1. */
+/** 6-digit TOTP code for the given instant (default, now), with a 30 s step and SHA-1. */
 export function codigoTotp(secretoBase32: string, ahoraMs = Date.now()): string {
   const contador = Buffer.alloc(8);
   contador.writeBigUInt64BE(BigInt(Math.floor(ahoraMs / 1000 / 30)));
@@ -59,7 +59,7 @@ export function codigoTotp(secretoBase32: string, ahoraMs = Date.now()): string 
   return String(numero % 1_000_000).padStart(6, "0");
 }
 
-/** Saca el secreto (base32) de la dirección `otpauth://totp/...?secret=XXXX` que se muestra como QR. */
+/** Extracts the secret (base32) from the `otpauth://totp/...?secret=XXXX` address shown as a QR. */
 export function secretoDeTotpUri(uri: string): string {
   const secreto = new URL(uri).searchParams.get("secret");
   if (!secreto) throw new Error("La dirección TOTP no lleva secreto");
@@ -69,7 +69,7 @@ export function secretoDeTotpUri(uri: string): string {
 export const CLAVE_PRUEBA = "una-clave-larga-de-prueba-1";
 export const SECRETO_PRUEBA = "secreto-de-prueba-de-better-auth-0123456789";
 
-/** Una base de datos nueva con el módulo de acceso listo y el titular de ejemplo creado. */
+/** A new database with the sign-in module ready and the sample owner created. */
 export async function crearEntornoAuth() {
   const { bd, cerrar } = await crearBdPrueba();
   const auth: Auth = crearAuth({
@@ -81,7 +81,7 @@ export async function crearEntornoAuth() {
   await auth.api.signUpEmail({
     body: { email: "titular@ejemplo.com", password: CLAVE_PRUEBA, name: "Titular" },
   });
-  // Al darse de alta, la librería abre sesión automáticamente: se borra para empezar sin ninguna.
+  // On signing up, the library opens a session automatically: it is deleted to start with none.
   await bd.delete(session);
   return { bd, auth, cerrar };
 }

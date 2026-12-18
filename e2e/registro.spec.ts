@@ -1,10 +1,10 @@
-// Pruebas de extremo a extremo del registro con invitación (FE-2).
+// End-to-end tests of sign-up by invitation.
 import { expect, test, type Page } from "@playwright/test";
 
 const ENLACE = "/register?i=demo-token";
 const CODIGO = "JAH-7K4Q-9M2X";
 
-/** Rellena el formulario con datos válidos; se puede cambiar el código o la fecha. */
+/** Fills in the form with valid data; the code or the date can be changed. */
 async function rellenar(page: Page, extra: { codigo?: string; nacimiento?: string } = {}) {
   await page.getByLabel("Código de invitación").fill(extra.codigo ?? CODIGO);
   await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-muy-larga");
@@ -29,7 +29,7 @@ test.describe("registro con invitación", () => {
       "readonly",
       "",
     );
-    // El token ya no está en la barra de direcciones (no queda en el historial).
+    // The token is no longer in the address bar (it does not stay in the history).
     await expect(page).toHaveURL(/\/register$/);
   });
 

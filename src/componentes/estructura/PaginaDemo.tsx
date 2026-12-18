@@ -1,6 +1,6 @@
 "use client";
 
-/** Página provisional de la demo (`/demo`): no pide datos ni promete fechas; enlaza a lo que ya existe. */
+/** Provisional demo page (`/demo`): it asks for no data nor promises dates; it links to what already exists. */
 import Link from "next/link";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { TextoRico } from "@/componentes/estructura/TextoRico";

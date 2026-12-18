@@ -1,4 +1,4 @@
-// Pruebas de las especificaciones de Instagram aplicadas por JHesclusa (doc 34).
+// Tests of the Instagram specifications applied by JHesclusa.
 import { describe, expect, it } from "vitest";
 import { LIMITES_MEDIO, contarMenciones, validarMedio } from "@/lib/especificacionesInstagram";
 import { MAX_MENCIONES, validarCambios } from "@/lib/reglasPublicacion";

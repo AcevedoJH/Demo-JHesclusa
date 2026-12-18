@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Bandeja de aprobación: contadores, filtros, lista de publicaciones y detalle de la seleccionada.
- * (Maqueta «Bandeja».) Las publicaciones las propone el agente; aquí una persona las revisa,
- * las edita si hace falta y las aprueba o rechaza. Nada se publica sin esta aprobación.
+ * Approval inbox: counters, filters, publication list and the selected one's detail.
+ * The publications are proposed by the agent; here a person reviews them,
+ * edits them if needed and approves or rejects them. Nothing is published without this approval.
  */
 import { SelectorServidor } from "@/componentes/panel/SelectorServidor";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
@@ -38,14 +38,14 @@ import { DetalleModulo } from "./DetalleModulo";
 import { ListaPublicaciones } from "./ListaPublicaciones";
 import { useBandeja } from "./ProveedorBandeja";
 
-/** Pestañas de filtro: pendientes, en cola (aprobadas), publicadas, rechazadas, fallidas, todas (sin la papelera) y la papelera. */
+/** Filter tabs: pending, queued (approved), published, rejected, failed, all (without the trash) and the trash. */
 type Filtro =
   "pending_approval" | "pending" | "published" | "rejected" | "failed" | "all" | "trash";
 
-/** Título de una publicación: la primera línea de su texto (o «sin texto» para las STORIES). */
+/** Title of a publication: the first line of its text (or "no text" for STORIES). */
 const tituloDe = (p: Publicacion, t: ReturnType<typeof useTexto>) =>
   p.texto?.split("\n")[0] || t("noText", { type: p.medio.tipo });
-/** Pestañas (y opciones del selector de estado del móvil), con la clave de su texto. */
+/** Tabs (and options of the mobile state selector), with their text key. */
 const ESTADOS = [
   { valor: "pending_approval", clave: "tabPending" },
   { valor: "pending", clave: "tabQueue" },
@@ -62,30 +62,30 @@ export function Bandeja() {
   const { publicaciones, cargando, error, recargar, quitar } = useBandeja();
   const avisar = useAviso();
   const [filtro, setFiltro] = useState<Filtro>("pending_approval");
-  // Si la persona ya cambió de pestaña, la pestaña inicial de su cuenta (que llega un momento después) no la mueve.
+  // If the person already changed tab, the account's initial tab (which arrives a moment later) does not move them.
   const pestanaTocada = useRef(false);
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
-  // Ventana de «Vaciar la papelera».
+  // "Empty the trash" window.
   const [vaciando, setVaciando] = useState(false);
-  // La alerta se asocia a la publicación para la que se generó: al cambiar de selección desaparece.
+  // The alert is tied to the publication it was generated for: on changing selection it disappears.
   const [alerta, setAlerta] = useState<(AlertaBandeja & { paraId: string }) | null>(null);
-  // Cada vez que cambia este número, el detalle se crea de nuevo con los datos más recientes.
+  // Each time this number changes, the detail is created anew with the latest data.
   const [reinicio, setReinicio] = useState(0);
-  // «Ahora» se fija al abrir la pantalla (para el contador de la última semana).
+  // "Now" is fixed when the screen opens (for the last-week counter).
   const [ahora] = useState(() => Date.now());
 
-  // Orden de la lista (se recuerda en este navegador) y hoja de selección del móvil.
+  // List order (remembered in this browser) and the mobile selection sheet.
   const [orden, setOrden] = useState<OrdenBandeja>(leerOrden);
   const [hojaAbierta, setHojaAbierta] = useState(false);
-  // Vista ampliada (solo escritorio): la publicación a pantalla completa para revisar la foto en grande.
+  // Expanded view (desktop only): the publication full screen to review the photo large.
   const [ampliada, setAmpliada] = useState(false);
   const hoja = useRef<HTMLDivElement>(null);
   const botonSelector = useRef<HTMLButtonElement>(null);
-  // Orden de la lista en el pintado anterior: si la elegida sale de la vista (aprobada, rechazada…),
-  // se pasa a la que ocupa su sitio (la siguiente) y no a la primera.
+  // List order at the previous paint: if the chosen one leaves the view (approved, rejected…),
+  // it moves to the one occupying its place (the next) and not to the first.
   const [idsAnteriores, setIdsAnteriores] = useState<string[]>([]);
 
-  // Lo que está en la papelera no cuenta en ninguna otra pestaña ni en los contadores.
+  // What is in the trash does not count in any other tab nor in the counters.
   const activas = useMemo(() => publicaciones.filter((p) => !p.enPapelera), [publicaciones]);
   const enPapelera = useMemo(() => publicaciones.filter((p) => p.enPapelera), [publicaciones]);
   const ordenAplicado = ordenEfectivo(orden, filtro);
@@ -103,13 +103,13 @@ export function Bandeja() {
     const i = seleccionId ? idsAnteriores.indexOf(seleccionId) : -1;
     return idsVisibles[i >= 0 ? Math.min(i, idsVisibles.length - 1) : 0] ?? null;
   })();
-  // Se guardan la selección resuelta y el orden actual (patrón de React: ajustar estado al pintar).
+  // The resolved selection and current order are stored (React pattern: adjust state while painting).
   if (resuelta !== seleccionId) setSeleccionId(resuelta);
   if (idsAnteriores.join(",") !== idsClave) setIdsAnteriores(idsVisibles);
   const seleccionada = visibles.find((p) => p.id === resuelta) ?? null;
   const posicion = seleccionada ? idsVisibles.indexOf(seleccionada.id) : -1;
 
-  // Bandeja en la cuenta (punto 8): el orden y la pestaña inicial elegidos en Preferencias.
+  // Inbox on the account: the order and initial tab chosen in Preferences.
   useEffect(() => {
     let activo = true;
     datos.ajustes
@@ -141,12 +141,12 @@ export function Bandeja() {
     guardarOrden(o);
     datos.ajustes.guardar({ bandeja: { orden: o } }).catch(() => undefined);
   };
-  /** Cierra la hoja y devuelve el foco al botón que la abrió. */
+  /** Closes the sheet and returns focus to the button that opened it. */
   const cerrarHoja = useCallback((devolverFoco = true) => {
     setHojaAbierta(false);
     if (devolverFoco) botonSelector.current?.focus();
   }, []);
-  /** En el móvil la hoja es una pieza fija abajo: al abrir un desplegable crece lo justo para que se vea entero. */
+  /** On mobile the sheet is a fixed piece at the bottom: on opening a dropdown it grows just enough to be seen whole. */
   const ajustarHoja = useCallback(() => {
     const h = hoja.current;
     if (!h) return;
@@ -159,7 +159,7 @@ export function Bandeja() {
   }, []);
   const alAbrirDesplegable = useCallback(
     (abierto: boolean) => {
-      // Espera a que el desplegable esté pintado para medirlo.
+      // Waits for the dropdown to be painted to measure it.
       if (abierto) requestAnimationFrame(ajustarHoja);
       else if (hoja.current) hoja.current.style.minHeight = "";
     },
@@ -167,8 +167,8 @@ export function Bandeja() {
   );
   const ir = (id: string) => setSeleccionId(id);
 
-  // Vista ampliada: Escape la cierra (salvo que haya una ventana encima, que se queda con su Escape) y el
-  // fondo no se desplaza. El detalle NO se vuelve a montar: así no se pierde lo que se esté escribiendo.
+  // Expanded view: Escape closes it (unless a window is on top, which keeps its own Escape) and the
+  // background does not scroll. The detail is NOT remounted: so what is being typed is not lost.
   useEffect(() => {
     if (!ampliada) return;
     const alPulsar = (e: KeyboardEvent) => {
@@ -184,21 +184,21 @@ export function Bandeja() {
     };
   }, [ampliada]);
 
-  // Con la hoja abierta: el foco pasa a la publicación elegida y Escape la cierra.
+  // With the sheet open: focus moves to the chosen publication and Escape closes it.
   useEffect(() => {
     if (!hojaAbierta) return;
     const activa = hoja.current?.querySelector<HTMLElement>(".item.active");
     activa?.scrollIntoView?.({ block: "center" });
     activa?.focus();
     const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) cerrarHoja(); // un desplegable abierto se queda con su Escape
+      if (e.key === "Escape" && !e.defaultPrevented) cerrarHoja(); // an open dropdown keeps its Escape
     };
     document.addEventListener("keydown", alPulsar);
     return () => document.removeEventListener("keydown", alPulsar);
   }, [hojaAbierta, cerrarHoja]);
 
   const contar = (estado: string) => activas.filter((p) => p.estado === estado).length;
-  /** «Texto (n)»; sin número si no hay nada. */
+  /** "Text (n)"; no number if there is nothing. */
   const conCuenta = (texto: string, n: number) => (n > 0 ? `${texto} (${n})` : texto);
   const nombreEstado = t(ESTADOS.find((e) => e.valor === filtro)?.clave ?? "tabPending");
   const posicionTexto =
@@ -222,9 +222,9 @@ export function Bandeja() {
 
   return (
     <section>
-      {/* Selector de servidor (ADR-030): decide de qué servidor es todo lo que se ve debajo. */}
+      {/* Server selector: it decides which server everything seen below belongs to. */}
       <SelectorServidor categoria="social" />
-      {/* Se anuncia a los lectores de pantalla cuando cambia el número de pendientes. */}
+      {/* Announced to screen readers when the number of pending changes. */}
       <p className="sr-only" role="status">
         {t("liveCount", { n: pendientes })}
       </p>
@@ -239,7 +239,7 @@ export function Bandeja() {
         }))}
       />
 
-      {/* En la papelera: «Vaciar» elimina para siempre todo lo que hay. */}
+      {/* In the trash: "Empty" deletes for good everything there is. */}
       {filtro === "trash" && enPapelera.length > 0 && (
         <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 0 8px" }}>
           <Boton pequeno variante="danger" onClick={() => setVaciando(true)}>
@@ -249,7 +249,7 @@ export function Bandeja() {
       )}
 
       <div className="inbox">
-        {/* Solo móvil/tableta (CSS): barra fija con la publicación actual; abre la hoja con la lista. */}
+        {/* Mobile/tablet only (CSS): fixed bar with the current publication; opens the sheet with the list. */}
         <div className="picker">
           <button
             type="button"
@@ -360,7 +360,7 @@ export function Bandeja() {
         >
           {seleccionada ? (
             <>
-              {/* Solo escritorio (CSS): ampliar la publicación a pantalla completa. */}
+              {/* Desktop only (CSS): expand the publication to full screen. */}
               <div className="detalle-barra">
                 <button
                   type="button"
@@ -379,7 +379,7 @@ export function Bandeja() {
                   {t(alertaVisible.clave)}
                 </Alerta>
               )}
-              {/* La «key» cambia al elegir otra publicación o al reiniciar: el borrador parte de cero. */}
+              {/* The "key" changes on choosing another publication or on resetting: the draft starts from scratch. */}
               {seleccionada.modulo === "webhook" || seleccionada.modulo === "email" ? (
                 <DetalleModulo
                   key={`${seleccionada.id}-${reinicio}`}
@@ -394,7 +394,7 @@ export function Bandeja() {
                   onAlerta={(a) => setAlerta(a ? { ...a, paraId: seleccionada.id } : null)}
                   onReiniciar={() => setReinicio((n) => n + 1)}
                   onRestaurada={(restaurada) => {
-                    // Se va a la pestaña que le corresponde: pendientes, publicadas, rechazadas, fallidas o todas.
+                    // It goes to the tab it belongs to: pending, published, rejected, failed or all.
                     setFiltro(
                       restaurada.estado === "pending_approval" ||
                         restaurada.estado === "published" ||
@@ -406,7 +406,7 @@ export function Bandeja() {
                     setSeleccionId(restaurada.id);
                   }}
                   onDevuelta={(id) => {
-                    // Se muestra en «Pendientes» para que la persona la vea y pueda corregirla.
+                    // It is shown in "Pending" so the person sees it and can correct it.
                     setFiltro("pending_approval");
                     setSeleccionId(id);
                   }}
@@ -444,7 +444,7 @@ export function Bandeja() {
         </div>
       </Modal>
 
-      {/* Ayudas del modo demo: para probar un conflicto de versión o una propuesta nueva. */}
+      {/* Demo-mode helpers: to try a version conflict or a new proposal. */}
       {MODO_DEMO && datos.bandeja.demo && (
         <aside className="mock-only" aria-label={t("demoTitle")}>
           <b>{t("demoTitle")}</b>

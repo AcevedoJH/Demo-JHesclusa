@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Miniatura de una publicación (lista y selector móvil): la foto real si es una imagen con URL, y el
- * degradado de respaldo si no hay foto o no carga. Decorativa: el título ya está al lado (alt vacío).
+ * Publication thumbnail (list and mobile selector): the real photo if it is an image with a URL, and the
+ * fallback gradient if there is no photo or it does not load. Decorative: the title is already beside it (empty alt).
  */
 import { useState } from "react";
 import type { Publicacion } from "@/datos/tipos";
@@ -25,7 +25,7 @@ export function MiniaturaPublicacion({
       aria-hidden="true"
     >
       {conImagen && (
-        // <img> normal a propósito: el panel referencia la URL y no la descarga ni la optimiza (doc 02).
+        // Plain <img> on purpose: the panel references the URL and neither downloads nor optimises it.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           className="thumb-img"

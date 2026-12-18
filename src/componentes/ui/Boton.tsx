@@ -1,14 +1,14 @@
 /**
- * Botón de la aplicación. Reproduce las clases de la maqueta:
- * «primary» (acción principal), «danger» (acción destructiva), «sm» (pequeño).
- * Por defecto type="button" para no enviar formularios sin querer.
+ * The application's button. It reproduces the mockup's classes:
+ * "primary" (main action), "danger" (destructive action), "sm" (small).
+ * By default type="button" so as not to submit forms by accident.
  */
 import type { ButtonHTMLAttributes } from "react";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: "normal" | "primary" | "danger";
   pequeno?: boolean;
-  /** Empuja el botón al extremo derecho de una barra de acciones. */
+  /** Pushes the button to the far right of an action bar. */
   alFinal?: boolean;
 }
 
@@ -20,7 +20,7 @@ export function Boton({
   type = "button",
   ...resto
 }: Props) {
-  // Se juntan las clases solo si aplican (filter(Boolean) descarta las vacías).
+  // Classes are joined only if they apply (filter(Boolean) discards the empty ones).
   const clases = [
     "btn",
     variante !== "normal" ? variante : "",

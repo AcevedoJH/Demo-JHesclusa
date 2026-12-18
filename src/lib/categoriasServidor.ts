@@ -1,6 +1,6 @@
 /**
- * Categorías de servidor (ADR-029). Lista cerrada compartida por el panel y la API: la propone el catálogo
- * o la elige la persona, y decide en qué sección de la barra lateral aparece el servidor.
+ * Server categories. Closed list shared by the panel and the API: the catalogue proposes it
+ * or the person chooses it, and it decides in which sidebar section the server appears.
  */
 export const CATEGORIAS_SERVIDOR = [
   "social",

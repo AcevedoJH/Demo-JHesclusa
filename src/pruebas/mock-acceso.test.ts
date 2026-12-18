@@ -1,10 +1,10 @@
-// Pruebas de las reglas que reproduce la fuente de datos de ejemplo (doc 23 §2.3).
+// Tests of the rules the sample data source reproduces.
 import { describe, expect, it } from "vitest";
 import { crearFuenteAccesoMock } from "@/datos/mock";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO } from "@/datos/mock/datosDemo";
 import type { SolicitudRegistro } from "@/datos/tipos";
 
-/** Solicitud correcta de partida; cada prueba cambia solo lo que quiere probar. */
+/** A correct request to start from; each test changes only what it wants to test. */
 const base: SolicitudRegistro = {
   tokenInvitacion: INVITACION_DEMO.token,
   codigo: INVITACION_DEMO.codigo,
@@ -18,7 +18,7 @@ const base: SolicitudRegistro = {
   declaraIdentidad: true,
 };
 
-// Latencia 0 para que las pruebas sean instantáneas.
+// Latency 0 so tests are instantaneous.
 const nuevaFuente = () => crearFuenteAccesoMock(0);
 
 describe("fuente de acceso de ejemplo", () => {
@@ -44,7 +44,7 @@ describe("fuente de acceso de ejemplo", () => {
     const fuente = nuevaFuente();
     const r = await fuente.registrar({ ...base, tokenInvitacion: null });
     expect(r).toEqual({ ok: false, motivo: "invitacion", intentosRestantes: null });
-    // Después, el flujo correcto sigue funcionando (no se bloqueó nada).
+    // Afterwards, the correct flow still works (nothing was blocked).
     expect(await fuente.registrar(base)).toEqual({ ok: true });
   });
 
@@ -62,7 +62,7 @@ describe("fuente de acceso de ejemplo", () => {
       ok: false,
       motivo: "bloqueada",
     });
-    // Ya bloqueada: ni siquiera el código correcto sirve.
+    // Already blocked: not even the correct code works.
     expect(await fuente.registrar(base)).toEqual({ ok: false, motivo: "bloqueada" });
   });
 
@@ -102,7 +102,7 @@ describe("inicio de sesión en dos pasos (ejemplo)", () => {
     const { crearFuenteAccesoMock } = await import("@/datos/mock");
     const f = crearFuenteAccesoMock(0);
     expect(await f.iniciarSesion("doble@ejemplo.com", "x")).toEqual({ tipo: "dos_factores" });
-    // La contraseña sola NO abre sesión.
+    // The password alone does NOT open a session.
     expect(await f.obtenerSesion()).toBeNull();
     expect(await f.completarDosFactores({ codigo: "000000" })).toBeNull();
     expect((await f.completarDosFactores({ codigo: "123456" }))?.rol).toBe("owner");

@@ -1,9 +1,9 @@
 /**
- * Diccionario de textos de la interfaz (español).
- * Portado de la maqueta (maqueta/index.html). Las claves son idénticas en
- * es.ts y en.ts: el compilador avisa si falta alguna en un idioma.
- * Regla: ningún texto visible va escrito directamente en los componentes.
- * Los valores con «{x}» son huecos que rellena la función t() (p. ej. {n}).
+ * Dictionary of interface texts (Spanish).
+ * Ported from the mockup (maqueta/index.html). The keys are identical in
+ * es.ts and en.ts: the compiler warns if one is missing in a language.
+ * Rule: no visible text is written directly in the components.
+ * Values with "{x}" are placeholders filled in by the t() function (e.g. {n}).
  */
 export const es = {
   docTitle: "JHesclusa — Maqueta",
@@ -380,7 +380,7 @@ export const es = {
   invErrRegistered: "Ese correo ya tiene una cuenta.",
   invErrBlocked: "Ese correo no se puede invitar.",
   invErrExists: "Ya hay una invitación pendiente para ese correo.",
-  // BE-16 bis: levantar el bloqueo de un correo (solo el titular; solo aparece si el correo ESTÁ bloqueado).
+  // Lift the block on an email address (owner only; it appears only if the address IS blocked).
   unbDetected:
     "Este correo es de una cuenta que se borró el {d} por «{c}». Por eso está bloqueado y no se puede invitar.",
   unbOnlyOwner:
@@ -1895,5 +1895,5 @@ export const es = {
     "Aquí llegan las propuestas de los módulos de este servidor (Instagram, webhook, correo). Se aprueban o rechazan desde la bandeja.",
 } as const;
 
-/** Todas las claves de texto válidas (las define el español). */
+/** All valid text keys (Spanish defines them). */
 export type ClaveTexto = keyof typeof es;

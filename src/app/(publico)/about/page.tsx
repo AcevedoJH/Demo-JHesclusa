@@ -1,4 +1,4 @@
-/** Sobre nosotros: público (con o sin sesión). */
+/** About us: public (with or without a session). */
 import type { Metadata } from "next";
 import { PaginaSobreNosotros } from "@/componentes/estructura/PaginaSobreNosotros";
 

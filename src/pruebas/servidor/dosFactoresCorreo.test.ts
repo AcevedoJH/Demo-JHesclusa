@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Verificación en dos pasos POR CORREO: activarla, entrar con ella, y límites (solo usuarios normales, no vale para acciones sensibles).
+// Two-step verification BY EMAIL: enable it, sign in with it, and limits (normal users only, not valid for sensitive actions).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, twoFactor, user } from "@/servidor/bd/esquema";
@@ -75,7 +75,7 @@ beforeEach(async () => {
 });
 afterEach(() => cerrarBd());
 
-/** El último código de 6 dígitos que llegó por correo a CORREO. */
+/** The last 6-digit code that arrived by email at CORREO. */
 const ultimoCodigo = () => {
   const m = [...buzon].reverse().find((x) => x.para === CORREO && /\b\d{6}\b/.test(x.texto));
   return m ? /\b(\d{6})\b/.exec(m.texto)![1]! : null;
@@ -96,7 +96,7 @@ describe("2FA por correo", () => {
     const yo = await delegada.pedir("GET /me");
     expect(yo.cuerpo).toMatchObject({ two_factor_enabled: true, two_factor_method: "email" });
     const m = buzon.find((x) => x.para === CORREO && /\d{6}/.test(x.texto))!;
-    expect(m.asunto).not.toMatch(/\d{6}/); // el código no va en el asunto
+    expect(m.asunto).not.toMatch(/\d{6}/); // the code does not go in the subject
     expect(
       (await bd.select().from(auditoria)).some((f) => f.accion === "dos_factores.activar_correo"),
     ).toBe(true);
@@ -146,7 +146,7 @@ describe("2FA por correo", () => {
   });
 
   it("el código no se envía a quien tiene aplicación autenticadora ni a titular/delegados", async () => {
-    // Con aplicación confirmada: el envío se descarta (y la respuesta es igual).
+    // With a confirmed app: the sending is discarded (and the response is the same).
     await bd
       .insert(twoFactor)
       .values({ id: "tf-2", secret: "x", backupCodes: "y", userId: idDelegada, verified: true });
@@ -156,7 +156,7 @@ describe("2FA por correo", () => {
     buzon.length = 0;
     expect((await otro.pedir("POST /auth/login/2fa/email/send", {})).status).toBe(204);
     expect(buzon.filter((m) => m.para === CORREO)).toHaveLength(0);
-    // El titular no puede elegir el correo.
+    // The owner cannot choose email.
     const r = await titular.pedir("POST /auth/2fa/email/start", { password: CLAVE_PRUEBA });
     expect(r.status).toBe(403);
   });

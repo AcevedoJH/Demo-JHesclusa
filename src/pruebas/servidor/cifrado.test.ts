@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Cifrado AES-256-GCM: ida y vuelta, y que cualquier manipulación se detecte.
+// AES-256-GCM encryption: round trip, and that any tampering is detected.
 import { describe, expect, it } from "vitest";
 import { claveDesdeBase64, cifrar, descifrar, generarClave } from "@/servidor/secretos/cifrado";
 
@@ -24,7 +24,7 @@ describe("cifrado AES-256-GCM", () => {
     const clave = generarClave();
     const cifrado = cifrar(clave, "secreto", "servidor:1");
     expect(() => descifrar(generarClave(), cifrado, "servidor:1")).toThrow(/No se pudo descifrar/);
-    // Atar al contexto: el valor cifrado de una fila no sirve en otra.
+    // Binding to the context: a row's encrypted value is of no use in another.
     expect(() => descifrar(clave, cifrado, "servidor:2")).toThrow(/No se pudo descifrar/);
     const partes = cifrado.split(".");
     partes[2] = Buffer.from("manipulado").toString("base64url");

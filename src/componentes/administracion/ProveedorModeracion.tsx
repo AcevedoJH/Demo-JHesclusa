@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Estado compartido de la cola de moderación: los casos se cargan UNA vez y los usan la pantalla
- * «Moderación» y el contador del menú lateral. Solo se piden si la persona tiene el permiso de
- * moderación (`activo`); si no, ni se consulta (y el servidor real lo rechazaría igualmente).
+ * Shared state of the moderation queue: cases are loaded ONCE and used by the "Moderation" screen
+ * and the sidebar counter. They are only requested if the person has the moderation permission
+ * (`activo`); otherwise nothing is even queried (and the real server would reject it anyway).
  */
 import {
   createContext,
@@ -21,11 +21,11 @@ interface ValorModeracion {
   casos: CasoModeracion[];
   cargando: boolean;
   error: unknown;
-  /** Vuelve a pedir la cola tras un fallo de carga. */
+  /** Asks for the queue again after a load failure. */
   recargar(): void;
-  /** Casos que aún esperan revisión (el contador del menú). */
+  /** Cases still awaiting review (the menu counter). */
   abiertos: number;
-  /** Sustituye un caso por su versión más reciente (p. ej. tras resolverlo). */
+  /** Replaces a case with its latest version (e.g. after resolving it). */
   reemplazar(caso: CasoModeracion): void;
 }
 
@@ -35,7 +35,7 @@ export function ProveedorModeracion({
   activo,
   children,
 }: {
-  /** true si la persona puede ver la moderación. */
+  /** true if the person can see moderation. */
   activo: boolean;
   children: ReactNode;
 }) {
@@ -83,7 +83,7 @@ export function ProveedorModeracion({
   return <ContextoModeracion.Provider value={valor}>{children}</ContextoModeracion.Provider>;
 }
 
-/** Acceso a la cola de moderación desde cualquier componente del panel. */
+/** Access to the moderation queue from any panel component. */
 export function useModeracion(): ValorModeracion {
   const contexto = useContext(ContextoModeracion);
   if (!contexto) throw new Error("useModeracion debe usarse dentro de <ProveedorModeracion>");

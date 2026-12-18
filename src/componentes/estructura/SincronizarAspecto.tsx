@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Tema, idioma y accesibilidad EN LA CUENTA (Preferencias, puntos 6 y 7): lo elegido se guarda en la cuenta y la acompaña a cualquier
- * dispositivo. No pinta nada; vive dentro del panel (con sesión) y hace dos cosas:
- *  1. Al entrar, si la cuenta tiene un tema o idioma guardado, lo aplica (manda sobre lo que hubiera en este
- *     dispositivo). Si no tiene nada guardado, se queda lo del dispositivo y NO se sube nada hasta que la persona cambie algo.
- *  2. Cuando la persona cambia el tema o el idioma (selectores de la barra lateral), lo guarda en la cuenta.
- * El almacenamiento del navegador sigue existiendo: es lo que usan las pantallas sin sesión (acceso, sitio público).
+ * Theme, language and accessibility ON THE ACCOUNT (Preferences): what is chosen is stored on the account and follows it to any
+ * device. It paints nothing; it lives inside the panel (with a session) and does two things:
+ *  1. On entering, if the account has a stored theme or language, it applies it (it takes precedence over what this
+ *     device had). If nothing is stored, the device's stays and NOTHING is uploaded until the person changes something.
+ *  2. When the person changes the theme or language (sidebar selectors), it stores it on the account.
+ * Browser storage still exists: it is what the screens without a session (sign-in, public site) use.
  */
 import { useEffect, useRef } from "react";
 import { useDatos } from "@/datos/fuente";
@@ -16,9 +16,9 @@ import { fijarAccesibilidad } from "@/lib/accesibilidad";
 export function SincronizarAspecto() {
   const datos = useDatos();
   const { tema, idioma, setTema, setIdioma } = usePreferencias();
-  // Lo último que sabe la cuenta; `null` mientras no se haya leído (hasta entonces no se guarda nada).
+  // The latest the account knows; `null` while it has not been read (until then nothing is stored).
   const enCuenta = useRef<{ tema: string; idioma: string } | null>(null);
-  // Valores actuales para leerlos al terminar la carga sin volver a lanzar el efecto.
+  // Current values, to read them when loading finishes without re-launching the effect.
   const actual = useRef({ tema, idioma });
   useEffect(() => {
     actual.current = { tema, idioma };
@@ -30,7 +30,7 @@ export function SincronizarAspecto() {
       .obtener()
       .then((a) => {
         if (!activo) return;
-        // Accesibilidad (punto 7): lo de la cuenta se aplica ya y queda copiado en este dispositivo.
+        // Accessibility: the account's is applied now and stays copied on this device.
         fijarAccesibilidad(a.accesibilidad);
         const t = a.aspecto.tema ?? actual.current.tema;
         const i = a.aspecto.idioma ?? actual.current.idioma;
@@ -42,7 +42,7 @@ export function SincronizarAspecto() {
     return () => {
       activo = false;
     };
-    // Solo al entrar: los setters son estables y el resto se lee de la referencia.
+    // Only on entering: setters are stable and the rest is read from the reference.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [datos]);
 

@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de la ayuda y del contacto con soporte.
+// End-to-end tests of help and contact with support.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -11,8 +11,8 @@ test("la ayuda está en el menú y el buscador encuentra Claude Code con la pala
   await page.getByRole("link", { name: "Ayuda" }).click();
   await expect(page).toHaveURL(/\/help$/);
   await page.getByLabel("Buscar en la ayuda").fill("claude");
-  // «claude» aparece en varias guías; la primera es la de conectar Claude Code (con varios resultados no se abre
-  // sola: se abre con un clic).
+  // "claude" appears in several guides; the first one is about connecting Claude Code (with several results it does not open
+  // by itself: it opens with a click).
   await expect(page.getByRole("heading", { level: 2 }).first()).toContainText(
     "Conectar Claude Code",
   );
@@ -28,7 +28,7 @@ test("un usuario normal no encuentra ayuda de administración, aunque la busque"
 }) => {
   await conSesion(page, "user");
   await page.goto("/help");
-  // «moderación» puede salir en ayuda para usuarios (p. ej. su cuenta), pero nunca la guía de administración.
+  // "moderation" may appear in help for users (e.g. their account), but never the administration guide.
   await page.getByLabel("Buscar en la ayuda").fill("moderación");
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   await expect(page.getByText("Revisar casos de moderación")).toHaveCount(0);

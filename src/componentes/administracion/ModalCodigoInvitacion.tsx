@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Muestra el CÓDIGO de una invitación, UNA sola vez (al crearla o regenerarla). El código no va en
- * el correo: la persona que invita se lo entrega por otro canal (mensaje, llamada, en persona).
- * El servidor solo guarda su huella, así que si se pierde hay que regenerarlo.
+ * Shows an invitation's CODE, only ONCE (on creating or regenerating). The code is not in
+ * the email: whoever invites hands it over through another channel (message, call, in person).
+ * The server only stores its fingerprint, so if it is lost it must be regenerated.
  */
 import { Alerta } from "@/componentes/ui/Alerta";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -14,9 +14,9 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
 
 interface Props {
-  /** Qué mostrar; null = ventana cerrada. `codigo` es null al reenviar (solo hay enlace). */
+  /** What to show; null = window closed. `codigo` is null on resending (only a link exists). */
   contenido: { codigo: string | null; enlace: string | null } | null;
-  /** Aviso de éxito de arriba (creada, código regenerado o enlace reenviado). */
+  /** Success notice at the top (created, code regenerated or link resent). */
   mensaje: ClaveTexto;
   onCerrar: () => void;
 }
@@ -44,7 +44,7 @@ export function ModalCodigoInvitacion({ contenido, mensaje, onCerrar }: Props) {
           <Alerta tipo="warn">{t("invCodeWarn")}</Alerta>
         </>
       )}
-      {/* Sin servicio de correo conectado el servidor no puede enviar el enlace: se le da al titular, una vez. */}
+      {/* Without a connected email service the server cannot send the link: it is given to the owner, once. */}
       {enlace !== null && (
         <>
           <p className="small">{t("invLinkIntro")}</p>

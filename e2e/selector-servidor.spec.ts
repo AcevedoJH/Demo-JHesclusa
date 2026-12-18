@@ -1,18 +1,18 @@
-// BE-8 · paso 8.3: el selector de servidor cuando una categoría tiene VARIOS servidores (accesibilidad y uso).
-// Cómo se consigue en la demo: el servidor externo de ejemplo es de «Otros»; se cambia su categoría a «Redes
-// sociales» desde sus ajustes, y entonces la bandeja pasa a tener dos servidores y muestra el desplegable.
+// The server selector when a category has SEVERAL servers (accessibility and use).
+// How it is achieved in the demo: the sample external server is in "Other"; its category is changed to "Social
+// networks" from its settings, and then the inbox has two servers and shows the dropdown.
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
 
-/** Pasa el servidor de ejemplo a «Redes sociales» navegando por la interfaz (la demo vive en memoria). */
+/** Moves the sample server to "Social networks" by navigating through the interface (the demo lives in memory). */
 async function ponerDosServidoresSociales(page: Page) {
   await conSesion(page);
   await page.goto("/servers/s-ejemplo");
   await page.getByRole("tab", { name: "Ajustes" }).click();
   await page.getByLabel("Categoría").selectOption({ label: "Redes sociales" });
   await page.getByRole("button", { name: "Guardar" }).first().click();
-  // Navegación interna (sin recargar) para no perder el estado de la demo.
+  // Internal navigation (without reloading) so as not to lose the demo's state.
   await page
     .getByRole("link", { name: /Redes sociales/ })
     .first()
@@ -28,9 +28,9 @@ test.describe("selector de servidor con varios servidores (BE-8, 8.3)", () => {
     await expect(selector).toBeVisible();
     const opciones = await selector.locator("option").allTextContents();
     expect(opciones).toHaveLength(2);
-    // El que no responde lo dice en la propia opción (sin abrirlo para enterarse).
+    // The one that does not respond says so in the option itself (without opening it to find out).
     expect(opciones.some((o) => /sin conexión/i.test(o))).toBe(true);
-    // Se maneja con el teclado: es un <select> nativo.
+    // It is operated with the keyboard: it is a native <select>.
     await selector.focus();
     await selector.selectOption({ index: 1 });
     await expect(selector).toHaveValue(

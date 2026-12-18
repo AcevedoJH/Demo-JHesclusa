@@ -1,6 +1,6 @@
 /**
- * Ayudas para probar la API SIN navegador ni servidor web: se construyen `Request` de verdad y se
- * llama a los mismos manejadores que usan las rutas de Next (la tabla `RUTAS`).
+ * Helpers to test the API WITHOUT a browser or web server: real `Request`s are built and the
+ * same handlers the Next routes use are called (the `RUTAS` table).
  */
 import { EnviadorSinProveedor } from "@/servidor/correo/enviador";
 import { LimiteEnvios } from "@/servidor/formularios/antiSpam";
@@ -29,7 +29,7 @@ export const ORIGEN = "http://localhost:3000";
 export const CORREO_TITULAR = "titular@ejemplo.com";
 export { CLAVE_PRUEBA };
 
-/** Reloj falso: permite «avanzar el tiempo» en las pruebas del límite de intentos. */
+/** Fake clock: it allows "advancing time" in the attempt-limit tests. */
 export class Reloj {
   t = 1_800_000_000_000;
   ahora = () => this.t;
@@ -38,18 +38,18 @@ export class Reloj {
   }
 }
 
-/** Servidor completo con la base de datos de PGlite y el titular ya sembrado. */
+/** Complete server with the PGlite database and the owner already seeded. */
 export async function crearServidorPrueba() {
   const { bd, cerrar } = await crearBdPrueba();
   const reloj = new Reloj();
-  // Para sembrar hace falta la librería con altas abiertas; el servidor real las lleva cerradas.
+  // Seeding needs the library with sign-ups open; the real server keeps them closed.
   const abierta = crearAuth({ bd, secreto: SECRETO_PRUEBA, urlBase: ORIGEN, permitirAltas: true });
   await sembrarTitular(bd, abierta, {
     correo: CORREO_TITULAR,
     nombre: "Titular",
     contrasena: CLAVE_PRUEBA,
   });
-  // Bóveda con una clave maestra aleatoria (la de producción sale del entorno o del guardián).
+  // Vault with a random master key (production's comes from the environment or the guardian).
   const boveda = new Boveda(
     new ProveedorSecretosEntorno({ ENCRYPTION_KEY: generarClave().toString("base64") }),
     almacenClaveDatosBd(bd),
@@ -71,7 +71,7 @@ export async function crearServidorPrueba() {
     origenPanel: ORIGEN,
     produccion: false,
     boveda,
-    // Reconexión casi inmediata (en producción espera 1 s, 2 s, 4 s…) para que las pruebas sean rápidas.
+    // Almost immediate reconnection (in production it waits 1 s, 2 s, 4 s…) so tests are fast.
     eventos: undefined as unknown as ConcentradorEventos,
     avisos: new EmisorAvisos(),
     correo: new EnviadorSinProveedor(),
@@ -86,20 +86,20 @@ export async function crearServidorPrueba() {
 
 export interface RespuestaPrueba {
   status: number;
-  /** Cuerpo JSON (o `null` si no hay cuerpo). */
+  /** JSON body (or `null` if there is no body). */
   cuerpo: any; // eslint-disable-line @typescript-eslint/no-explicit-any
   cabeceras: Headers;
-  /** Solo con `crudo`: la respuesta sin consumir. */
+  /** Only with `crudo`: the response unconsumed. */
   respuesta?: Response;
 }
 
-/** Pone el 2FA al titular directamente en la base de datos (la bandeja lo exige a quien administra). */
+/** Sets the owner's 2FA directly in the database (the inbox requires it from whoever administers). */
 export async function activarDosFactoresDelTitular(bd: Bd): Promise<void> {
   await bd.update(user).set({ twoFactorEnabled: true });
   for (const u of await bd.select({ id: user.id }).from(user)) await ponerAplicacion2fa(bd, u.id);
 }
 
-/** Da a la persona una aplicación autenticadora ya confirmada (el factor FUERTE: no basta el flag del usuario). */
+/** Gives the person an already confirmed authenticator app (the STRONG factor: the user's flag is not enough). */
 export async function ponerAplicacion2fa(bd: Bd, idUsuario: string): Promise<void> {
   await bd
     .insert(twoFactor)
@@ -114,31 +114,31 @@ export async function ponerAplicacion2fa(bd: Bd, idUsuario: string): Promise<voi
 }
 
 export interface OpcionesPeticion {
-  /** Valores de los parámetros de la ruta: `{ sid, id }` para `/servers/:sid/posts/:id`. */
+  /** Values of the route's parameters: `{ sid, id }` for `/servers/:sid/posts/:id`. */
   params?: Record<string, string>;
-  /** Devuelve la `Response` sin leer su cuerpo (para el tiempo real, que no termina nunca). */
+  /** Returns the `Response` without reading its body (for real time, which never ends). */
   crudo?: boolean;
-  /** Para cortar la petición como lo haría el navegador al cerrar la pestaña. */
+  /** To cut the request as the browser would on closing the tab. */
   señal?: AbortSignal;
-  /** Cabecera `If-Match` con la versión. */
+  /** `If-Match` header with the version. */
   version?: number | string;
-  /** Cabecera `Idempotency-Key`. */
+  /** `Idempotency-Key` header. */
   idempotencia?: string;
-  /** Parámetros de la URL (`?status=…`). */
+  /** URL parameters (`?status=…`). */
   consulta?: Record<string, string>;
-  /** No enviar el token CSRF (para probar que se rechaza). */
+  /** Do not send the CSRF token (to test that it is rejected). */
   sinCsrf?: boolean;
-  /** Origen a enviar (por defecto el del panel). `null` = sin cabecera `Origin`. */
+  /** Origin to send (default, the panel's). `null` = without an `Origin` header. */
   origen?: string | null;
   ip?: string;
   userAgent?: string;
-  /** Cookie extra a enviar tal cual («nombre=valor»), además de las del navegador. */
+  /** Extra cookie to send as-is ("name=value"), besides the browser's. */
   cookie?: string;
   /** Cabeceras extra a enviar tal cual (p. ej. `cf-access-jwt-assertion`). */
   cabeceras?: Record<string, string>;
 }
 
-/** Un «navegador» de pruebas: guarda cookies y pide el token CSRF una vez. */
+/** A test "browser": it stores cookies and requests the CSRF token once. */
 export class ClientePrueba {
   readonly hucha = new HuchaCookies();
   private tokenCsrf: string | null = null;

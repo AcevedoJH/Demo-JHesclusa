@@ -1,10 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
-// Configuración de las pruebas de extremo a extremo (se ejecuta un navegador real).
-// Usa el Chrome ya instalado en el sistema (channel "chrome"): no hace falta descargar navegadores.
+// Configuration of the end-to-end tests (a real browser is run).
+// It uses the Chrome already installed on the system (channel "chrome"): no browsers need to be downloaded.
 export default defineConfig({
   testDir: "./e2e",
-  // Arranca la aplicación ya compilada (npm run build antes) y espera a que responda.
+  // Starts the already built application (npm run build first) and waits for it to respond.
   webServer: {
     command: "npm run start -- -p 3100",
     url: "http://localhost:3100/login",
@@ -14,7 +14,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3100",
     channel: "chrome",
-    // Sin grabaciones de traza por defecto (consumen CPU); se activan al depurar un fallo.
+    // No trace recordings by default (they use CPU); they are enabled when debugging a failure.
     trace: "off",
   },
 });

@@ -1,4 +1,4 @@
-// Bandeja en la cuenta (punto 8): pestaña inicial, orden y «recordar el último servidor».
+// Inbox in the account: initial tab, order and "remember the last server".
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

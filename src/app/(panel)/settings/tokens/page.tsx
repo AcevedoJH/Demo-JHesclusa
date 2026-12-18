@@ -1,4 +1,4 @@
-/** Ajustes → Tokens y conexión: tokens de gateway y conectar Claude Code. */
+/** Settings → Tokens and connection: gateway tokens and connecting Claude Code. */
 import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 
 export default function PaginaDeTokens() {

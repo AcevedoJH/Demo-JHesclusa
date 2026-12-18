@@ -1,4 +1,4 @@
-// «Cuentas vinculadas» de Mi cuenta (BE-15, paso 4): vincular y desvincular con la contraseña, y la vuelta del proveedor.
+// "Linked accounts" in My account: link and unlink with the password, and the return from the provider.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,7 +17,7 @@ function renderizar(fuente: FuenteDatos = crearFuenteDatosMock(0)) {
   );
 }
 const fila = (p: string) => document.querySelector(`li[data-proveedor="${p}"]`) as HTMLElement;
-/** Espera a que la fila exista (la tarjeta carga la lista del servidor). */
+/** Waits for the row to exist (the card loads the list from the server). */
 const esperarFila = (p: string) =>
   waitFor(() => {
     const f = document.querySelector(`li[data-proveedor="${p}"]`);

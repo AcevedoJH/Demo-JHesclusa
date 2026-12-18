@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Retención de los formularios públicos (doc 10 §17.7): contacto 12 meses desde la recepción; denuncias resueltas o
-// rechazadas 12 meses desde la DECISIÓN; abiertas y de abuso infantil no se borran solas; aviso a los 90 días.
+// Retention of public forms: contact 12 months from receipt; resolved or rejected
+// reports 12 months from the DECISION; open ones and child-abuse ones are not deleted by themselves; notice at 90 days.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { avisarDenunciasSinResolver } from "@/servidor/formularios/avisoDenunciasSinResolver";
@@ -79,14 +79,14 @@ describe("purga de formularios", () => {
   });
 
   it("denuncia resuelta: cuenta desde la DECISIÓN, no desde la recepción", async () => {
-    // Recibida hace 13 meses pero decidida hace 2: se conserva (la decisión motivada es reciente).
+    // Received 13 months ago but decided 2 ago: it is kept (the reasoned decision is recent).
     const reciente = await denuncia({
       recibidaEn: hace(13),
       estado: "resolved",
       decision: "Retirado el contenido.",
       decididaEn: hace(2),
     });
-    // Decidida hace 13 meses: se borra.
+    // Decided 13 months ago: it is deleted.
     const antigua = await denuncia({
       recibidaEn: hace(14),
       estado: "rejected",
@@ -119,19 +119,19 @@ describe("purga de formularios", () => {
 describe("aviso de denuncia abierta (90 días)", () => {
   it("avisa al titular a los 90 días, una sola vez, sin datos de la denuncia", async () => {
     const vieja = await denuncia({ recibidaEn: new Date(Date.now() - 91 * 86_400_000) });
-    await denuncia({ recibidaEn: new Date(Date.now() - 30 * 86_400_000) }); // todavía no
+    await denuncia({ recibidaEn: new Date(Date.now() - 30 * 86_400_000) }); // not yet
     await denuncia({
       recibidaEn: new Date(Date.now() - 200 * 86_400_000),
       estado: "resolved",
       decision: "Resuelta hace tiempo.",
       decididaEn: new Date(),
-    }); // ya decidida: no
+    }); // already decided: no
     expect(await avisarDenunciasSinResolver(srv)).toBe(1);
     expect(buzon).toHaveLength(1);
     expect(buzon[0]!.para).toBe(CORREO_TITULAR);
     expect(buzon[0]!.texto).toContain(vieja);
     expect(buzon[0]!.texto).not.toMatch(/ejemplo\.com|http/);
-    expect(await avisarDenunciasSinResolver(srv)).toBe(0); // una sola vez
+    expect(await avisarDenunciasSinResolver(srv)).toBe(0); // only once
     const [a] = await bd
       .select()
       .from(auditoria)

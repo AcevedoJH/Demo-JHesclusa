@@ -1,4 +1,4 @@
-// Cliente HTTP: cabeceras, CSRF, errores de red, cuerpo inválido y traducción de estados.
+// HTTP client: headers, CSRF, network errors, invalid body and status translation.
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ErrorFuente } from "@/datos/errores";

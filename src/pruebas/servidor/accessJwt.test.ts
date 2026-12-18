@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-13 · Cloudflare Access en el backend (ADR-025): el JWT de Access se EXIGE en la API de administración.
-// Se firma de verdad (RSA) con una clave de prueba; nada de «aceptar por si acaso».
+// Cloudflare Access on the backend: the Access JWT is REQUIRED on the administration API.
+// It is genuinely signed (RSA) with a test key; no "accepting just in case".
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leerConfiguracion } from "@/servidor/configuracion";
@@ -160,7 +160,7 @@ describe("configuración", () => {
         .ACCESS_MODO,
     ).toBe("on");
     expect(leerConfiguracion(base).ACCESS_MODO).toBeUndefined();
-    // Compose pasa las variables sin valor como cadena vacía: equivale a no definidas.
+    // Compose passes variables without a value as an empty string: it is equivalent to undefined.
     expect(
       leerConfiguracion({ ...base, ACCESS_MODO: "off", ACCESS_TEAM_DOMAIN: "", ACCESS_AUD: "" })
         .ACCESS_MODO,
@@ -196,7 +196,7 @@ describe("de punta a punta por el enrutador", () => {
       cabeceras: { "cf-access-jwt-assertion": jwt },
     });
     expect(con.status).toBe(200);
-    // El resto de la aplicación sigue igual, sin JWT.
+    // The rest of the application stays the same, without JWT.
     expect((await titular.pedir("GET /me")).status).toBe(200);
   });
 });

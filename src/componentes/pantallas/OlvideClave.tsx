@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pantalla «OLVIDÉ MI CONTRASEÑA» (BE-14, doc 20 §3.3). La persona escribe su correo y el servidor responde SIEMPRE
- * lo mismo, tenga cuenta o no: aquí tampoco se distingue (mismo mensaje), para no revelar quién tiene cuenta.
+ * "I FORGOT MY PASSWORD" screen. The person types their email and the server ALWAYS answers
+ * the same, whether or not they have an account: here too no distinction is made (same message), so as not to reveal who has an account.
  */
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -27,7 +27,7 @@ export function OlvideClave() {
   const [enviando, setEnviando] = useState(false);
   const [hecho, setHecho] = useState(false);
   const [error, setError] = useState<ClaveTexto | null>(null);
-  // Hasta cuándo no se puede pedir otro enlace (ms Unix): cuenta atrás visible.
+  // Until when another link cannot be requested (Unix ms): visible countdown.
   const [hasta, setHasta] = useState<number | null>(null);
 
   async function alEnviar(evento: FormEvent) {

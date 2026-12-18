@@ -1,6 +1,6 @@
 /**
- * Cuentas de los efectos de scroll de la portada en móvil (lib/apilado.ts): hoja de ruta fijada y pila de «Qué
- * incluye». Solo matemática: el dibujo en el navegador lo cubre el e2e de `portada.spec.ts`.
+ * Calculations of the home page's scroll effects on mobile (lib/apilado.ts): pinned roadmap and "What it
+ * includes" stack. Maths only: the drawing in the browser is covered by the e2e in `portada.spec.ts`.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -53,7 +53,7 @@ describe("hoja de ruta: línea de tiempo", () => {
     const lectura = pausaHoja(4) - HOJA.ESPERA;
     expect(posicionHoja(lectura / 2, puntos, ini)).toEqual({ p: 0, lee: 0.5 });
     expect(posicionHoja(lectura, puntos, ini)).toEqual({ p: 0, lee: 1 });
-    // en la espera final sigue quieta y completa (la pausa que pidió el titular)
+    // in the final wait it stays still and complete (the pause the owner asked for)
     expect(posicionHoja(lectura + HOJA.ESPERA / 2, puntos, ini)).toEqual({ p: 0, lee: 1 });
   });
 
@@ -70,7 +70,7 @@ describe("hoja de ruta: línea de tiempo", () => {
   });
 
   it("p nunca baja al aumentar el scroll (el scroll inverso deshace el efecto)", () => {
-    // p nunca baja al aumentar s
+    // p never decreases as s increases
     let antes = -1;
     for (let s = 0; s <= total; s += 0.05) {
       const { p } = posicionHoja(s, puntos, ini);
@@ -89,7 +89,7 @@ describe("hoja de ruta: aparición de los puntos", () => {
   });
 
   it("aparecen de uno en uno, en orden", () => {
-    const a = 0.4; // a mitad de camino: los primeros ya, los últimos todavía no
+    const a = 0.4; // halfway: the first ones already, the last ones not yet
     expect(avancePunto(a, 4, 0)).toBeGreaterThan(avancePunto(a, 4, 1));
     expect(avancePunto(a, 4, 1)).toBeGreaterThan(avancePunto(a, 4, 2));
     expect(avancePunto(a, 4, 3)).toBe(0);
@@ -116,7 +116,7 @@ describe("pila de «Qué incluye»", () => {
     const x0 = PILA.ESPERA;
     expect(posicionPila(x0 + PILA.ENTRA / 2, N)).toBeCloseTo(0.5, 10);
     expect(posicionPila(x0 + PILA.ENTRA, N)).toBeCloseTo(1, 10);
-    expect(posicionPila(x0 + PILA.ENTRA + PILA.ESPERA / 2, N)).toBeCloseTo(1, 10); // descansando
+    expect(posicionPila(x0 + PILA.ENTRA + PILA.ESPERA / 2, N)).toBeCloseTo(1, 10); // resting
     expect(posicionPila(x0 + PILA.ENTRA + PILA.ESPERA + PILA.ENTRA / 2, N)).toBeCloseTo(1.5, 10);
   });
 

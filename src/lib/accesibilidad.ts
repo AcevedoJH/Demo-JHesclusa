@@ -1,8 +1,8 @@
 /**
- * Accesibilidad de la interfaz (Preferencias, punto 7): menos animaciones, contraste alto, tamaño de texto y densidad.
- * La verdad vive en la cuenta (`preferences.accessibility`); aquí se APLICA al documento con atributos `data-*` en
- * <html> que lee `tokens.css`, y se guarda una copia en el navegador (`jah-a11y`) para que el script de arranque la
- * ponga ANTES de pintar y no haya parpadeo. Sin sesión (acceso, sitio público) vale la copia del dispositivo.
+ * Interface accessibility (Preferences): fewer animations, high contrast, text size and density.
+ * The truth lives in the account (`preferences.accessibility`); here it is APPLIED to the document with `data-*` attributes on
+ * <html> that `tokens.css` reads, and a copy is kept in the browser (`jah-a11y`) so the startup script
+ * sets it BEFORE painting and there is no flicker. Without a session (access, public site) the device's copy applies.
  */
 import type { PreferenciasAccesibilidad } from "@/datos/tipos";
 
@@ -15,7 +15,7 @@ export const ACCESIBILIDAD_POR_DEFECTO: PreferenciasAccesibilidad = {
   densidad: "comfortable",
 };
 
-/** Pone (o quita) los atributos en <html>. Lo normal no deja atributo, así el CSS base queda intacto. */
+/** Sets (or removes) the attributes on <html>. The default leaves no attribute, so the base CSS stays intact. */
 export function aplicarAccesibilidad(a: PreferenciasAccesibilidad): void {
   const raiz = document.documentElement;
   const poner = (nombre: string, valor: string | null) => {
@@ -28,22 +28,22 @@ export function aplicarAccesibilidad(a: PreferenciasAccesibilidad): void {
   poner("data-density", a.densidad === "compact" ? "compact" : null);
 }
 
-/** Guarda la copia del dispositivo (para el arranque sin parpadeo). Si el almacenamiento falla, no pasa nada. */
+/** Saves the device's copy (for flicker-free startup). If storage fails, nothing happens. */
 export function guardarCopiaAccesibilidad(a: PreferenciasAccesibilidad): void {
   try {
     localStorage.setItem(CLAVE_ACCESIBILIDAD, JSON.stringify(a));
   } catch {
-    /* sin almacenamiento: solo dura mientras la página esté abierta */
+    /* no storage: it lasts only while the page is open */
   }
 }
 
-/** Aplica y guarda la copia, todo junto (lo que se hace al leer la cuenta y al cambiar una opción). */
+/** Applies and saves the copy, all together (what is done on reading the account and on changing an option). */
 export function fijarAccesibilidad(a: PreferenciasAccesibilidad): void {
   aplicarAccesibilidad(a);
   guardarCopiaAccesibilidad(a);
 }
 
-/** Texto que se inserta en el script de arranque: lee la copia y pone los atributos antes del primer pintado. */
+/** Text inserted in the startup script: it reads the copy and sets the attributes before the first paint. */
 export const SCRIPT_ARRANQUE_ACCESIBILIDAD = `
   try {
     var a = JSON.parse(localStorage.getItem("${CLAVE_ACCESIBILIDAD}") || "null");

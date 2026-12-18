@@ -1,4 +1,4 @@
-// Del error del servidor al texto del alta de un servidor externo (BE-6, 6.4).
+// From the server's error to the text of registering an external server.
 import { describe, expect, it } from "vitest";
 import { ErrorFuente } from "@/datos/errores";
 import { traducirError } from "@/datos/http/errores";
