@@ -153,6 +153,57 @@ test.describe("portada", () => {
     await contexto.close();
   });
 
+  test("móvil: las animaciones no se deshacen al subir: se congelan, y al subir más se reinician", async ({
+    browser,
+  }) => {
+    // 2026-12-18: por rendimiento y claridad, subir NO desenvuelve la hoja de ruta ni la pila. Un poco hacia arriba
+    // deja la escena como estaba; subir más la reinicia (el scroll vuelve al principio de la pista, con la escena
+    // fijada, así que no se ve ningún salto de sitio) y al volver a bajar la animación empieza de cero.
+    const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const page = await contexto.newPage();
+    await page.goto("/");
+    await expect(page.locator("#hoja-de-ruta")).toHaveClass(/hoja-fijada/);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(600);
+    const pantallas = async (n: number) => {
+      await page.evaluate((n) => {
+        const pista = document.querySelector<HTMLElement>(".hoja-pista")!;
+        const arriba = parseFloat(pista.style.getPropertyValue("--hoja-top"));
+        const top = pista.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - arriba + n * window.innerHeight, behavior: "instant" });
+      }, n);
+      await page.waitForTimeout(200);
+    };
+    const abiertos = () =>
+      page.evaluate(
+        () =>
+          [
+            ...document.querySelectorAll<HTMLElement>(
+              ".hoja-fijada .sitio-linea > .fase:first-child li",
+            ),
+          ].filter((li) => Number(li.style.opacity) === 1).length,
+      );
+    // Se baja por pasos (como un dedo) hasta que la primera tarjeta tiene todos sus puntos.
+    for (const n of [0.1, 0.3, 0.5, 0.7, 0.9]) await pantallas(n);
+    const lleno = await abiertos();
+    expect(lleno).toBeGreaterThan(0);
+    // Subir un poco (40 px): no desenvuelve nada.
+    await page.evaluate(() => window.scrollBy({ top: -40, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    expect(await abiertos()).toBe(lleno);
+    // Subir más (por pasos): la escena se reinicia (ningún punto abierto) y el scroll queda al principio de la pista.
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(() => window.scrollBy({ top: -60, behavior: "instant" }));
+      await page.waitForTimeout(120);
+    }
+    await page.waitForTimeout(200);
+    expect(await abiertos()).toBe(0);
+    // Y al volver a bajar, la animación se reproduce otra vez.
+    for (const n of [0.3, 0.6, 0.9]) await pantallas(n);
+    expect(await abiertos()).toBeGreaterThan(0);
+    await contexto.close();
+  });
+
   test("móvil: «Hoja de ruta» se queda fija y las tarjetas avanzan con el scroll, y se suelta al final", async ({
     browser,
   }) => {
