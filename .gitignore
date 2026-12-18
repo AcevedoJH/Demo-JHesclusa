@@ -44,7 +44,13 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 
-# despliegue: nunca se suben los secretos ni lo generado al empaquetar los scripts
+# Secrets and generated script bundles are never committed
 /secretos
 /dist-scripts
 
+
+# Planning notes for the demo (private, never published)
+planificacion-demo/
+
+# Local demo (`npm run demo`): its database, secrets and 2FA seeds
+/.demo-data/

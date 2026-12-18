@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { BannerDemo } from "@/componentes/estructura/BannerDemo";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { URL_PUBLICA } from "@/configuracion/sitio";
 import { SCRIPT_ARRANQUE } from "@/lib/preferencias";
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </noscript>
       </head>
       <body>
+        <BannerDemo />
         <Proveedores>{children}</Proveedores>
       </body>
     </html>

@@ -6,6 +6,9 @@
  * acceso; en el siguiente intento vuelve a probar (por si ya se arregló).
  */
 import { registrarAviso } from "./registro";
+import { EnviadorBuzonDemo } from "./demo/buzon";
+import { carpetaDatosDemo, esModoDemo } from "./demo/modo";
+import { sembrarDemo } from "./demo/sembrado";
 import { EnviadorSinProveedor, type EnviadorCorreo } from "./correo/enviador";
 import { EnviadorWorker } from "./correo/enviadorWorker";
 import { LimiteEnvios } from "./formularios/antiSpam";
@@ -47,6 +50,8 @@ async function crearEnviador(
   config: Awaited<ReturnType<typeof iniciarBase>>["config"],
   proveedor: Awaited<ReturnType<typeof iniciarBase>>["proveedor"],
 ): Promise<EnviadorCorreo> {
+  // Demo: nothing is sent, messages go to the local mailbox (`/dev/correos`).
+  if (esModoDemo()) return new EnviadorBuzonDemo();
   if (!config.AVISOS_WORKER_URL) return new EnviadorSinProveedor();
   return new EnviadorWorker({
     urlBase: config.AVISOS_WORKER_URL,
@@ -129,7 +134,8 @@ async function crear(): Promise<Servidor> {
     secretoCsrf: createHmac("sha256", secreto).update("jah:csrf:v1").digest("base64url"),
     claveSello: claveSello(secreto),
     origenPanel: new URL(config.APP_URL).origin,
-    produccion: config.NODE_ENV === "production",
+    // The demo runs over plain http on localhost: no `Secure` / `__Host-` cookies there.
+    produccion: config.NODE_ENV === "production" && !esModoDemo(),
     boveda,
     // El concentrador pide el cliente de cada servidor cuando hace falta (ya con el token descifrado).
     eventos: new ConcentradorEventos((id) => resolverDestinoEventos(servidor, id)),
@@ -139,6 +145,14 @@ async function crear(): Promise<Servidor> {
     social: await crearSocial(proveedor),
     limiteRecuperacion: new LimiteEnvios(3),
   };
+  // Demo: sample data on the first start (does nothing if the owner already exists).
+  if (esModoDemo()) {
+    await sembrarDemo(bd, {
+      secretoAuth: secreto,
+      urlBase: config.APP_URL,
+      carpetaDatos: carpetaDatosDemo(),
+    });
+  }
   // Aviso al arrancar si la administración no exige el JWT de Access (doc 06: debería estar en `on` en producción).
   if (servidor.produccion && config.ACCESS_MODO !== "on") {
     registrarAviso({ mensaje: "access_admin_sin_exigir", modo: config.ACCESS_MODO ?? "off" });

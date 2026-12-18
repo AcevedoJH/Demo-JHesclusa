@@ -12,7 +12,5 @@ e2e
 secretos
 .env
 .env.*
-despliegue.env.ejemplo
-docker-compose.yml
 Dockerfile
 *.log
