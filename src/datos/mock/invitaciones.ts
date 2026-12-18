@@ -9,11 +9,12 @@
  *  - BE-16 bis: `bloqueado@ejemplo.com` es un correo de una cuenta borrada antes. Invitarlo da `correo_bloqueado`
  *    CON la categoría y la fecha (en la demo se es siempre el titular), y el titular puede levantar el bloqueo.
  */
+import { expandirPermisos } from "@/lib/permisos";
 import { ErrorFuente } from "../errores";
 import type { FuenteInvitaciones } from "../fuente";
 import type { Invitacion } from "../tipos";
 import { correoValido } from "@/lib/validaciones";
-import { fechaEnZona, sumarDias } from "@/lib/fechas";
+import { sumarDias } from "@/lib/fechas";
 import { LATENCIA_MS } from "./datosDemo";
 
 export const MAX_PENDIENTES = 10;
@@ -82,7 +83,7 @@ export function crearFuenteInvitacionesMock(
         if (s.permisos.length === 0) throw new ErrorFuente("validacion");
         const fechaValida =
           s.caducaRol === null ||
-          (/^\d{4}-\d{2}-\d{2}$/.test(s.caducaRol) && s.caducaRol > fechaEnZona(reloj()));
+          (!Number.isNaN(Date.parse(s.caducaRol)) && Date.parse(s.caducaRol) > reloj().getTime());
         if (!fechaValida) throw new ErrorFuente("validacion");
       }
       if (invitaciones.filter((x) => x.estado === "pending").length >= MAX_PENDIENTES) {
@@ -99,7 +100,7 @@ export function crearFuenteInvitacionesMock(
         caduca: sumarDias(reloj(), s.dias),
         envios: 1,
         rol: s.rol,
-        permisos: s.rol === "admin" ? [...new Set(s.permisos)] : [],
+        permisos: s.rol === "admin" ? expandirPermisos(s.permisos) : [],
         caducaRol: s.rol === "admin" ? s.caducaRol : null,
       };
       invitaciones.unshift(invitacion);

@@ -6,6 +6,7 @@
  *  - un administrador necesita al menos un permiso y la verificación en dos pasos,
  *  - la fecha de caducidad del rol, si se pone, tiene que ser futura.
  */
+import { expandirPermisos } from "@/lib/permisos";
 import { ErrorFuente } from "../errores";
 import type { FuenteUsuarios } from "../fuente";
 import type {
@@ -17,7 +18,7 @@ import type {
   UsuarioListado,
 } from "../tipos";
 import { CATEGORIAS_MODERACION } from "@/lib/categoriasModeracion";
-import { fechaEnZona, sumarDias } from "@/lib/fechas";
+import { sumarDias } from "@/lib/fechas";
 import { LATENCIA_MS } from "./datosDemo";
 
 export interface OpcionesUsuariosMock {
@@ -88,14 +89,14 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
   // Dos administradores delegados de ejemplo (uno con caducidad) y el titular.
   Object.assign(usuarios[3], {
     rol: "admin",
-    permisos: ["moderation"],
-    caducaRol: sumarDias(ahora, 60),
+    permisos: ["moderation_view", "moderation_manage"],
+    caducaRol: new Date(ahora.getTime() + 60 * 86_400_000).toISOString(),
     tiene2FA: true, // quien es administrador ya tiene la verificación en dos pasos
     metodo2FA: "totp", // y con aplicación: el correo no vale para administrar
   });
   Object.assign(usuarios[8], {
     rol: "admin",
-    permisos: ["invitations"],
+    permisos: ["invitations_send", "invitations_manage"],
     tiene2FA: true,
     metodo2FA: "totp",
   });
@@ -104,7 +105,14 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
     nombre: "Titular",
     correo: "titular@ejemplo.com",
     rol: "owner",
-    permisos: ["invitations", "moderation"],
+    permisos: [
+      "users_view",
+      "users_manage",
+      "moderation_view",
+      "moderation_manage",
+      "invitations_send",
+      "invitations_manage",
+    ],
     caducaRol: null,
     estado: "active",
     avisos: 0,
@@ -178,6 +186,7 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
       return structuredClone({
         ...u,
         esUno: u.rol === "owner",
+        gestionable: u.rol === "user",
         avisoInactividadEn: null,
         medidas: historial.get(id) ?? [],
         declaraciones: [],
@@ -326,13 +335,13 @@ export function crearFuenteUsuariosMock(opciones: OpcionesUsuariosMock = {}): Fu
 
       if (cambio.permisos.length === 0) throw new ErrorFuente("validacion");
       if (!u.tiene2FA) throw new ErrorFuente("sin_2fa");
-      // La caducidad, si se indica, debe ser una fecha futura (mañana o después).
+      // La caducidad, si se indica, debe ser un momento futuro (fecha y hora).
       const fechaValida =
         cambio.caduca === null ||
-        (/^\d{4}-\d{2}-\d{2}$/.test(cambio.caduca) && cambio.caduca > fechaEnZona(reloj()));
+        (!Number.isNaN(Date.parse(cambio.caduca)) && Date.parse(cambio.caduca) > reloj().getTime());
       if (!fechaValida) throw new ErrorFuente("validacion");
       u.rol = "admin";
-      u.permisos = [...new Set(cambio.permisos)];
+      u.permisos = expandirPermisos(cambio.permisos);
       u.caducaRol = cambio.caduca;
       return structuredClone(u);
     },

@@ -29,6 +29,8 @@ import { conciliarPausaPersona } from "../moderacion/pausa";
 import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { decidir, type Aplicada, type Medida, type TipoMedida } from "../moderacion/transiciones";
 import { autorizar } from "./manejadoresCola";
+import { esCuentaDeAdministracion } from "./manejadoresUsuarios";
+import { exigirPermiso } from "./permisosAdmin";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import { ipDe, json, leerJson, type Parametros, type Servidor } from "./contexto";
 
@@ -55,9 +57,17 @@ const Borrar = z
 
 type Persona = typeof user.$inferSelect;
 
-async function exigirTitular(req: Request, srv: Servidor) {
-  const a = await autorizar(req, srv);
-  if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
+/**
+ * Quién puede aplicar la medida: suspender y reactivar, el titular o un delegado con `users_manage`; bloquear y
+ * borrar, SOLO el titular (nunca se delega, ni con permiso). Con contraseña reciente en todos los casos.
+ */
+async function exigirActor(req: Request, srv: Servidor, tipo: TipoMedida) {
+  const a =
+    tipo === "suspend" || tipo === "reactivate"
+      ? await exigirPermiso(req, srv, "users_manage")
+      : await autorizar(req, srv);
+  if ((tipo === "block" || tipo === "delete") && a.rol !== "owner")
+    throw new ErrorHttp(403, "forbidden");
   // Confirmación de contraseña reciente, y se gasta: una medida por confirmación.
   if (!reautenticadaReciente(a.sesion)) throw new ErrorHttp(403, "reauth_required");
   return a;
@@ -125,7 +135,7 @@ async function aplicar(
   tipo: TipoMedida,
   esquema: z.ZodType<Record<string, unknown>>,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirActor(req, srv, tipo);
   const cuerpo = await leerJson(req, esquema);
   const id = p.id ?? "";
   if (id.length < 1 || id.length > 200) throw noEncontrado();
@@ -135,6 +145,9 @@ async function aplicar(
   // 1) Lectura previa (sin bloquear): 404, confirmación del correo y, si borra, la baja de lo que tenga en el MCP.
   const [previa] = await srv.bd.select().from(user).where(eq(user.id, id));
   if (!previa) throw noEncontrado();
+  // Un delegado no toca a otros administradores ni al titular (solo el titular puede).
+  if (a.rol !== "owner" && (await esCuentaDeAdministracion(srv.bd, previa)))
+    throw new ErrorHttp(403, "forbidden");
   const previaDecision = decidirSobre(previa, a.idUsuario, medida, ahora);
   if (!previaDecision.ok) throw errorDe(previaDecision);
   if (tipo === "block" || tipo === "delete") {
@@ -158,6 +171,8 @@ async function aplicar(
     await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
     const [persona] = await tx.select().from(user).where(eq(user.id, id)).for("update");
     if (!persona) throw noEncontrado();
+    if (a.rol !== "owner" && (await esCuentaDeAdministracion(tx as unknown as Bd, persona)))
+      throw new ErrorHttp(403, "forbidden");
     // Se vuelve a decidir con la fila ya bloqueada: si otra medida llegó antes, aquí se ve su efecto (409).
     const d = decidirSobre(persona, a.idUsuario, medida, ahora);
     if (!d.ok) throw errorDe(d);

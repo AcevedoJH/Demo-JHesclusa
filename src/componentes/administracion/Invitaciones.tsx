@@ -16,6 +16,8 @@ import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { ModalConfirmar } from "@/componentes/ui/ModalConfirmar";
 import { useConfirmaciones } from "@/componentes/cuenta/useConfirmaciones";
 import { ErrorFuente } from "@/datos/errores";
+import { useUsuarioActual } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import { useDatos } from "@/datos/fuente";
 import type { EstadoInvitacion, Invitacion, ListaInvitaciones } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
@@ -46,6 +48,9 @@ export function Invitaciones() {
   const datos = useDatos();
   const avisar = useAviso();
   const textoRol = useTextoRol();
+  // «Solo invitar» crea y reenvía; regenerar el código, revocar y borrar piden «invitar y gestionar».
+  const yo = useUsuarioActual();
+  const puedeGestionar = !!yo && cumple(yo, "invitations_manage");
   const [lista, setLista] = useState<ListaInvitaciones | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
@@ -203,33 +208,46 @@ export function Invitaciones() {
                       >
                         {t("invResend")}
                       </Boton>
-                      <Boton
-                        pequeno
-                        aria-label={t("invActionsFor", { accion: t("invRegen"), correo: i.correo })}
-                        onClick={() =>
-                          accion(async () => {
-                            const r = await datos.invitaciones.regenerar(i.id);
-                            setCodigo({ valor: r.codigo, enlace: null, mensaje: "invRegenToast" });
-                          })
-                        }
-                      >
-                        {t("invRegen")}
-                      </Boton>
-                      <Boton
-                        pequeno
-                        variante="danger"
-                        aria-label={t("invActionsFor", {
-                          accion: t("invRevoke"),
-                          correo: i.correo,
-                        })}
-                        onClick={() => (pedir("revocarInvitacion") ? setARevocar(i) : revocar(i))}
-                      >
-                        {t("invRevoke")}
-                      </Boton>
+                      {puedeGestionar && (
+                        <>
+                          <Boton
+                            pequeno
+                            aria-label={t("invActionsFor", {
+                              accion: t("invRegen"),
+                              correo: i.correo,
+                            })}
+                            onClick={() =>
+                              accion(async () => {
+                                const r = await datos.invitaciones.regenerar(i.id);
+                                setCodigo({
+                                  valor: r.codigo,
+                                  enlace: null,
+                                  mensaje: "invRegenToast",
+                                });
+                              })
+                            }
+                          >
+                            {t("invRegen")}
+                          </Boton>
+                          <Boton
+                            pequeno
+                            variante="danger"
+                            aria-label={t("invActionsFor", {
+                              accion: t("invRevoke"),
+                              correo: i.correo,
+                            })}
+                            onClick={() =>
+                              pedir("revocarInvitacion") ? setARevocar(i) : revocar(i)
+                            }
+                          >
+                            {t("invRevoke")}
+                          </Boton>
+                        </>
+                      )}
                     </div>
                   )}
                   {/* Revocadas, caducadas y usadas: solo se pueden borrar (limpiar la lista). No se reactivan. */}
-                  {i.estado !== "pending" && (
+                  {i.estado !== "pending" && puedeGestionar && (
                     <Boton
                       pequeno
                       variante="danger"

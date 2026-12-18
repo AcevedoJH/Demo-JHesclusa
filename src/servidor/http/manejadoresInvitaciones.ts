@@ -21,6 +21,7 @@ import { huellaCorreo, normalizarCorreo } from "../moderacion/huellaCorreo";
 import { cadenaLimpia } from "../moderacion/texto";
 import { generarCodigo, generarToken, hashToken, hmacCodigo } from "../invitaciones/credenciales";
 import { mensajeInvitacion } from "../invitaciones/mensaje";
+import { expandirPermisos, PERMISOS_ADMIN } from "../admin/permisos";
 import { exigirPermiso } from "./permisosAdmin";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import {
@@ -41,8 +42,14 @@ export const MAX_REENVIOS = 3;
 export const ESPERA_REENVIO_MS = 10 * 60_000;
 const DIA_MS = 86_400_000;
 
-/** Titular o delegado con el permiso `invitations` vigente (BE-13). */
-const exigirInvitaciones = (req: Request, srv: Servidor) => exigirPermiso(req, srv, "invitations");
+/**
+ * Titular o delegado con permiso vigente (BE-13). Dos niveles (18/12/2026): `invitations_send` = ver la lista, crear
+ * (SOLO invitaciones de usuario normal) y reenviar; `invitations_manage` = además regenerar el código, revocar y borrar.
+ */
+const exigirEnviar = (req: Request, srv: Servidor) =>
+  exigirPermiso(req, srv, "invitations_send", "invitations_manage");
+const exigirGestionar = (req: Request, srv: Servidor) =>
+  exigirPermiso(req, srv, "invitations_manage");
 
 type Fila = typeof invitaciones.$inferSelect;
 
@@ -56,21 +63,20 @@ const aApi = (f: Fila) => ({
   sends: f.envios,
   role: f.rol,
   permissions: f.permisosAdmin,
-  role_expires_on: f.adminCaducaEn ? f.adminCaducaEn.toISOString().slice(0, 10) : null,
+  // Momento exacto (ISO, con hora) en que caducan los permisos del administrador invitado; `null` = no caducan.
+  role_expires_at: f.adminCaducaEn ? f.adminCaducaEn.toISOString() : null,
 });
 
-const Fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** Instante ISO con zona (`2026-12-18T15:30:00.000Z`): la hora local la convierte el navegador. */
+const Instante = z.string().datetime({ offset: true });
 const Crear = z
   .object({
     email: z.string().trim().min(3).max(254).email(),
     note: cadenaLimpia(z.string().max(200)).default(""),
     days: z.number().int().min(1).max(7),
     role: z.enum(["user", "admin"]),
-    permissions: z
-      .array(z.enum(["moderation", "invitations"]))
-      .max(2)
-      .default([]),
-    role_expires_on: Fecha.nullable().default(null),
+    permissions: z.array(z.enum(PERMISOS_ADMIN)).max(PERMISOS_ADMIN.length).default([]),
+    role_expires_at: Instante.nullable().default(null),
   })
   .strict();
 
@@ -129,7 +135,7 @@ async function entregar(srv: Servidor, req: Request, f: Fila, token: string) {
 }
 
 export async function invitacionesListar(req: Request, srv: Servidor): Promise<Response> {
-  await exigirInvitaciones(req, srv);
+  await exigirEnviar(req, srv);
   await caducarVencidas(srv);
   const filas = await srv.bd
     .select()
@@ -139,7 +145,7 @@ export async function invitacionesListar(req: Request, srv: Servidor): Promise<R
 }
 
 export async function invitacionCrear(req: Request, srv: Servidor): Promise<Response> {
-  const a = await exigirInvitaciones(req, srv);
+  const a = await exigirEnviar(req, srv);
   const c = await leerJson(req, Crear);
   // Nadie se asciende solo (doc 20 §3.10, regla 3): invitar a un ADMINISTRADOR es cosa del titular.
   if (c.role === "admin" && a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
@@ -148,10 +154,10 @@ export async function invitacionCrear(req: Request, srv: Servidor): Promise<Resp
   if (c.role === "admin" && c.permissions.length === 0)
     throw validacion([{ field: "permissions", code: "too_small" }]);
   let adminCaducaEn: Date | null = null;
-  if (c.role === "admin" && c.role_expires_on !== null) {
-    adminCaducaEn = new Date(`${c.role_expires_on}T23:59:59.999Z`);
+  if (c.role === "admin" && c.role_expires_at !== null) {
+    adminCaducaEn = new Date(c.role_expires_at);
     if (Number.isNaN(adminCaducaEn.getTime()) || adminCaducaEn.getTime() <= Date.now())
-      throw validacion([{ field: "role_expires_on", code: "invalid_date" }]);
+      throw validacion([{ field: "role_expires_at", code: "invalid_date" }]);
   }
 
   await caducarVencidas(srv);
@@ -208,7 +214,7 @@ export async function invitacionCrear(req: Request, srv: Servidor): Promise<Resp
       tokenHash: hashToken(token),
       codigoHmac: hmacCodigo(srv.claveSello, id, codigo),
       rol: c.role,
-      permisosAdmin: c.role === "admin" ? c.permissions : [],
+      permisosAdmin: c.role === "admin" ? expandirPermisos(c.permissions) : [],
       adminCaducaEn,
       creadaPor: a.idUsuario,
       caducaEn: new Date(Date.now() + c.days * DIA_MS),
@@ -232,7 +238,7 @@ export async function invitacionReenviar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirInvitaciones(req, srv);
+  const a = await exigirEnviar(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   if (f.estado !== "pending") throw new ErrorHttp(409, "invalid_state");
@@ -269,7 +275,7 @@ export async function invitacionRegenerarCodigo(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirInvitaciones(req, srv);
+  const a = await exigirGestionar(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   if (f.estado !== "pending") throw new ErrorHttp(409, "invalid_state");
@@ -295,7 +301,7 @@ export async function invitacionRevocar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirInvitaciones(req, srv);
+  const a = await exigirGestionar(req, srv);
   const f = await cargar(srv, p.id ?? "");
   // Revocar una ya usada no tendría sentido (la cuenta existe); una caducada o revocada, tampoco. Solo pendientes.
   const [g] = await srv.bd
@@ -326,7 +332,7 @@ export async function invitacionBorrar(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirInvitaciones(req, srv);
+  const a = await exigirGestionar(req, srv);
   await caducarVencidas(srv);
   const f = await cargar(srv, p.id ?? "");
   // El estado se vuelve a comprobar en el propio DELETE: si otra petición la cambió entre medias, no se borra.

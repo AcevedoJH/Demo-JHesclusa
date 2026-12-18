@@ -23,6 +23,8 @@ import { Campo } from "@/componentes/ui/Campo";
 import { Modal } from "@/componentes/ui/Modal";
 import { ErrorFuente } from "@/datos/errores";
 import { useDatos } from "@/datos/fuente";
+import { useUsuarioActual } from "@/datos/sesion";
+import { cumple } from "@/lib/permisos";
 import type { PermisoAdmin, ResultadoMedida, UsuarioListado } from "@/datos/tipos";
 import { RegistroCuenta } from "./RegistroCuenta";
 import { ReiniciarDosFactores } from "./ReiniciarDosFactores";
@@ -60,6 +62,11 @@ function Formulario({
   const datos = useDatos();
   const avisar = useAviso();
   const idTipo = useId();
+  // Qué puede hacer QUIEN MIRA (el servidor lo vuelve a comprobar en cada acción): solo el titular cambia roles, y un
+  // delegado actúa únicamente sobre cuentas normales y con «gestionar» en Usuarios.
+  const yo = useUsuarioActual();
+  const esTitular = yo?.rol === "owner";
+  const puedeActuar = !!yo && (esTitular || (cumple(yo, "users_manage") && usuario.rol === "user"));
 
   const [esAdmin, setEsAdmin] = useState(usuario.rol === "admin");
   const [permisos, setPermisos] = useState<PermisoAdmin[]>(usuario.permisos);
@@ -101,11 +108,13 @@ function Formulario({
   return (
     <>
       <form onSubmit={guardar} noValidate>
-        <p className="small" style={{ margin: "0 0 4px" }}>
-          <b>{t("profFullLbl")}</b>:{" "}
-          {usuario.nombreCompleto ?? <span className="muted">{t("profFullMissing")}</span>}{" "}
-          <span className="muted">({t("usrFullOnlyMod")})</span>
-        </p>
+        {esTitular && (
+          <p className="small" style={{ margin: "0 0 4px" }}>
+            <b>{t("profFullLbl")}</b>:{" "}
+            {usuario.nombreCompleto ?? <span className="muted">{t("profFullMissing")}</span>}{" "}
+            <span className="muted">({t("usrFullOnlyMod")})</span>
+          </p>
+        )}
         <p className="small" style={{ margin: "0 0 4px" }}>
           <b>{t("email")}</b>: <span className="mono">{usuario.correo}</span>
         </p>
@@ -121,75 +130,94 @@ function Formulario({
           {t("usrPrivacy")}
         </Alerta>
 
-        <div className="form">
-          <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
-            <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
-              {t("invType")}
+        {!esTitular && (
+          <>
+            {!puedeActuar && (
+              <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
+                {t(usuario.rol !== "user" ? "usrAdminAccount" : "usrReadOnly")}
+              </Alerta>
+            )}
+            <div className="actions" style={{ border: 0, marginTop: 12 }}>
+              <Boton type="button" onClick={onCerrar}>
+                {t("cancel")}
+              </Boton>
             </div>
-            <div className="check">
-              <input
-                id={`${idTipo}-user`}
-                type="radio"
-                name={`${idTipo}-tipo`}
-                checked={!esAdmin}
-                onChange={() => setEsAdmin(false)}
-              />
-              <label htmlFor={`${idTipo}-user`}>
-                <b>{t("roleUser")}</b>
-              </label>
+          </>
+        )}
+
+        {esTitular && (
+          <div className="form">
+            <div role="radiogroup" aria-labelledby={`${idTipo}-t`}>
+              <div id={`${idTipo}-t`} style={{ fontWeight: 600, marginBottom: 4 }}>
+                {t("invType")}
+              </div>
+              <div className="check">
+                <input
+                  id={`${idTipo}-user`}
+                  type="radio"
+                  name={`${idTipo}-tipo`}
+                  checked={!esAdmin}
+                  onChange={() => setEsAdmin(false)}
+                />
+                <label htmlFor={`${idTipo}-user`}>
+                  <b>{t("roleUser")}</b>
+                </label>
+              </div>
+              <div className="check">
+                <input
+                  id={`${idTipo}-admin`}
+                  type="radio"
+                  name={`${idTipo}-tipo`}
+                  checked={esAdmin}
+                  onChange={() => setEsAdmin(true)}
+                />
+                <label htmlFor={`${idTipo}-admin`}>
+                  <b>{t("roleAdminDeleg")}</b>
+                </label>
+              </div>
             </div>
-            <div className="check">
-              <input
-                id={`${idTipo}-admin`}
-                type="radio"
-                name={`${idTipo}-tipo`}
-                checked={esAdmin}
-                onChange={() => setEsAdmin(true)}
-              />
-              <label htmlFor={`${idTipo}-admin`}>
-                <b>{t("roleAdminDeleg")}</b>
-              </label>
-            </div>
+
+            {esAdmin && (
+              <CamposPermisos
+                permisos={permisos}
+                onPermisos={setPermisos}
+                caduca={caduca}
+                onCaduca={setCaduca}
+              >
+                {falta2FA && (
+                  <Alerta tipo="warn" style={{ margin: "8px 0 0" }}>
+                    {t("perm2faMissing")}
+                  </Alerta>
+                )}
+              </CamposPermisos>
+            )}
+
+            <Campo
+              etiqueta={t("msPw")}
+              type="password"
+              autoComplete="current-password"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+            />
+
+            {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}
           </div>
+        )}
 
-          {esAdmin && (
-            <CamposPermisos
-              permisos={permisos}
-              onPermisos={setPermisos}
-              caduca={caduca}
-              onCaduca={setCaduca}
-            >
-              {falta2FA && (
-                <Alerta tipo="warn" style={{ margin: "8px 0 0" }}>
-                  {t("perm2faMissing")}
-                </Alerta>
-              )}
-            </CamposPermisos>
-          )}
-
-          <Campo
-            etiqueta={t("msPw")}
-            type="password"
-            autoComplete="current-password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-          />
-
-          {error && error !== "perm2faMissing" && <Alerta tipo="err">{t(error)}</Alerta>}
-        </div>
-
-        <div className="actions" style={{ border: 0, marginTop: 12 }}>
-          <Boton type="button" onClick={onCerrar}>
-            {t("cancel")}
-          </Boton>
-          <Boton variante="primary" type="submit" alFinal disabled={!puedeGuardar}>
-            {t("usrSave")}
-          </Boton>
-        </div>
+        {esTitular && (
+          <div className="actions" style={{ border: 0, marginTop: 12 }}>
+            <Boton type="button" onClick={onCerrar}>
+              {t("cancel")}
+            </Boton>
+            <Boton variante="primary" type="submit" alFinal disabled={!puedeGuardar}>
+              {t("usrSave")}
+            </Boton>
+          </div>
+        )}
       </form>
       {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
-      <ReiniciarDosFactores usuario={usuario} onReiniciado={onGuardado} />
-      <RegistroCuenta id={usuario.id} />
+      {puedeActuar && <ReiniciarDosFactores usuario={usuario} onReiniciado={onGuardado} />}
+      {puedeActuar && <RegistroCuenta id={usuario.id} />}
       <SeccionMedidas usuario={usuario} onMedida={onMedida} onSenales={onSenales} />
     </>
   );

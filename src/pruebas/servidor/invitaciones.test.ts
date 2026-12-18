@@ -40,7 +40,7 @@ const cuerpo = (extra: Record<string, unknown> = {}) => ({
   days: 7,
   role: "user",
   permissions: [],
-  role_expires_on: null,
+  role_expires_at: null,
   ...extra,
 });
 const crear = (extra?: Record<string, unknown>) =>
@@ -110,7 +110,11 @@ describe("crear una invitación", () => {
       { days: 2.5 },
       { email: "no-es-correo" },
       { role: "admin", permissions: [] },
-      { role: "admin", permissions: ["moderation"], role_expires_on: "2020-01-01" },
+      {
+        role: "admin",
+        permissions: ["moderation_manage"],
+        role_expires_at: "2020-01-01T00:00:00.000Z",
+      },
       { role: "admin", permissions: ["todo"] },
       { note: "x".repeat(201) },
       { note: "con\u0000nulo" },
@@ -125,14 +129,14 @@ describe("crear una invitación", () => {
   it("un delegado se guarda con sus permisos y la caducidad de su rol", async () => {
     const r = await crear({
       role: "admin",
-      permissions: ["moderation"],
-      role_expires_on: "2999-01-01",
+      permissions: ["moderation_manage"],
+      role_expires_at: "2999-01-01T00:00:00.000Z",
     });
     expect(r.status).toBe(201);
     expect(r.cuerpo.invitation).toMatchObject({
       role: "admin",
-      permissions: ["moderation"],
-      role_expires_on: "2999-01-01",
+      permissions: ["moderation_view", "moderation_manage"],
+      role_expires_at: "2999-01-01T00:00:00.000Z",
     });
   });
 

@@ -106,7 +106,7 @@ describe("listado", () => {
         "pending_evasion_signals",
         "permissions",
         "role",
-        "role_expires_on",
+        "role_expires_at",
         "status",
         "two_factor_enabled",
         "two_factor_method",

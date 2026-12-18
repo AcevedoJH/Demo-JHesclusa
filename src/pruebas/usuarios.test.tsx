@@ -6,10 +6,11 @@ import { Usuarios } from "@/componentes/administracion/Usuarios";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { TITULAR_PRUEBA } from "./usuariosPrueba";
 
 function renderizar() {
   return render(
-    <Proveedores>
+    <Proveedores usuarioInicial={TITULAR_PRUEBA}>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <Usuarios />
       </ProveedorDatos>
@@ -151,15 +152,19 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     expect(guardar).toBeDisabled(); // falta la contraseña
     await usuario.type(within(modal).getByLabelText("Tu contraseña"), "mi-clave");
     expect(guardar).toBeEnabled();
-    await usuario.click(within(modal).getByRole("button", { name: "1 mes" }));
-    expect((within(modal).getByLabelText(/caduca el/) as HTMLInputElement).value).toMatch(
+    await usuario.selectOptions(within(modal).getByLabelText("El permiso caduca en:"), "1 mes");
+    await usuario.selectOptions(
+      within(modal).getByLabelText("El permiso caduca en:"),
+      "Personalizar",
+    );
+    expect((within(modal).getByLabelText("Fecha") as HTMLInputElement).value).toMatch(
       /^\d{4}-\d{2}-\d{2}$/,
     );
     await usuario.click(guardar);
     expect(await screen.findByText("Permisos guardados")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Administrador \(Moderación · hasta \d{4}-\d{2}-\d{2}\)/),
+      screen.getByText(/Administrador \(Moderación \(gestionar\) · hasta .+\)/),
     ).toBeInTheDocument();
   });
 
@@ -204,12 +209,17 @@ describe("Usuarios: gestionar permisos de administrador", () => {
 
   it("«Sin caducidad» vacía la fecha y «Cancelar» cierra sin guardar nada", async () => {
     const { usuario, modal } = await gestionar("luis.lopez@", "Luis López");
-    const fecha = within(modal).getByLabelText(/caduca el/) as HTMLInputElement;
+    const fecha = within(modal).getByLabelText("Fecha") as HTMLInputElement;
     expect(fecha.value).not.toBe("");
-    await usuario.click(within(modal).getByRole("button", { name: "Sin caducidad" }));
-    expect(fecha.value).toBe("");
+    await usuario.selectOptions(
+      within(modal).getByLabelText("El permiso caduca en:"),
+      "Sin caducidad",
+    );
+    expect(within(modal).queryByLabelText("Fecha")).toBeNull();
     await usuario.click(within(modal).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByText(/Administrador \(Moderación · hasta/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Administrador \(Moderación \(gestionar\) · hasta/),
+    ).toBeInTheDocument();
   });
 });

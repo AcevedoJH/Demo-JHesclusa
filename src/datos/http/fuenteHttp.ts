@@ -1043,7 +1043,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         await c.pedir({
           metodo: "PUT",
           ruta: `${API}/admin/users/${id}/admin-role`,
-          cuerpo: { role: cambio.rol, permissions: cambio.permisos, expires_on: cambio.caduca },
+          cuerpo: { role: cambio.rol, permissions: cambio.permisos, expires_at: cambio.caduca },
           esquema: EsquemaUsuarioListado,
         }),
       );
@@ -1186,7 +1186,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             days: s.dias,
             role: s.rol,
             permissions: s.permisos,
-            role_expires_on: s.caducaRol,
+            role_expires_at: s.caducaRol,
           },
           idempotente: true, // el código solo se ve una vez
           esquema: EsquemaInvitacionConCodigo,

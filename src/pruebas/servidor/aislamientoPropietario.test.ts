@@ -68,7 +68,7 @@ beforeEach(async () => {
     days: 7,
     role: "user",
     permissions: [],
-    role_expires_on: null,
+    role_expires_at: null,
   });
   const mail = buzon.find((x) => x.para === CORREO_INTRUSA && x.tipo === "invitation")!;
   const enlace = /https?:\/\/\S+/.exec(mail.texto)![0];

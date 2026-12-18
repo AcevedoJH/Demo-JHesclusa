@@ -3,13 +3,28 @@
  * Texto plano + HTML con la marca; sin enlaces largos (solo el botón al panel) ni datos de nadie más.
  */
 import type { MensajeCorreo } from "./enviador";
+import { fechaHoraCorreo } from "./fechaHora";
 import { correoHtml } from "./plantillaHtml";
 
 type Idioma = "es" | "en";
 
 const NOMBRES: Record<Idioma, Record<string, string>> = {
-  es: { moderation: "Moderación (denuncias)", invitations: "Invitaciones" },
-  en: { moderation: "Moderation (reports)", invitations: "Invitations" },
+  es: {
+    users_view: "Usuarios: solo ver",
+    users_manage: "Usuarios: ver y gestionar (suspender, reactivar, 2FA)",
+    moderation_view: "Moderación: solo ver",
+    moderation_manage: "Moderación: ver y gestionar (decidir y responder)",
+    invitations_send: "Invitaciones: solo invitar",
+    invitations_manage: "Invitaciones: invitar y gestionar (revocar y borrar)",
+  },
+  en: {
+    users_view: "Users: view only",
+    users_manage: "Users: view and manage (suspend, reactivate, 2FA)",
+    moderation_view: "Moderation: view only",
+    moderation_manage: "Moderation: view and manage (decide and reply)",
+    invitations_send: "Invitations: invite only",
+    invitations_manage: "Invitations: invite and manage (revoke and delete)",
+  },
 };
 
 export interface DatosRolAdmin {
@@ -21,11 +36,15 @@ export interface DatosRolAdmin {
   origen: string;
 }
 
-const dia = (d: Date) => d.toISOString().slice(0, 10);
-
 export function mensajeRolAdmin(d: DatosRolAdmin): MensajeCorreo {
   const es = d.idioma !== "en";
-  const lista = (d.permisos ?? []).map((p) => NOMBRES[d.idioma][p] ?? p);
+  // Solo se nombra el nivel más alto de cada área (el de abajo va implícito).
+  const todos = d.permisos ?? [];
+  const lista = todos
+    .filter((p) => !(p === "users_view" && todos.includes("users_manage")))
+    .filter((p) => !(p === "moderation_view" && todos.includes("moderation_manage")))
+    .filter((p) => !(p === "invitations_send" && todos.includes("invitations_manage")))
+    .map((p) => NOMBRES[d.idioma][p] ?? p);
   const base = { para: d.para, tipo: "moderation" as const, idioma: d.idioma };
   if (d.permisos === null) {
     const asunto = es
@@ -55,8 +74,8 @@ export function mensajeRolAdmin(d: DatosRolAdmin): MensajeCorreo {
       : `The owner has given you these permissions: ${lista.join(", ")}.`,
     d.caducaEn
       ? es
-        ? `Valen hasta el ${dia(d.caducaEn)} (inclusive).`
-        : `They are valid until ${dia(d.caducaEn)} (inclusive).`
+        ? `Valen hasta el ${fechaHoraCorreo(d.caducaEn, "es")}.`
+        : `They are valid until ${fechaHoraCorreo(d.caducaEn, "en")}.`
       : es
         ? "No tienen fecha de caducidad; el titular puede quitarlos cuando quiera."
         : "They have no expiry date; the owner can remove them at any time.",

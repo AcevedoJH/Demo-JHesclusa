@@ -731,7 +731,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
       ruta: "/admin/invitations",
       texto: { es: "Ir a «Invitaciones»", en: "Go to “Invitations”" },
     },
-    requiere: "invitations",
+    requiere: "invitations_send",
   },
   {
     id: "moderacion",
@@ -758,7 +758,7 @@ export const ARTICULOS_AYUDA: readonly ArticuloAyuda[] = [
       ruta: "/admin/moderation",
       texto: { es: "Ir a «Moderación»", en: "Go to “Moderation”" },
     },
-    requiere: "moderation",
+    requiere: "moderation_view",
   },
   {
     id: "usuarios-permisos",

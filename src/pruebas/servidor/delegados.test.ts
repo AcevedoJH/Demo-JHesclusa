@@ -44,8 +44,8 @@ const invitar = (c: ClientePrueba, email: string, role: "user" | "admin" = "user
     note: "",
     days: 7,
     role,
-    permissions: role === "admin" ? ["moderation"] : [],
-    role_expires_on: null,
+    permissions: role === "admin" ? ["moderation_manage"] : [],
+    role_expires_at: null,
   });
 
 beforeEach(async () => {
@@ -111,7 +111,7 @@ describe("delegados: quién entra a qué", () => {
   });
 
   it("con `invitations`: entra a invitaciones y a nada más", async () => {
-    await dar(["invitations"]);
+    await dar(["invitations_manage"]);
     expect(await estado(delegada, LISTA_INVITACIONES)).toBe(200);
     const fallos: string[] = [];
     for (const k of rutasAdmin) {
@@ -122,7 +122,7 @@ describe("delegados: quién entra a qué", () => {
   });
 
   it("con `moderation`: entra a denuncias y a nada más", async () => {
-    await dar(["moderation"]);
+    await dar(["moderation_manage"]);
     expect(await estado(delegada, LISTA_DENUNCIAS)).toBe(200);
     const fallos: string[] = [];
     for (const k of rutasAdmin) {
@@ -133,7 +133,7 @@ describe("delegados: quién entra a qué", () => {
   });
 
   it("con los dos permisos tampoco entra a Usuarios, medidas, externos ni retención (solo titular)", async () => {
-    await dar(["moderation", "invitations"]);
+    await dar(["moderation_manage", "invitations_manage"]);
     const fallos: string[] = [];
     for (const k of rutasAdmin) {
       if (DE_MODERACION(k) || DE_INVITACIONES(k)) continue;
@@ -143,18 +143,18 @@ describe("delegados: quién entra a qué", () => {
   });
 
   it("el permiso no vale sin 2FA", async () => {
-    await dar(["invitations"]);
+    await dar(["invitations_manage"]);
     await bd.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, idDelegada));
     expect(await estado(delegada, LISTA_INVITACIONES)).toBe(403);
   });
 
   it("caducado: 403 sin esperar a nada (se evalúa en cada petición)", async () => {
-    await dar(["invitations"], new Date(Date.now() + 60_000));
+    await dar(["invitations_manage"], new Date(Date.now() + 60_000));
     expect(await estado(delegada, LISTA_INVITACIONES)).toBe(200);
     await revocarPermisos(bd, idDelegada, idTitular);
     await concederPermisos(bd, {
       userId: idDelegada,
-      permisos: ["invitations"],
+      permisos: ["invitations_manage"],
       por: idTitular,
       caducaEn: new Date(Date.now() - 1000),
     });
@@ -162,7 +162,7 @@ describe("delegados: quién entra a qué", () => {
   });
 
   it("revocado: con la MISMA sesión abierta, el siguiente clic ya da 403", async () => {
-    await dar(["invitations"]);
+    await dar(["invitations_manage"]);
     expect(await estado(delegada, LISTA_INVITACIONES)).toBe(200);
     await revocarPermisos(bd, idDelegada, idTitular);
     expect(await estado(delegada, LISTA_INVITACIONES)).toBe(403);
@@ -171,7 +171,7 @@ describe("delegados: quién entra a qué", () => {
 
 describe("nadie se asciende solo", () => {
   it("un delegado de invitaciones puede invitar a un usuario normal, pero NO a un administrador", async () => {
-    await dar(["invitations"]);
+    await dar(["invitations_manage"]);
     expect((await invitar(delegada, "otra@ejemplo.com", "user")).status).toBe(201);
     expect((await invitar(delegada, "admin2@ejemplo.com", "admin")).status).toBe(403);
   });
@@ -183,7 +183,7 @@ describe("nadie se asciende solo", () => {
 
 describe("BE-16 bis · levantar el bloqueo de un correo NO es delegable", () => {
   it("un delegado con TODOS los permisos: ni ve la categoría del bloqueo ni puede levantarlo (403, sin cambios)", async () => {
-    await dar(["moderation", "invitations"]);
+    await dar(["moderation_manage", "invitations_manage"]);
     await bd
       .insert(correosBloqueados)
       .values({ huella: huellaCorreo(srv.claveSello, "malo@gmail.com"), categoria: "fraud" });

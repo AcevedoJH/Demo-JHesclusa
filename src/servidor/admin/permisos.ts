@@ -14,11 +14,43 @@ import { and, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { adminGrants } from "../bd/esquema";
 import type { Bd } from "../bd/tipos";
 
-export const PERMISOS_ADMIN = ["moderation", "invitations"] as const;
+/**
+ * Permisos por ÁREA y NIVEL (18/12/2026): en cada área, un nivel «bajo» (solo ver / solo invitar) y uno «alto»
+ * (gestionar). «Gestionar» incluye el nivel bajo (`expandirPermisos`). Lo que NUNCA se delega, en ningún nivel:
+ * bloquear y borrar cuentas, cambiar roles de administrador, ver datos de evasión (IP y huellas) y tocar a otros
+ * administradores o al titular. Eso es solo del titular.
+ */
+export const PERMISOS_ADMIN = [
+  "users_view",
+  "users_manage",
+  "moderation_view",
+  "moderation_manage",
+  "invitations_send",
+  "invitations_manage",
+] as const;
 export type PermisoAdmin = (typeof PERMISOS_ADMIN)[number];
 
 export const esPermisoAdmin = (x: unknown): x is PermisoAdmin =>
   typeof x === "string" && (PERMISOS_ADMIN as readonly string[]).includes(x);
+
+/** Cada nivel alto implica el bajo de su área. */
+const IMPLICA: Partial<Record<PermisoAdmin, PermisoAdmin>> = {
+  users_manage: "users_view",
+  moderation_manage: "moderation_view",
+  invitations_manage: "invitations_send",
+};
+
+/** Añade lo implícito («gestionar» ⇒ el nivel bajo), sin repetidos y en el orden canónico. */
+export function expandirPermisos(permisos: readonly string[]): PermisoAdmin[] {
+  const set = new Set<PermisoAdmin>();
+  for (const p of permisos) {
+    if (!esPermisoAdmin(p)) continue;
+    set.add(p);
+    const bajo = IMPLICA[p];
+    if (bajo) set.add(bajo);
+  }
+  return PERMISOS_ADMIN.filter((p) => set.has(p));
+}
 
 type Fila = typeof adminGrants.$inferSelect;
 
@@ -50,7 +82,7 @@ export async function permisosVigentes(
 ): Promise<PermisoAdmin[]> {
   const filas = await concesionesVigentes(bd, userId, ahora);
   const unidos = new Set<PermisoAdmin>();
-  for (const f of filas) for (const p of f.permisos) if (esPermisoAdmin(p)) unidos.add(p);
+  for (const f of filas) for (const p of expandirPermisos(f.permisos)) unidos.add(p);
   return PERMISOS_ADMIN.filter((p) => unidos.has(p));
 }
 
@@ -85,7 +117,7 @@ export async function revocarPermisos(
  */
 export async function concederPermisos(bd: Bd, e: EntradaConcesion): Promise<Fila> {
   const ahora = e.ahora ?? new Date();
-  const unicos = PERMISOS_ADMIN.filter((p) => e.permisos.includes(p));
+  const unicos = expandirPermisos(e.permisos);
   await revocarPermisos(bd, e.userId, e.por, ahora);
   const [fila] = await bd
     .insert(adminGrants)
@@ -121,7 +153,10 @@ export async function resumenesVigentes(
     .where(and(inArray(adminGrants.userId, ids), vigente(ahora)));
   for (const f of filas) {
     const previo = salida.get(f.userId);
-    const permisos = new Set<string>([...(previo?.permisos ?? []), ...f.permisos]);
+    const permisos = new Set<string>([
+      ...(previo?.permisos ?? []),
+      ...expandirPermisos(f.permisos),
+    ]);
     const caducaEn =
       previo === undefined
         ? f.caducaEn

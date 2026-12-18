@@ -75,7 +75,14 @@ const Texto = z.string();
 const FechaHora = z.string(); // ISO 8601 UTC («2026-11-28T10:00:00Z»)
 const Fecha = z.string(); // AAAA-MM-DD
 const Rol = z.enum(["owner", "admin", "user"]);
-const Permiso = z.enum(["moderation", "invitations"]);
+const Permiso = z.enum([
+  "users_view",
+  "users_manage",
+  "moderation_view",
+  "moderation_manage",
+  "invitations_send",
+  "invitations_manage",
+]);
 const EstadoPost = z.enum([
   "pending_approval",
   "rejected",
@@ -99,6 +106,7 @@ export const EsquemaYo = z.object({
   name: Texto,
   role: Rol,
   permissions: z.array(Permiso).default([]),
+  permissions_expire_at: FechaHora.nullable().default(null),
   full_name: Texto.nullable().default(null),
   full_name_declared_on: Fecha.default(""),
   avatar: Texto.nullable().default(null),
@@ -128,6 +136,7 @@ export const aUsuario = (d: Yo): Usuario => ({
   rol: d.role,
   // Un usuario normal NUNCA lleva permisos de administración, vengan como vengan (defensa en profundidad).
   permisos: d.role === "user" ? [] : d.permissions,
+  permisosCaducanEn: d.role === "user" ? null : d.permissions_expire_at,
 });
 
 export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
@@ -742,7 +751,7 @@ export const EsquemaUsuarioListado = z.object({
   email: Texto,
   role: Rol,
   permissions: z.array(Permiso).default([]),
-  role_expires_on: Fecha.nullable().default(null),
+  role_expires_at: FechaHora.nullable().default(null),
   status: z.enum(["active", "suspended", "blocked"]),
   warnings: z.number().int().min(0).default(0),
   last_seen_at: FechaHora.nullable().default(null),
@@ -758,7 +767,7 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
   correo: d.email,
   rol: d.role,
   permisos: d.role === "user" ? [] : d.permissions,
-  caducaRol: d.role_expires_on,
+  caducaRol: d.role_expires_at,
   estado: d.status,
   avisos: d.warnings,
   ultimaConexion: d.last_seen_at,
@@ -792,6 +801,8 @@ export const EsquemaRegistroCuenta = z.object({
 
 export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
   is_self: z.boolean(),
+  // Un servidor que no lo diga se trata como «gestionable» (el servidor lo vuelve a comprobar en cada acción).
+  manageable: z.boolean().default(true),
   inactivity_notice_at: Texto.nullable().default(null),
   measures: z
     .array(
@@ -851,6 +862,7 @@ export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
 export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsuario => ({
   ...aUsuarioListado(d),
   esUno: d.is_self,
+  gestionable: d.manageable,
   avisoInactividadEn: d.inactivity_notice_at,
   medidas: d.measures.map((m) => ({
     id: m.id,
@@ -908,7 +920,7 @@ export const EsquemaInvitacion = z.object({
   sends: z.number().int(),
   role: z.enum(["user", "admin"]),
   permissions: z.array(Permiso).default([]),
-  role_expires_on: Fecha.nullable().default(null),
+  role_expires_at: FechaHora.nullable().default(null),
 });
 export const aInvitacion = (d: z.infer<typeof EsquemaInvitacion>): Invitacion => ({
   id: d.id,
@@ -919,7 +931,7 @@ export const aInvitacion = (d: z.infer<typeof EsquemaInvitacion>): Invitacion =>
   envios: d.sends,
   rol: d.role,
   permisos: d.role === "user" ? [] : d.permissions,
-  caducaRol: d.role_expires_on,
+  caducaRol: d.role_expires_at,
 });
 export const EsquemaListaInvitaciones = z.object({
   invitations: z.array(EsquemaInvitacion),
@@ -1015,6 +1027,7 @@ export const EsquemaDenunciaRecibida = z.object({
   reason: z.string(),
   reporter_name: z.string().nullable(),
   reporter_email: z.string().nullable(),
+  reporter_reachable: z.boolean().optional(),
   child_abuse: z.boolean(),
   status: z.enum(["received", "under_review", "resolved", "rejected"]),
   received_at: Texto,
@@ -1033,6 +1046,7 @@ export const aDenunciaRecibida = (
   motivo: d.reason,
   nombre: d.reporter_name,
   correo: d.reporter_email,
+  contestable: d.reporter_reachable ?? d.reporter_email !== null,
   abusoInfantil: d.child_abuse,
   estado: d.status,
   recibidaEn: d.received_at,

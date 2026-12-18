@@ -6,10 +6,11 @@ import { Invitaciones } from "@/componentes/administracion/Invitaciones";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
+import { TITULAR_PRUEBA } from "./usuariosPrueba";
 
 function renderizar() {
   return render(
-    <Proveedores>
+    <Proveedores usuarioInicial={TITULAR_PRUEBA}>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <Invitaciones />
       </ProveedorDatos>
@@ -110,12 +111,12 @@ describe("Invitaciones: invitar", () => {
     await usuario.click(
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
     );
-    await usuario.click(within(modal).getByRole("button", { name: "1 mes" }));
+    await usuario.selectOptions(within(modal).getByLabelText("El permiso caduca en:"), "1 mes");
     await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
     await screen.findByTestId("codigo-invitacion");
     await usuario.click(screen.getByRole("button", { name: "Hecho" }));
     expect(
-      screen.getByText(/Administrador \(Moderación · hasta \d{4}-\d{2}-\d{2}\)/),
+      screen.getByText(/Administrador \(Moderación \(gestionar\) · hasta .+\)/),
     ).toBeInTheDocument();
   });
 

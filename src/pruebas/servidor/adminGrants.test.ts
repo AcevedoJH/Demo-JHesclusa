@@ -38,24 +38,30 @@ describe("permisosVigentes", () => {
   it("devuelve los permisos concedidos, por separado (mínimo privilegio)", async () => {
     await concederPermisos(bd, {
       userId: "u1",
-      permisos: ["invitations"],
+      permisos: ["invitations_manage"],
       por: "t",
       caducaEn: null,
       ahora: T0,
     });
-    expect(await permisosVigentes(bd, "u1", T0)).toEqual(["invitations"]);
+    expect(await permisosVigentes(bd, "u1", T0)).toEqual([
+      "invitations_send",
+      "invitations_manage",
+    ]);
     expect(await permisosVigentes(bd, "u2", T0)).toEqual([]);
   });
 
   it("caduca solo: antes de la fecha vale, desde la fecha no", async () => {
     await concederPermisos(bd, {
       userId: "u1",
-      permisos: ["moderation"],
+      permisos: ["moderation_manage"],
       por: "t",
       caducaEn: MAS(7),
       ahora: T0,
     });
-    expect(await permisosVigentes(bd, "u1", MAS(6))).toEqual(["moderation"]);
+    expect(await permisosVigentes(bd, "u1", MAS(6))).toEqual([
+      "moderation_view",
+      "moderation_manage",
+    ]);
     expect(await permisosVigentes(bd, "u1", MAS(7))).toEqual([]);
     expect(await permisosVigentes(bd, "u1", MAS(30))).toEqual([]);
   });
@@ -63,7 +69,7 @@ describe("permisosVigentes", () => {
   it("revocar quita todo al instante y deja el rastro", async () => {
     await concederPermisos(bd, {
       userId: "u1",
-      permisos: ["moderation", "invitations"],
+      permisos: ["moderation_manage", "invitations_manage"],
       por: "t",
       caducaEn: null,
       ahora: T0,
@@ -79,19 +85,22 @@ describe("permisosVigentes", () => {
   it("cambiar permisos o caducidad revoca la anterior y crea otra (historial completo)", async () => {
     await concederPermisos(bd, {
       userId: "u1",
-      permisos: ["moderation"],
+      permisos: ["moderation_manage"],
       por: "t",
       caducaEn: null,
       ahora: T0,
     });
     await concederPermisos(bd, {
       userId: "u1",
-      permisos: ["invitations"],
+      permisos: ["invitations_manage"],
       por: "t",
       caducaEn: MAS(30),
       ahora: MAS(1),
     });
-    expect(await permisosVigentes(bd, "u1", MAS(2))).toEqual(["invitations"]);
+    expect(await permisosVigentes(bd, "u1", MAS(2))).toEqual([
+      "invitations_send",
+      "invitations_manage",
+    ]);
     expect(await concesionesVigentes(bd, "u1", MAS(2))).toHaveLength(1);
     expect(await bd.select().from(adminGrants)).toHaveLength(2);
   });
@@ -101,7 +110,7 @@ describe("la base de datos protege el historial", () => {
   const insertar = (extra: Partial<typeof adminGrants.$inferInsert> = {}) =>
     bd
       .insert(adminGrants)
-      .values({ userId: "u1", permisos: ["moderation"], concedidaPor: "t", ...extra })
+      .values({ userId: "u1", permisos: ["moderation_manage"], concedidaPor: "t", ...extra })
       .returning();
 
   it("rechaza permisos vacíos, desconocidos o repetidos de más", async () => {
@@ -110,7 +119,19 @@ describe("la base de datos protege el historial", () => {
       "admin_grants_permisos_validos",
     );
     expect(
-      await motivo(insertar({ permisos: ["moderation", "invitations", "moderation"] })),
+      await motivo(
+        insertar({
+          permisos: [
+            "users_view",
+            "users_manage",
+            "moderation_view",
+            "moderation_manage",
+            "invitations_send",
+            "invitations_manage",
+            "users_view",
+          ],
+        }),
+      ),
     ).toContain("admin_grants_permisos_validos");
   });
 
@@ -127,7 +148,7 @@ describe("la base de datos protege el historial", () => {
       await motivo(
         bd
           .update(adminGrants)
-          .set({ permisos: ["moderation", "invitations"] })
+          .set({ permisos: ["moderation_manage", "invitations_manage"] })
           .where(eq(adminGrants.id, f.id)),
       ),
     ).toContain("solo añadir");

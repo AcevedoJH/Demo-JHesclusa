@@ -9,7 +9,7 @@
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { resumenesVigentes, type ResumenPermisos } from "../admin/permisos";
+import { permisosVigentes, resumenesVigentes, type ResumenPermisos } from "../admin/permisos";
 import { anotar } from "../auditoria";
 import {
   auditoria,
@@ -20,6 +20,7 @@ import {
   user,
 } from "../bd/esquema";
 import { autorizar } from "./manejadoresCola";
+import { exigirPermiso } from "./permisosAdmin";
 import { ErrorHttp, noEncontrado, validacion } from "./errores";
 import {
   exigirMutacion,
@@ -30,11 +31,31 @@ import {
   type Servidor,
 } from "./contexto";
 
-/** Solo el titular (y con 2FA, lo exige `autorizar`): un delegado de invitaciones o moderación NO puede. */
+/** Solo el titular (y con 2FA, lo exige `autorizar`): un delegado NO puede (datos de evasión, por ejemplo). */
 async function exigirTitular(req: Request, srv: Servidor) {
   const a = await autorizar(req, srv);
   if (a.rol !== "owner") throw new ErrorHttp(403, "forbidden");
   return a;
+}
+
+/** Titular o delegado con `users_view` (ver la lista y la ficha) o `users_manage` (que incluye lo anterior). */
+const exigirVerUsuarios = (req: Request, srv: Servidor) =>
+  exigirPermiso(req, srv, "users_view", "users_manage");
+/** Titular o delegado con `users_manage`: ver el registro de actividad y, en otras rutas, suspender y reiniciar el 2FA. */
+const exigirGestionarUsuarios = (req: Request, srv: Servidor) =>
+  exigirPermiso(req, srv, "users_manage");
+
+/**
+ * ¿Es la cuenta de otro administrador (o la del titular)? Un delegado NUNCA actúa sobre ellas, ni siquiera con
+ * `users_manage`: solo el titular puede tocar a los administradores. Se mira el rol guardado Y las concesiones
+ * vigentes (un delegado con permisos vigentes lo es aunque su fila diga `user`).
+ */
+export async function esCuentaDeAdministracion(
+  bd: Parameters<typeof permisosVigentes>[0],
+  persona: { id: string; rol: string },
+): Promise<boolean> {
+  if (persona.rol !== "user") return true;
+  return (await permisosVigentes(bd, persona.id)).length > 0;
 }
 
 const Consulta = z.object({
@@ -111,8 +132,20 @@ export const resumen = (
   pending_evasion_signals: Number(u.senales),
   // Permisos de administración delegada VIGENTES (BE-13): vacío si no es delegada o si caducaron/se revocaron.
   permissions: admin?.permisos ?? [],
-  role_expires_on: admin?.caducaEn ? admin.caducaEn.toISOString().slice(0, 10) : null,
+  // Momento exacto (ISO, con hora) en que caducan; `null` = no caducan o no es delegada.
+  role_expires_at: admin?.caducaEn ? admin.caducaEn.toISOString() : null,
 });
+
+/**
+ * Lo que NO ve un delegado de una persona: su nombre real (solo sirve para moderar y lo decide el titular) y el
+ * aviso de señales de evasión. El titular lo ve todo.
+ */
+export function paraQuien<T extends { full_name: string | null; pending_evasion_signals: number }>(
+  rol: string,
+  r: T,
+): T {
+  return rol === "owner" ? r : { ...r, full_name: null, pending_evasion_signals: 0 };
+}
 
 export const columnas = {
   id: user.id,
@@ -135,7 +168,7 @@ export const columnas = {
  * (sin distinguir mayúsculas ni tildes). Paginación por cursor: estable aunque entren o salgan cuentas mientras se pagina.
  */
 export async function usuariosListar(req: Request, srv: Servidor): Promise<Response> {
-  await exigirTitular(req, srv);
+  const a = await exigirVerUsuarios(req, srv);
   const q = Consulta.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!q.success)
     throw validacion(q.error.issues.map((i) => ({ field: i.path.join("."), code: i.code })));
@@ -167,7 +200,7 @@ export async function usuariosListar(req: Request, srv: Servidor): Promise<Respo
     pagina.map((u) => u.id),
   );
   return json({
-    items: pagina.map((u) => resumen(u, permisos.get(u.id))),
+    items: pagina.map((u) => paraQuien(a.rol, resumen(u, permisos.get(u.id)))),
     next_cursor: filas.length > limit && ultima ? escribirCursor(ultima.clave, ultima.id) : null,
   });
 }
@@ -178,7 +211,8 @@ export async function usuarioObtener(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirVerUsuarios(req, srv);
+  const esTitular = a.rol === "owner";
   const id = p.id ?? "";
   if (id.length < 1 || id.length > 200) throw noEncontrado();
   const [u] = await srv.bd.select(columnas).from(user).where(eq(user.id, id));
@@ -195,17 +229,20 @@ export async function usuarioObtener(
     .where(eq(declaracionesCuenta.cuenta, id))
     .orderBy(desc(declaracionesCuenta.creadaEn))
     .limit(50);
-  const senales = await srv.bd
-    .select({
-      s: senalesEvasion,
-      tipo: medidasCuenta.tipo,
-      origen: medidasCuenta.cuenta,
-      medidaEn: medidasCuenta.creadaEn,
-    })
-    .from(senalesEvasion)
-    .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
-    .where(eq(senalesEvasion.cuenta, id))
-    .orderBy(desc(senalesEvasion.creadaEn));
+  // Las señales de evasión (coincidencias de IP) son SOLO del titular: un delegado no las ve ni sabe que existen.
+  const senales = !esTitular
+    ? []
+    : await srv.bd
+        .select({
+          s: senalesEvasion,
+          tipo: medidasCuenta.tipo,
+          origen: medidasCuenta.cuenta,
+          medidaEn: medidasCuenta.creadaEn,
+        })
+        .from(senalesEvasion)
+        .innerJoin(medidasCuenta, eq(medidasCuenta.id, senalesEvasion.medida))
+        .where(eq(senalesEvasion.cuenta, id))
+        .orderBy(desc(senalesEvasion.creadaEn));
   // Contexto para decidir si una señal es real o un falso positivo (BE-12 a6). SOLO datos que ya existen: nada
   // nuevo se guarda ni se muestra la IP. `invited_by_me`: true = la invitaste tú; false = otra persona; null = no
   // hay invitación (cuenta creada por otra vía).
@@ -220,7 +257,11 @@ export async function usuarioObtener(
   }
   const permisos = await resumenesVigentes(srv.bd, [u.id]);
   return json({
-    ...resumen(u, permisos.get(u.id)),
+    ...paraQuien(a.rol, resumen(u, permisos.get(u.id))),
+    // ¿Puede ESTA persona (titular o delegado) suspender, reactivar o reiniciar el 2FA de esta cuenta? Un delegado
+    // no puede con otros administradores ni con el titular. Solo para que la pantalla no ofrezca lo que el servidor
+    // rechazaría (la comprobación real se repite en cada acción).
+    manageable: esTitular || !(await esCuentaDeAdministracion(srv.bd, { id: u.id, rol: u.rol })),
     // Aviso de inactividad (12 meses) entregado: fecha en que se envió, o null si no hay.
     inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
     // Coincidencias de IP con cuentas penalizadas: pista para REVISAR, no prueba (IP compartidas, VPN…).
@@ -307,7 +348,8 @@ export async function senalRevisar(req: Request, srv: Servidor, p: Parametros): 
 }
 
 /**
- * `GET /admin/users/:id/activity` — registro de actividad de UNA cuenta, SOLO para el titular (decisión 2026-12-12):
+ * `GET /admin/users/:id/activity` — registro de actividad de UNA cuenta, para el titular (decisión 2026-12-12) y para un
+ * delegado con `users_manage` (18/12/2026; sin IP y solo de cuentas normales):
  * sirve para resolver dudas o peticiones de la persona y para investigar (intentos fallidos, cambios, etc.). La
  * persona NO ve este registro (ni siquiera en «Descargar mis datos»). Cada consulta queda anotada
  * (`titular.ver_registro`). Sin contenidos ni secretos: es la auditoría (acción, fecha, IP, referencia).
@@ -317,11 +359,15 @@ export async function usuarioRegistro(
   srv: Servidor,
   p: Parametros,
 ): Promise<Response> {
-  const a = await exigirTitular(req, srv);
+  const a = await exigirGestionarUsuarios(req, srv);
+  const esTitular = a.rol === "owner";
   const id = p.id ?? "";
   if (id.length < 1 || id.length > 200) throw noEncontrado();
-  const [u] = await srv.bd.select({ id: user.id }).from(user).where(eq(user.id, id));
+  const [u] = await srv.bd.select({ id: user.id, rol: user.rol }).from(user).where(eq(user.id, id));
   if (!u) throw noEncontrado();
+  // Un delegado no ve el registro de otros administradores ni del titular.
+  if (!esTitular && (await esCuentaDeAdministracion(srv.bd, u)))
+    throw new ErrorHttp(403, "forbidden");
   const filas = await srv.bd
     .select()
     .from(auditoria)
@@ -331,7 +377,7 @@ export async function usuarioRegistro(
   await anotar(srv.bd, {
     actor: a.idUsuario,
     propietario: id,
-    accion: "titular.ver_registro",
+    accion: esTitular ? "titular.ver_registro" : "delegado.ver_registro",
     ip: ipDe(req),
   });
   return json({
@@ -350,7 +396,8 @@ export async function usuarioRegistro(
               : f.actor === "desconocido"
                 ? "unknown"
                 : "other",
-      ip: f.ip,
+      // La IP es un dato sensible: solo la ve el titular.
+      ip: esTitular ? f.ip : null,
       server: f.servidor,
       reference: f.referencia,
       details: f.detalles,

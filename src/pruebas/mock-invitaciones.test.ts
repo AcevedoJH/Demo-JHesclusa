@@ -64,25 +64,30 @@ describe("invitaciones de ejemplo", () => {
       codigo: "validacion",
     });
     await expect(
-      f.crear({ ...base, rol: "admin", permisos: ["invitations"], caducaRol: "2026-11-27" }),
+      f.crear({
+        ...base,
+        rol: "admin",
+        permisos: ["invitations_manage"],
+        caducaRol: "2026-11-27T09:59:00.000Z",
+      }),
     ).rejects.toMatchObject({ codigo: "validacion" });
     const { invitacion } = await f.crear({
       ...base,
       rol: "admin",
-      permisos: ["invitations"],
-      caducaRol: "2026-12-27",
+      permisos: ["invitations_manage"],
+      caducaRol: "2026-12-27T10:00:00.000Z",
     });
     expect(invitacion).toMatchObject({
       rol: "admin",
-      permisos: ["invitations"],
-      caducaRol: "2026-12-27",
+      permisos: ["invitations_send", "invitations_manage"],
+      caducaRol: "2026-12-27T10:00:00.000Z",
     });
     // Un usuario normal no arrastra permisos aunque se envíen.
     const normal = await f.crear({
       ...base,
       correo: "n@ejemplo.com",
-      permisos: ["moderation"],
-      caducaRol: "2026-12-27",
+      permisos: ["moderation_manage"],
+      caducaRol: "2026-12-27T10:00:00.000Z",
     });
     expect(normal.invitacion).toMatchObject({ rol: "user", permisos: [], caducaRol: null });
   });

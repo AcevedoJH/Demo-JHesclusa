@@ -37,8 +37,8 @@ const invitar = (c: ClientePrueba, email: string, role: "user" | "admin" = "user
     note: "",
     days: 7,
     role,
-    permissions: role === "admin" ? ["moderation"] : [],
-    role_expires_on: null,
+    permissions: role === "admin" ? ["moderation_manage"] : [],
+    role_expires_at: null,
   });
 
 beforeEach(async () => {
@@ -139,7 +139,7 @@ describe("2FA por correo", () => {
     await titular.pedir("POST /auth/reauth", { password: CLAVE_PRUEBA });
     const r = await titular.pedir(
       "PUT /admin/users/:id/admin-role",
-      { role: "admin", permissions: ["moderation"] },
+      { role: "admin", permissions: ["moderation_manage"] },
       { params: { id: idDelegada } },
     );
     expect([r.status, r.cuerpo.code]).toEqual([409, "two_factor_missing"]);

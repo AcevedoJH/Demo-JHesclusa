@@ -5,12 +5,20 @@ import type { Usuario } from "@/datos/tipos";
 import { cumple, veAdministracion } from "@/lib/permisos";
 
 const base = { correo: "a@ejemplo.com", nombre: "A" };
-const titular: Usuario = { ...base, rol: "owner", permisos: ["invitations", "moderation"] };
+const titular: Usuario = {
+  ...base,
+  rol: "owner",
+  permisos: ["invitations_manage", "moderation_manage"],
+};
 const normal: Usuario = { ...base, rol: "user", permisos: [] };
-const moderador: Usuario = { ...base, rol: "admin", permisos: ["moderation"] };
-const invitador: Usuario = { ...base, rol: "admin", permisos: ["invitations"] };
+const moderador: Usuario = { ...base, rol: "admin", permisos: ["moderation_manage"] };
+const invitador: Usuario = { ...base, rol: "admin", permisos: ["invitations_manage"] };
 /** Caso raro: un usuario normal con permisos «colados» en los datos NO debe ganar acceso. */
-const colado: Usuario = { ...base, rol: "user", permisos: ["moderation", "invitations"] };
+const colado: Usuario = {
+  ...base,
+  rol: "user",
+  permisos: ["moderation_manage", "invitations_manage"],
+};
 
 const rutasMenu = (u: Usuario) => menuAdminPara(u).map((e) => e.ruta);
 
@@ -37,7 +45,7 @@ describe("permisos de administración", () => {
     for (const u of [normal, colado]) {
       expect(veAdministracion(u)).toBe(false);
       expect(rutasMenu(u)).toEqual([]);
-      expect(cumple(u, "moderation")).toBe(false);
+      expect(cumple(u, "moderation_manage")).toBe(false);
       expect(rutaPermitida(u, "/admin/moderation")).toBe(false);
     }
   });

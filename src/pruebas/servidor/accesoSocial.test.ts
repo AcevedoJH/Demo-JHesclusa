@@ -633,7 +633,7 @@ describe("registrarse con un proveedor (intent=register + POST /auth/register)",
       days: 7,
       role: "user",
       permissions: [],
-      role_expires_on: null,
+      role_expires_at: null,
     });
     return {
       token: new URL(r.cuerpo.link).searchParams.get("i")!,

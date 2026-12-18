@@ -99,13 +99,26 @@ export interface Usuario {
   rol: RolUsuario;
   /** Permisos de administración vigentes (solo un administrador delegado los lleva). */
   permisos: PermisoAdmin[];
+  /** Momento exacto (ISO) en que caducan los permisos delegados; `null` = no caducan o no es delegado. */
+  permisosCaducanEn?: string | null;
 }
 
 /** Roles de una cuenta. */
 export type RolUsuario = "owner" | "admin" | "user";
 
-/** Permisos que el titular puede dar a un administrador delegado (doc 20 §3.10). */
-export type PermisoAdmin = "moderation" | "invitations";
+/**
+ * Permisos que el titular puede dar a un administrador delegado (doc 20 §3.10), por ÁREA y NIVEL:
+ * usuarios, moderación e invitaciones, cada una con «solo ver / solo invitar» y «gestionar». «Gestionar» incluye
+ * el nivel de abajo. Nunca se delegan: bloquear y borrar cuentas, cambiar roles de administrador, invitar a
+ * administradores, ver datos de evasión ni tocar a otros administradores (solo el titular).
+ */
+export type PermisoAdmin =
+  | "users_view"
+  | "users_manage"
+  | "moderation_view"
+  | "moderation_manage"
+  | "invitations_send"
+  | "invitations_manage";
 
 /* ------------------------------------------------------------------ */
 /* Usuarios (solo el titular; doc 20 §3.10)                            */
@@ -123,7 +136,7 @@ export interface UsuarioListado {
   correo: string;
   rol: RolUsuario;
   permisos: PermisoAdmin[];
-  /** Fecha (AAAA-MM-DD) en la que caduca el rol de administrador; null = no caduca. */
+  /** Momento exacto (ISO, con hora) en que caduca el rol de administrador; null = no caduca. */
   caducaRol: string | null;
   /** Estado de la cuenta ante la moderación (BE-16): activa, suspendida o bloqueada. */
   estado: EstadoModeracion;
@@ -220,6 +233,11 @@ export interface EntradaRegistro {
 export interface FichaUsuario extends UsuarioListado {
   /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */
   esUno: boolean;
+  /**
+   * ¿Puede quien mira (titular o delegado) suspender, reactivar o reiniciar el 2FA de esta cuenta? Un delegado no
+   * puede con otros administradores ni con el titular. Solo para no ofrecer lo que el servidor rechazaría.
+   */
+  gestionable: boolean;
   /** Fecha y hora (ISO) en que se le entregó el aviso de inactividad de 12 meses; `null` = no hay. */
   avisoInactividadEn: string | null;
   medidas: MedidaHistorial[];
@@ -336,6 +354,11 @@ export interface DenunciaRecibida {
   /** Quien avisó: nulos solo en avisos de abuso sexual infantil. */
   nombre: string | null;
   correo: string | null;
+  /**
+   * ¿Dejó un modo de recibir la respuesta? Un delegado no ve ni el nombre ni el correo (datos personales: solo el
+   * titular), pero sí si la respuesta le va a llegar.
+   */
+  contestable: boolean;
   abusoInfantil: boolean;
   estado: EstadoDenuncia;
   recibidaEn: string;
@@ -485,7 +508,7 @@ export interface Invitacion {
   /** Tipo de cuenta que tendrá al registrarse; el permiso entra en vigor al activar el 2FA. */
   rol: "user" | "admin";
   permisos: PermisoAdmin[];
-  /** Fecha (AAAA-MM-DD) en la que caduca el rol de administrador; null = no caduca. */
+  /** Momento exacto (ISO, con hora) en que caduca el rol de administrador; null = no caduca. */
   caducaRol: string | null;
 }
 
@@ -529,7 +552,7 @@ export interface CambioRol {
   rol: "user" | "admin";
   /** Solo para `admin`: al menos uno. */
   permisos: PermisoAdmin[];
-  /** Solo para `admin`: fecha (AAAA-MM-DD) de caducidad, o null para no caducar. */
+  /** Solo para `admin`: momento exacto (ISO, con hora) de caducidad, o null para no caducar. */
   caduca: string | null;
   /** Contraseña del titular: el servidor la pide de nuevo para cada cambio de permisos (se gasta). */
   clave: string;

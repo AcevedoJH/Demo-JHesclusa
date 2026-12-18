@@ -601,7 +601,11 @@ export const adminGrants = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: text("user_id").notNull(),
-    /** `moderation` y/o `invitations`, por separado (mínimo privilegio, decisión A1). */
+    /**
+     * Permisos por ÁREA y NIVEL (mínimo privilegio, decisión A1; niveles desde el 18/12/2026, migración 0039):
+     * `users_view`/`users_manage`, `moderation_view`/`moderation_manage`, `invitations_send`/`invitations_manage`.
+     * «Gestionar» incluye el nivel de abajo, y así se guarda (siempre expandido).
+     */
     permisos: text("permisos").array().notNull(),
     concedidaPor: text("concedida_por").notNull(),
     concedidaEn: timestamp("concedida_en", { withTimezone: true }).notNull().defaultNow(),
@@ -615,7 +619,7 @@ export const adminGrants = pgTable(
   (t) => [
     check(
       "admin_grants_permisos_validos",
-      sql`cardinality(${t.permisos}) between 1 and 2 and ${t.permisos} <@ array['moderation', 'invitations']::text[]`,
+      sql`cardinality(${t.permisos}) between 1 and 6 and ${t.permisos} <@ array['users_view', 'users_manage', 'moderation_view', 'moderation_manage', 'invitations_send', 'invitations_manage']::text[]`,
     ),
     check(
       "admin_grants_revocacion_coherente",

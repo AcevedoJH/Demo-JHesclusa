@@ -43,7 +43,14 @@ const SESION = {
   correo: "titular@ejemplo.com",
   nombre: "Titular",
   rol: "owner",
-  permisos: ["invitations", "moderation"],
+  permisos: [
+    "users_view",
+    "users_manage",
+    "moderation_view",
+    "moderation_manage",
+    "invitations_send",
+    "invitations_manage",
+  ],
 };
 
 const COMBINACIONES = [

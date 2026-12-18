@@ -74,6 +74,8 @@ Tick marks are updated as work is completed. Frontend phases (**FE-n**) follow d
 
 > Last updated: 2026-12-02. **Milestone 1 is closed: deployed and verified on the owner's server** (panel at `jhesclusa.acevedojavier.dev`, behind Cloudflare Access; 2FA on; Instagram MCP registered). What is missing, in order, is ticked below; each block is detailed in doc 32.
 
+> **Permissions by area and level (2026-12-18, ADR-051):** delegated admins get six permissions by area — Users (view / manage), Moderation (view / manage) and Invitations (send / manage) — with expiry at an exact date **and time**. A delegate can suspend and reactivate, but **never block or delete accounts, change roles, invite admins or see evasion data**; those stay owner-only. Migration 0039 (applies on deploy).
+
 > **Progress since then (2026-12-10, local commits, not pushed yet; details in docs 15, 20 and 32):** password recovery by email (30 min, single use; closes **all** sessions by default, with an opt-out checkbox) · email change with 7-day revert · **BE-18** owner-isolation suite over the whole route table + 256 KiB JSON body cap · **BE-13** delegated admins (`admin_grants`, append-only; `moderation` and `invitations` permissions separately; checked on every request, 2FA required; `PUT /admin/users/{id}/admin-role`; expiry notice 7 days before) · **new-device sign-in email** (cookie fingerprint, no IP stored) · **`GET /me/export`** (download my data, no secrets) · security headers and CSP in `next.config.mjs`. Migrations 0027–0029 apply on deploy. Still pending for BE-13: Cloudflare Access JWT validation.
 
 **Milestone 1 — Owner's real panel**

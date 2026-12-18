@@ -72,7 +72,7 @@ async function registrarDesde(correo: string, ip: string): Promise<string> {
     days: 7,
     role: "user",
     permissions: [],
-    role_expires_on: null,
+    role_expires_at: null,
   });
   const anonimo = new ClientePrueba(srv);
   const r = await pedirDesde(

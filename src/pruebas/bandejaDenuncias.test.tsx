@@ -5,12 +5,13 @@ import userEvent from "@testing-library/user-event";
 import { Denuncias } from "@/componentes/administracion/Denuncias";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos } from "@/datos/fuente";
+import { TITULAR_PRUEBA } from "./usuariosPrueba";
 import { crearFuenteDatosMock } from "@/datos/mock";
 import { crearFuenteBandejaDenunciasMock } from "@/datos/mock/bandejaDenuncias";
 
 function renderizar() {
   return render(
-    <Proveedores>
+    <Proveedores usuarioInicial={TITULAR_PRUEBA}>
       <ProveedorDatos fuente={crearFuenteDatosMock(0)}>
         <Denuncias />
       </ProveedorDatos>

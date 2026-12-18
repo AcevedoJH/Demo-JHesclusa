@@ -2,27 +2,41 @@
 import type { Page } from "@playwright/test";
 
 /** Tipos de sesión de ejemplo (doc 20 §3.10). */
-export type TipoSesion = "owner" | "user" | "moderador" | "invitador";
+export type TipoSesion = "owner" | "user" | "moderador" | "invitador" | "lector";
 
 const SESIONES = {
   owner: {
     correo: "titular@ejemplo.com",
     nombre: "Titular",
     rol: "owner",
-    permisos: ["invitations", "moderation"],
+    permisos: [
+      "users_view",
+      "users_manage",
+      "moderation_view",
+      "moderation_manage",
+      "invitations_send",
+      "invitations_manage",
+    ],
   },
   user: { correo: "usuario@ejemplo.com", nombre: "Usuario", rol: "user", permisos: [] },
   moderador: {
     correo: "moderador@ejemplo.com",
     nombre: "Moderador",
     rol: "admin",
-    permisos: ["moderation"],
+    permisos: ["moderation_view", "moderation_manage"],
   },
   invitador: {
     correo: "invitador@ejemplo.com",
     nombre: "Invitador",
     rol: "admin",
-    permisos: ["invitations"],
+    permisos: ["invitations_send", "invitations_manage"],
+  },
+  // Administrador que solo puede VER la lista de usuarios (sin gestionar).
+  lector: {
+    correo: "lector@ejemplo.com",
+    nombre: "Lector",
+    rol: "admin",
+    permisos: ["users_view"],
   },
 } as const;
 

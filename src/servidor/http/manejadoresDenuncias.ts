@@ -26,17 +26,25 @@ const Cuerpo = z
   })
   .strict();
 
-/** Titular o delegado con el permiso `moderation` vigente (BE-13). */
-const exigirModeracion = (req: Request, srv: Servidor) => exigirPermiso(req, srv, "moderation");
+/**
+ * Titular o delegado con permiso vigente (BE-13). Dos niveles (18/12/2026): `moderation_view` = ver las denuncias;
+ * `moderation_manage` = además decidirlas y contestar a quien avisó. Un delegado NUNCA ve el correo ni el nombre de
+ * quien denuncia (datos personales: si hace falta, se lo pasa al titular); la respuesta la envía el servidor.
+ */
+const exigirVer = (req: Request, srv: Servidor) =>
+  exigirPermiso(req, srv, "moderation_view", "moderation_manage");
+const exigirDecidir = (req: Request, srv: Servidor) => exigirPermiso(req, srv, "moderation_manage");
 
-const aJson = (d: typeof denuncias.$inferSelect) => ({
+const aJson = (d: typeof denuncias.$inferSelect, esTitular: boolean) => ({
   id: d.id,
   reference: d.referencia,
   content: d.contenido,
   location: d.ubicacion,
   reason: d.motivo,
-  reporter_name: d.nombre,
-  reporter_email: d.correo,
+  reporter_name: esTitular ? d.nombre : null,
+  reporter_email: esTitular ? d.correo : null,
+  // ¿Dejó un correo para recibir la respuesta? (lo único que necesita saber un delegado)
+  reporter_reachable: Boolean(d.correo),
   child_abuse: d.abusoInfantil,
   status: d.estado,
   received_at: d.recibidaEn.toISOString(),
@@ -45,7 +53,7 @@ const aJson = (d: typeof denuncias.$inferSelect) => ({
 });
 
 export async function denunciasListar(req: Request, srv: Servidor): Promise<Response> {
-  await exigirModeracion(req, srv);
+  const a = await exigirVer(req, srv);
   const q = Consulta.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!q.success) throw validacion([{ field: "status", code: "invalid" }]);
   const filas = await srv.bd
@@ -59,7 +67,7 @@ export async function denunciasListar(req: Request, srv: Servidor): Promise<Resp
       asc(denuncias.recibidaEn),
     )
     .limit(200);
-  return json({ items: filas.map(aJson) });
+  return json({ items: filas.map((f) => aJson(f, a.rol === "owner")) });
 }
 
 export async function denunciaDecidir(
@@ -68,7 +76,7 @@ export async function denunciaDecidir(
   p: Parametros,
 ): Promise<Response> {
   exigirMutacion(req, srv);
-  const a = await exigirModeracion(req, srv);
+  const a = await exigirDecidir(req, srv);
   const id = p.id ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw noEncontrado();
   const c = await leerJson(req, Cuerpo);
@@ -116,5 +124,5 @@ export async function denunciaDecidir(
       notificado = false;
     }
   }
-  return json({ ...aJson(f), notified: notificado });
+  return json({ ...aJson(f, a.rol === "owner"), notified: notificado });
 }
