@@ -1,7 +1,7 @@
 /**
- * Configuración de `drizzle-kit`, la herramienta que GENERA las migraciones (archivos SQL) a partir
- * del esquema de `src/servidor/bd/esquema.ts`. No se conecta a la base de datos para generar.
- *   npm run db:generate   → crea una migración nueva en la carpeta `drizzle/` (se revisa y se sube a Git)
+ * Configuration for `drizzle-kit`, the tool that GENERATES migrations (SQL files) from the schema in
+ * `src/servidor/bd/esquema.ts`. It does not connect to the database to generate.
+ *   npm run db:generate   → creates a new migration in the `drizzle/` folder (reviewed and committed to Git)
  */
 import { defineConfig } from "drizzle-kit";
 

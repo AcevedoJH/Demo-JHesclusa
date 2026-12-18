@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * «Fuente de datos» de la interfaz: el CONTRATO que cualquier origen de datos debe cumplir.
- * Hoy hay una implementación de ejemplo (mock). Cuando exista el backend, se escribirá otra
- * que llame a la API (doc 15) y las pantallas NO cambian: solo se sustituye aquí.
+ * The interface's "data source": the CONTRACT any data origin must fulfil.
+ * Today there is one sample implementation (mock). The other one calls the API
+ * and the screens do NOT change: only what is plugged in here is swapped.
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
@@ -76,141 +76,141 @@ import type {
 } from "./tipos";
 import { crearFuenteDatos } from "./seleccion";
 
-/** Operaciones de acceso y cuenta (registro, invitación, cuenta suspendida). */
+/** Sign-in and account operations (sign-up, invitation, suspended account). */
 export interface FuenteAcceso {
-  /** Si el token de invitación es válido, devuelve el correo invitado; si no, null (sin más detalle). */
+  /** If the invitation token is valid, returns the invited email; otherwise null (without further detail). */
   consultarInvitacion(token: string): Promise<{ correo: string } | null>;
   /**
-   * Gasta el enlace del correo de verificación. `true` = verificado; `false` = enlace desconocido, caducado o ya
-   * usado (un único resultado neutro).
+   * Spends the verification email's link. `true` = verified; `false` = unknown, expired or already
+   * used link (a single neutral result).
    */
   verificarCorreo(token: string): Promise<boolean>;
   /**
-   * «Olvidé mi contraseña»: pide el enlace por correo. SIEMPRE termina igual (exista o no la cuenta); lo único que
-   * puede fallar es `demasiadas_peticiones` (límite por IP).
+   * "I forgot my password": asks for the link by email. It ALWAYS ends the same way (whether or not the account exists); the only thing that
+   * can fail is `demasiadas_peticiones` (per-IP limit).
    */
   solicitarRecuperacion(correo: string): Promise<void>;
-  /** Gasta el enlace del correo NUEVO y aplica el cambio de correo. `false` = desconocido, caducado o ya usado. */
+  /** Spends the NEW email's link and applies the email change. `false` = unknown, expired or already used. */
   confirmarCambioCorreo(token: string): Promise<boolean>;
-  /** Confirma el correo de recuperación con el enlace que llegó a él (un solo uso). */
+  /** Confirms the recovery email with the link that arrived there (single use). */
   confirmarCorreoRecuperacion(token: string): Promise<boolean>;
-  /** Gasta el enlace del correo ANTIGUO (7 días) y deshace el cambio; cierra todas las sesiones. `false` = no vale. */
+  /** Spends the OLD email's link (7 days) and undoes the change; closes all sessions. `false` = not valid. */
   revertirCambioCorreo(token: string): Promise<boolean>;
-  /** Gasta el enlace de recuperación y fija la contraseña nueva. `false` = enlace desconocido, caducado o ya usado. */
+  /** Spends the recovery link and sets the new password. `false` = unknown, expired or already used link. */
   restablecerClave(token: string, nuevaClave: string, mantenerSesiones?: boolean): Promise<boolean>;
-  /** Crea la cuenta. El servidor repite SIEMPRE todas las comprobaciones. */
+  /** Creates the account. The server ALWAYS repeats all the checks. */
   registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro>;
-  /** Estado de la cuenta suspendida de la persona con sesión (aviso 1, 2 o 3). */
+  /** State of the signed-in person's suspended account (notice 1, 2 or 3). */
   estadoCuentaSuspendida(): Promise<EstadoCuentaSuspendida>;
-  /** Envía la declaración del usuario para la revisión humana. */
+  /** Sends the user's statement for the human review. */
   enviarDeclaracion(declaracion: DeclaracionUsuario): Promise<void>;
-  /** Persona con sesión iniciada, o null si no hay. */
+  /** Signed-in person, or null if there is none. */
   obtenerSesion(): Promise<Usuario | null>;
   /**
-   * Primer paso del acceso. Devuelve `ok` (con la persona), `dos_factores` (falta el código) o
-   * `credenciales` (no válidas, sin más detalle). Error: `demasiadas_peticiones` (límite de intentos).
+   * First sign-in step. Returns `ok` (with the person), `dos_factores` (the code is missing) or
+   * `credenciales` (invalid, without further detail). Error: `demasiadas_peticiones` (attempt limit).
    */
   iniciarSesion(correo: string, clave: string): Promise<ResultadoInicioSesion>;
-  /** Segundo paso (tras `dos_factores`): devuelve la persona, o null si el código no es válido. */
+  /** Second step (after `dos_factores`): returns the person, or null if the code is not valid. */
   completarDosFactores(codigo: CodigoDosFactores): Promise<Usuario | null>;
-  /** Manda al correo el código del segundo paso (solo para quien eligió el correo como segundo factor). */
+  /** Sends the second-step code to the email (only for whoever chose email as their second factor). */
   enviarCodigoCorreo(): Promise<void>;
-  /** Cierra la sesión. */
+  /** Closes the session. */
   cerrarSesion(): Promise<void>;
-  /** Proveedores con los que se puede entrar ahora (los que el servidor tiene configurados). Sin ninguno: lista vacía. */
+  /** Providers one can sign in with now (those the server has configured). With none: empty list. */
   proveedoresSociales(): Promise<ProveedorSocial[]>;
   /**
-   * Empieza el acceso o el registro con un proveedor: devuelve la dirección del proveedor a la que hay que
-   * llevar al navegador. Errores: `no_existe` (proveedor no activo) y `demasiadas_peticiones`.
+   * Starts sign-in or sign-up with a provider: returns the provider's address the browser must be
+   * taken to. Errors: `no_existe` (provider not active) and `demasiadas_peticiones`.
    */
   iniciarSocial(proveedor: ProveedorSocial, intencion: "login" | "register"): Promise<string>;
-  /** Tras volver del proveedor para registrarse: lo que demostró (correo fijado), o `null` si no hay prueba vigente. */
+  /** After returning from the provider to sign up: what it proved (fixed email), or `null` if there is no valid proof. */
   identidadSocial(): Promise<IdentidadSocial | null>;
 }
 
 /**
- * Bandeja de aprobación: las publicaciones que propone el agente y las acciones de una persona.
- * Cada operación que modifica indica la `version` que la persona vio; si ya cambió, falla con
- * ErrorFuente("version"). Los errores son siempre ErrorFuente (ver errores.ts).
+ * Approval inbox: the publications the agent proposes and a person's actions.
+ * Each operation that modifies states the `version` the person saw; if it already changed, it fails with
+ * ErrorFuente("version"). Errors are always ErrorFuente (see errores.ts).
  */
 export interface FuenteBandeja {
-  /** Todas las publicaciones (más recientes primero). */
+  /** All publications (most recent first). */
   listar(): Promise<Publicacion[]>;
-  /** Una publicación por id (para recargarla tras un conflicto). */
+  /** One publication by id (to reload it after a conflict). */
   obtener(id: string): Promise<Publicacion>;
   editar(id: string, version: number, cambios: CambiosPublicacion): Promise<Publicacion>;
-  /** Aprueba; con `ahora` se publica de inmediato. */
+  /** Approves; with `ahora` it is published immediately. */
   aprobar(id: string, version: number, opciones: { ahora: boolean }): Promise<Publicacion>;
   rechazar(id: string, version: number, motivo: string): Promise<Publicacion>;
   /**
-   * REABRE un rechazo: una publicación rechazada vuelve a «pending_approval» (sin el motivo) por si se
-   * rechazó sin querer (MCP-08). Solo vale desde «rejected» y fuera de la papelera → si no, error «estado».
+   * REOPENS a rejection: a rejected publication goes back to "pending_approval" (without the reason) in case it was
+   * rejected by mistake. Only valid from "rejected" and outside the trash → otherwise, "estado" error.
    */
   reabrir(id: string, version: number): Promise<Publicacion>;
   /**
-   * REINTENTA un fallo: una publicación «failed» vuelve a «pending_approval» (sin el error) para que la persona
-   * decida de nuevo (MCP-11). NO publica nada. Solo vale desde «failed» y fuera de la papelera → si no, error «estado».
+   * RETRIES a failure: a "failed" publication goes back to "pending_approval" (without the error) so the person
+   * decides again. It does NOT publish anything. Only valid from "failed" and outside the trash → otherwise, "estado" error.
    */
   reintentar(id: string, version: number): Promise<Publicacion>;
   /**
-   * DESHACE una aprobación: una publicación aprobada y aún en cola ("pending") vuelve a
-   * "pending_approval" para poder corregirla (MCP-06). Si ya se está publicando → error «estado».
+   * UNDOES an approval: an approved publication still queued ("pending") goes back to
+   * "pending_approval" so it can be corrected. If it is already being published → "estado" error.
    */
   deshacerAprobacion(id: string, version: number): Promise<Publicacion>;
   /**
-   * Envía una publicación a la PAPELERA (no se borra: se puede restaurar). Vale para pendientes,
-   * en cola (deja de estar en cola: no se publicará), rechazadas, fallidas y publicadas (esto solo
-   * la quita del panel, NO la borra de Instagram). Si ya se está publicando → error «estado».
+   * Sends a publication to the TRASH (it is not deleted: it can be restored). Valid for pending ones,
+   * queued ones (it leaves the queue: it will not be published), rejected, failed and published ones (this only
+   * removes it from the panel, it does NOT delete it from Instagram). If it is already being published → "estado" error.
    */
   enviarAPapelera(id: string, version: number): Promise<Publicacion>;
   /**
-   * Saca una publicación de la papelera. Si estaba EN COLA vuelve como «pendiente de aprobación»
-   * (hay que volver a aprobarla: su fecha puede haber pasado); si no, recupera su estado.
+   * Takes a publication out of the trash. If it was QUEUED it returns as "pending approval"
+   * (it must be approved again: its date may have passed); otherwise it recovers its state.
    */
   restaurar(id: string, version: number): Promise<Publicacion>;
-  /** Elimina PARA SIEMPRE una publicación de la papelera (si no está en la papelera → error «estado»). */
+  /** Deletes a publication from the trash FOR GOOD (if it is not in the trash → "estado" error). */
   eliminarDefinitivamente(id: string, version: number): Promise<void>;
-  /** Elimina para siempre todo lo que hay en la papelera; devuelve cuántas publicaciones eran. */
+  /** Deletes for good everything in the trash; returns how many publications there were. */
   vaciarPapelera(): Promise<number>;
   avisos(): Promise<AvisosBandeja>;
   /**
-   * Elige el servidor con cola cuya bandeja se muestra (selector de servidor, ADR-030). Todas las operaciones
-   * siguientes (listar, editar, aprobar…) van a ese servidor. Es síncrono: solo recuerda el id.
+   * Chooses the server with a queue whose inbox is shown (server selector). All following operations
+   * (list, edit, approve…) go to that server. It is synchronous: it only remembers the id.
    */
   usarServidor(id: string): void;
-  /** Se suscribe a los cambios en tiempo real. Devuelve la función para cancelar. */
+  /** Subscribes to real-time changes. Returns the function to cancel. */
   suscribir(oyente: (evento: EventoBandeja) => void): () => void;
-  /** Solo la fuente de ejemplo: acciones para probar casos difíciles en el modo demo. */
+  /** Sample source only: actions to try difficult cases in demo mode. */
   demo?: {
-    /** Simula que OTRA persona cambió la publicación (provoca un conflicto de versión). */
+    /** Simulates that ANOTHER person changed the publication (causes a version conflict). */
     simularCambioAjeno(id: string): void;
-    /** Simula que el agente propone una publicación nueva. */
+    /** Simulates the agent proposing a new publication. */
     simularNuevaPropuesta(): void;
   };
 }
 
-/** Servidores MCP registrados: lista, herramientas, comprobación de salud y alta de servidores externos. */
+/** Registered MCP servers: list, tools, health check and registering external servers. */
 export interface FuenteServidores {
   listar(): Promise<ServidorMcp[]>;
-  /** Secciones del menú por categoría (BE-8): solo con servidores conectados, con selector y contadores. */
+  /** Menu sections by category: only with connected servers, with selector and counters. */
   secciones(): Promise<SeccionServidores[]>;
   /**
-   * Módulos de un servidor MULTIUSO con su esquema, en el idioma pedido. Los secretos solo dicen si están guardados.
-   * Errores: `no_existe` (no es multiuso o no es suyo), `estado` (desconectado), `servidor` (el MCP no contesta).
+   * Modules of a MULTIPURPOSE server with their schema, in the requested language. Secrets only say whether they are stored.
+   * Errors: `no_existe` (not multipurpose or not theirs), `estado` (disconnected), `servidor` (the MCP does not answer).
    */
   modulos(id: string, idioma: "es" | "en"): Promise<ModuloServidor[]>;
-  /** Activa o actualiza un módulo. Errores: `validacion` (con el campo y el motivo), `no_existe`, `servidor`. */
+  /** Activates or updates a module. Errors: `validacion` (with the field and the reason), `no_existe`, `servidor`. */
   guardarModulo(
     id: string,
     modulo: string,
     valores: ValoresModulo,
     idioma: "es" | "en",
-    /** Solo en el módulo de Instagram: caducidad de su token (fecha de emisión, «válido por» y aviso). */
+    /** Instagram module only: its token's expiry (issue date, "valid for" and warning). */
     caducidad?: CaducidadInstagram,
   ): Promise<ModuloServidor>;
   /**
-   * Ayuda de configuración de un campo (p. ej. «Detectar mi chat»): NO guarda nada; devuelve un resultado para
-   * rellenar el campo. Errores: `validacion` (con el campo y el motivo), `no_existe`, `servidor`.
+   * Configuration help for a field (e.g. "Detect my chat"): it saves NOTHING; it returns a result to
+   * fill in the field. Errors: `validacion` (with the field and the reason), `no_existe`, `servidor`.
    */
   ejecutarAccionModulo(
     id: string,
@@ -219,13 +219,13 @@ export interface FuenteServidores {
     valores: ValoresModulo,
     idioma: "es" | "en",
   ): Promise<Record<string, string>>;
-  /** Desactiva un módulo y borra sus credenciales. */
+  /** Deactivates a module and deletes its credentials. */
   quitarModulo(id: string, modulo: string): Promise<void>;
-  /** Un servidor por id (con su versión, para editarlo). */
+  /** One server by id (with its version, to edit it). */
   obtener(id: string): Promise<ServidorMcp>;
   /**
-   * Cambia el nombre y/o la categoría. `version` es la que vio la persona: si el servidor ya cambió,
-   * falla con ErrorFuente("version") (concurrencia optimista).
+   * Changes the name and/or the category. `version` is the one the person saw: if the server already changed,
+   * it fails with ErrorFuente("version") (optimistic concurrency).
    */
   editar(
     id: string,
@@ -233,111 +233,111 @@ export interface FuenteServidores {
     cambios: {
       nombre?: string;
       categoria?: CategoriaServidor;
-      /** Fecha (AAAA-MM-DD) de emisión del token de Instagram; `null` la borra. */
+      /** Date (YYYY-MM-DD) the Instagram token was issued; `null` deletes it. */
       tokenEmitidoEn?: string | null;
-      /** «Válido por» (días) y antelación del aviso (3, 7, 14 o 30; `null` = sin aviso). */
+      /** "Valid for" (days) and warning lead time (3, 7, 14 or 30; `null` = no warning). */
       tokenValidoDias?: number;
       tokenAvisoDias?: number | null;
     },
   ): Promise<ServidorMcp>;
   /**
-   * Da de alta un servidor PROPIO de la plataforma (solo el titular, con 2FA): primero reconfirma la contraseña y
-   * después el servidor se comprueba antes de guardarse. Fallos: ErrorFuente("clave") si la contraseña no vale,
-   * ("servidor_no_valido") si no responde / rechaza su token / no es de cola (con `detalle.campo` y `detalle.motivo`),
-   * ("validacion") si un dato está mal, ("estado") si el nombre ya existe, ("limite") si hay demasiados.
+   * Registers one of the platform's OWN servers (owner only, with 2FA): first the password is re-confirmed and
+   * then the server is checked before being saved. Failures: ErrorFuente("clave") if the password is not valid,
+   * ("servidor_no_valido") if it does not respond / rejects its token / has no queue (with `detalle.campo` and `detalle.motivo`),
+   * ("validacion") if a value is wrong, ("estado") if the name already exists, ("limite") if there are too many.
    */
   registrar(solicitud: SolicitudServidorPropio): Promise<ServidorMcp>;
-  /** Qué pasaría al eliminar el servidor (para la primera ventana de confirmación). */
+  /** What would happen on deleting the server (for the first confirmation window). */
   impactoEliminar(id: string): Promise<ImpactoEliminarServidor>;
   /**
-   * ELIMINA un servidor (ADR-031, irreversible): hay que escribir su nombre exacto (si no, ErrorFuente("validacion")).
-   * Revoca los tokens de gateway de alcance único; no toca nada del servidor MCP.
+   * DELETES a server (irreversible): its exact name must be typed (otherwise ErrorFuente("validacion")).
+   * It revokes single-scope gateway tokens; it touches nothing on the MCP server.
    */
   eliminar(id: string, confirmarNombre: string): Promise<ResultadoEliminarServidor>;
   /**
-   * DESCONECTA un servidor (ADR-031): temporal y reversible. No borra nada; el gateway lo rechaza, el panel no lo
-   * comprueba y su cola no se toca. Repetirlo no cambia nada.
+   * DISCONNECTS a server: temporary and reversible. It deletes nothing; the gateway rejects it, the panel does not
+   * check it and its queue is not touched. Repeating it changes nothing.
    */
   desconectar(id: string): Promise<ServidorMcp>;
   /**
-   * Vuelve a CONECTAR un servidor desconectado: antes comprueba que responde (si no, falla con
-   * ErrorFuente("servidor") y sigue desconectado).
+   * RECONNECTS a disconnected server: first it checks that it responds (if not, it fails with
+   * ErrorFuente("servidor") and stays disconnected).
    */
   conectar(id: string): Promise<ServidorMcp>;
-  /** Herramientas que anuncia un servidor (cada una dice si los agentes pueden usarla). */
+  /** Tools a server advertises (each one says whether agents may use it). */
   herramientas(id: string): Promise<HerramientaMcp[]>;
   /**
-   * Permisos por herramienta del servidor (ADR-040): `null` = todas, también las que aparezcan después; una lista =
-   * SOLO esas (una herramienta nueva queda bloqueada hasta añadirla); lista vacía = ninguna.
+   * Per-tool permissions of the server: `null` = all, also those that appear later; a list =
+   * ONLY those (a new tool stays blocked until added); empty list = none.
    */
   politicaHerramientas(id: string): Promise<string[] | null>;
-  /** Fija los permisos por herramienta (exige el 2FA: decide qué puede hacer un agente). Devuelve lo guardado. */
+  /** Sets the per-tool permissions (requires 2FA: it decides what an agent can do). Returns what was saved. */
   fijarPoliticaHerramientas(id: string, permitidas: string[] | null): Promise<string[] | null>;
   /**
-   * Cambia los tokens cifrados de un servidor propio (solo el titular, con 2FA): reconfirma la contraseña, el
-   * servidor comprueba los nuevos ANTES de guardarlos (si no valen, ErrorFuente("servidor_no_valido") con el campo
-   * `admin_token` o `mcp_token`) y nunca se devuelven. Devuelve el servidor con su versión nueva.
+   * Changes the encrypted tokens of an own server (owner only, with 2FA): it re-confirms the password, the
+   * server checks the new ones BEFORE saving them (if not valid, ErrorFuente("servidor_no_valido") with the field
+   * `admin_token` or `mcp_token`) and they are never returned. Returns the server with its new version.
    */
   rotarCredenciales(id: string, solicitud: SolicitudRotarCredenciales): Promise<ServidorMcp>;
-  /** Actividad del gateway en ese servidor, la más reciente primero (50 por página; `cursor` = la siguiente). */
+  /** Gateway activity on that server, most recent first (50 per page; `cursor` = the next one). */
   actividad(id: string, cursor?: string | null): Promise<PaginaActividad>;
-  /** Contadores de la cola de aprobación de ese servidor (solo los servidores con cola). */
+  /** Counters of that server's approval queue (only servers with a queue). */
   resumenCola(id: string): Promise<ResumenCola>;
-  /** Vuelve a comprobar la conexión con un servidor y devuelve su estado actualizado. */
+  /** Re-checks the connection with a server and returns its updated state. */
   comprobar(id: string): Promise<ServidorMcp>;
   /**
-   * Añade un servidor EXTERNO. Exige la declaración de confianza (casilla + contraseña): sin ella
-   * falla con ErrorFuente("confianza"); una dirección no permitida, con ErrorFuente("url_no_permitida").
+   * Adds an EXTERNAL server. It requires the trust declaration (checkbox + password): without it
+   * it fails with ErrorFuente("confianza"); a disallowed address, with ErrorFuente("url_no_permitida").
    */
   anadir(solicitud: SolicitudServidor): Promise<ServidorMcp>;
   /**
-   * Qué cambió un servidor EXTERNO desde que se firmó (pregunta al servidor AHORA). Solo lectura. Errores: los de
-   * la comprobación (`servidor_no_valido`, `url_no_permitida`) y `estado` si está desconectado.
+   * What an EXTERNAL server changed since it was signed (asks the server NOW). Read-only. Errors: those of
+   * the check (`servidor_no_valido`, `url_no_permitida`) and `estado` if it is disconnected.
    */
   revisarCambios(id: string): Promise<CambiosServidor>;
-  /** SOLO EL TITULAR (BE-6, 6.8): todos los servidores externos de la plataforma. */
+  /** OWNER ONLY: all external servers of the platform. */
   listarExternosDePlataforma(): Promise<ExternoDePlataforma[]>;
-  /** SOLO EL TITULAR: desactiva o reactiva un externo para todos. Error: `no_existe`. */
+  /** OWNER ONLY: disables or re-enables an external server for everybody. Error: `no_existe`. */
   desactivarExterno(id: string, desactivar: boolean, motivo?: string): Promise<void>;
-  /** SOLO EL TITULAR: dominios bloqueados. */
+  /** OWNER ONLY: blocked domains. */
   listarHostsBloqueados(): Promise<HostBloqueado[]>;
-  /** SOLO EL TITULAR: bloquea un dominio (y sus subdominios). Errores: `validacion` (no es un dominio), `estado` (ya estaba) y `limite`. */
+  /** OWNER ONLY: blocks a domain (and its subdomains). Errors: `validacion` (not a domain), `estado` (already there) and `limite`. */
   bloquearHost(host: string, motivo?: string): Promise<HostBloqueado>;
-  /** SOLO EL TITULAR: quita un dominio de la lista. Error: `no_existe`. */
+  /** OWNER ONLY: removes a domain from the list. Error: `no_existe`. */
   desbloquearHost(host: string): Promise<void>;
-  /** Mis declaraciones de confianza (altas y reconfirmaciones), la más reciente primero, con las revocadas. */
+  /** My trust declarations (registrations and re-confirmations), most recent first, with the revoked ones. */
   declaraciones(): Promise<DeclaracionFirmada[]>;
-  /** Todo el registro propio listo para descargar: texto aceptado, IP, sellos y si la cadena está íntegra. */
+  /** The person's whole record ready to download: accepted text, IP, seals and whether the chain is intact. */
   exportarDeclaraciones(): Promise<unknown>;
   /**
-   * Vuelve a firmar la declaración tras leer lo que cambió. Pide la contraseña (reautenticación). Las herramientas
-   * nuevas quedan BLOQUEADAS hasta que la persona las active. Errores: `clave`, `confianza`, `estado` (no hacía falta),
+   * Signs the declaration again after reading what changed. Asks for the password (re-authentication). New
+   * tools stay BLOCKED until the person enables them. Errors: `clave`, `confianza`, `estado` (it was not needed),
    * `servidor_no_valido`, `sin_2fa`.
    */
   reconfirmar(id: string, solicitud: SolicitudReconfirmar): Promise<ServidorMcp>;
 }
 
-/** Tokens de gateway de la persona (doc 02 y ADR-011: nunca son credenciales de Anthropic). */
+/** The person's gateway tokens (they are never Anthropic credentials). */
 export interface FuenteTokens {
   listar(): Promise<TokenGateway[]>;
-  /** Crea un token. El valor completo se devuelve SOLO aquí. */
+  /** Creates a token. The full value is returned ONLY here. */
   crear(
     nombre: string,
     alcance: string[] | "all",
     caducidad?: CaducidadNuevoToken,
   ): Promise<TokenCreado>;
   revocar(id: string): Promise<TokenGateway>;
-  /** Borra del todo un token YA revocado (uno activo no se puede borrar: primero se revoca). */
+  /** Deletes for good an ALREADY revoked token (an active one cannot be deleted: revoke it first). */
   borrar(id: string): Promise<void>;
 }
 
-/** Catálogo de servidores de la plataforma, por secciones de tareas. */
+/** Catalogue of platform servers, by task sections. */
 export interface FuenteCatalogo {
   listar(): Promise<SeccionCatalogo[]>;
   /**
-   * Activa un servidor de la plataforma en la cuenta (no requiere declaración de confianza). El multiuso necesita
-   * un `nombre` (1–40 caracteres, único entre sus servidores) y se puede activar varias veces. Errores:
-   * `validacion` (nombre no válido), `estado` (nombre repetido), `limite` (demasiados servidores).
+   * Activates a platform server on the account (no trust declaration required). The multipurpose one needs
+   * a `nombre` (1–40 characters, unique among their servers) and can be activated several times. Errors:
+   * `validacion` (invalid name), `estado` (repeated name), `limite` (too many servers).
    */
   activar(
     id: string,
@@ -345,54 +345,54 @@ export interface FuenteCatalogo {
   ): Promise<{ secciones: SeccionCatalogo[]; servidorId: string | null }>;
 }
 
-/** Usuarios de la plataforma (SOLO el titular; doc 20 §3.10). */
+/** Platform users (OWNER ONLY). */
 export interface FuenteUsuarios {
-  /** Todas las cuentas, por orden alfabético. La búsqueda y la paginación las hace la interfaz. */
+  /** All accounts, in alphabetical order. Search and pagination are done by the interface. */
   listar(): Promise<UsuarioListado[]>;
   /**
-   * Da, cambia o quita el rol de administrador a una cuenta. Errores: `no_existe`, `prohibido` (el
-   * titular no se toca), `validacion` (sin permisos o fecha no futura) y `sin_2fa`.
+   * Gives, changes or removes the administrator role of an account. Errors: `no_existe`, `prohibido` (the
+   * owner is not touched), `validacion` (no permissions or a non-future date) and `sin_2fa`.
    */
   cambiarRol(id: string, cambio: CambioRol): Promise<UsuarioListado>;
   /**
-   * Reinicia la verificación en dos pasos de una cuenta (la persona perdió el dispositivo y los códigos):
-   * se borra su clave, se cierran sus sesiones y se le avisa. Con la contraseña del titular. Errores:
-   * `clave`, `no_existe`, `prohibido` (el titular no se toca) y `estado` (no tenía 2FA).
+   * Resets an account's two-step verification (the person lost the device and the codes):
+   * its key is deleted, its sessions are closed and they are notified. With the owner's password. Errors:
+   * `clave`, `no_existe`, `prohibido` (the owner is not touched) and `estado` (it had no 2FA).
    */
   reiniciarDosFactores(id: string, clave: string): Promise<UsuarioListado>;
-  /** La ficha de una cuenta (historial de medidas y declaraciones). Errores: `no_existe`, `prohibido`. */
+  /** An account's profile (measures and declarations history). Errors: `no_existe`, `prohibido`. */
   ficha(id: string): Promise<FichaUsuario>;
   /**
-   * Registro de actividad de la cuenta (intentos de entrar, cambios…; últimas 200 líneas). SOLO el titular; cada
-   * consulta queda anotada. Errores: `no_existe`, `prohibido`.
+   * Account activity log (sign-in attempts, changes…; last 200 lines). OWNER ONLY; each
+   * query is recorded. Errors: `no_existe`, `prohibido`.
    */
   registro(id: string): Promise<EntradaRegistro[]>;
-  /** Marca una señal de posible evasión como revisada (solo el titular). Errores: `no_existe`, `estado` (ya revisada). */
+  /** Marks a possible-evasion signal as reviewed (owner only). Errors: `no_existe`, `estado` (already reviewed). */
   revisarSenal(id: string): Promise<void>;
-  /** Marca una medida como evidencia que se conserva (solo el titular). Error: `validacion` (otro sin nota), `no_existe`. */
+  /** Marks a measure as evidence to keep (owner only). Error: `validacion` (other without a note), `no_existe`. */
   conservarMedida(id: string, motivo: MotivoConservacion, nota?: string): Promise<void>;
-  /** Quita la marca de conservación. Error: `no_existe`. */
+  /** Removes the keep mark. Error: `no_existe`. */
   soltarMedida(id: string): Promise<void>;
   /**
-   * Aplica una medida (suspender, reactivar, bloquear, borrar). Reconfirma la contraseña primero. Errores: `clave`
-   * (contraseña incorrecta), `validacion` (explicación corta, correo que no coincide…), `estado` (la cuenta no admite
-   * esa medida ahora), `prohibido` y `no_existe`.
+   * Applies a measure (suspend, reactivate, block, delete). Re-confirms the password first. Errors: `clave`
+   * (wrong password), `validacion` (short explanation, email that does not match…), `estado` (the account does not allow
+   * that measure now), `prohibido` and `no_existe`.
    */
   aplicarMedida(id: string, solicitud: SolicitudMedida): Promise<ResultadoMedida>;
 }
 
-/** Contacto con soporte técnico: público (con o sin sesión). */
+/** Contact with technical support: public (with or without a session). */
 export interface FuenteContacto {
-  /** Envía el mensaje. Errores: `validacion` (faltan datos o el correo no es válido) y `limite` (anti-spam). */
+  /** Sends the message. Errors: `validacion` (missing data or invalid email) and `limite` (anti-spam). */
   enviar(solicitud: SolicitudContacto): Promise<AcuseContacto>;
 }
 
-/** Bandeja de denuncias del titular (BE-17). */
+/** The owner's reports inbox. */
 export interface FuenteBandejaDenuncias {
   listar(): Promise<DenunciaRecibida[]>;
   /**
-   * Pasa la denuncia a revisión o la cierra (resuelta / rechazada). Cerrar exige una decisión motivada de 10 a 1000
-   * caracteres (`validacion`). Errores: `estado` (ya cerrada o transición no válida) y `no_existe`.
+   * Moves the report to review or closes it (resolved / rejected). Closing requires a reasoned decision of 10 to 1000
+   * characters (`validacion`). Errors: `estado` (already closed or invalid transition) and `no_existe`.
    */
   decidir(
     id: string,
@@ -401,39 +401,39 @@ export interface FuenteBandejaDenuncias {
   ): Promise<ResultadoDecisionDenuncia>;
 }
 
-/** Denuncias de terceros: pública (sin sesión). */
+/** Third-party reports: public (no session). */
 export interface FuenteDenuncias {
   /**
-   * Envía la denuncia y devuelve el acuse de recibo. Errores: `validacion` (faltan datos, correo
-   * mal escrito o sin declaración de buena fe) y `limite` (demasiados envíos seguidos: anti-spam).
+   * Sends the report and returns the acknowledgement of receipt. Errors: `validacion` (missing data, badly
+   * written email or no good-faith declaration) and `limite` (too many sends in a row: anti-spam).
    */
   enviar(solicitud: SolicitudDenuncia): Promise<AcuseDenuncia>;
 }
 
-/** Mi cuenta y Privacidad y datos (doc 20 §3): correo, contraseña, verificación en dos pasos, sesiones y baja. */
+/** My account and Privacy and data: email, password, two-step verification, sessions and deletion. */
 export interface FuenteCuenta {
   obtener(): Promise<EstadoCuenta>;
   /**
-   * «Descargar mis datos» tal como lo arma el SERVIDOR (`GET /me/export`: perfil, servidores sin credenciales, tokens
-   * sin valor, sesiones, medidas, historial…). Solo la fuente HTTP lo tiene; la de demostración usa `lib/exportacion.ts`.
+   * "Download my data" as the SERVER builds it (`GET /me/export`: profile, servers without credentials, tokens
+   * without value, sessions, measures, history…). Only the HTTP source has it; the demonstration one uses `lib/exportacion.ts`.
    */
   exportarMisDatos?(): Promise<unknown>;
-  /** Pide cambiar el correo: se envía un enlace al NUEVO correo. Errores: `clave`, `validacion`. */
+  /** Asks to change the email: a link is sent to the NEW email. Errors: `clave`, `validacion`. */
   cambiarCorreo(nuevo: string, clave: string): Promise<EstadoCuenta>;
   /**
-   * Cambia el perfil: nombre de usuario (1–60), nombre completo real (3–100; exige `declaraIdentidad`) y/o avatar
-   * prediseñado (`null` = iniciales). No pide contraseña. Error: `validacion`. Devuelve la cuenta ya guardada.
+   * Changes the profile: user name (1–60), real full name (3–100; requires `declaraIdentidad`) and/or predesigned
+   * avatar (`null` = initials). It asks for no password. Error: `validacion`. Returns the account already saved.
    */
   cambiarPerfil(cambios: CambiosPerfil): Promise<EstadoCuenta>;
-  /** Guarda el correo de recuperación (opcional; se confirma con un enlace enviado a él). Errores: `clave`, `validacion`. */
+  /** Saves the recovery email (optional; confirmed with a link sent to it). Errors: `clave`, `validacion`. */
   ponerCorreoRecuperacion(correo: string): Promise<EstadoCuenta>;
-  /** Quita el correo de recuperación. Error: `clave`. */
+  /** Removes the recovery email. Error: `clave`. */
   quitarCorreoRecuperacion(): Promise<EstadoCuenta>;
-  /** Cambia la contraseña y cierra las demás sesiones. Errores: `clave` (la actual) y `validacion` (la nueva). */
+  /** Changes the password and closes the other sessions. Errors: `clave` (the current one) and `validacion` (the new one). */
   /**
-   * Cambia la contraseña. Por defecto se cierran TODAS las sesiones (también esta): devuelve `null` y la persona debe
-   * volver a entrar. `sesiones`: `"all"` (defecto) cierra todas; `"others"` cierra las demás y esta sigue abierta;
-   * `"none"` (o `true`, como antes) no cierra ninguna. En los dos últimos devuelve el estado de la cuenta.
+   * Changes the password. By default ALL sessions are closed (this one too): returns `null` and the person must
+   * sign in again. `sesiones`: `"all"` (default) closes all; `"others"` closes the others and this one stays open;
+   * `"none"` (or `true`, as before) closes none. In the last two it returns the account state.
    */
   cambiarClave(
     actual: string,
@@ -441,112 +441,112 @@ export interface FuenteCuenta {
     sesiones?: ModoSesionesClave | boolean,
   ): Promise<EstadoCuenta | null>;
   /**
-   * Empieza a activar el 2FA y devuelve la clave a introducir en la aplicación de autenticación.
-   * Pide la contraseña (reautenticación: con una sesión robada no se puede ligar otro móvil). Error: `clave`.
+   * Starts enabling 2FA and returns the key to enter in the authenticator app.
+   * Asks for the password (re-authentication: with a stolen session another phone cannot be linked). Error: `clave`.
    */
   iniciarDosFactores(clave: string): Promise<InicioDosFactores>;
   /**
-   * Empieza a activar el 2FA POR CORREO: reconfirma la contraseña y manda un código al correo. Solo usuarios
-   * normales (titular y delegados usan la aplicación). Errores: `clave`, `prohibido`.
+   * Starts enabling 2FA BY EMAIL: re-confirms the password and sends a code to the email. Regular users
+   * only (the owner and delegates use the app). Errors: `clave`, `prohibido`.
    */
   iniciarDosFactoresCorreo(clave: string): Promise<void>;
-  /** Confirma el código recibido y deja el 2FA por correo activado. Error: `validacion` (código incorrecto). */
+  /** Confirms the code received and leaves 2FA by email enabled. Error: `validacion` (wrong code). */
   confirmarDosFactoresCorreo(codigo: string): Promise<EstadoCuenta>;
-  /** Confirma el código de 6 dígitos y devuelve los 10 códigos de recuperación (se ven UNA vez). Error: `validacion`. */
+  /** Confirms the 6-digit code and returns the 10 recovery codes (shown ONCE). Error: `validacion`. */
   confirmarDosFactores(
     codigo: string,
   ): Promise<{ codigosRecuperacion: string[]; estado: EstadoCuenta }>;
-  /** Desactiva el 2FA. Errores: `clave` y `prohibido` (es obligatoria para quien administra). */
+  /** Disables 2FA. Errors: `clave` and `prohibido` (it is mandatory for whoever administers). */
   desactivarDosFactores(clave: string): Promise<EstadoCuenta>;
   anadirPasskey(nombre: string): Promise<EstadoCuenta>;
-  /** Quita una passkey (por si se creó una por error). */
+  /** Removes a passkey (in case one was created by mistake). */
   quitarPasskey(id: string): Promise<EstadoCuenta>;
-  /** Cierra todas las sesiones menos la actual. */
+  /** Closes all sessions but the current one. */
   cerrarOtrasSesiones(): Promise<EstadoCuenta>;
-  /** «Actividad de mi cuenta»: los últimos movimientos importantes de la propia cuenta (90 días, máx. 50). */
+  /** "My account activity": the account's own latest important events (90 days, max 50). */
   actividad(): Promise<ActividadCuentaEntrada[]>;
   /**
-   * Manda otro enlace de verificación al correo de la cuenta. `entregado: false` = el servidor no pudo enviarlo ahora.
-   * Errores: `estado` (ya está verificado) y `demasiadas_peticiones` (hay que esperar 10 minutos entre envíos).
+   * Sends another verification link to the account's email. `entregado: false` = the server could not send it now.
+   * Errors: `estado` (already verified) and `demasiadas_peticiones` (a 10-minute wait between sends).
    */
   reenviarVerificacion(): Promise<{ entregado: boolean }>;
-  /** «Cuentas vinculadas»: los proveedores unidos a esta cuenta y los disponibles. */
+  /** "Linked accounts": the providers joined to this account and the available ones. */
   cuentasVinculadas(): Promise<CuentasVinculadas>;
   /**
-   * Empieza a vincular un proveedor: reconfirma la contraseña y devuelve la dirección del proveedor a la que llevar
-   * al navegador. La fuente de demostración no sale de la página: vincula en el acto y devuelve `null`.
-   * Errores: `clave`, `no_existe` (proveedor no activo).
+   * Starts linking a provider: re-confirms the password and returns the provider's address the browser
+   * must be taken to. The demonstration source does not leave the page: it links on the spot and returns `null`.
+   * Errors: `clave`, `no_existe` (provider not active).
    */
   iniciarVinculo(proveedor: ProveedorSocial, clave: string): Promise<string | null>;
-  /** Desvincula un proveedor (pide la contraseña). Errores: `clave`, `estado` (es la única forma de entrar), `no_existe`. */
+  /** Unlinks a provider (asks for the password). Errors: `clave`, `estado` (it is the only way in), `no_existe`. */
   desvincular(proveedor: ProveedorSocial, clave: string): Promise<CuentasVinculadas>;
-  /** Cierra UNA sesión de la lista. Errores: `no_existe` (ya no existe) y `estado` (es la actual). */
+  /** Closes ONE session from the list. Errors: `no_existe` (no longer exists) and `estado` (it is the current one). */
   cerrarSesion(id: string): Promise<EstadoCuenta>;
-  /** Programa la baja con 14 días de gracia. Error: `clave`. */
+  /** Schedules deletion with 14 days of grace. Error: `clave`. */
   programarBaja(clave: string): Promise<EstadoCuenta>;
-  /** Cancela la baja programada. */
+  /** Cancels the scheduled deletion. */
   cancelarBaja(): Promise<EstadoCuenta>;
 }
 
-/** Cola de moderación (doc 11): casos pendientes de revisión humana. */
+/** Moderation queue: cases pending human review. */
 export interface FuenteModeracion {
   listar(): Promise<CasoModeracion[]>;
   /**
-   * Decide un caso. La motivación es obligatoria (se comunica a la persona; DSA art. 17). Errores:
-   * `validacion` (sin motivo, de más de 500 caracteres, o «reactivar con aviso» cuando sería el
-   * tercer aviso: toca bloquear), `estado` (ya estaba resuelto) y `no_existe`.
+   * Decides a case. The reasoning is mandatory (it is communicated to the person; DSA art. 17). Errors:
+   * `validacion` (no reason, over 500 characters, or "reactivate with a warning" when it would be the
+   * third warning: it must be a block), `estado` (already resolved) and `no_existe`.
    */
   resolver(id: string, decision: DecisionCaso, motivo: string): Promise<CasoModeracion>;
 }
 
-/** Invitaciones para registrarse (doc 23): crear, reenviar, regenerar el código y revocar. */
+/** Sign-up invitations: create, resend, regenerate the code and revoke. */
 export interface FuenteInvitaciones {
   listar(): Promise<ListaInvitaciones>;
   /**
-   * Crea la invitación y «envía» el enlace por correo. Errores: `validacion` (correo, días 1–7,
-   * permisos o fecha) y `limite` (demasiadas pendientes).
+   * Creates the invitation and "sends" the link by email. Errors: `validacion` (email, days 1–7,
+   * permissions or date) and `limite` (too many pending).
    */
   crear(solicitud: SolicitudInvitacion): Promise<InvitacionConCodigo>;
-  /** Reenvía el enlace (máximo 3 envíos → `limite`). Solo las pendientes (`estado`). */
+  /** Resends the link (maximum 3 sends → `limite`). Pending ones only (`estado`). */
   reenviar(id: string): Promise<ResultadoReenvio>;
-  /** Genera un código nuevo; el anterior deja de valer. Solo las pendientes (`estado`). */
+  /** Generates a new code; the previous stops working. Pending ones only (`estado`). */
   regenerar(id: string): Promise<InvitacionConCodigo>;
   revocar(id: string): Promise<Invitacion>;
   /**
-   * Borra del todo una invitación revocada o caducada (limpiar la lista). Las pendientes y las usadas no se pueden
-   * borrar (`estado`). Una revocada no se reactiva: se crea otra.
+   * Deletes for good a revoked or expired invitation (clean up the list). Pending and used ones cannot be
+   * deleted (`estado`). A revoked one is not reactivated: another is created.
    */
   borrar(id: string): Promise<void>;
   /**
-   * Levanta el bloqueo de un correo borrado antes (BE-16 bis), SOLO el titular. Reconfirma la contraseña primero.
-   * Después se puede volver a invitar. Errores: `clave` (contraseña incorrecta), `validacion` (motivo de 10 a 500
-   * caracteres), `prohibido` (no es el titular) y `no_existe` (ese correo no estaba bloqueado).
+   * Lifts the block on a previously deleted email, OWNER ONLY. Re-confirms the password first.
+   * After that it can be invited again. Errors: `clave` (wrong password), `validacion` (reason of 10 to 500
+   * characters), `prohibido` (not the owner) and `no_existe` (that email was not blocked).
    */
   desbloquearCorreo(correo: string, motivo: string, clave: string): Promise<void>;
 }
 
-/** Preferencias de la persona (de momento, el plazo de borrado automático de la papelera). */
+/** The person's preferences (for now, the trash's automatic deletion period). */
 export interface FuenteAjustes {
   obtener(): Promise<AjustesUsuario>;
-  /** Guarda los cambios y devuelve los ajustes vigentes. Error: `validacion` (plazo no permitido). */
+  /** Saves the changes and returns the settings in force. Error: `validacion` (period not allowed). */
   guardar(cambios: CambiosAjustes): Promise<AjustesUsuario>;
   /**
-   * Avisa de que la persona está usando el panel (teclado, ratón, toque): renueva el reloj del cierre por inactividad.
-   * Solo hace falta si lo tiene activado; los fallos se ignoran.
+   * Reports that the person is using the panel (keyboard, mouse, touch): renews the inactivity-logout clock.
+   * Only needed if they have it enabled; failures are ignored.
    */
   registrarActividad(): Promise<void>;
 }
 
-/** Conjunto de todas las fuentes de datos. Se amplía con cada fase. */
-/** Buzón de avisos (BE-9, ADR-032): la lista, «visto», «descartar» y el tiempo real. */
+/** Set of all the data sources. It grows with each phase. */
+/** Notice inbox: the list, "seen", "dismiss" and real time. */
 export interface FuenteAvisos {
-  /** Los avisos activos y no descartados (lo más grave primero). Antes de contestar el servidor los pone al día. */
+  /** Active, non-dismissed notices (most serious first). Before answering the server brings them up to date. */
   listar(): Promise<AvisoBuzon[]>;
-  /** Abrir el buzón: marca como vistos todos los avisos visibles. */
+  /** Opening the inbox: marks all visible notices as seen. */
   marcarVistos(): Promise<void>;
-  /** «Ya lo sé»: oculta el aviso mientras la condición siga activa. */
+  /** "I already know": hides the notice while the condition stays active. */
   descartar(id: string): Promise<void>;
-  /** Cambios en tiempo real (por el mismo canal que la bandeja). Devuelve la función que deja de escuchar. */
+  /** Real-time changes (over the same channel as the inbox). Returns the function that stops listening. */
   suscribir(oyente: (evento: EventoAvisos) => void): () => void;
 }
 
@@ -570,20 +570,20 @@ export interface FuenteDatos {
 const porDefecto = crearFuenteDatos();
 const ContextoDatos = createContext<FuenteDatos>(porDefecto);
 
-/** Ofrece la fuente de datos a la aplicación (por defecto, la de ejemplo). */
+/** Provides the data source to the application (by default, the sample one). */
 export function ProveedorDatos({
   children,
   fuente,
 }: {
   children: ReactNode;
-  /** Permite inyectar otra fuente (por ejemplo, en las pruebas). */
+  /** Allows injecting another source (for example, in tests). */
   fuente?: FuenteDatos;
 }) {
-  // Sin fuente inyectada, la que corresponde a esta compilación (mock o http).
+  // Without an injected source, the one that corresponds to this build (mock or http).
   return <ContextoDatos.Provider value={fuente ?? porDefecto}>{children}</ContextoDatos.Provider>;
 }
 
-/** Acceso a la fuente de datos desde cualquier componente de cliente. */
+/** Access to the data source from any client component. */
 export function useDatos(): FuenteDatos {
   return useContext(ContextoDatos);
 }

@@ -1,10 +1,9 @@
 /**
- * FUENTE DE DATOS «HTTP»: cumple el mismo contrato (`FuenteDatos`) que la fuente de ejemplo, pero
- * habla con la API del panel (doc 15) a través del cliente validado con Zod. Las pantallas no
- * cambian: solo se sustituye quién responde (ver `seleccion.ts`).
+ * "HTTP" DATA SOURCE: it fulfils the same contract (`FuenteDatos`) as the sample source, but
+ * talks to the panel's API through the Zod-validated client. The screens do not
+ * change: only who answers is swapped (see `seleccion.ts`).
  *
- * Cada método indica la ruta que usa. Las rutas que el doc 15 aún no recogía están marcadas como
- * «(propuesta)» y listadas en el doc 30, para añadirlas al servidor cuando se construya.
+ * Each method states the route it uses.
  */
 import { VERSION_ACTUAL_DECLARACION, huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { z } from "zod";
@@ -118,45 +117,45 @@ import {
 
 const API = "/api/v1";
 
-/** Lo mínimo que usamos de un `EventSource` (así se puede sustituir en las pruebas). */
+/** The minimum we use of an `EventSource` (so it can be replaced in tests). */
 export interface EventSourceLike {
   addEventListener(tipo: string, oyente: (e: { data: string }) => void): void;
   close(): void;
 }
 
 export interface OpcionesFuenteHttp extends OpcionesCliente {
-  /** Servidor MCP cuya bandeja se muestra. Si no se indica, el primero de tipo `approval-queue`. */
+  /** MCP server whose inbox is shown. If not given, the first one of type `approval-queue`. */
   servidorBandejaId?: string;
   /**
-   * Dirección del Worker de formularios (doc 43), sin barra final. Los formularios públicos (contacto y denuncias) van
-   * ahí y NO al panel. Sin ella, enviar un formulario falla con `servidor` (no hay a dónde mandarlo).
+   * Address of the Forms Worker, without a trailing slash. Public forms (contact and reports) go
+   * there and NOT to the panel. Without it, sending a form fails with `servidor` (there is nowhere to send it).
    */
   urlFormularios?: string;
-  /** Token de reCAPTCHA v3 para el formulario de contacto (se pide justo antes de enviar). */
+  /** reCAPTCHA v3 token for the contact form (requested right before sending). */
   obtenerTokenCaptcha?: (accion: string) => Promise<string | undefined>;
-  /** Abre el canal de tiempo real (SSE). Por defecto, `EventSource` del navegador. */
+  /** Opens the real-time channel (SSE). By default, the browser's `EventSource`. */
   crearEventSource?: (url: string) => EventSourceLike;
 }
 
-/** Tipos de evento SSE que escucha la bandeja. */
+/** SSE event types the inbox listens to. */
 const EVENTOS: EventoBandeja["tipo"][] = [
   "job.created",
   "job.updated",
   "job.status_changed",
   "job.deleted",
 ];
-/** Eventos del buzón de avisos que viajan por el mismo canal. */
+/** Notice-inbox events that travel over the same channel. */
 const AVISOS_EVENTOS = ["notice.created", "notice.updated", "notice.resolved"];
-/** Tope de páginas que se siguen en una lista (evita bucles si el servidor devolviera siempre cursor). */
+/** Cap on pages followed in a list (avoids loops if the server always returned a cursor). */
 const MAX_PAGINAS = 50;
 
 export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteDatos {
   const c = new ClienteApi(opciones);
 
   /**
-   * CANAL DE TIEMPO REAL COMPARTIDO. La bandeja y el buzón de avisos escuchan la misma conexión SSE
-   * (`GET /api/v1/events`): se abre al llegar el primer oyente y se cierra al irse el último, así una pestaña
-   * nunca gasta más de una conexión (el servidor limita las conexiones por persona).
+   * SHARED REAL-TIME CHANNEL. The inbox and the notice inbox listen to the same SSE connection
+   * (`GET /api/v1/events`): it opens when the first listener arrives and closes when the last one leaves, so a tab
+   * never uses more than one connection (the server limits connections per person).
    */
   const oyentesCanal = new Set<(tipo: string, datos: string) => void>();
   let canalAbierto: EventSourceLike | null = null;
@@ -184,7 +183,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     };
   }
 
-  /** Sigue el cursor hasta juntar todos los elementos de una lista paginada. */
+  /** Follows the cursor until all the elements of a paginated list are gathered. */
   async function todos<T extends z.ZodType>(
     ruta: string,
     esquema: T,
@@ -206,9 +205,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     return items;
   }
 
-  /* ------------------------------ acceso ------------------------------ */
+  /* ------------------------------ sign-in ------------------------------ */
   const acceso: FuenteAcceso = {
-    // (propuesta) POST con el token en el cuerpo: así no queda en el historial ni en los registros.
+    // POST with the token in the body: so it does not end up in the history or in logs.
     async consultarInvitacion(token) {
       try {
         const r = await c.pedir({
@@ -219,7 +218,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         });
         return { correo: r.email };
       } catch (err) {
-        // Invitación inválida, caducada o usada: un único resultado neutro.
+        // Invalid, expired or used invitation: a single neutral result.
         if (
           err instanceof ErrorFuente &&
           ["invitacion_invalida", "invitacion_bloqueada", "no_existe", "validacion"].includes(
@@ -242,7 +241,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         });
         return true;
       } catch (err) {
-        // Enlace inválido, caducado o gastado: un único resultado neutro (422 invalid_token → validación).
+        // Invalid, expired or spent link: a single neutral result (422 invalid_token → validation).
         if (err instanceof ErrorFuente && ["validacion", "no_existe"].includes(err.codigo))
           return false;
         throw err;
@@ -280,7 +279,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         });
         return true;
       } catch (err) {
-        // Enlace inválido, caducado o gastado: un único resultado neutro (422 invalid_token → validación).
+        // Invalid, expired or spent link: a single neutral result (422 invalid_token → validation).
         if (err instanceof ErrorFuente && ["validacion", "no_existe"].includes(err.codigo))
           return false;
         throw err;
@@ -369,7 +368,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         });
         return yo === null ? null : aUsuario(yo);
       } catch (err) {
-        // Sin sesión no es un fallo: es «nadie ha entrado».
+        // No session is not a failure: it means "nobody has signed in".
         if (err instanceof ErrorFuente && err.codigo === "no_autenticado") return null;
         throw err;
       }
@@ -383,17 +382,17 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           cuerpo: { email: correo, password: clave },
           esquema: EsquemaLogin,
         });
-        // Con 2FA activado la contraseña sola no abre sesión: falta el código (segundo paso).
+        // With 2FA enabled the password alone opens no session: the code is missing (second step).
         if ("two_factor_required" in r)
           return r.two_factor_method
             ? { tipo: "dos_factores", metodo: r.two_factor_method }
             : { tipo: "dos_factores" };
         return { tipo: "ok", usuario: aUsuario(r) };
       } catch (err) {
-        // Credenciales no válidas: respuesta neutra, sin decir si falló el correo o la contraseña.
+        // Invalid credentials: neutral response, without saying whether the email or the password failed.
         if (err instanceof ErrorFuente && ["no_autenticado", "validacion"].includes(err.codigo))
           return { tipo: "credenciales" };
-        // Cualquier otro (p. ej. `demasiadas_peticiones`) lo trata la pantalla.
+        // Anything else (e.g. `demasiadas_peticiones`) is handled by the screen.
         throw err;
       }
     },
@@ -423,7 +422,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           }),
         );
       } catch (err) {
-        // Código incorrecto (422 invalid_code): null, para que la pantalla lo diga con su propio texto.
+        // Wrong code (422 invalid_code): null, so the screen says it with its own text.
         if (err instanceof ErrorFuente && ["validacion", "no_autenticado"].includes(err.codigo))
           return null;
         throw err;
@@ -434,7 +433,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       await c.pedir({ metodo: "POST", ruta: `${API}/auth/logout`, esquema: null });
     },
 
-    // Acceso con proveedores (BE-15): el navegador es quien viaja al proveedor y vuelve; aquí solo se pide la dirección.
+    // Sign-in with providers: the browser is the one that travels to the provider and returns; here only the address is requested.
     async proveedoresSociales() {
       const r = await c.pedir({
         metodo: "GET",
@@ -461,14 +460,14 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         });
         return { proveedor: r.provider, correo: r.email, correoVerificado: r.email_verified };
       } catch (err) {
-        // Sin prueba vigente (nunca se pasó por el proveedor, o caducó): 404 → null.
+        // No valid proof (never went through the provider, or it expired): 404 → null.
         if (err instanceof ErrorFuente && err.codigo === "no_existe") return null;
         throw err;
       }
     },
   };
 
-  /* ------------------------------ servidores ------------------------------ */
+  /* ------------------------------ servers ------------------------------ */
   const servidores: FuenteServidores = {
     async listar() {
       return (await todos(`${API}/servers`, EsquemaServidor)).map(aServidor);
@@ -502,7 +501,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
     async registrar(s) {
-      // Reautenticación reciente: la contraseña se vuelve a pedir justo antes de dar de alta.
+      // Recent re-authentication: the password is asked again right before registering.
       await c.pedir({
         metodo: "POST",
         ruta: `${API}/auth/reauth`,
@@ -760,7 +759,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       });
     },
     async reconfirmar(id, s) {
-      // Igual que al añadir: primero se vuelve a pedir la contraseña y después se firma el texto que se mostró.
+      // As when adding: first the password is asked again and then the text that was shown is signed.
       await c.pedir({
         metodo: "POST",
         ruta: `${API}/auth/reauth`,
@@ -784,7 +783,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
     async anadir(s) {
-      // Declaración de confianza: primero se vuelve a pedir la contraseña (reautenticación) y después se da de alta.
+      // Trust declaration: first the password is asked again (re-authentication) and then the server is registered.
       await c.pedir({
         metodo: "POST",
         ruta: `${API}/auth/reauth`,
@@ -801,7 +800,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             url: s.url,
             token: s.token,
             transport: "streamable-http",
-            // El texto EXACTO que vio la persona (versión vigente + huella): el servidor lo comprueba con el suyo.
+            // The EXACT text the person saw (current version + fingerprint): the server checks it against its own.
             trust_declaration: {
               accepted: s.confianza.aceptada,
               version: VERSION_ACTUAL_DECLARACION,
@@ -816,9 +815,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
-  /* ------------------------------ bandeja ------------------------------ */
+  /* ------------------------------ inbox ------------------------------ */
   let servidorBandeja: string | null = opciones.servidorBandejaId ?? null;
-  /** Servidor cuya cola de aprobación se muestra (se descubre una vez y se recuerda). */
+  /** Server whose approval queue is shown (discovered once and remembered). */
   async function sid(): Promise<string> {
     if (servidorBandeja) return servidorBandeja;
     const lista = await todos(`${API}/servers`, EsquemaServidor);
@@ -829,7 +828,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   }
   const ruta = async (id?: string, accion?: string) =>
     `${API}/servers/${await sid()}/posts${id ? `/${id}` : ""}${accion ? `/${accion}` : ""}`;
-  /** Acciones de una publicación que solo llevan la versión (y devuelven la publicación actualizada). */
+  /** Actions on a publication that only carry the version (and return the updated publication). */
   const accionPost = async (id: string, version: number, accion: string, cuerpo: unknown = {}) =>
     aPublicacion(
       await c.pedir({
@@ -847,7 +846,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
     async listar() {
       const base = await ruta();
-      // La papelera se pide aparte (por defecto el servidor no la incluye).
+      // The trash is requested separately (by default the server does not include it).
       const [activas, enPapelera] = await Promise.all([
         todos(base, EsquemaPost),
         todos(base, EsquemaPost, { trashed: "true" }),
@@ -883,7 +882,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
           ruta: await ruta(id, "approve"),
           version,
           cuerpo: { publish_now: ahora },
-          idempotente: true, // aprobar dos veces no debe publicar dos veces
+          idempotente: true, // approving twice must not publish twice
           esquema: EsquemaPost,
         }),
       );
@@ -912,21 +911,21 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
 
-    /** Tiempo real por SSE (`GET /api/v1/events`). Devuelve la función que deja de escuchar. */
+    /** Real time over SSE (`GET /api/v1/events`). Returns the function that stops listening. */
     suscribir(oyente) {
       return escucharCanal(EVENTOS, (tipo, datos) => {
         try {
           const r = EsquemaEventoPost.safeParse(JSON.parse(datos));
-          // Un evento que no cumple el contrato se ignora (no se inventa nada).
+          // An event that breaks the contract is ignored (nothing is invented).
           if (r.success) oyente(aEventoBandeja(tipo as EventoBandeja["tipo"], r.data));
         } catch {
-          /* JSON roto: se ignora */
+          /* broken JSON: ignored */
         }
       });
     },
   };
 
-  /* ------------------------------ buzón de avisos (BE-9) ------------------------------ */
+  /* ------------------------------ notice inbox ------------------------------ */
   const avisos: FuenteAvisos = {
     async listar() {
       const r = await c.pedir({ metodo: "GET", ruta: `${API}/notices`, esquema: EsquemaAvisos });
@@ -946,7 +945,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         esquema: EsquemaAvisoDescartado,
       });
     },
-    /** Los avisos viajan por el MISMO canal que la bandeja (una sola conexión por pestaña). */
+    /** Notices travel over the SAME channel as the inbox (a single connection per tab). */
     suscribir(oyente) {
       return escucharCanal(AVISOS_EVENTOS, (tipo, datos) => {
         try {
@@ -964,13 +963,13 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             }
           }
         } catch {
-          /* JSON roto: se ignora */
+          /* broken JSON: ignored */
         }
       });
     },
   };
 
-  /* ------------------------------ tokens y catálogo ------------------------------ */
+  /* ------------------------------ tokens and catalogue ------------------------------ */
   const tokens: FuenteTokens = {
     async listar() {
       return (await todos(`${API}/gateway-tokens`, EsquemaToken)).map(aToken);
@@ -986,7 +985,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             ...(caducidad?.dias != null ? { expires_in_days: caducidad.dias } : {}),
             ...(caducidad?.avisoDias != null ? { warn_days: caducidad.avisoDias } : {}),
           },
-          idempotente: true, // el valor del token solo se ve una vez: un reintento no debe crear otro
+          idempotente: true, // the token's value is only seen once: a retry must not create another
           esquema: EsquemaTokenCreado,
         }),
       );
@@ -1026,12 +1025,12 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
-  /* ------------------------------ administración ------------------------------ */
+  /* ------------------------------ administration ------------------------------ */
   const usuarios: FuenteUsuarios = {
     async listar() {
       return (await todos(`${API}/admin/users`, EsquemaUsuarioListado)).map(aUsuarioListado);
     },
-    // PUT del rol de administrador con permisos y caducidad. Antes se reconfirma la contraseña (el servidor la gasta).
+    // PUT of the administrator role with permissions and expiry. The password is re-confirmed first (the server spends it).
     async cambiarRol(id, cambio) {
       await c.pedir({
         metodo: "POST",
@@ -1120,8 +1119,8 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       });
     },
 
-    // Una medida: primero se reconfirma la contraseña (solo ella; el titular ya entró con 2FA) y después se aplica.
-    // El servidor gasta esa confirmación con cada medida.
+    // A measure: the password is re-confirmed first (only it; the owner already signed in with 2FA) and then it is applied.
+    // The server spends that confirmation with each measure.
     async aplicarMedida(id, s) {
       await c.pedir({
         metodo: "POST",
@@ -1159,7 +1158,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         estado: r.deleted ? ("deleted" as const) : (r.status ?? "active"),
         avisos: r.warnings ?? 0,
         servidoresPendientes: r.servers_pending ?? 0,
-        // Borrar no avisa (no hay a quién): no es un fallo.
+        // Deleting does not notify (there is nobody to): it is not a failure.
         personaAvisada: r.deleted ? true : (r.notified ?? false),
       };
     },
@@ -1188,7 +1187,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
             permissions: s.permisos,
             role_expires_at: s.caducaRol,
           },
-          idempotente: true, // el código solo se ve una vez
+          idempotente: true, // the code is only seen once
           esquema: EsquemaInvitacionConCodigo,
         }),
       );
@@ -1231,8 +1230,8 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         esquema: null,
       });
     },
-    // BE-16 bis: primero se reconfirma la contraseña y después se levanta el bloqueo (el servidor gasta esa
-    // confirmación con cada levantamiento).
+    // The password is re-confirmed first and then the block is lifted (the server spends that
+    // confirmation with each lifting).
     async desbloquearCorreo(correo, motivo, clave) {
       await c.pedir({
         metodo: "POST",
@@ -1265,10 +1264,10 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
-  /* ------------------------------ cuenta ------------------------------ */
+  /* ------------------------------ account ------------------------------ */
   const yo = async () =>
     aEstadoCuenta(await c.pedir({ metodo: "GET", ruta: `${API}/me`, esquema: EsquemaYo }));
-  /** Hace un cambio en la cuenta y devuelve el estado ya actualizado (se vuelve a leer `/me`). */
+  /** Makes a change on the account and returns the already updated state (`/me` is read again). */
   const cambiar = async (
     metodo: "POST" | "PATCH" | "PUT" | "DELETE",
     ruta: string,
@@ -1277,7 +1276,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     await c.pedir({ metodo, ruta, cuerpo, esquema: null });
     return yo();
   };
-  /** Gasta un enlace de correo (un solo uso): `true` si valía; `false` si no (neutro: desconocido, caducado o gastado). */
+  /** Spends an email link (single use): `true` if it was valid; `false` if not (neutral: unknown, expired or spent). */
   const gastarEnlace = async (ruta: string, token: string): Promise<boolean> => {
     try {
       await c.pedir({ metodo: "POST", ruta, cuerpo: { token }, esquema: null });
@@ -1289,7 +1288,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     }
   };
   const cuenta: FuenteCuenta = {
-    // «Descargar mis datos»: lo arma el servidor (nunca lleva secretos).
+    // "Download my data": built by the server (it never carries secrets).
     async exportarMisDatos() {
       return c.pedir({ metodo: "GET", ruta: `${API}/me/export`, esquema: z.unknown() });
     },
@@ -1316,9 +1315,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         keep_sessions: modo === "none",
         close_sessions: modo,
       };
-      // Con `none` y `others` esta sesión sigue abierta: se relee la cuenta.
+      // With `none` and `others` this session stays open: the account is read again.
       if (modo !== "all") return cambiar("POST", `${API}/auth/password/change`, cuerpo);
-      // Se cierran todas las sesiones: ya no hay sesión desde la que releer `/me`.
+      // All sessions are closed: there is no session left to re-read `/me` from.
       await c.pedir({ metodo: "POST", ruta: `${API}/auth/password/change`, cuerpo, esquema: null });
       return null;
     },
@@ -1373,7 +1372,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
       );
     },
     async iniciarVinculo(proveedor, clave) {
-      // Reautenticación reciente: la contraseña se vuelve a pedir justo antes de vincular.
+      // Recent re-authentication: the password is asked again right before linking.
       await c.pedir({
         metodo: "POST",
         ruta: `${API}/auth/reauth`,
@@ -1431,9 +1430,9 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     cancelarBaja: () => cambiar("POST", `${API}/me/cancel-deletion`, {}),
   };
 
-  /* ------------------------------ formularios públicos ------------------------------ */
-  /* ------------------------------ ajustes ------------------------------ */
-  // (propuesta, doc 30) GET/PUT /me/settings {trash_retention_days}
+  /* ------------------------------ public forms ------------------------------ */
+  /* ------------------------------ settings ------------------------------ */
+  // GET/PUT /me/settings {trash_retention_days}
   const ajustes: FuenteAjustes = {
     async registrarActividad() {
       await c.pedir({ metodo: "POST", ruta: `${API}/me/activity`, esquema: null });
@@ -1448,7 +1447,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
         await c.pedir({
           metodo: "PUT",
           ruta: `${API}/me/settings`,
-          // Solo se envía lo que cambia (el servidor deja igual el resto).
+          // Only what changes is sent (the server leaves the rest as it is).
           cuerpo: {
             ...(cambios.diasPapelera !== undefined && {
               trash_retention_days: cambios.diasPapelera,
@@ -1610,7 +1609,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
-  // Los formularios públicos hablan con el Worker de formularios (otro origen), no con el panel.
+  // Public forms talk to the Forms Worker (another origin), not to the panel.
   const formularios = new ClienteApi({
     ...opciones,
     baseUrl: opciones.urlFormularios ?? "",
@@ -1620,7 +1619,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   const contacto: FuenteContacto = {
     async enviar(s) {
       if (sinFormularios) throw new ErrorFuente("servidor");
-      // reCAPTCHA v3 (invisible): se pide el token justo antes de enviar; el Worker lo verifica.
+      // reCAPTCHA v3 (invisible): the token is requested right before sending; the Worker verifies it.
       const captcha = opciones.obtenerTokenCaptcha
         ? await opciones.obtenerTokenCaptcha("contact")
         : undefined;
@@ -1691,5 +1690,5 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
   };
 }
 
-/** Evita el aviso de «importada pero no usada» en tipos que solo sirven para documentar. */
+/** Avoids the "imported but unused" warning on types that only serve to document. */
 export type { Publicacion };

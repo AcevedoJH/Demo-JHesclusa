@@ -12,73 +12,73 @@ name: CI
 on:
   push:
     branches: [main]
-  # Permite lanzarlo a mano desde la pestaña Actions de GitHub.
+  # Allows running it by hand from GitHub's Actions tab.
   workflow_dispatch:
 
-# Permisos por defecto: solo leer el repositorio. Cada trabajo pide lo que necesita.
+# Default permissions: read-only on the repository. Each job asks for what it needs.
 permissions:
   contents: read
 
-# Si empujas dos veces seguidas, cancela la ejecución anterior (ahorra minutos).
+# If you push twice in a row, the previous run is cancelled (saves minutes).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   calidad:
-    name: Calidad (tipos y lint)
+    name: Quality (types and lint)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Descargar el código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # No dejar el token de GitHub guardado en el disco de la ejecución.
+          # Do not leave the GitHub token stored on the run's disk.
           persist-credentials: false
 
-      - name: Instalar Node 22
+      - name: Set up Node 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
 
-      # `--ignore-scripts`: ninguna dependencia ejecuta código de instalación (igual que el Dockerfile).
-      - name: Instalar dependencias (reproducible, desde el package-lock)
+      # `--ignore-scripts`: no dependency runs install-time code (same as the Dockerfile).
+      - name: Install dependencies (reproducible, from the package-lock)
         run: npm ci --ignore-scripts
 
-      - name: Tipos (TypeScript)
+      - name: Types (TypeScript)
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
-  # Las pruebas son lo más lento (≈ 1500, cada fichero arranca su base PGlite): se reparten en 3 trozos que
-  # corren a la vez, cada uno con su propio límite. Así ninguno se acerca a los 20 minutos aunque la máquina
-  # de GitHub sea mucho más lenta que la local. (2026-12-12: eran 2, pero uno ya tardaba ≈ 19 min y con las
-  # pruebas nuevas habría pasado de 20; con 3 trozos cada uno ronda los 6-8 min.)
+  # Tests are the slowest part (≈ 1500, each file starts its own PGlite database): they are split into 3 shards that
+  # run at the same time, each with its own limit. That way none gets close to 20 minutes even if the
+  # GitHub machine is much slower than a local one. (There used to be 2, but one already took ≈ 19 min and with the
+  # new tests it would have exceeded 20; with 3 shards each takes around 6-8 min.)
   pruebas:
-    name: Pruebas unitarias (trozo ${{ matrix.trozo }}/3)
+    name: Unit tests (shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        trozo: [1, 2, 3]
+        shard: [1, 2, 3]
     steps:
-      - name: Descargar el código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Instalar Node 22
+      - name: Set up Node 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
 
-      - name: Instalar dependencias (reproducible, desde el package-lock)
+      - name: Install dependencies (reproducible, from the package-lock)
         run: npm ci --ignore-scripts
 
-      # Los tiempos largos evitan fallos falsos cuando la máquina va justa.
-      - name: Pruebas unitarias
-        run: npx vitest run --shard=${{ matrix.trozo }}/3 --hookTimeout=60000 --testTimeout=30000
+      # Long timeouts avoid false failures when the machine is tight.
+      - name: Unit tests
+        run: npx vitest run --shard=${{ matrix.shard }}/3 --hookTimeout=60000 --testTimeout=30000

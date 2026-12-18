@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Sesión de la persona (simulada hasta que exista el servidor real).
- * Guarda quién ha iniciado sesión y ofrece iniciar() y cerrar() a cualquier pantalla.
- * Los datos salen de la fuente de datos (datos/fuente.tsx), así que cuando exista el backend
- * esta pieza sigue igual: solo cambia quién responde.
+ * The person's session (simulated until the real server exists).
+ * It stores who has signed in and offers iniciar() and cerrar() to any screen.
+ * The data come from the data source (datos/fuente.tsx), so when the backend exists
+ * this piece stays the same: only who answers changes.
  */
 import {
   createContext,
@@ -18,23 +18,23 @@ import {
 import { useDatos } from "./fuente";
 import type { CodigoDosFactores, ResultadoInicioSesion, Usuario } from "./tipos";
 
-/** Estados posibles: leyendo la sesión guardada, sin sesión o con sesión. */
+/** Possible states: reading the stored session, no session or with a session. */
 export type EstadoSesion =
   { estado: "cargando" } | { estado: "anonimo" } | { estado: "autenticado"; usuario: Usuario };
 
 interface ValorSesion {
   sesion: EstadoSesion;
   /**
-   * Primer paso: correo y contraseña. Si todo va bien con 2FA desactivado, la sesión queda abierta;
-   * con 2FA activado devuelve `dos_factores` (sin sesión) y hay que llamar a `completarDosFactores`.
+   * First step: email and password. If all goes well with 2FA disabled, the session is left open;
+   * with 2FA enabled it returns `dos_factores` (no session) and `completarDosFactores` must be called.
    */
   iniciar(correo: string, clave: string): Promise<ResultadoInicioSesion>;
-  /** Segundo paso (código de la app o de recuperación): devuelve true y abre la sesión si es correcto. */
+  /** Second step (app or recovery code): returns true and opens the session if correct. */
   completarDosFactores(codigo: CodigoDosFactores): Promise<boolean>;
   cerrar(): Promise<void>;
-  /** La sesión ha caducado en el servidor (401): se olvida la sesión local sin llamar a la red. */
+  /** The session has expired on the server (401): the local session is forgotten without calling the network. */
   caducar(): void;
-  /** Actualiza nombre de usuario y avatar de la sesión abierta (tras guardarlos en el servidor), sin recargar. */
+  /** Updates the open session's user name and avatar (after saving them on the server), without reloading. */
   actualizarPerfil(cambios: { nombre: string; avatar: string | null }): void;
 }
 
@@ -45,7 +45,7 @@ export function ProveedorSesion({
   usuarioInicial,
 }: {
   children: ReactNode;
-  /** Solo para pruebas de pantallas sueltas: arranca con esta persona ya dentro, sin consultar a la fuente. */
+  /** For single-screen tests only: starts with this person already inside, without querying the source. */
   usuarioInicial?: Usuario;
 }) {
   const datos = useDatos();
@@ -53,7 +53,7 @@ export function ProveedorSesion({
     usuarioInicial ? { estado: "autenticado", usuario: usuarioInicial } : { estado: "cargando" },
   );
 
-  // Al abrir la aplicación: ¿había ya una sesión guardada?
+  // On opening the application: was there already a stored session?
   useEffect(() => {
     if (usuarioInicial) return;
     let activo = true;
@@ -108,14 +108,14 @@ export function ProveedorSesion({
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
 }
 
-/** Acceso a la sesión desde cualquier componente de cliente. */
+/** Access to the session from any client component. */
 export function useSesion(): ValorSesion {
   const contexto = useContext(ContextoSesion);
   if (!contexto) throw new Error("useSesion debe usarse dentro de <ProveedorSesion>");
   return contexto;
 }
 
-/** La persona con sesión abierta, o `null` si aún no hay (cargando o anónimo). Para decidir qué se MUESTRA. */
+/** The signed-in person, or `null` if there is none yet (loading or anonymous). To decide what is SHOWN. */
 export function useUsuarioActual(): Usuario | null {
   const { sesion } = useSesion();
   return sesion.estado === "autenticado" ? sesion.usuario : null;

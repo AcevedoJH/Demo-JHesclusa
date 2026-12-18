@@ -1,13 +1,13 @@
 /**
- * ESQUEMAS de la frontera con la API del panel (doc 15), escritos con ZOD.
+ * SCHEMAS at the boundary with the panel's API, written with ZOD.
  *
- * Aquí se define, una sola vez, la FORMA de lo que responde el servidor (campos en snake_case,
- * fechas ISO UTC) y cómo se convierte a los tipos de la interfaz (camelCase, en español). Si el
- * servidor responde algo que no cumple el esquema, el cliente lo rechaza (`respuesta_invalida`):
- * la interfaz nunca pinta datos que no entiende.
+ * Here the SHAPE of what the server answers is defined once (snake_case fields,
+ * ISO UTC dates) along with how it is converted to the interface's types (camelCase, in Spanish). If the
+ * server answers something that breaks the schema, the client rejects it (`respuesta_invalida`):
+ * the interface never paints data it does not understand.
  *
- * Las formas de cada ruta son la PROPUESTA del frontend (doc 30); cuando se construya el backend
- * se ajustan AQUÍ y en ningún otro sitio.
+ * The shape of each route is the frontend's PROPOSAL; when the backend changes
+ * it is adjusted HERE and nowhere else.
  */
 import { CATEGORIAS_SERVIDOR } from "@/lib/categoriasServidor";
 import { z } from "zod";
@@ -68,12 +68,12 @@ import type {
 } from "../tipos";
 
 /* ------------------------------------------------------------------ */
-/* Piezas reutilizables                                                */
+/* Reusable pieces */
 /* ------------------------------------------------------------------ */
 
 const Texto = z.string();
-const FechaHora = z.string(); // ISO 8601 UTC («2026-11-28T10:00:00Z»)
-const Fecha = z.string(); // AAAA-MM-DD
+const FechaHora = z.string(); // ISO 8601 UTC ("2026-11-28T10:00:00Z")
+const Fecha = z.string(); // YYYY-MM-DD
 const Rol = z.enum(["owner", "admin", "user"]);
 const Permiso = z.enum([
   "users_view",
@@ -93,12 +93,12 @@ const EstadoPost = z.enum([
 ]);
 const Textos = z.object({ es: Texto, en: Texto });
 
-/** Lista paginada por cursor (doc 15 §1). */
+/** Cursor-paginated list. */
 export const Pagina = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), next_cursor: z.string().nullable().optional() });
 
 /* ------------------------------------------------------------------ */
-/* Sesión y cuenta                                                     */
+/* Session and account */
 /* ------------------------------------------------------------------ */
 
 export const EsquemaYo = z.object({
@@ -113,7 +113,7 @@ export const EsquemaYo = z.object({
   pending_email: Texto.nullable().default(null),
   recovery_email: Texto.nullable().default(null),
   recovery_email_verified: z.boolean().default(false),
-  // Un servidor que no lo diga se trata como «verificado»: no se molesta a nadie con un aviso que no podemos comprobar.
+  // A server that does not say is treated as "verified": nobody is bothered with a notice we cannot check.
   email_verified: z.boolean().default(true),
   age_declared_on: Fecha.default(""),
   two_factor_enabled: z.boolean().default(false),
@@ -134,7 +134,7 @@ export const aUsuario = (d: Yo): Usuario => ({
   nombre: d.name,
   avatar: d.avatar,
   rol: d.role,
-  // Un usuario normal NUNCA lleva permisos de administración, vengan como vengan (defensa en profundidad).
+  // A regular user NEVER carries administration permissions, however they arrive (defence in depth).
   permisos: d.role === "user" ? [] : d.permissions,
   permisosCaducanEn: d.role === "user" ? null : d.permissions_expire_at,
 });
@@ -163,7 +163,7 @@ export const aEstadoCuenta = (d: Yo): EstadoCuenta => ({
   bajaPorInactividad: d.deletion_reason === "inactivity",
 });
 
-/** Respuesta de `POST /auth/login`: el perfil, o «falta el código del 2FA» (no se abre sesión). */
+/** Response of `POST /auth/login`: the profile, or "the 2FA code is missing" (no session is opened). */
 export const EsquemaLogin = z.union([
   z.object({
     two_factor_required: z.literal(true),
@@ -173,7 +173,7 @@ export const EsquemaLogin = z.union([
 ]);
 
 export const EsquemaInvitacionPublica = z.object({ email: Texto });
-/** `GET /account/status`: con la cuenta activa solo trae `status` y `warnings`; con una medida, el resto. */
+/** `GET /account/status`: with an active account it only carries `status` and `warnings`; with a measure, the rest. */
 export const EsquemaEstadoSuspendida = z.object({
   status: z.enum(["active", "suspended", "blocked"]),
   warnings: z.number().int().min(0),
@@ -195,7 +195,7 @@ export const EsquemaConfirmar2FA = z.object({ recovery_codes: z.array(Texto) });
 export const EsquemaCsrf = z.object({ token: Texto });
 
 /* ------------------------------------------------------------------ */
-/* Bandeja de aprobación (proxy al contrato del MCP, doc 05)           */
+/* Approval inbox (proxy to the MCP's contract) */
 /* ------------------------------------------------------------------ */
 
 export const EsquemaPost = z.object({
@@ -204,14 +204,14 @@ export const EsquemaPost = z.object({
   version: z.number().int(),
   created_at: FechaHora,
   updated_at: FechaHora,
-  // Webhook y correo no tienen fecha de publicación ni autor en la vista: se rellenan con lo que haya.
+  // Webhook and email have no publication date or author in the view: they are filled with whatever there is.
   publish_at: FechaHora.optional(),
   created_by: Texto.default("agent"),
   server_name: Texto.default(""),
   server_id: Texto.optional(),
-  /** Módulo de un servidor multiuso (ausente = Instagram, la cola clásica). */
+  /** Module of a multipurpose server (absent = Instagram, the classic queue). */
   module: z.enum(["instagram", "webhook", "email"]).optional(),
-  /** Solo Instagram: webhook y correo no llevan medio. */
+  /** Instagram only: webhook and email carry no media. */
   request: z
     .object({
       media_type: z.enum(["IMAGE", "REELS", "STORIES"]),
@@ -275,13 +275,13 @@ export const aPublicacion = (d: Post): Publicacion => ({
   version: d.version,
   creadaEn: d.created_at,
   actualizadaEn: d.updated_at,
-  // Sin fecha de publicación (webhook/correo): se usa la de creación para ordenar.
+  // No publication date (webhook/email): the creation date is used to sort.
   publicarEn: d.publish_at ?? d.created_at,
   creadaPor: d.created_by,
   servidor: d.server_name,
   ...(d.server_id ? { servidorId: d.server_id } : {}),
   ...(d.module !== undefined ? { modulo: d.module } : {}),
-  // Webhook y correo no tienen medio: un marcador vacío (la miniatura cae al degradado).
+  // Webhook and email have no media: an empty marker (the thumbnail falls back to the gradient).
   medio: d.request
     ? { tipo: d.request.media_type, url: d.request.media_url }
     : { tipo: "IMAGE", url: "" },
@@ -314,7 +314,7 @@ export const aPublicacion = (d: Post): Publicacion => ({
         },
       }
     : {}),
-  // El título de la lista: pie de foto (Instagram), asunto (correo) o evento (webhook).
+  // The list title: caption (Instagram), subject (email) or event (webhook).
   ...(d.request?.caption !== undefined ? { texto: d.request.caption } : {}),
   ...(d.module === "email" && d.subject ? { texto: d.subject } : {}),
   ...(d.module === "webhook" && d.event ? { texto: d.event } : {}),
@@ -330,7 +330,7 @@ export const aPublicacion = (d: Post): Publicacion => ({
     a: e.to,
   })),
   ...(d.error !== undefined ? { error: d.error } : {}),
-  // Papelera: solo si el servidor la marca (con el estado que tenía).
+  // Trash: only if the server marks it (with the state it had).
   ...(d.trashed_at !== undefined
     ? { enPapelera: { desde: d.trashed_at, estadoAnterior: d.trashed_from_status ?? d.status } }
     : {}),
@@ -357,7 +357,7 @@ export const aAvisos = (d: z.infer<typeof EsquemaEstadisticas>): AvisosBandeja =
 export const EsquemaVaciado = z.object({ deleted: z.number().int() });
 
 /* ------------------------------------------------------------------ */
-/* Servidores MCP, catálogo y tokens                                   */
+/* MCP servers, catalogue and tokens */
 /* ------------------------------------------------------------------ */
 
 export const EsquemaServidor = z.object({
@@ -654,14 +654,14 @@ export const aTokenCreado = (d: z.infer<typeof EsquemaTokenCreado>): TokenCreado
   registro: aToken(d.record),
 });
 
-/** Un módulo de un servidor multiuso (`GET /servers/:id/modules`). Un campo secreto trae `stored`, nunca valor. */
+/** A module of a multipurpose server (`GET /servers/:id/modules`). A secret field carries `stored`, never a value. */
 export const EsquemaModulo = z.object({
   id: Texto,
   name: Texto,
   description: Texto,
   enabled: z.boolean(),
   tools: z.array(z.object({ name: Texto, description: Texto })).default([]),
-  // Opcional: un MCP anterior no lo manda (entonces el módulo no tiene botones).
+  // Optional: an earlier MCP does not send it (then the module has no buttons).
   buttons: z.array(z.object({ id: Texto, label: Texto })).optional(),
   fields: z.array(
     z.object({
@@ -699,7 +699,7 @@ export const aModulo = (d: z.infer<typeof EsquemaModulo>): ModuloServidor => ({
     grupo: f.group ? { id: f.group.id, etiqueta: f.group.label } : null,
     accion: f.action ? { id: f.action.id, etiqueta: f.action.label } : null,
     guardado: f.stored === true,
-    // Un secreto jamás lleva valor, aunque el servidor lo mandara por error.
+    // A secret never carries a value, even if the server sent one by mistake.
     valor: f.secret ? null : (f.value ?? null),
   })),
 });
@@ -737,12 +737,12 @@ export const aCatalogo = (d: z.infer<typeof EsquemaCatalogo>): SeccionCatalogo[]
   }));
 
 /* ------------------------------------------------------------------ */
-/* Administración: usuarios, invitaciones y moderación                 */
+/* Administration: users, invitations and moderation */
 /* ------------------------------------------------------------------ */
 
 /**
- * `GET /admin/users` (BE-16 b2): lo mínimo de cada cuenta. Los permisos y la caducidad del rol de administrador
- * llegarán con BE-13 (`admin_grants`); hasta entonces vienen vacíos.
+ * `GET /admin/users`: the minimum of each account. The administrator role's permissions and expiry
+ * come from `admin_grants`; until then they arrive empty.
  */
 export const EsquemaUsuarioListado = z.object({
   id: Texto,
@@ -778,12 +778,12 @@ export const aUsuarioListado = (d: z.infer<typeof EsquemaUsuarioListado>): Usuar
 });
 
 const EstadoMod = z.enum(["active", "suspended", "blocked"]);
-/** `GET /me/security-activity`: lo que la persona ve de su propia cuenta (sin IP, sin intentos fallidos). */
+/** `GET /me/security-activity`: what the person sees of their own account (no IP, no failed attempts). */
 export const EsquemaActividadPropia = z.object({
   entries: z.array(z.object({ id: z.string(), at: z.string(), action: z.string() })),
 });
 
-/** `GET /admin/users/{id}`: la ficha con el historial de medidas y las declaraciones de la persona. */
+/** `GET /admin/users/{id}`: the profile with the measures history and the person's declarations. */
 export const EsquemaRegistroCuenta = z.object({
   entries: z.array(
     z.object({
@@ -801,7 +801,7 @@ export const EsquemaRegistroCuenta = z.object({
 
 export const EsquemaFichaUsuario = EsquemaUsuarioListado.extend({
   is_self: z.boolean(),
-  // Un servidor que no lo diga se trata como «gestionable» (el servidor lo vuelve a comprobar en cada acción).
+  // A server that does not say is treated as "manageable" (the server checks again on every action).
   manageable: z.boolean().default(true),
   inactivity_notice_at: Texto.nullable().default(null),
   measures: z
@@ -902,7 +902,7 @@ export const aFichaUsuario = (d: z.infer<typeof EsquemaFichaUsuario>): FichaUsua
     revisadaEn: s.reviewed_at,
   })),
 });
-/** Respuesta de una medida: el estado nuevo (o `deleted`) y los servidores sin confirmar. */
+/** Response of a measure: the new state (or `deleted`) and the unconfirmed servers. */
 export const EsquemaResultadoMedida = z.object({
   status: EstadoMod.optional(),
   deleted: z.boolean().optional(),
@@ -943,7 +943,7 @@ export const aListaInvitaciones = (
   invitaciones: d.invitations.map(aInvitacion),
   usuariosActivos: d.active_users,
 });
-/** Crear y regenerar. `link` solo llega si el correo NO se entregó (BE-12 a2); al regenerar no hay envío. */
+/** Create and regenerate. `link` only arrives if the email was NOT delivered; on regenerating there is no send. */
 export const EsquemaInvitacionConCodigo = z.object({
   invitation: EsquemaInvitacion,
   code: Texto,
@@ -957,9 +957,9 @@ export const aInvitacionConCodigo = (
   codigo: d.code,
   enlace: d.delivered === false && d.link !== undefined ? d.link : null,
 });
-/** Revocar: `{invitation}`. */
+/** Revoke: `{invitation}`. */
 export const EsquemaInvitacionSola = z.object({ invitation: EsquemaInvitacion });
-/** Reenviar: `{invitation, delivered, link?}`. */
+/** Resend: `{invitation, delivered, link?}`. */
 export const EsquemaReenvio = z.object({
   invitation: EsquemaInvitacion,
   delivered: z.boolean(),
@@ -989,7 +989,7 @@ const CATEGORIA = {
   phishing: "phishing",
   spam: "spam",
 } as const;
-/** Decisiones: nombre de la interfaz ↔ nombre de la API. */
+/** Decisions: interface name ↔ API name. */
 export const DECISION_A_API = {
   reactivate_clear: "reactivate_no_warning",
   reactivate_warn: "reactivate",
@@ -1016,7 +1016,7 @@ export const aCaso = (d: z.infer<typeof EsquemaCaso>): CasoModeracion => ({
 });
 
 /* ------------------------------------------------------------------ */
-/* Formularios públicos                                                */
+/* Public forms */
 /* ------------------------------------------------------------------ */
 
 export const EsquemaDenunciaRecibida = z.object({
@@ -1064,15 +1064,15 @@ export const aAcuseDenuncia = (d: z.infer<typeof EsquemaAcuse>): AcuseDenuncia =
   recibidaEn: d.received_at,
 });
 
-/** Ajustes de la persona: `GET/PUT /me/settings` (doc 30). Un plazo desconocido se trata como el de por defecto. */
+/** The person's settings: `GET/PUT /me/settings`. An unknown period is treated as the default one. */
 export const EsquemaAjustes = z.object({
   trash_retention_days: z.number().int(),
-  /** Idioma de los correos; ausente o desconocido = sin elegir. */
+  /** Language of the emails; absent or unknown = not chosen. */
   notification_language: z
     .string()
     .nullish()
     .transform((v) => (v === "es" || v === "en" ? v : null)),
-  /** Qué acciones piden confirmación; lo que falte se trata como «pedir» (valor por defecto). */
+  /** Which actions ask for confirmation; whatever is missing is treated as "ask" (the default value). */
   confirmations: z
     .object({
       revoke_token: z.boolean().default(true),
@@ -1086,7 +1086,7 @@ export const EsquemaAjustes = z.object({
       trash: true,
       disconnect_server: true,
     }),
-  /** Preferencias por temas; lo que falte o no se reconozca vale el valor por defecto. */
+  /** Preferences by topic; whatever is missing or not recognised takes the default value. */
   preferences: z
     .object({
       notices: z
@@ -1278,7 +1278,7 @@ export const aAjustes = (d: z.infer<typeof EsquemaAjustes>): AjustesUsuario => (
   },
 });
 
-/* ---- Buzón de avisos (BE-9): GET /notices y los eventos notice.* ---- */
+/* ---- Notice inbox: GET /notices and the notice.* events ---- */
 export const EsquemaAviso = z.object({
   id: Texto,
   key: Texto,
@@ -1309,22 +1309,22 @@ export const aAviso = (d: z.infer<typeof EsquemaAviso>): AvisoBuzon => ({
   datos: d.data,
   visto: d.seen,
 });
-/** Cuerpo de `notice.created` y `notice.updated`. */
+/** Body of `notice.created` and `notice.updated`. */
 export const EsquemaEventoAviso = z.object({ notice: EsquemaAviso });
-/** Cuerpo de `notice.resolved`. */
+/** Body of `notice.resolved`. */
 export const EsquemaAvisoResuelto = z.object({ id: Texto, key: Texto });
-/** Respuestas de `POST /notices/seen` y `POST /notices/:id/dismiss` (no hace falta leerlas, solo validarlas). */
+/** Responses of `POST /notices/seen` and `POST /notices/:id/dismiss` (no need to read them, only validate them). */
 export const EsquemaAvisosVistos = z.object({ marked: z.number().int() });
 export const EsquemaAvisoDescartado = z.object({ dismissed: z.boolean() });
 
-/* ------------------------------ acceso con proveedores (BE-15) ------------------------------ */
+/* ------------------------------ sign-in with providers ------------------------------ */
 const ProveedorApi = z.enum(["google", "microsoft", "github"]);
 
-/** `GET /auth/social/providers`: los proveedores que el servidor tiene activos. */
+/** `GET /auth/social/providers`: the providers the server has active. */
 export const EsquemaProveedoresSociales = z.object({ providers: z.array(ProveedorApi) });
-/** `POST /auth/social/start`: la dirección del proveedor a la que se lleva al navegador. */
+/** `POST /auth/social/start`: the provider's address the browser is taken to. */
 export const EsquemaInicioSocial = z.object({ url: z.string().url() });
-/** `GET /auth/social/identity`: lo que el proveedor demostró (para el registro). */
+/** `GET /auth/social/identity`: what the provider proved (for sign-up). */
 export const EsquemaIdentidadSocial = z.object({
   provider: ProveedorApi,
   email: z.string().nullable(),

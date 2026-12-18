@@ -1,7 +1,7 @@
 /**
- * Bandeja de denuncias de EJEMPLO (mock; BE-17, doc 11 §8, DSA art. 16). Mismas reglas que el servidor:
- * recibida → en revisión → resuelta o rechazada (final); cerrar exige una decisión motivada de 10 a 1000 caracteres;
- * las abiertas y las de abuso sexual infantil salen primero. Los casos son ficticios.
+ * SAMPLE reports inbox (mock; DSA art. 16). Same rules as the server:
+ * received → under review → resolved or rejected (final); closing requires a reasoned decision of 10 to 1000 characters;
+ * open ones and child-sexual-abuse ones come first. The cases are fictitious.
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteBandejaDenuncias } from "../fuente";

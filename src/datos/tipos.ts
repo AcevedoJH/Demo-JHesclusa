@@ -1,35 +1,35 @@
 /**
- * Tipos de datos que intercambia la interfaz con «el servidor».
- * Cuando exista el backend real, estas formas se definirán con esquemas Zod en la frontera
- * (doc 15). Hoy los usa la implementación de ejemplo (mock).
+ * Data types the interface exchanges with "the server".
+ * These shapes are defined with Zod schemas at the boundary. Today they are used by the sample
+ * implementation (mock).
  */
 import type { Idioma } from "@/lib/preferencias";
 
-/** Lo que el formulario de registro envía. */
+/** What the sign-up form sends. */
 export interface SolicitudRegistro {
-  /** Token del enlace de invitación (null si la persona no llegó desde el enlace). */
+  /** Token of the invitation link (null if the person did not arrive from the link). */
   tokenInvitacion: string | null;
-  /** Código de invitación que entregó el titular por otro canal. */
+  /** Invitation code the owner delivered through another channel. */
   codigo: string;
   correo: string;
   clave: string;
-  /** Fecha de nacimiento declarada (AAAA-MM-DD). */
+  /** Declared date of birth (YYYY-MM-DD). */
   fechaNacimiento: string;
-  /** Declaración expresa de tener 18 años o más. */
+  /** Express declaration of being 18 or older. */
   declaraMayorEdad: boolean;
-  /** Aceptación de términos y política de privacidad. */
+  /** Acceptance of terms and privacy policy. */
   aceptaTerminos: boolean;
-  /** Nombre de usuario (el visible en el panel). */
+  /** User name (the one visible in the panel). */
   nombreUsuario: string;
-  /** Nombre completo real (solo para moderación). */
+  /** Real full name (only for moderation). */
   nombreCompleto: string;
-  /** Declaración firmada de que el correo y el nombre completo son verdaderos y propios. */
+  /** Signed declaration that the email and full name are true and their own. */
   declaraIdentidad: boolean;
 }
 
 /**
- * Resultado del registro. Los fallos de la invitación comparten UN mensaje neutro
- * («invitación o código no válidos») para no revelar qué falló (doc 23 §2.3).
+ * Sign-up result. Invitation failures share ONE neutral message
+ * ("invalid invitation or code") so as not to reveal what failed.
  */
 export type ResultadoRegistro =
   | { ok: true }
@@ -38,79 +38,79 @@ export type ResultadoRegistro =
   | { ok: false; motivo: "menor" }
   | { ok: false; motivo: "datos" };
 
-/** Estado de una cuenta con sesión limitada (BE-16 b5): activa, suspendida o bloqueada. */
+/** State of an account with a limited session: active, suspended or blocked. */
 export type EstadoModeracion = "active" | "suspended" | "blocked";
 
-/** La medida que motiva el estado, tal como se le comunicó a la persona (DSA art. 17). La nota interna NO llega nunca. */
+/** The measure behind the state, as communicated to the person (DSA art. 17). The internal note NEVER reaches them. */
 export interface MedidaComunicada {
   tipo: "suspend" | "block";
-  /** Categoría general (`security`, `third_data`…); `null` si no consta. */
+  /** General category (`security`, `third_data`…); `null` if not recorded. */
   categoria: string | null;
-  /** La explicación que escribió el titular. */
+  /** The explanation the owner wrote. */
   explicacion: string | null;
-  /** Fecha y hora (ISO) de la decisión. */
+  /** Date and time (ISO) of the decision. */
   decididaEn: string;
 }
 
-/** Una declaración que la persona ya envió para la revisión humana. */
+/** A statement the person already sent for the human review. */
 export interface DeclaracionEnviada {
   id: string;
   texto: string;
-  /** Fecha y hora (ISO). */
+  /** Date and time (ISO). */
   creadaEn: string;
 }
 
-/** Lo que ve la persona con la cuenta suspendida o bloqueada (`GET /account/status`). */
+/** What the person sees with the suspended or blocked account (`GET /account/status`). */
 export interface EstadoCuentaSuspendida {
   estado: EstadoModeracion;
-  /** Avisos vigentes (0–3). */
+  /** Standing warnings (0–3). */
   avisos: number;
-  /** `null` si la cuenta está activa. */
+  /** `null` if the account is active. */
   medida: MedidaComunicada | null;
   declaraciones: DeclaracionEnviada[];
-  /** Quedan declaraciones por enviar para esta medida. */
+  /** Statements remain to be sent for this measure. */
   puedeDeclarar: boolean;
   maxDeclaraciones: number;
 }
 
 /**
- * Declaración del usuario para la revisión humana (doc 11 §5.4 y §12.4). Solo texto: si quiere que lo contacten por
- * otro medio, lo escribe ahí y lo pide expresamente (mientras dure la medida no puede cambiar sus datos de contacto).
+ * User's statement for the human review. Text only: if they want to be contacted by
+ * another means, they write it there and ask for it expressly (while the measure lasts they cannot change their contact details).
  */
 export interface DeclaracionUsuario {
   texto: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Sesión                                                              */
+/* Session */
 /* ------------------------------------------------------------------ */
 
-/** Persona con sesión iniciada (en el servidor real, la define la cuenta). */
+/** Signed-in person (on the real server, defined by the account). */
 export interface Usuario {
   correo: string;
-  /** Nombre de usuario: el que se muestra en la barra lateral (no es el nombre completo). */
+  /** User name: the one shown in the sidebar (it is not the full name). */
   nombre: string;
-  /** Id del avatar prediseñado elegido (ver `lib/avatares.ts`) o `null` = iniciales. */
+  /** Id of the chosen predesigned avatar (see `lib/avatares.ts`) or `null` = initials. */
   avatar?: string | null;
   /**
-   * `owner` = el titular (único, doc 20 §3.10); `admin` = administrador delegado con los permisos
-   * de `permisos`; `user` = usuario normal.
+   * `owner` = the owner (unique); `admin` = delegated administrator with the permissions
+   * in `permisos`; `user` = regular user.
    */
   rol: RolUsuario;
-  /** Permisos de administración vigentes (solo un administrador delegado los lleva). */
+  /** Standing administration permissions (only a delegated administrator carries them). */
   permisos: PermisoAdmin[];
-  /** Momento exacto (ISO) en que caducan los permisos delegados; `null` = no caducan o no es delegado. */
+  /** Exact moment (ISO) the delegated permissions expire; `null` = they do not expire or not a delegate. */
   permisosCaducanEn?: string | null;
 }
 
-/** Roles de una cuenta. */
+/** Roles of an account. */
 export type RolUsuario = "owner" | "admin" | "user";
 
 /**
- * Permisos que el titular puede dar a un administrador delegado (doc 20 §3.10), por ÁREA y NIVEL:
- * usuarios, moderación e invitaciones, cada una con «solo ver / solo invitar» y «gestionar». «Gestionar» incluye
- * el nivel de abajo. Nunca se delegan: bloquear y borrar cuentas, cambiar roles de administrador, invitar a
- * administradores, ver datos de evasión ni tocar a otros administradores (solo el titular).
+ * Permissions the owner can give a delegated administrator, by AREA and LEVEL:
+ * users, moderation and invitations, each with "view only / invite only" and "manage". "Manage" includes
+ * the level below. Never delegated: blocking and deleting accounts, changing administrator roles, inviting
+ * administrators, seeing evasion data or touching other administrators (owner only).
  */
 export type PermisoAdmin =
   | "users_view"
@@ -121,46 +121,46 @@ export type PermisoAdmin =
   | "invitations_manage";
 
 /* ------------------------------------------------------------------ */
-/* Usuarios (solo el titular; doc 20 §3.10)                            */
+/* Users (owner only) */
 /* ------------------------------------------------------------------ */
 
 /**
- * Cuenta tal y como la ve el titular en «Usuarios». Por privacidad NO incluye lo que la persona
- * hace en la plataforma (publicaciones, servidores...): solo quién es, su rol y su última conexión.
+ * Account as the owner sees it in "Users". For privacy it does NOT include what the person
+ * does on the platform (publications, servers...): only who they are, their role and their last connection.
  */
 export interface UsuarioListado {
   id: string;
   nombre: string;
-  /** Nombre completo real declarado (solo lo ve el titular, para moderar); `null` si aún no lo ha dado. */
+  /** Declared real full name (only the owner sees it, for moderation); `null` if not given yet. */
   nombreCompleto?: string | null;
   correo: string;
   rol: RolUsuario;
   permisos: PermisoAdmin[];
-  /** Momento exacto (ISO, con hora) en que caduca el rol de administrador; null = no caduca. */
+  /** Exact moment (ISO, with time) the administrator role expires; null = does not expire. */
   caducaRol: string | null;
-  /** Estado de la cuenta ante la moderación (BE-16): activa, suspendida o bloqueada. */
+  /** Account state with respect to moderation: active, suspended or blocked. */
   estado: EstadoModeracion;
-  /** Avisos vigentes (0–3). */
+  /** Standing warnings (0–3). */
   avisos: number;
-  /** Fecha y hora (ISO) de la última conexión; `null` si nunca ha entrado. */
+  /** Date and time (ISO) of the last connection; `null` if they never signed in. */
   ultimaConexion: string | null;
-  /** Fecha (AAAA-MM-DD) del alta. */
+  /** Sign-up date (YYYY-MM-DD). */
   alta: string;
-  /** Verificación en dos pasos activada (obligatoria para ser administrador). */
+  /** Two-step verification enabled (mandatory to be an administrator). */
   tiene2FA: boolean;
-  /** Cómo la tiene: aplicación autenticadora (`totp`, factor fuerte) o código por correo (`email`); `null` si no la tiene. */
+  /** How they have it: authenticator app (`totp`, strong factor) or email code (`email`); `null` if they do not have it. */
   metodo2FA: "totp" | "email" | null;
   /**
-   * Señales de posible evasión de una penalización SIN revisar (BE-12 a5): la IP o la red de esta cuenta coincide con
-   * la de una cuenta penalizada. Solo un aviso para el titular; nunca limita nada.
+   * Possible-evasion signals of a penalty NOT reviewed: this account's IP or network matches
+   * that of a penalised account. Only a notice for the owner; it never limits anything.
    */
   senalesPendientes: number;
 }
 
-/** Las cuatro medidas que el titular puede aplicar a una cuenta (doc 11 §12). */
+/** The four measures the owner can apply to an account. */
 export type TipoMedida = "suspend" | "reactivate" | "block" | "delete";
 
-/** Motivos (lista cerrada) para conservar una medida como evidencia; solo `other` pide nota. */
+/** Reasons (closed list) to keep a measure as evidence; only `other` asks for a note. */
 export const MOTIVOS_CONSERVACION = [
   "possible_crime",
   "legal_request",
@@ -170,58 +170,58 @@ export const MOTIVOS_CONSERVACION = [
 ] as const;
 export type MotivoConservacion = (typeof MOTIVOS_CONSERVACION)[number];
 
-/** Una línea del historial de medidas de una cuenta (de solo añadir en el servidor). */
+/** A line of an account's measures history (append-only on the server). */
 export interface MedidaHistorial {
   id: string;
   tipo: TipoMedida;
   categoria: string | null;
-  /** Lo que vio la persona. */
+  /** What the person saw. */
   explicacion: string | null;
-  /** Nota interna del titular: no la ve nunca la persona. */
+  /** The owner's internal note: the person never sees it. */
   notaInterna: string | null;
   de: EstadoModeracion;
   a: EstadoModeracion | null;
   avisos: number;
   creadaEn: string;
-  /** Marcada como evidencia: no se purga a los 12 meses del levantamiento ni el historial de esa cuenta. */
+  /** Marked as evidence: neither it nor that account's history is purged 12 months after the lifting. */
   conservar: { motivo: MotivoConservacion; nota: string | null; desde: string | null } | null;
 }
 
-/** Lo que la persona escribió desde su cuenta suspendida o bloqueada, para la revisión humana. */
+/** What the person wrote from their suspended or blocked account, for the human review. */
 export interface DeclaracionRecibida {
   id: string;
-  /** La medida a la que responde. */
+  /** The measure it replies to. */
   medida: string;
   texto: string;
   creadaEn: string;
 }
 
-/** Una coincidencia de IP con una cuenta penalizada (BE-12 a5). Pista para revisar, no prueba (IP compartidas, VPN…). */
+/** An IP match with a penalised account. A lead to review, not proof (shared IPs, VPNs…). */
 export interface SenalEvasion {
   id: string;
-  /** `exact`: misma IP · `network`: solo la misma red (/24 en IPv4, /64 en IPv6). */
+  /** `exact`: same IP · `network`: only the same network (/24 in IPv4, /64 in IPv6). */
   nivel: "exact" | "network";
-  /** Cuándo se detectó: al registrarse o en sus primeros accesos. */
+  /** When it was detected: on signing up or in their first sign-ins. */
   momento: "register" | "login";
-  /** La medida de la cuenta penalizada que originó la señal, y quién fue. */
+  /** The penalised account's measure that originated the signal, and who it was. */
   medida: string;
   tipoMedida: TipoMedida;
   cuentaOrigen: string;
-  /** Horas entre la medida de la cuenta penalizada y el alta de esta cuenta (negativo = ya existía); `null` = no consta. */
+  /** Hours between the penalised account's measure and this account's sign-up (negative = it already existed); `null` = not recorded. */
   horasTrasMedida: number | null;
   creadaEn: string;
-  /** Fecha y hora (ISO) en que el titular la marcó como revisada; `null` = pendiente. */
+  /** Date and time (ISO) when the owner marked it as reviewed; `null` = pending. */
   revisadaEn: string | null;
 }
 
-/** Una línea del registro de actividad de una cuenta (SOLO la ve el titular). */
+/** A line of an account's activity log (ONLY the owner sees it). */
 export interface EntradaRegistro {
   id: string;
-  /** Fecha y hora (ISO). */
+  /** Date and time (ISO). */
   en: string;
-  /** Código estable de la acción (`acceso.login_fallido`, `password.cambiar`…). */
+  /** Stable action code (`acceso.login_fallido`, `password.cambiar`…). */
   accion: string;
-  /** Quién la hizo: la propia persona, el titular, el sistema, una persona desconocida (intentos de entrar) u otra. */
+  /** Who did it: the person themself, the owner, the system, an unknown person (sign-in attempts) or another. */
   actor: "self" | "owner" | "system" | "unknown" | "other";
   ip: string | null;
   servidor: string | null;
@@ -229,31 +229,31 @@ export interface EntradaRegistro {
   detalles: Record<string, unknown> | null;
 }
 
-/** La ficha de una cuenta: el listado más su historial de medidas y sus declaraciones. */
+/** An account's profile: the list entry plus its measures history and statements. */
 export interface FichaUsuario extends UsuarioListado {
-  /** Es la propia cuenta del titular: no se le ofrecen medidas sobre sí mismo. */
+  /** It is the owner's own account: no measures are offered on themself. */
   esUno: boolean;
   /**
-   * ¿Puede quien mira (titular o delegado) suspender, reactivar o reiniciar el 2FA de esta cuenta? Un delegado no
-   * puede con otros administradores ni con el titular. Solo para no ofrecer lo que el servidor rechazaría.
+   * Can the viewer (owner or delegate) suspend, reactivate or reset the 2FA of this account? A delegate cannot
+   * with other administrators nor the owner. Only so as not to offer what the server would reject.
    */
   gestionable: boolean;
-  /** Fecha y hora (ISO) en que se le entregó el aviso de inactividad de 12 meses; `null` = no hay. */
+  /** Date and time (ISO) when the 12-month inactivity notice was delivered; `null` = none. */
   avisoInactividadEn: string | null;
   medidas: MedidaHistorial[];
   declaraciones: DeclaracionRecibida[];
-  /** Coincidencias de IP con cuentas penalizadas (BE-12 a5). */
+  /** IP matches with penalised accounts. */
   senales: SenalEvasion[];
   /**
-   * Pistas para decidir si la señal es real (BE-12 a6), sin datos nuevos: cuántas cuentas penalizadas distintas
-   * coinciden (varias = probable red compartida) y si la invitaste tú (`null` = sin invitación). `null` = sin señales.
+   * Leads to decide whether the signal is real, without new data: how many different penalised accounts
+   * match (several = probably a shared network) and whether you invited them (`null` = no invitation). `null` = no signals.
    */
   contextoSenales: { origenesDistintos: number; invitadaPorMi: boolean | null } | null;
 }
 
 /**
- * Una medida sobre una cuenta. `clave` es la contraseña del titular: se reconfirma con CADA medida (no hay código
- * 2FA: la cuenta del titular ya lo exige para entrar). `confirmarCorreo` solo en bloquear y borrar.
+ * A measure on an account. `clave` is the owner's password: it is re-confirmed with EACH measure (there is no 2FA
+ * code: the owner's account already requires it to sign in). `confirmarCorreo` only on block and delete.
  */
 export type SolicitudMedida =
   | { tipo: "suspend"; categoria: string; explicacion: string; nota?: string; clave: string }
@@ -274,304 +274,304 @@ export type SolicitudMedida =
     }
   | { tipo: "delete"; categoria: string; confirmarCorreo: string; nota?: string; clave: string };
 
-/** Resultado de una medida. `servidoresPendientes` > 0: el MCP aún no confirmó la pausa (se reintenta solo). */
+/** Result of a measure. `servidoresPendientes` > 0: the MCP has not yet confirmed the pause (it retries by itself). */
 export interface ResultadoMedida {
   estado: EstadoModeracion | "deleted";
   avisos: number;
   servidoresPendientes: number;
-  /** ¿Salió el correo de aviso a la persona? `false`: la verá al entrar (sin proveedor de correo o con un fallo). */
+  /** Did the notice email reach the person? `false`: they will see it on signing in (no email provider or a failure). */
   personaAvisada: boolean;
 }
 
 /* ------------------------------------------------------------------ */
-/* Contacto con soporte técnico                                        */
+/* Contact with technical support */
 /* ------------------------------------------------------------------ */
 
 export type TipoContacto = "doubt" | "problem" | "suggestion";
 
-/** Mensaje al soporte técnico. Cualquiera puede escribir, con o sin cuenta. */
+/** Message to technical support. Anybody can write, with or without an account. */
 export interface SolicitudContacto {
   tipo: TipoContacto;
   asunto: string;
   mensaje: string;
-  /** Correo donde responder (obligatorio: si no, no se puede contestar). */
+  /** Email to reply to (mandatory: otherwise it cannot be answered). */
   correo: string;
-  /** Campo trampa anti-spam (las personas no lo ven; los robots sí lo rellenan). */
+  /** Anti-spam honeypot field (people do not see it; robots do fill it in). */
   web: string;
-  /** Idioma de la pantalla: el acuse por correo llega en él (por defecto, castellano). */
+  /** Screen language: the email acknowledgement arrives in it (default, Spanish). */
   idioma?: "es" | "en";
 }
 
-/** Acuse de recibo de un mensaje de soporte. */
+/** Acknowledgement of receipt of a support message. */
 export interface AcuseContacto {
   referencia: string;
   recibidoEn: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Denuncias de terceros (doc 11 §8; DSA art. 16)                      */
+/* Third-party reports (DSA art. 16) */
 /* ------------------------------------------------------------------ */
 
 /**
- * Aviso de contenido ilícito que envía CUALQUIER persona, sin iniciar sesión. Reúne lo que pide el
- * mecanismo de notificación del DSA (art. 16): qué contenido es, dónde está, por qué es ilícito,
- * nombre y correo de quien avisa (obligatorios salvo abuso sexual infantil, DSA art. 16.2.c) y una declaración de buena fe.
+ * Notice of unlawful content sent by ANY person, without signing in. It gathers what the
+ * DSA notification mechanism (art. 16) asks for: what content it is, where it is, why it is unlawful,
+ * name and email of the reporter (mandatory except for child sexual abuse, DSA art. 16.2.c) and a good-faith declaration.
  */
 export interface SolicitudDenuncia {
-  /** Qué contenido es (descripción breve). */
+  /** What content it is (brief description). */
   contenido: string;
-  /** Dónde está: enlace o identificador exacto. */
+  /** Where it is: link or exact identifier. */
   ubicacion: string;
-  /** Por qué es ilícito. */
+  /** Why it is unlawful. */
   motivo: string;
-  /** Nombre de quien avisa (obligatorio salvo `abusoInfantil`, DSA art. 16.2.c). */
+  /** Reporter's name (mandatory except `abusoInfantil`, DSA art. 16.2.c). */
   nombre: string;
-  /** Correo de quien avisa (obligatorio salvo `abusoInfantil`): recibe el acuse de recibo y la decisión. */
+  /** Reporter's email (mandatory except `abusoInfantil`): it receives the acknowledgement and the decision. */
   correo: string;
-  /** Declaración de buena fe: la información es exacta y completa (DSA art. 16.2.d). */
+  /** Good-faith declaration: the information is accurate and complete (DSA art. 16.2.d). */
   buenaFe: boolean;
   /**
-   * El aviso se refiere a abuso sexual infantil (delitos de los arts. 3 a 7 de la Directiva
-   * 2011/93/UE): en ese único caso el nombre y el correo pueden omitirse (DSA art. 16.2.c).
+   * The notice concerns child sexual abuse (offences of arts. 3 to 7 of Directive
+   * 2011/93/EU): only in that case may name and email be omitted (DSA art. 16.2.c).
    */
   abusoInfantil: boolean;
-  /** Campo trampa anti-spam: las personas no lo ven ni lo rellenan; los robots sí. */
+  /** Anti-spam honeypot field: people neither see nor fill it; robots do. */
   web: string;
-  /** Idioma de la pantalla: el acuse por correo llega en él (por defecto, castellano). */
+  /** Screen language: the email acknowledgement arrives in it (default, Spanish). */
   idioma?: "es" | "en";
 }
 
-/** Estado de una denuncia en la bandeja del titular: recibida → en revisión → resuelta o rechazada (final). */
+/** State of a report in the owner's inbox: received → under review → resolved or rejected (final). */
 export type EstadoDenuncia = "received" | "under_review" | "resolved" | "rejected";
 
-/** Una denuncia recibida, tal como la ve el titular (BE-17; DSA art. 16). */
+/** A received report, as the owner sees it (DSA art. 16). */
 export interface DenunciaRecibida {
   id: string;
   referencia: string;
   contenido: string;
   ubicacion: string;
   motivo: string;
-  /** Quien avisó: nulos solo en avisos de abuso sexual infantil. */
+  /** The reporter: null only in child-sexual-abuse notices. */
   nombre: string | null;
   correo: string | null;
   /**
-   * ¿Dejó un modo de recibir la respuesta? Un delegado no ve ni el nombre ni el correo (datos personales: solo el
-   * titular), pero sí si la respuesta le va a llegar.
+   * Did they leave a way to receive the reply? A delegate sees neither name nor email (personal data: owner
+   * only), but does see whether the reply will reach them.
    */
   contestable: boolean;
   abusoInfantil: boolean;
   estado: EstadoDenuncia;
   recibidaEn: string;
   decididaEn: string | null;
-  /** Decisión motivada comunicada a quien avisó (obligatoria al cerrar). */
+  /** Reasoned decision communicated to the reporter (mandatory on closing). */
   decision: string | null;
 }
 
-/** Resultado de decidir: la denuncia actualizada y si el aviso a quien denunció llegó a salir por correo. */
+/** Result of deciding: the updated report and whether the notice to the reporter actually went out by email. */
 export interface ResultadoDecisionDenuncia {
   denuncia: DenunciaRecibida;
   avisado: boolean;
 }
 
-/** Acuse de recibo de una denuncia. */
+/** Acknowledgement of receipt of a report. */
 export interface AcuseDenuncia {
-  /** Referencia para que quien avisa pueda citarla (p. ej. DEN-7K4Q9M). */
+  /** Reference so the reporter can quote it (e.g. DEN-7K4Q9M). */
   referencia: string;
-  /** Fecha y hora de recepción (ISO). */
+  /** Date and time of receipt (ISO). */
   recibidaEn: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Mi cuenta y Privacidad y datos (doc 20 §3)                                  */
+/* My account and Privacy and data */
 /* ------------------------------------------------------------------ */
 
-/** Sesión abierta de la persona en un dispositivo. */
+/** The person's open session on a device. */
 export interface SesionAbierta {
   id: string;
   dispositivo: string;
-  /** Última actividad (ISO). */
+  /** Last activity (ISO). */
   ultimaActividad: string;
-  /** true = la que está usando ahora. */
+  /** true = the one in use right now. */
   actual: boolean;
 }
 
-/** Clave de acceso sin contraseña (WebAuthn). */
+/** Passwordless access key (WebAuthn). */
 export interface Passkey {
   id: string;
   nombre: string;
   creada: string;
 }
 
-/** Estado de la cuenta de la persona que tiene la sesión abierta. */
+/** State of the account of the person holding the open session. */
 export interface EstadoCuenta {
-  /** Nombre de usuario (visible en el panel). */
+  /** User name (visible in the panel). */
   nombre: string;
-  /** Nombre completo real, solo para moderación (no se muestra a nadie más que al titular). `null` = aún sin dar. */
+  /** Real full name, only for moderation (shown to nobody but the owner). `null` = not given yet. */
   nombreCompleto: string | null;
-  /** Fecha (AAAA-MM-DD) en que declaró que el nombre completo es verdadero, o `""`. */
+  /** Date (YYYY-MM-DD) when they declared the full name true, or `""`. */
   nombreDeclaradoEl: string;
-  /** Id del avatar prediseñado o `null` (iniciales). */
+  /** Id of the predesigned avatar or `null` (initials). */
   avatar: string | null;
   correo: string;
-  /** Nuevo correo pendiente de confirmar (se confirma con un enlace enviado a él), o null. */
+  /** New email pending confirmation (confirmed with a link sent to it), or null. */
   correoPendiente: string | null;
-  /** Correo de recuperación opcional y si ya está confirmado con su enlace (el sin confirmar no se usa). */
+  /** Optional recovery email and whether it is already confirmed with its link (an unconfirmed one is not used). */
   correoRecuperacion: string | null;
   correoRecuperacionVerificado: boolean;
-  /** ¿Ha confirmado ya su correo con el enlace que se le envió? (si no, se le ofrece reenviarlo) */
+  /** Have they already confirmed their email with the link sent to them? (if not, resending is offered) */
   correoVerificado: boolean;
-  /** Fecha (AAAA-MM-DD) en que declaró ser mayor de edad (se conserva como constancia). */
+  /** Date (YYYY-MM-DD) when they declared being of age (kept as a record). */
   edadDeclaradaEl: string;
   dosFactores: boolean;
-  /** Cómo la tiene (`null` si no la tiene). El factor por correo NO vale para las acciones sensibles. */
+  /** How they have it (`null` if they do not). The email factor is NOT valid for sensitive actions. */
   metodoDosFactores: MetodoDosFactores | null;
   passkeys: Passkey[];
   sesiones: SesionAbierta[];
-  /** Fecha (AAAA-MM-DD) en que se borrará la cuenta si no se cancela la baja, o null. */
+  /** Date (YYYY-MM-DD) when the account will be deleted if the deletion is not cancelled, or null. */
   bajaProgramadaPara: string | null;
-  /** La baja la programó el sistema por 12 meses de inactividad (no la pidió la persona). */
+  /** The deletion was scheduled by the system for 12 months of inactivity (the person did not ask for it). */
   bajaPorInactividad: boolean;
 }
 
-/** Cambios del perfil (todos opcionales; al menos uno). */
+/** Profile changes (all optional; at least one). */
 export interface CambiosPerfil {
-  /** Nombre de usuario (el visible). */
+  /** User name (the visible one). */
   nombre?: string;
-  /** Nombre completo real (solo moderación). Exige `declaraIdentidad: true`. */
+  /** Real full name (moderation only). Requires `declaraIdentidad: true`. */
   nombreCompleto?: string;
   declaraIdentidad?: boolean;
-  /** Id del avatar prediseñado, o `null` para volver a las iniciales. */
+  /** Id of the predesigned avatar, or `null` to go back to initials. */
   avatar?: string | null;
 }
 
-/** Lo que muestra el servidor al empezar a activar la verificación en dos pasos. */
+/** What the server shows when starting to enable two-step verification. */
 export interface InicioDosFactores {
-  /** Clave que se introduce (o se escanea como QR) en la aplicación de autenticación. */
+  /** Key entered (or scanned as a QR) in the authenticator app. */
   secreto: string;
-  /** Dirección `otpauth://` que se dibuja como código QR (misma clave que `secreto`). */
+  /** `otpauth://` address drawn as a QR code (same key as `secreto`). */
   uriOtpauth?: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Moderación (doc 11)                                                 */
+/* Moderation */
 /* ------------------------------------------------------------------ */
 
 export type SeveridadCaso = "critical" | "grave" | "light";
 export type CategoriaCaso = "thirdPartyData" | "phishing" | "spam";
-/** `open` = pendiente de revisión · `statement` = con declaración del usuario · `done` = resuelto. */
+/** `open` = pending review · `statement` = with user statement · `done` = resolved. */
 export type EstadoCaso = "open" | "statement" | "done";
-/** Decisiones de la revisión humana (doc 11 §5.4): falso positivo, reactivar con aviso o bloquear. */
+/** Decisions of the human review: false positive, reactivate with a warning or block. */
 export type DecisionCaso = "reactivate_clear" | "reactivate_warn" | "block";
 
 /**
- * Caso de moderación: una detección automática que suspendió la cuenta de forma temporal y espera
- * la revisión de una persona. Por minimización, solo guarda un EXTRACTO mínimo (y solo en casos
- * graves o críticos), nunca el contenido completo (doc 11 §7).
+ * Moderation case: an automatic detection that suspended the account temporarily and awaits
+ * a person's review. For minimisation it only stores a minimal EXCERPT (and only in
+ * serious or critical cases), never the full content.
  */
 export interface CasoModeracion {
   id: string;
-  /** Correo de la cuenta afectada. */
+  /** Email of the affected account. */
   usuario: string;
   categoria: CategoriaCaso;
   severidad: SeveridadCaso;
-  /** Cuándo se detectó (ISO). */
+  /** When it was detected (ISO). */
   detectado: string;
-  /** Hasta cuándo hay que revisarlo (ISO): crítico 24 h, resto 3 días hábiles. */
+  /** Until when it must be reviewed (ISO): critical 24 h, the rest 3 working days. */
   vence: string;
-  /** Regla que saltó y su versión. */
+  /** Rule that fired and its version. */
   regla: string;
-  /** Avisos que ya tiene la cuenta (0–3). */
+  /** Warnings the account already has (0–3). */
   avisos: number;
   extracto: string | null;
-  /** Lo que escribió la persona afectada, si ya envió su declaración. */
+  /** What the affected person wrote, if they already sent their statement. */
   declaracion: string | null;
   estado: EstadoCaso;
   decision?: DecisionCaso;
 }
 
 /* ------------------------------------------------------------------ */
-/* Invitaciones (doc 23)                                               */
+/* Invitations */
 /* ------------------------------------------------------------------ */
 
 export type EstadoInvitacion = "pending" | "used" | "expired" | "revoked";
 
-/** Invitación para registrarse. El código NUNCA forma parte de ella: solo se ve al crearla o regenerarla. */
+/** Sign-up invitation. The code is NEVER part of it: it is only seen on creating or regenerating. */
 export interface Invitacion {
   id: string;
   correo: string;
   nota: string;
   estado: EstadoInvitacion;
-  /** Fecha (AAAA-MM-DD) en la que caduca el enlace y el código para registrarse. */
+  /** Date (YYYY-MM-DD) when the link and the code to sign up expire. */
   caduca: string;
-  /** Veces que se envió el enlace (máximo 3). */
+  /** Times the link was sent (maximum 3). */
   envios: number;
-  /** Tipo de cuenta que tendrá al registrarse; el permiso entra en vigor al activar el 2FA. */
+  /** Type of account it will have on signing up; the permission takes effect on enabling 2FA. */
   rol: "user" | "admin";
   permisos: PermisoAdmin[];
-  /** Momento exacto (ISO, con hora) en que caduca el rol de administrador; null = no caduca. */
+  /** Exact moment (ISO, with time) the administrator role expires; null = does not expire. */
   caducaRol: string | null;
 }
 
-/** Lista de invitaciones con los topes de la beta (doc 23 §2.5). */
+/** Invitation list with the beta caps. */
 export interface ListaInvitaciones {
   invitaciones: Invitacion[];
   usuariosActivos: number;
 }
 
-/** Lo que el titular rellena al invitar. */
+/** What the owner fills in when inviting. */
 export interface SolicitudInvitacion {
   correo: string;
   nota: string;
-  /** Días de validez del enlace y del código: de 1 a 7. */
+  /** Days of validity of the link and code: from 1 to 7. */
   dias: number;
   rol: "user" | "admin";
   permisos: PermisoAdmin[];
   caducaRol: string | null;
 }
 
-/** Resultado de crear o regenerar: la invitación y su código (se muestra UNA sola vez). */
+/** Result of creating or regenerating: the invitation and its code (shown ONLY once). */
 export interface InvitacionConCodigo {
   invitacion: Invitacion;
   codigo: string;
   /**
-   * Enlace de registro, SOLO si el correo no se pudo entregar (el servidor aún no tiene proveedor de correo):
-   * el titular debe hacerlo llegar por otro canal. `null` = el servidor ya lo envió por correo.
+   * Sign-up link, ONLY if the email could not be delivered (the server has no email provider yet):
+   * the owner must get it to the person through another channel. `null` = the server already sent it by email.
    */
   enlace: string | null;
 }
 
-/** Resultado de reenviar el enlace (el token es nuevo y el anterior deja de valer). */
+/** Result of resending the link (the token is new and the previous stops working). */
 export interface ResultadoReenvio {
   invitacion: Invitacion;
-  /** Igual que en `InvitacionConCodigo`: solo si el correo no se pudo entregar. */
+  /** As in `InvitacionConCodigo`: only if the email could not be delivered. */
   enlace: string | null;
 }
 
-/** Cambio de rol que pide el titular. */
+/** Role change requested by the owner. */
 export interface CambioRol {
   rol: "user" | "admin";
-  /** Solo para `admin`: al menos uno. */
+  /** Only for `admin`: at least one. */
   permisos: PermisoAdmin[];
-  /** Solo para `admin`: momento exacto (ISO, con hora) de caducidad, o null para no caducar. */
+  /** Only for `admin`: exact moment (ISO, with time) of expiry, or null for no expiry. */
   caduca: string | null;
-  /** Contraseña del titular: el servidor la pide de nuevo para cada cambio de permisos (se gasta). */
+  /** The owner's password: the server asks for it again for each permission change (it is spent). */
   clave: string;
 }
 
 /* ------------------------------------------------------------------ */
-/* Bandeja de aprobación                                               */
+/* Approval inbox */
 /* ------------------------------------------------------------------ */
 
-/** Estados de una publicación (los mismos que el servidor MCP; doc 04). */
+/** States of a publication (the same ones as the MCP server). */
 export type EstadoPublicacion =
   "pending_approval" | "rejected" | "pending" | "processing" | "published" | "failed";
 
 export type TipoMedio = "IMAGE" | "REELS" | "STORIES";
 
-/** Campos que una persona puede editar antes de aprobar. */
+/** Fields a person can edit before approving. */
 export type CampoEditable = "texto" | "textoAlt" | "publicarEn";
 
-/** Una edición humana: quién, cuándo, qué campo y su valor anterior y posterior. */
+/** A human edit: who, when, which field and its previous and later value. */
 export interface EdicionPublicacion {
   cuando: string;
   quien: string;
@@ -580,66 +580,66 @@ export interface EdicionPublicacion {
   a: string | null;
 }
 
-/** Una publicación propuesta por el agente (lo que muestra la bandeja). */
-/** Resultado de la inspección del archivo por el servidor MCP (MCP-10, doc 34). */
+/** A publication proposed by the agent (what the inbox shows). */
+/** Result of the file inspection by the MCP server. */
 export interface ComprobacionMedio {
-  /** ¿Instagram lo aceptará? Si es falso, no se puede aprobar. */
+  /** Will Instagram accept it? If false, it cannot be approved. */
   ok: boolean;
   problemas: { codigo: string; mensaje: string }[];
   avisos: { codigo: string; mensaje: string }[];
-  /** Lo que se midió: size_mb, width, height, aspect, duration_s, fps, video_codec, audio_codec… */
+  /** What was measured: size_mb, width, height, aspect, duration_s, fps, video_codec, audio_codec… */
   medidas: Record<string, string | number | boolean>;
-  /** Lo que Instagram exige y el servidor no puede comprobar sin descodificar el vídeo. */
+  /** What Instagram requires and the server cannot check without decoding the video. */
   sinVerificar: string[];
   comprobadoEn: string;
 }
 
-/** Módulo de un servidor multiuso que generó la propuesta (Instagram es el de siempre). */
+/** Module of a multipurpose server that generated the proposal (Instagram is the classic one). */
 export type ModuloCola = "instagram" | "webhook" | "email";
 
 /**
- * Lo propio de una propuesta que NO es de Instagram (solo lectura: para cambiar algo se rechaza y el agente
- * propone otra). Del correo nunca se guarda el contenido tras enviarlo (`contenidoBorrado`).
+ * What is specific to a proposal that is NOT Instagram (read-only: to change anything it is rejected and the agent
+ * proposes another). Of an email the content is never stored after sending (`contenidoBorrado`).
  */
 export interface DatosModulo {
-  /** Webhook: nombre del evento y carga (JSON ya serializado, solo para mostrar). */
+  /** Webhook: event name and payload (JSON already serialised, for display only). */
   evento?: string;
   carga?: string;
-  /** Correo: asunto, texto, destinatarios (puede venir como un número si el servidor los oculta). */
+  /** Email: subject, text, recipients (may come as a number if the server hides them). */
   para?: string[];
   asunto?: string;
   cuerpo?: string;
   numDestinatarios?: number;
   contenidoBorrado?: boolean;
-  /** Resultado del envío (código HTTP, identificador…), tal como lo devuelve el módulo. */
+  /** Result of the send (HTTP code, identifier…), as returned by the module. */
   resultado?: Record<string, string | number | boolean | null>;
 }
 
 export interface Publicacion {
   id: string;
-  /** Módulo de origen. Ausente = Instagram (servidor con cola clásica). */
+  /** Source module. Absent = Instagram (classic queue server). */
   modulo?: ModuloCola;
-  /** Datos del módulo cuando no es Instagram. */
+  /** Module data when it is not Instagram. */
   datosModulo?: DatosModulo;
-  /** Motivo explicado por el servidor (por qué se rechazó, expiró o falló) en el idioma de la persona. */
+  /** Reason explained by the server (why it was rejected, expired or failed) in the person's language. */
   motivoServidor?: { codigo: string; texto: string };
   estado: EstadoPublicacion;
-  /** Sube con cada cambio; se envía al editar/aprobar para detectar conflictos (If-Match). */
+  /** Increases with each change; sent on edit/approve to detect conflicts (If-Match). */
   version: number;
   creadaEn: string;
   actualizadaEn: string;
-  /** Instante de publicación (ISO UTC). */
+  /** Publication instant (ISO UTC). */
   publicarEn: string;
   creadaPor: string;
-  /** Nombre del servidor MCP de origen (columna del historial). */
+  /** Name of the source MCP server (history column). */
   servidor: string;
   /**
-   * Identificador del servidor MCP de origen. Sirve para saber a qué servidor pertenece cada publicación
-   * (los nombres se pueden repetir). Opcional: en datos de ejemplo antiguos puede faltar (BE-8).
+   * Identifier of the source MCP server. It tells which server each publication belongs to
+   * (names can repeat). Optional: in old sample data it may be missing.
    */
   servidorId?: string;
   medio: { tipo: TipoMedio; url: string };
-  /** Inspección del archivo hecha por el servidor al proponer (ausente en propuestas antiguas). */
+  /** File inspection done by the server on proposing (absent in old proposals). */
   comprobacionMedio?: ComprobacionMedio;
   texto?: string;
   textoAlt?: string;
@@ -647,46 +647,46 @@ export interface Publicacion {
   rechazadaPor?: string;
   rechazoMotivo?: string;
   ediciones: EdicionPublicacion[];
-  /** Mensaje de error si la publicación falló. */
+  /** Error message if the publication failed. */
   error?: string;
   /**
-   * Si está en la PAPELERA: desde cuándo (ISO) y en qué estado estaba. Una publicación en la papelera
-   * no se publica, no cuenta en los contadores y solo se puede restaurar o eliminar para siempre.
+   * If it is in the TRASH: since when (ISO) and in what state it was. A publication in the trash
+   * is not published, does not count in the counters and can only be restored or deleted for good.
    */
   enPapelera?: { desde: string; estadoAnterior: EstadoPublicacion };
-  /** Solo en la fuente de ejemplo: índice del color de la miniatura (el medio real se referencia por URL). */
+  /** Sample source only: index of the thumbnail's colour (the real media is referenced by URL). */
   muestraColor?: number;
 }
 
-/** Cambios que se pueden pedir sobre una publicación pendiente de aprobación. */
+/** Changes that can be requested on a publication pending approval. */
 export interface CambiosPublicacion {
-  /** "" quita el texto. */
+  /** "" removes the text. */
   texto?: string;
-  /** "" quita el texto alternativo. */
+  /** "" removes the alternative text. */
   textoAlt?: string;
-  /** Instante ISO (UTC). */
+  /** ISO instant (UTC). */
   publicarEn?: string;
 }
 
-/** Evento en tiempo real (el servidor real los envía por SSE). */
+/** Real-time event (the real server sends them over SSE). */
 export interface EventoBandeja {
   tipo: "job.created" | "job.updated" | "job.status_changed" | "job.deleted";
   publicacion: Publicacion;
 }
 
-/** Avisos generales que se muestran sobre la bandeja. */
+/** General notices shown above the inbox. */
 export interface AvisosBandeja {
-  /** Días que le quedan al token de Instagram (null si no se conoce). */
+  /** Days left on the Instagram token (null if unknown). */
   tokenCaducaEnDias: number | null;
-  /** Algún servidor con cola no tiene anotada la fecha de emisión del token: no se puede avisar de su caducidad. */
+  /** Some server with a queue has no token issue date recorded: expiry cannot be warned about. */
   tokenSinFecha: boolean;
 }
 
 /* ------------------------------------------------------------------ */
-/* Buzón de avisos (BE-9, ADR-032)                                     */
+/* Notice inbox */
 /* ------------------------------------------------------------------ */
 
-/** Tipo estable del aviso: la interfaz elige el texto (y lo traduce) según este tipo; el servidor no manda frases. */
+/** Stable notice type: the interface chooses the text (and translates it) from this type; the server sends no phrases. */
 export type TipoAviso =
   | "two_factor_missing"
   | "instagram_token_expiring"
@@ -699,72 +699,72 @@ export type TipoAviso =
   | "inactivity_unnotified"
   | "gateway_token_expiring";
 
-/** Un aviso del buzón tal como lo ve la interfaz. `datos` solo lleva lo necesario para el texto (sin secretos). */
+/** An inbox notice as the interface sees it. `datos` only carries what the text needs (no secrets). */
 export interface AvisoBuzon {
   id: string;
-  /** Identificador de la condición (único por persona mientras esté activa). */
+  /** Identifier of the condition (unique per person while active). */
   clave: string;
   tipo: TipoAviso;
   severidad: "info" | "warn" | "critical";
   datos: Record<string, string | number>;
-  /** `true` si la persona ya abrió el buzón con este aviso dentro. */
+  /** `true` if the person already opened the inbox with this notice inside. */
   visto: boolean;
 }
 
-/** Cambios en tiempo real del buzón (por el canal de eventos). */
+/** Real-time inbox changes (over the events channel). */
 export type EventoAvisos =
   { tipo: "creado" | "actualizado"; aviso: AvisoBuzon } | { tipo: "resuelto"; id: string };
 
 /* ------------------------------------------------------------------ */
-/* Servidores MCP, catálogo y tokens de gateway                        */
+/* MCP servers, catalogue and gateway tokens */
 /* ------------------------------------------------------------------ */
 
-/** Un texto con una versión por idioma (los datos que vienen del servidor, p. ej. el catálogo). */
+/** A text with one version per language (data coming from the server, e.g. the catalogue). */
 export type TextoLocalizado = Record<"es" | "en", string>;
 
-/** Quién opera el servidor: el titular (plataforma) o un tercero que añade el usuario (doc 12). */
+/** Who operates the server: the owner (platform) or a third party the user adds. */
 export type OrigenServidor = "platform" | "external";
 
-/** Tipo de servidor: con bandeja de aprobación (doc 05) o genérico. */
+/** Server type: with an approval inbox or generic. */
 export type TipoServidor = "generic" | "approval-queue" | "multipurpose";
 
-/** Transporte MCP del servidor: el antiguo SSE o Streamable HTTP (doc 02 y doc 26). */
+/** MCP transport of the server: the old SSE or Streamable HTTP. */
 export type TransporteServidor = "sse" | "streamable-http";
 
 import type { CategoriaServidor } from "@/lib/categoriasServidor";
 export type { CategoriaServidor };
 
-/** Constancia de que el usuario declaró confiar en un servidor externo (doc 12 §3–4). */
+/** Record that the user declared trusting an external server. */
 export interface DeclaracionConfianza {
   aceptadaEn: string;
-  /** Dominio del servidor en que declaró confiar. */
+  /** Domain of the server they declared trusting. */
   host: string;
-  /** Versión del texto de la declaración que aceptó. */
+  /** Version of the declaration text they accepted. */
   version: string;
 }
 
 /**
- * Una declaración de confianza firmada (BE-6, 6.7): una por cada alta o reconfirmación. El registro es solo de añadir:
- * si se quita el servidor, la declaración sigue y pasa a tener `revocadaEn`.
+ * A signed trust declaration: one for each registration or re-confirmation. The register is append-only:
+ * if the server is removed, the declaration remains and gets `revocadaEn`.
  */
 export interface DeclaracionFirmada {
   id: string;
-  /** Posición en el registro de la persona (1, 2, 3…). */
+  /** Position in the person's record (1, 2, 3…). */
   secuencia: number;
   servidorId: string;
-  /** Nombre que tenía el servidor al firmar. */
+  /** Name the server had when signed. */
   servidorNombre: string;
   host: string;
   url: string;
-  /** `<versión>/<idioma>` del texto que se aceptó. */
+  /** `<version>/<language>` of the text that was accepted. */
   textoVersion: string;
   motivo: "alta" | "reconfirmacion";
   aceptadaEn: string;
-  /** Cuándo se quitó el servidor (`null` = sigue en vigor). */
+  /** When the server was removed (`null` = still in force). */
   revocadaEn: string | null;
 }
 
-/** Un servidor externo visto por el titular (de cualquier persona). BE-6, 6.8. */
+/** An external server as seen by the owner (of any person). */
 export interface ExternoDePlataforma {
   id: string;
   nombre: string;
@@ -775,22 +775,22 @@ export interface ExternoDePlataforma {
   estado: "online" | "offline";
   herramientas: number | null;
   requiereReconfirmacion: boolean;
-  /** El titular lo desactivó para todos. */
+  /** The owner disabled it for everybody. */
   desactivadoPorTitular: boolean;
-  /** Su dominio está en la lista de bloqueo. */
+  /** Its domain is on the block list. */
   hostBloqueado: boolean;
   creadoEn: string;
 }
 
-/** Un dominio bloqueado por el titular (también bloquea sus subdominios). */
+/** A domain blocked by the owner (it also blocks its subdomains). */
 export interface HostBloqueado {
   host: string;
   motivo: string;
   creadoEn: string;
 }
 
-/** Un servidor MCP registrado en la cuenta. */
-/** Un campo de configuración de un módulo del servidor multiuso. Un secreto NUNCA lleva valor: solo `guardado`. */
+/** An MCP server registered on the account. */
+/** A configuration field of a multipurpose-server module. A secret NEVER carries a value: only `guardado`. */
 export interface CampoModulo {
   nombre: string;
   tipo: "texto" | "url" | "booleano" | "numero";
@@ -798,19 +798,19 @@ export interface CampoModulo {
   obligatorio: boolean;
   max: number | null;
   etiqueta: string;
-  /** Solo `url`: si existe, únicamente se acepta ese dominio. */
+  /** `url` only: if present, only that domain is accepted. */
   hostPermitido: string | null;
-  /** Canal al que pertenece el campo (p. ej. Telegram / ntfy); `null` = se enseña siempre. Los grupos son alternativos. */
+  /** Channel the field belongs to (e.g. Telegram / ntfy); `null` = always shown. Groups are alternatives. */
   grupo: { id: string; etiqueta: string } | null;
-  /** Ayuda junto al campo (p. ej. «Detectar mi chat»): botón que rellena el campo; `null` = no hay. */
+  /** Help next to the field (e.g. "Detect my chat"): a button that fills in the field; `null` = none. */
   accion: { id: string; etiqueta: string } | null;
-  /** Solo secretos: ya hay uno guardado (para cambiarlo se envía otro; para conservarlo, no se envía). */
+  /** Secrets only: one is already stored (to change it another is sent; to keep it, nothing is sent). */
   guardado: boolean;
-  /** Solo no secretos: valor actual (`null` = sin valor). */
+  /** Non-secrets only: current value (`null` = no value). */
   valor: string | number | boolean | null;
 }
 
-/** Un módulo del servidor multiuso (Instagram, webhook, avisos…) con su esquema y su estado. */
+/** A multipurpose-server module (Instagram, webhook, notices…) with its schema and state. */
 export interface ModuloServidor {
   id: string;
   nombre: string;
@@ -818,59 +818,59 @@ export interface ModuloServidor {
   activado: boolean;
   herramientas: { nombre: string; descripcion: string }[];
   campos: CampoModulo[];
-  /** Botones de acción del módulo (p. ej. «Enviar aviso de prueba»); solo tienen sentido con el módulo activo. */
+  /** Module action buttons (e.g. "Send test notice"); they only make sense with the module active. */
   botones: { id: string; etiqueta: string }[];
 }
 
-/** Lo que se envía al guardar un módulo: `{ campo: valor }`. Un secreto que no se envía se conserva. */
+/** What is sent when saving a module: `{ field: value }`. A secret that is not sent is kept. */
 export type ValoresModulo = Record<string, string | number | boolean>;
 
 export interface ServidorMcp {
   id: string;
   nombre: string;
-  /** Parte de la dirección del gateway: /mcp/<slug>. */
+  /** Part of the gateway address: /mcp/<slug>. */
   slug: string;
   origen: OrigenServidor;
   tipo: TipoServidor;
   transporte: TransporteServidor;
-  /** Resultado de la última comprobación. No es lo mismo que estar DESCONECTADO (`conectado: false`, ADR-031). */
+  /** Result of the last check. It is not the same as being DISCONNECTED (`conectado: false`). */
   estado: "online" | "offline";
-  /** Desde cuándo está sin conexión de forma continua (ISO); `null`/ausente si está en línea. */
+  /** Since when it has been continuously offline (ISO); `null`/absent if online. */
   caidoDesde?: string | null;
-  /** Categoría (ADR-029): decide en qué sección aparece. */
+  /** Category: decides which section it appears in. */
   categoria: CategoriaServidor;
-  /** `false` = desconectado por la persona (temporal): el gateway lo rechaza y no se comprueba. */
+  /** `false` = disconnected by the person (temporary): the gateway rejects it and it is not checked. */
   conectado: boolean;
-  /** Sube con cada edición (concurrencia optimista, `If-Match`). */
+  /** Increases with each edit (optimistic concurrency, `If-Match`). */
   version: number;
-  /** Versión que dijo tener el servidor en su manifiesto y versión del contrato (informativas). */
+  /** Version the server said it had in its manifest and contract version (informative). */
   versionServidor?: string;
   versionContrato?: string;
-  /** Solo en servidores con cola: fecha (AAAA-MM-DD) en que se emitió el token de Instagram (`null` = sin anotar). */
+  /** Only on servers with a queue: date (YYYY-MM-DD) the Instagram token was issued (`null` = not noted). */
   tokenEmitidoEn?: string | null;
-  /** Días que le quedan a ese token (`null` = no se sabe porque falta la fecha). */
+  /** Days left on that token (`null` = unknown because the date is missing). */
   tokenDiasRestantes?: number | null;
-  /** Días que vale ese token desde que se emitió («válido por»; por defecto 60). */
+  /** Days that token is valid from issue ("valid for"; default 60). */
   tokenValidoDias?: number;
-  /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+  /** How many days ahead it warns that it expires (3, 7, 14 or 30); `null` = no warning. */
   tokenAvisoDias?: number | null;
-  /** Número de herramientas que anuncia (null si no se conoce, p. ej. sin conexión). */
+  /** Number of tools it advertises (null if unknown, e.g. offline). */
   herramientas: number | null;
   ultimaComprobacion: string;
-  /** Solo los externos: la declaración firmada al añadirlos. */
+  /** External ones only: the declaration signed when adding them. */
   declaracion?: DeclaracionConfianza;
-  /** Solo los externos: cambió lo que se firmó (herramientas) y no se puede usar hasta reconfirmarlo (BE-6, 6.6). */
+  /** External ones only: what was signed (tools) changed and it cannot be used until re-confirmed. */
   requiereReconfirmacion?: boolean;
-  /** Solo externos: el titular lo desactivó para todos (no se puede usar). */
+  /** External ones only: the owner disabled it for everybody (it cannot be used). */
   desactivadoPorTitular?: boolean;
-  /** Solo externos: su dominio está bloqueado por el titular (no se puede usar). */
+  /** External ones only: its domain is blocked by the owner (it cannot be used). */
   hostBloqueado?: boolean;
 }
 
-/** Qué cambió un servidor externo desde que se firmó (solo NOMBRES de herramientas: lo demás es texto de un tercero). */
+/** What an external server changed since it was signed (tool NAMES only: the rest is a third party's text). */
 export interface CambiosServidor {
   requiere: boolean;
-  /** Dirección a la que se conecta (para volver a mostrarla al firmar). */
+  /** Address it connects to (to show it again when signing). */
   host: string;
   url: string;
   herramientas: number;
@@ -879,34 +879,34 @@ export interface CambiosServidor {
   modificadas: string[];
 }
 
-/** Reconfirmar: la contraseña (reautenticación) y el idioma en que se mostró el texto de la declaración. */
+/** Re-confirm: the password (re-authentication) and the language in which the declaration text was shown. */
 export interface SolicitudReconfirmar {
   clave: string;
   idioma: Idioma;
 }
 
-/** Una entrada de la actividad del gateway en un servidor (pestaña «Actividad»). */
+/** An entry of the gateway activity on a server ("Activity" tab). */
 export interface EntradaActividad {
   id: string;
-  /** Cuándo ocurrió (ISO). */
+  /** When it happened (ISO). */
   cuando: string;
-  /** Token con el que se hizo (identificador y nombre tal como estaba entonces). */
+  /** Token it was done with (identifier and name as it was then). */
   tokenId: string | null;
   tokenNombre: string | null;
-  /** Qué se hizo: `tools/list`, `tools/call`, `limitado` o `acceso`. */
+  /** What was done: `tools/list`, `tools/call`, `limitado` or `acceso`. */
   accion: string;
   herramienta: string | null;
-  /** Resultado: `ok`, `error`, `denegado` o `limitado`. */
+  /** Result: `ok`, `error`, `denegado` or `limitado`. */
   resultado: string;
   duracionMs: number | null;
   codigo: string | null;
 }
-/** Una página de actividad; `siguiente` es el cursor opaco de la siguiente (null si no hay más). */
+/** A page of activity; `siguiente` is the opaque cursor of the next one (null if there is no more). */
 export interface PaginaActividad {
   items: EntradaActividad[];
   siguiente: string | null;
 }
-/** Un servidor dentro de su sección del menú (selector de servidor, ADR-030). */
+/** A server inside its menu section (server selector). */
 export interface ServidorDeSeccion {
   id: string;
   nombre: string;
@@ -914,19 +914,19 @@ export interface ServidorDeSeccion {
   origen: OrigenServidor;
   tipo: TipoServidor;
   estado: "online" | "offline";
-  /** Desde cuándo está sin conexión de forma continua (ISO); `null`/ausente si está en línea. */
+  /** Since when it has been continuously offline (ISO); `null`/absent if online. */
   caidoDesde?: string | null;
-  /** Publicaciones pendientes de aprobar (solo servidores con cola); `null` = no se sabe o no aplica. */
+  /** Publications pending approval (servers with a queue only); `null` = unknown or not applicable. */
   pendientes: number | null;
 }
-/** Una sección de uso diario del menú (BE-8): existe solo si hay servidores conectados de esa categoría. */
+/** A daily-use menu section: it exists only if there are connected servers of that category. */
 export interface SeccionServidores {
   categoria: CategoriaServidor;
-  /** Suma de pendientes de la categoría; `null` si ningún servidor de ella tiene contador. */
+  /** Sum of the category's pending; `null` if no server in it has a counter. */
   pendientes: number | null;
   servidores: ServidorDeSeccion[];
 }
-/** Contadores de la cola de aprobación de UN servidor (pestaña «Bandeja»). */
+/** Counters of ONE server's approval queue ("Inbox" tab). */
 export interface ResumenCola {
   pendientes: number;
   enCola: number;
@@ -934,146 +934,146 @@ export interface ResumenCola {
   rechazadas: number;
   conError: number;
   papelera: number;
-  /** Próxima publicación programada (ISO) o null. */
+  /** Next scheduled publication (ISO) or null. */
   proximaPublicacion: string | null;
 }
 
-/** Rotación de las credenciales cifradas de un servidor propio (pestaña «Ajustes»). Al menos un token. */
+/** Rotation of an own server's encrypted credentials ("Settings" tab). At least one token. */
 export interface SolicitudRotarCredenciales {
   tokenAdmin?: string;
   tokenMcp?: string;
-  /** La contraseña de la persona (reautenticación reciente). */
+  /** The person's password (recent re-authentication). */
   clave: string;
 }
 
-/** Lo que pasaría al ELIMINAR un servidor (primera ventana de confirmación, ADR-031). */
+/** What would happen on DELETING a server (first confirmation window). */
 export interface ImpactoEliminarServidor {
-  /** Publicaciones pendientes de aprobación (`null` = el servidor no responde y no se sabe). */
+  /** Publications pending approval (`null` = the server does not respond and it is unknown). */
   pendientes: number | null;
-  /** Publicaciones aprobadas en cola o publicándose (`null` = no se sabe). */
+  /** Approved publications queued or being published (`null` = unknown). */
   enCola: number | null;
-  /** Tokens de gateway que se REVOCARÍAN (su alcance era solo este servidor). */
+  /** Gateway tokens that would be REVOKED (their scope was only this server). */
   tokensRevocados: { id: string; nombre: string }[];
-  /** Tokens de gateway que perderían este servidor de su alcance (tenían varios). */
+  /** Gateway tokens that would lose this server from their scope (they had several). */
   tokensRecortados: { id: string; nombre: string }[];
 }
 
-/** Resultado de eliminar un servidor. */
+/** Result of deleting a server. */
 export interface ResultadoEliminarServidor {
   tokensRevocados: number;
   tokensRecortados: number;
 }
 
-/** Una herramienta que anuncia un servidor MCP (lo escribe el servidor: no se traduce). */
+/** A tool an MCP server advertises (written by the server: not translated). */
 export interface HerramientaMcp {
   nombre: string;
   descripcion: string;
-  /** ¿Pueden usarla los agentes? (permisos por herramienta del servidor). `false` = bloqueada. */
+  /** May agents use it? (the server's per-tool permissions). `false` = blocked. */
   permitida: boolean;
-  /** Esquema JSON de los argumentos. */
+  /** JSON schema of the arguments. */
   esquema: Record<string, unknown>;
 }
 
-/** Datos para añadir un servidor externo. */
+/** Data to add an external server. */
 export interface SolicitudServidor {
   nombre: string;
-  /** Dirección HTTPS del servidor. */
+  /** HTTPS address of the server. */
   url: string;
-  /** Token con el que el panel se autentica ante ese servidor (se guarda cifrado). */
+  /** Token the panel authenticates with to that server (stored encrypted). */
   token: string;
-  /** La declaración de confianza: casilla marcada y contraseña de reautenticación (doc 12 §3.3). */
+  /** The trust declaration: ticked checkbox and re-authentication password. */
   confianza: {
     aceptada: boolean;
     clave: string;
-    /** Idioma en que se le mostró el texto de la declaración (se firma ESE texto). */
+    /** Language in which the declaration text was shown (THAT text is signed). */
     idioma: Idioma;
   };
 }
 
-/** Alta de un servidor PROPIO de la plataforma (el del titular): direcciones internas y tokens (se guardan cifrados). */
+/** Registering an OWN platform server (the owner's): internal addresses and tokens (stored encrypted). */
 export interface SolicitudServidorPropio {
   nombre: string;
-  /** Dirección interna de la API de administración, p. ej. `http://mcp-instagram:3001`. */
+  /** Internal address of the administration API, e.g. `http://mcp-instagram:3001`. */
   urlAdmin: string;
-  /** `ADMIN_TOKEN` del servidor (mínimo 32 caracteres). */
+  /** The server's `ADMIN_TOKEN` (minimum 32 characters). */
   tokenAdmin: string;
-  /** Dirección interna del propio MCP (la de los agentes) y su `MCP_AUTH_TOKEN`: van juntos o no va ninguno. */
+  /** Internal address of the MCP itself (the agents' one) and its `MCP_AUTH_TOKEN`: they go together or neither goes. */
   urlMcp?: string;
   tokenMcp?: string;
-  /** Dirección corta (`/mcp/<slug>`); si no se da, sale del nombre. */
+  /** Short address (`/mcp/<slug>`); if not given, it comes from the name. */
   slug?: string;
   categoria: CategoriaServidor;
-  /** Fecha (AAAA-MM-DD) en que se emitió el token de Instagram, si se conoce. */
+  /** Date (YYYY-MM-DD) the Instagram token was issued, if known. */
   tokenEmitidoEn?: string;
-  /** «Válido por» (días) y antelación del aviso de caducidad (`null`/ausente = sin aviso). */
+  /** "Valid for" (days) and expiry-warning lead time (`null`/absent = no warning). */
   tokenValidoDias?: number;
   tokenAvisoDias?: number | null;
-  /** La contraseña de la persona: se vuelve a pedir antes de dar de alta (reautenticación reciente). */
+  /** The person's password: asked again before registering (recent re-authentication). */
   clave: string;
 }
 
-/** Un token de gateway: la credencial que usa Claude Code para llegar a los servidores a través del panel. */
+/** A gateway token: the credential Claude Code uses to reach the servers through the panel. */
 export interface TokenGateway {
   id: string;
   nombre: string;
-  /** Nombres de los servidores a los que da acceso, o «all» para todos. */
+  /** Names of the servers it gives access to, or "all" for all. */
   alcance: string[] | "all";
   creadoEn: string;
   ultimoUso: string | null;
-  /** Cuándo caduca; `null` = no caduca. */
+  /** When it expires; `null` = does not expire. */
   caducaEn: string | null;
-  /** Con cuántos días de antelación avisa de que caduca (3, 7, 14 o 30); `null` = sin aviso. */
+  /** How many days ahead it warns that it expires (3, 7, 14 or 30); `null` = no warning. */
   avisoDias: number | null;
   estado: "active" | "revoked" | "expired";
 }
 
-/** Antelaciones de aviso que se ofrecen (días antes de caducar): 3, 7, 14 o 30 (un mes). */
+/** Warning lead times offered (days before expiry): 3, 7, 14 or 30 (a month). */
 export const ANTELACIONES_AVISO = [3, 7, 14, 30] as const;
-/** Antelación por defecto que propone la interfaz al marcar «avísame». */
+/** Default lead time the interface proposes when ticking "warn me". */
 export const ANTELACION_AVISO_DEFECTO = 7;
-/** Opciones de «válido por» del token de Instagram (días); además de «personalizado». */
+/** "Valid for" options of the Instagram token (days); besides "custom". */
 export const VIGENCIAS_INSTAGRAM = [30, 60, 90, 180] as const;
-/** «Válido por» por defecto del token de Instagram (Instagram da unos 2 meses). */
+/** Default "valid for" of the Instagram token (Instagram gives about 2 months). */
 export const VIGENCIA_INSTAGRAM_DEFECTO = 60;
-/** Opciones de caducidad de un token de gateway (días), además de «no caduca» y «personalizado». */
+/** Expiry options of a gateway token (days), besides "does not expire" and "custom". */
 export const VIGENCIAS_GATEWAY = [30, 90, 180, 365] as const;
-/** Máximo de días que se admite en una caducidad personalizada. */
+/** Maximum days accepted in a custom expiry. */
 export const MAX_VIGENCIA_DIAS = 3650;
 
-/** Caducidad de un token de gateway al crearlo. */
+/** Expiry of a gateway token on creation. */
 export interface CaducidadNuevoToken {
-  /** Días que vale; `null` = no caduca. */
+  /** Days it is valid; `null` = does not expire. */
   dias: number | null;
-  /** Antelación del aviso (3, 7, 14 o 30); `null` = sin aviso. */
+  /** Warning lead time (3, 7, 14 or 30); `null` = no warning. */
   avisoDias: number | null;
 }
 
-/** Caducidad del token de Instagram de un servidor (solo se envía lo que cambia). */
+/** Expiry of a server's Instagram token (only what changes is sent). */
 export interface CaducidadInstagram {
   emitidoEn?: string | null;
   validoDias?: number;
   avisoDias?: number | null;
 }
 
-/** Resultado de crear un token: el valor completo SOLO se devuelve esta vez (en BD solo queda su huella). */
+/** Result of creating a token: the full value is ONLY returned this time (only its fingerprint stays in the DB). */
 export interface TokenCreado {
   token: string;
   registro: TokenGateway;
 }
 
-/** Un servidor de la plataforma ofrecido en el catálogo. */
+/** A platform server offered in the catalogue. */
 export interface ElementoCatalogo {
   id: string;
   nombre: string;
   descripcion: TextoLocalizado;
   activado: boolean;
-  /** Servidor multiuso: se configura por módulos (doc 28). */
+  /** Multipurpose server: configured by modules. */
   configurable?: boolean;
-  /** Solo de ejemplo: aún no existe el servidor real (proyecto futuro). */
+  /** Sample only: the real server does not exist yet (future project). */
   ejemplo?: boolean;
 }
 
-/** Sección del catálogo: agrupa servidores por tarea. */
+/** Catalogue section: groups servers by task. */
 export interface SeccionCatalogo {
   id: string;
   titulo: TextoLocalizado;
@@ -1081,20 +1081,20 @@ export interface SeccionCatalogo {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ajustes de la persona                                               */
+/* The person's settings */
 /* ------------------------------------------------------------------ */
 
-/** Plazos que la persona puede elegir para el borrado automático de su papelera (aprobado 2026-11-29). */
+/** Periods the person can choose for the automatic deletion of their trash. */
 export const DIAS_PAPELERA = [7, 14, 30, 60, 90] as const;
 export type DiasPapelera = (typeof DIAS_PAPELERA)[number];
-/** Plazo por defecto. No hay opción «nunca»: no se conservan datos indefinidamente (RGPD art. 5.1.e). */
+/** Default period. There is no "never" option: data is not kept indefinitely (GDPR art. 5.1.e). */
 export const DIAS_PAPELERA_DEFECTO: DiasPapelera = 30;
 
 /**
- * Acciones que piden una segunda confirmación y que la persona puede dejar de confirmar
- * (casilla «No volver a mostrar esta ventana»). Las acciones que NO se pueden deshacer (eliminar
- * para siempre, vaciar la papelera, borrar la cuenta, cambiar un rol de administrador) siempre
- * piden confirmación y no están en esta lista.
+ * Actions that ask for a second confirmation and that the person can stop confirming
+ * (checkbox "Do not show this window again"). Actions that CANNOT be undone (delete
+ * for good, empty the trash, delete the account, change an administrator role) always
+ * ask for confirmation and are not in this list.
  */
 export const CLAVES_CONFIRMACION = [
   "revocarToken",
@@ -1103,21 +1103,21 @@ export const CLAVES_CONFIRMACION = [
   "desconectarServidor",
 ] as const;
 export type ClaveConfirmacion = (typeof CLAVES_CONFIRMACION)[number];
-/** `true` = pedir confirmación (valor por defecto de todas). */
+/** `true` = ask for confirmation (default for all). */
 export type Confirmaciones = Record<ClaveConfirmacion, boolean>;
 
-/** Qué alertas de caducidad de tokens tiene activadas la cuenta (apagadas por defecto; se encienden solas al pedir «avísame»). */
+/** Which token-expiry alerts the account has enabled (off by default; they switch on by themselves when asking "warn me"). */
 export interface AlertasToken {
   instagram: boolean;
   gateway: boolean;
 }
 
-/** Cuándo llega el correo de «una publicación o un envío falló». */
+/** When the "a publication or send failed" email arrives. */
 export const MODOS_CORREO_FALLO = ["instant", "off"] as const;
 export type ModoCorreoFallo = (typeof MODOS_CORREO_FALLO)[number];
 
-/** Todos los tipos de aviso del buzón (los silenciables). */
-/** (Los de caducidad de tokens no se silencian aquí: los gobiernan las alertas de tokens.) */
+/** All the inbox notice types (the mutable ones). */
+/** (Token-expiry ones are not muted here: they are governed by the token alerts.) */
 export const TIPOS_AVISO: readonly TipoAviso[] = [
   "two_factor_missing",
   "server_offline",
@@ -1127,7 +1127,7 @@ export const TIPOS_AVISO: readonly TipoAviso[] = [
   "mcp_rotation_unfinished",
   "inactivity_unnotified",
 ];
-/** Los que solo le salen al TITULAR (administra el servicio multiuso y las cuentas). */
+/** Those that only appear to the OWNER (who administers the multipurpose service and the accounts). */
 export const TIPOS_AVISO_TITULAR: readonly TipoAviso[] = [
   "mcp_admin_token_old",
   "mcp_admin_token_no_date",
@@ -1135,102 +1135,102 @@ export const TIPOS_AVISO_TITULAR: readonly TipoAviso[] = [
   "inactivity_unnotified",
 ];
 
-/** Preferencias de avisos (Preferencias → Avisos). Lo crítico se ve siempre, aunque se silencie su tipo. */
+/** Notice preferences (Preferences → Notices). Critical things are always seen, even if their type is muted. */
 export interface PreferenciasAvisos {
-  /** Tipos de aviso que la persona no quiere ver en el buzón. */
+  /** Notice types the person does not want to see in the inbox. */
   silenciados: TipoAviso[];
-  /** Alertas de caducidad de tokens (de Instagram y de gateway). */
+  /** Token expiry alerts (Instagram and gateway). */
   alertasToken: AlertasToken;
-  /** ¿Correo cuando un servidor suyo lleva ≥ 60 min caído? */
+  /** Email when one of their servers has been down for ≥ 60 min? */
   correoServidorCaido: boolean;
-  /** De qué servidores: `null` = todos (también los que añada después) o la lista de ids elegidos (nunca vacía). */
+  /** For which servers: `null` = all (also those added later) or the list of chosen ids (never empty). */
   correoServidorCaidoServidores: string[] | null;
-  /** Correo cuando una publicación o un envío falla: al instante, resumen diario o nunca. */
+  /** Email when a publication or send fails: instantly, daily digest or never. */
   correoFalloPublicacion: ModoCorreoFallo;
 }
 
-/** Formato de hora: según el idioma, 24 h o 12 h (AM/PM). */
+/** Time format: by language, 24 h or 12 h (AM/PM). */
 export const FORMATOS_HORA = ["auto", "24h", "12h"] as const;
 export type FormatoHora = (typeof FORMATOS_HORA)[number];
-/** Zona horaria por defecto (la de siempre en el panel). */
+/** Default time zone (the panel's usual one). */
 export const ZONA_HORARIA_DEFECTO = "Europe/Madrid";
 
-/** Cómo ve la persona las fechas: su zona horaria (IANA) y el formato de hora. */
+/** How the person sees dates: their time zone (IANA) and the time format. */
 export interface PreferenciasPantalla {
   zonaHoraria: string;
   formatoHora: FormatoHora;
 }
 
-/** Minutos sin actividad tras los que se cierra la sesión (la persona elige; `null` = nunca). */
+/** Minutes without activity after which the session is closed (the person chooses; `null` = never). */
 export const MINUTOS_INACTIVIDAD = [15, 30, 60, 480, 720, 1440] as const;
-/** Qué hacer con las sesiones al cambiar la contraseña: cerrar todas (también esta), cerrar las demás o mantenerlas. */
+/** What to do with sessions when changing the password: close all (this one too), close the others or keep them. */
 export const MODOS_SESIONES_CLAVE = ["all", "others", "none"] as const;
 export type ModoSesionesClave = (typeof MODOS_SESIONES_CLAVE)[number];
 
 export interface PreferenciasSeguridad {
-  /** Lo que sale marcado al cambiar la contraseña (la persona lo confirma en el momento). */
+  /** What comes ticked when changing the password (the person confirms it at that moment). */
   sesionesAlCambiarClave: ModoSesionesClave;
   cierreInactividadMin: number | null;
-  /** ¿Correo al entrar desde un dispositivo nuevo? (por defecto sí) */
+  /** Email when signing in from a new device? (yes by default) */
   avisoDispositivoNuevo: boolean;
 }
 
-/** Proveedores con los que se puede entrar (BE-15). Apple queda fuera (ADR-026). */
+/** Providers one can sign in with. Apple is left out. */
 export type ProveedorSocial = "google" | "microsoft" | "github";
 export const PROVEEDORES_SOCIALES: readonly ProveedorSocial[] = ["google", "microsoft", "github"];
 
-/** Qué quiere hacer la persona al pulsar el botón de un proveedor. */
+/** What the person wants to do when pressing a provider's button. */
 export type IntencionSocial = "login" | "register" | "link";
 
-/** Una cuenta de un proveedor vinculada a la cuenta de la persona (nunca lleva tokens del proveedor). */
+/** A provider account linked to the person's account (it never carries the provider's tokens). */
 export interface CuentaVinculada {
   proveedor: ProveedorSocial;
-  /** Correo que dio el proveedor al vincular (puede no haber). */
+  /** Email the provider gave on linking (there may be none). */
   correo: string | null;
   correoVerificado: boolean;
-  /** Fecha de vinculación (ISO) y última vez que se entró con ella (ISO o `null`). */
+  /** Linking date (ISO) and last time they signed in with it (ISO or `null`). */
   vinculadaEn: string;
   ultimoUsoEn: string | null;
 }
 
-/** Lo que muestra «Cuentas vinculadas» en Mi cuenta. */
+/** What "Linked accounts" shows in My account. */
 export interface CuentasVinculadas {
   cuentas: CuentaVinculada[];
-  /** ¿Tiene contraseña? Si no, la última cuenta vinculada no se puede quitar (quedaría sin forma de entrar). */
+  /** Do they have a password? If not, the last linked account cannot be removed (they would be left with no way in). */
   tieneContrasena: boolean;
-  /** Proveedores que el servidor tiene activos (con claves puestas); el resto se ofrece como «próximamente». */
+  /** Providers the server has active (with keys set); the rest are offered as "coming soon". */
   disponibles: ProveedorSocial[];
 }
 
-/** Lo que el proveedor ya demostró de la persona, para precargar el registro (el correo queda fijado). */
+/** What the provider already proved about the person, to pre-fill sign-up (the email is fixed). */
 export interface IdentidadSocial {
   proveedor: ProveedorSocial;
   correo: string | null;
   correoVerificado: boolean;
 }
 
-/** Una línea de «Actividad de mi cuenta»: lo que la propia persona ve de SU cuenta (sin IP ni intentos fallidos). */
+/** A line of "My account activity": what the person sees of THEIR own account (no IP or failed attempts). */
 export interface ActividadCuentaEntrada {
   id: string;
-  /** Fecha y hora (ISO). */
+  /** Date and time (ISO). */
   en: string;
-  /** Código estable de la acción (`acceso.login`, `cuenta.cambiar_correo`…). */
+  /** Stable action code (`acceso.login`, `cuenta.cambiar_correo`…). */
   accion: string;
 }
 
-/** Pausa general («modo vacaciones»): `hasta` = último día de pausa (AAAA-MM-DD) o `null` = hasta que la quite. */
+/** General pause ("holiday mode"): `hasta` = last day of the pause (YYYY-MM-DD) or `null` = until they lift it. */
 export interface PreferenciasPausa {
   activa: boolean;
   hasta: string | null;
 }
 
-/** Aspecto elegido y guardado en la cuenta (`null` = nada guardado: vale lo del dispositivo). */
+/** Chosen look stored on the account (`null` = nothing stored: the device's applies). */
 export interface PreferenciasAspecto {
   tema: "light" | "dark" | "system" | null;
   idioma: "es" | "en" | null;
 }
 
-/** Accesibilidad guardada en la cuenta: menos animaciones, contraste alto, tamaño de texto y densidad. */
+/** Accessibility stored on the account: fewer animations, high contrast, text size and density. */
 export const TAMANOS_TEXTO = ["normal", "large", "xlarge"] as const;
 export const DENSIDADES = ["comfortable", "compact"] as const;
 export type TamanoTexto = (typeof TAMANOS_TEXTO)[number];
@@ -1242,7 +1242,7 @@ export interface PreferenciasAccesibilidad {
   densidad: Densidad;
 }
 
-/** Bandeja de aprobación: orden de la lista, pestaña con la que se abre y si se recuerda el último servidor. */
+/** Approval inbox: list order, the tab it opens on and whether the last server is remembered. */
 export const ORDENES_BANDEJA = [
   "auto",
   "publish_asc",
@@ -1264,11 +1264,11 @@ export interface PreferenciasBandeja {
   orden: OrdenBandeja;
   pestanaInicial: PestanaInicial;
   recordarServidor: boolean;
-  /** Id del servidor favorito (con el que se abren las secciones) o `null`. */
+  /** Id of the favourite server (with which sections open) or `null`. */
   servidorFavorito: string | null;
 }
 
-/** Valores por defecto de los tokens NUEVOS (solo rellenan el formulario de alta; `null` = no caduca / sin aviso). */
+/** Default values of NEW tokens (they only fill in the registration form; `null` = no expiry / no warning). */
 export interface PreferenciasTokens {
   gatewayDias: number | null;
   gatewayAvisoDias: number | null;
@@ -1276,11 +1276,11 @@ export interface PreferenciasTokens {
 }
 
 export interface AjustesUsuario {
-  /** Días que una publicación está en la papelera antes de eliminarse para siempre. */
+  /** Days a publication stays in the trash before being deleted for good. */
   diasPapelera: DiasPapelera;
-  /** Qué acciones piden confirmación (por defecto, todas). */
+  /** Which actions ask for confirmation (by default, all). */
   confirmaciones: Confirmaciones;
-  /** Idioma de los correos que recibe la persona; `null` = sin elegir. */
+  /** Language of the emails the person receives; `null` = not chosen. */
   idiomaNotificaciones: "es" | "en" | null;
   avisos: PreferenciasAvisos;
   pantalla: PreferenciasPantalla;
@@ -1292,7 +1292,7 @@ export interface AjustesUsuario {
   tokens: PreferenciasTokens;
 }
 
-/** Cambios parciales de los ajustes (solo se envía lo que cambia). */
+/** Partial settings changes (only what changes is sent). */
 export interface CambiosAjustes {
   diasPapelera?: DiasPapelera;
   confirmaciones?: Partial<Confirmaciones>;
@@ -1308,22 +1308,22 @@ export interface CambiosAjustes {
 }
 
 /* ------------------------------------------------------------------ */
-/* Inicio de sesión en dos pasos                                       */
+/* Two-step sign-in */
 /* ------------------------------------------------------------------ */
 
-/** Resultado de enviar correo y contraseña. Con 2FA activado la contraseña sola NO abre sesión. */
+/** Result of sending email and password. With 2FA enabled the password alone does NOT open a session. */
 export type ResultadoInicioSesion =
   | { tipo: "ok"; usuario: Usuario }
-  /** Correo y contraseña correctos, pero falta el código (de la aplicación o, si la eligió, el que llega por correo). */
+  /** Email and password correct, but the code is missing (from the app or, if chosen, the one that arrives by email). */
   | { tipo: "dos_factores"; metodo?: MetodoDosFactores }
-  /** Credenciales no válidas (sin decir si falló el correo o la contraseña). */
+  /** Invalid credentials (without saying whether the email or the password failed). */
   | { tipo: "credenciales" };
 
-/** Segundo paso: el código de 6 dígitos de la aplicación o un código de recuperación. */
-/** Cómo tiene la persona su segundo factor: aplicación autenticadora (fuerte) o código por correo. */
+/** Second step: the 6-digit code from the app or a recovery code. */
+/** How the person has their second factor: authenticator app (strong) or email code. */
 export type MetodoDosFactores = "totp" | "email";
 export type CodigoDosFactores =
   | { codigo: string }
   | { recuperacion: string }
-  /** El código de 6 dígitos que llegó al correo. */
+  /** The 6-digit code that arrived by email. */
   | { codigoCorreo: string };

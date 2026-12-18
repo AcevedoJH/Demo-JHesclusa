@@ -1,7 +1,7 @@
 /**
- * Tokens de gateway de EJEMPLO (mock). Un token es la credencial que usa Claude Code para llegar a
- * los servidores a través del panel (nunca es una credencial de Anthropic; ADR-011). El valor completo
- * solo se devuelve al crearlo; en el servidor real únicamente se guarda su huella (hash).
+ * SAMPLE gateway tokens (mock). A token is the credential Claude Code uses to reach
+ * the servers through the panel (never an Anthropic credential). The full value
+ * is only returned on creation; the real server only stores its fingerprint (hash).
  */
 import { ErrorFuente } from "../errores";
 import type { FuenteTokens } from "../fuente";
@@ -13,7 +13,7 @@ export interface OpcionesTokensMock {
   ahora?: () => Date;
 }
 
-/** Genera un token de ejemplo: prefijo «jah_ejemplo_» y 32 caracteres hexadecimales aleatorios. */
+/** Generates a sample token: prefix "jah_ejemplo_" and 32 random hexadecimal characters. */
 function generarToken(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

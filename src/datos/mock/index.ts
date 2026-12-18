@@ -1,8 +1,8 @@
 /**
- * Fuente de datos de EJEMPLO (mock): simula al servidor en memoria, sin red ni base de datos.
- * Reproduce las reglas del doc 23 §2 para que la interfaz se pueda probar entera:
- * mensaje único para los fallos de invitación, bloqueo tras 5 intentos de código y
- * rechazo a menores de 18 años.
+ * SAMPLE data source (mock): simulates the server in memory, without network or database.
+ * It reproduces the sign-up rules so the interface can be tried in full:
+ * a single message for invitation failures, a block after 5 code attempts and
+ * rejection of people under 18.
  */
 import { esMayorDeEdad } from "@/lib/edad";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
@@ -25,35 +25,35 @@ import { crearFuenteUsuariosMock } from "./usuarios";
 import { CODIGO_2FA_DEMO } from "./cuenta";
 import { INTENTOS_MAXIMOS, INVITACION_DEMO, LATENCIA_MS } from "./datosDemo";
 
-/** Código de recuperación de ejemplo (doc 20 §3.5): sirve en el segundo paso del acceso. */
+/** Sample recovery code: it works in the second sign-in step. */
 export const CODIGO_RECUPERACION_DEMO = "RECUP-DEMO";
 
-/** Espera artificial para simular el tiempo de respuesta de un servidor. */
+/** Artificial wait to simulate a server's response time. */
 const esperar = (ms: number = LATENCIA_MS) =>
   new Promise<void>((resolver) => setTimeout(resolver, ms));
 
 /**
- * Crea una fuente de acceso NUEVA con su propio estado (los intentos restantes).
- * Se crea de nuevo en cada prueba para que no se contaminen entre sí.
+ * Creates a NEW sign-in source with its own state (the remaining attempts).
+ * It is created anew in each test so they do not contaminate each other.
  */
 export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteAcceso {
-  // Intentos fallidos acumulados por token de invitación.
+  // Failed attempts accumulated per invitation token.
   const intentosFallidos = new Map<string, number>();
-  // Declaraciones que la persona (suspendida de ejemplo) ya envió, y el máximo por medida.
+  // Statements the (sample suspended) person already sent, and the maximum per measure.
   const MAX_DECLARACIONES_DEMO = 3;
   const declaracionesDemo: { id: string; texto: string; creadaEn: string }[] = [];
-  // Sesión de ejemplo: se guarda en sessionStorage para que sobreviva a recargar la página.
+  // Sample session: it is stored in sessionStorage so it survives reloading the page.
   const CLAVE_SESION = "jah-sesion-demo";
   let sesion: Usuario | null = null;
-  // Persona que ya puso bien la contraseña y espera el código del 2FA (aún sin sesión).
+  // Person who already typed the password correctly and awaits the 2FA code (still without a session).
   let pendienteDosFactores: Usuario | null = null;
-  /** Abre la sesión de ejemplo y la guarda para que sobreviva a recargar la página. */
+  /** Opens the sample session and stores it so it survives reloading the page. */
   function abrirSesion(persona: Usuario): Usuario {
     sesion = persona;
     try {
       sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
     } catch {
-      /* sin almacenamiento: la sesión dura mientras la página siga abierta */
+      /* no storage: the session lasts while the page stays open */
     }
     return persona;
   }
@@ -61,7 +61,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
     const guardada = sessionStorage.getItem(CLAVE_SESION);
     if (guardada) sesion = JSON.parse(guardada) as Usuario;
   } catch {
-    /* sin almacenamiento o dato corrupto: se empieza sin sesión */
+    /* no storage or corrupt data: it starts without a session */
   }
 
   return {
@@ -102,17 +102,17 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
     async registrar(solicitud: SolicitudRegistro): Promise<ResultadoRegistro> {
       await esperar(latenciaMs);
 
-      // 1) Sin token no hay invitación: mismo mensaje neutro, sin gastar intentos.
+      // 1) Without a token there is no invitation: same neutral message, without spending attempts.
       const token = solicitud.tokenInvitacion;
       if (!token || token !== INVITACION_DEMO.token) {
         return { ok: false, motivo: "invitacion", intentosRestantes: null };
       }
 
-      // 2) Invitación ya bloqueada por demasiados intentos.
+      // 2) Invitation already blocked for too many attempts.
       const fallos = intentosFallidos.get(token) ?? 0;
       if (fallos >= INTENTOS_MAXIMOS) return { ok: false, motivo: "bloqueada" };
 
-      // 3) Código y correo deben coincidir con la invitación (todo o nada).
+      // 3) Code and email must match the invitation (all or nothing).
       const codigoCorrecto = normalizarCodigo(solicitud.codigo) === INVITACION_DEMO.codigo;
       const correoCorrecto =
         solicitud.correo.trim().toLowerCase() === INVITACION_DEMO.correo.toLowerCase();
@@ -123,7 +123,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
         return { ok: false, motivo: "invitacion", intentosRestantes: INTENTOS_MAXIMOS - nuevos };
       }
 
-      // 4) El servidor repite SIEMPRE las comprobaciones del formulario.
+      // 4) The server ALWAYS repeats the form's checks.
       if (!esMayorDeEdad(solicitud.fechaNacimiento)) return { ok: false, motivo: "menor" };
       if (
         !correoValido(solicitud.correo) ||
@@ -158,7 +158,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
 
     async enviarDeclaracion(d) {
       await esperar(latenciaMs);
-      // Como el servidor: como mucho 3 por medida (409 limit_reached) y un texto de 20 a 2000 caracteres.
+      // Like the server: at most 3 per measure (409 limit_reached) and a text of 20 to 2000 characters.
       if (declaracionesDemo.length >= MAX_DECLARACIONES_DEMO) throw new ErrorFuente("limite");
       const texto = d.texto.trim();
       if (texto.length < 20 || texto.length > 2000) throw new ErrorFuente("validacion");
@@ -176,13 +176,13 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
 
     async iniciarSesion(correo, clave) {
       await esperar(latenciaMs);
-      // En el ejemplo vale cualquier correo con forma válida y una contraseña no vacía.
+      // In the sample any email with a valid shape and a non-empty password is accepted.
       if (!correoValido(correo) || clave.length === 0) return { tipo: "credenciales" };
-      // Para probar los roles con datos de ejemplo (doc 20 §3.10), el rol sale del principio del correo:
-      //   «usuario…» → usuario normal · «moderador…» → administrador solo con Moderación
-      //   «gestor…» → administrador solo con Usuarios (ver y gestionar)
-      //   «invitador…» → administrador solo con Invitaciones · cualquier otro → el titular.
-      // «doble…» → el titular CON 2FA activado: tras la contraseña pide el código (123456).
+      // To try the roles with sample data, the role comes from the start of the email:
+      //   "usuario…" → regular user · "moderador…" → administrator with Moderation only
+      //   "gestor…" → administrator with Users only (view and manage)
+      //   "invitador…" → administrator with Invitations only · anything else → the owner.
+      // "doble…" → the owner WITH 2FA enabled: after the password it asks for the code (123456).
       const inicio = correo.trim().toLowerCase();
       let persona: Usuario;
       if (inicio.startsWith("usuario")) {
@@ -224,9 +224,9 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
         };
       }
       if (inicio.startsWith("doble")) {
-        // La contraseña sola NO abre sesión: queda pendiente del código.
+        // The password alone does NOT open a session: it stays pending the code.
         pendienteDosFactores = persona;
-        // `doble-correo@…` simula una cuenta con el segundo factor por correo.
+        // `doble-correo@…` simulates an account with the second factor by email.
         return inicio.startsWith("doble-correo")
           ? { tipo: "dos_factores", metodo: "email" }
           : { tipo: "dos_factores" };
@@ -253,7 +253,7 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       await esperar(0);
     },
 
-    // Demostración: no hay proveedores configurados (la pantalla los ofrece como «próximamente»).
+    // Demonstration: no providers are configured (the screen offers them as "coming soon").
     async proveedoresSociales() {
       await esperar(0);
       return [];
@@ -273,13 +273,13 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       try {
         sessionStorage.removeItem(CLAVE_SESION);
       } catch {
-        /* nada que borrar */
+        /* nothing to delete */
       }
     },
   };
 }
 
-/** Crea un conjunto COMPLETO de fuentes de ejemplo nuevas (cada prueba usa el suyo, sin pausas si latenciaMs = 0). */
+/** Creates a COMPLETE set of new sample sources (each test uses its own, with no pauses if latenciaMs = 0). */
 export function crearFuenteDatosMock(
   latenciaMs: number = LATENCIA_MS,
   opciones: { externoCambiado?: boolean; multiuso?: boolean } = {},
@@ -304,14 +304,14 @@ export function crearFuenteDatosMock(
     contacto: crearFuenteContactoMock({ latenciaMs }),
     ajustes: crearFuenteAjustesMock({ latenciaMs }),
   };
-  // El buzón de avisos se deduce del resto de datos de ejemplo, así que se crea al final.
+  // The notice inbox is derived from the rest of the sample data, so it is created last.
   fuente.avisos = crearFuenteAvisosMock(() => fuente, latenciaMs);
   return fuente;
 }
 
 /**
- * Fuente de datos de ejemplo que usa la aplicación por defecto. Se crea al pedirla (no al importar el
- * módulo) para que, si nadie la pide, el empaquetador pueda descartar todo este código.
+ * Sample data source the application uses by default. It is created on request (not on importing the
+ * module) so that, if nobody asks for it, the bundler can discard all this code.
  */
 let unica: FuenteDatos | null = null;
 export function obtenerFuenteMock(): FuenteDatos {

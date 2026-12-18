@@ -1,12 +1,12 @@
 /**
- * Comprueba que un build de producción con la API real NO contiene la fuente de ejemplo.
- * Uso: NEXT_PUBLIC_FUENTE_DATOS=http npx next build && node scripts/comprobar-sin-mock.mjs
- * Busca en .next/static las marcas de la fuente de ejemplo; si aparece alguna, falla.
+ * Checks that a production build with the real API does NOT contain the sample source.
+ * Usage: NEXT_PUBLIC_FUENTE_DATOS=http npx next build && node scripts/comprobar-sin-mock.mjs
+ * Looks in .next/static for the sample source's markers; if any appears, it fails.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const MARCAS = ["jah-sesion-demo"]; // clave de sesión que solo existe en la fuente de ejemplo
+const MARCAS = ["jah-sesion-demo"]; // session key that only exists in the sample source
 const raiz = ".next/static";
 
 function* archivos(dir) {
@@ -20,12 +20,10 @@ function* archivos(dir) {
 const fallos = [];
 for (const f of archivos(raiz)) {
   const texto = readFileSync(f, "utf8");
-  for (const m of MARCAS) if (texto.includes(m)) fallos.push(`${f}: contiene «${m}»`);
+  for (const m of MARCAS) if (texto.includes(m)) fallos.push(`${f}: contains «${m}»`);
 }
 if (fallos.length) {
-  console.error(
-    "✗ La fuente de ejemplo ha llegado al paquete de producción:\n" + fallos.join("\n"),
-  );
+  console.error("✗ The sample source reached the production bundle:\n" + fallos.join("\n"));
   process.exit(1);
 }
 console.log("✓ El paquete del navegador no contiene la fuente de ejemplo.");
