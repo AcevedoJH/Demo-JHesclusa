@@ -142,6 +142,51 @@ function enganchar(medir: () => void, calcular: () => void): () => void {
   };
 }
 
+/**
+ * Progreso «solo hacia delante» (18/12): la animación se reproduce al BAJAR y no se deshace al SUBIR.
+ *
+ * - Al bajar, el progreso es el de la posición del scroll (como siempre).
+ * - Al subir un poco, la escena se queda congelada en lo más lejos que llegó (sin desenvolver nada y sin gastar
+ *   cálculo en cada fotograma).
+ * - Si se sube más de `UMBRAL_SUBIDA` px seguidos estando la escena fijada, se REINICIA: el scroll salta al principio
+ *   de la pista (la escena está fijada, así que en pantalla no se mueve nada de sitio; solo vuelven las tarjetas a su
+ *   estado inicial) y el visitante sigue subiendo con normalidad. Al volver a bajar, la animación empieza de cero.
+ * - Si se sale por arriba de la pista, también queda reiniciada.
+ *
+ * `origen` es el `top` de la pista en pantalla cuando el progreso vale 0; `total`, cuántas pantallas dura.
+ */
+const UMBRAL_SUBIDA = 80;
+
+function crearAvance(pista: HTMLElement) {
+  let maximo = 0;
+  let ultimaY = window.scrollY;
+  let subida = 0;
+  return {
+    /** Devuelve el progreso (en pantallas) que toca pintar ahora. */
+    leer(origen: number, vh: number, total: number): number {
+      const y = window.scrollY;
+      const dy = y - ultimaY;
+      ultimaY = y;
+      if (dy < 0) subida -= dy;
+      else if (dy > 0) subida = 0;
+      const top = pista.getBoundingClientRect().top;
+      const bruto = (origen - top) / vh;
+      if (bruto <= 0) {
+        maximo = 0; // fuera por arriba: reiniciada
+        subida = 0;
+      } else if (subida > UMBRAL_SUBIDA && maximo > 0 && bruto <= total + 0.001) {
+        // Fijada y subiendo: se vuelve al principio de la pista (misma imagen en pantalla, tarjetas reiniciadas).
+        maximo = 0;
+        subida = 0;
+        window.scrollTo({ top: y + (top - origen), behavior: "instant" });
+      } else {
+        maximo = Math.max(maximo, lim(bruto, 0, total));
+      }
+      return maximo;
+    },
+  };
+}
+
 /* ------------------------------------------------------------------------------------------------------------- */
 /* Hoja de ruta                                                                                                  */
 /* ------------------------------------------------------------------------------------------------------------- */
@@ -203,6 +248,7 @@ function montarHoja(sec: HTMLElement): () => void {
     cNat = fases.map((f) => f.offsetHeight);
     quitarEstiloPuntos();
     k = hNat.map((h) => Math.min(1, (areaH - SITIO - 6) / h)); // una tarjeta más alta que el área se reduce
+    ultimo = -1;
     const t = lineaTiempoHoja(cuenta);
     ini = t.ini;
     total = t.total;
@@ -212,8 +258,12 @@ function montarHoja(sec: HTMLElement): () => void {
     pista.style.height = `${alto - hueco + total * vh}px`;
   };
 
+  const avance = crearAvance(pista);
+  let ultimo = -1; // último progreso pintado (-1 = obliga a pintar, p. ej. tras volver a medir)
   const calcular = () => {
-    const s = lim((arriba - pista.getBoundingClientRect().top) / vh, 0, total);
+    const s = avance.leer(arriba, vh, total);
+    if (s === ultimo) return; // congelada (al subir) o sin cambios: no se toca nada
+    ultimo = s;
     const { p, lee } = posicionHoja(s, cuenta, ini);
     // 1) Puntos de cada tarjeta y su altura real ahora (cerrada + lo ya revelado).
     const hAct = fases.map((_, i) => {
@@ -346,11 +396,16 @@ function montarPila(sec: HTMLElement): () => void {
     const centroPila = (sup - PILA.PASO * (N - 1) + sup + mayor) / 2;
     topSticky = arriba + Math.max(0, alto / 2 - cabeza - centroPila);
     pista.style.setProperty("--pila-top", `${topSticky}px`);
+    ultimo = -1;
     pista.style.height = `${hEsc + total * vh}px`;
   };
 
+  const avance = crearAvance(pista);
+  let ultimo = -1;
   const calcular = () => {
-    const s = lim((topSticky - pista.getBoundingClientRect().top) / vh, 0, total);
+    const s = avance.leer(topSticky, vh, total);
+    if (s === ultimo) return;
+    ultimo = s;
     const p = posicionPila(s, N);
     tarjetas.forEach((t, i) => {
       const d = p - i;
