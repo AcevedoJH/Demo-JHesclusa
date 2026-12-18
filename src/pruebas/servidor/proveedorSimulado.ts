@@ -1,6 +1,6 @@
 /**
- * Proveedor de acceso SIMULADO para las pruebas (BE-15): sin red y sin claves. Hace lo que haría uno de verdad:
- * guarda el `state` y la huella PKCE al construir la dirección, y al cambiar el código comprueba el secreto PKCE.
+ * SIMULATED sign-in provider for tests: no network and no keys. It does what a real one would:
+ * it stores the `state` and the PKCE fingerprint on building the address, and on exchanging the code it checks the PKCE secret.
  */
 import { createHash } from "node:crypto";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/servidor/auth/social/tipos";
 
 export class ProveedorSimulado implements ProveedorOAuth {
-  /** Códigos que «ha emitido» el proveedor → identidad de quien se identificó. */
+  /** Codes the provider "has issued" → identity of whoever identified themself. */
   private codigos = new Map<string, IdentidadExterna>();
   private desafios = new Map<string, string>(); // state → code_challenge
   ultimaUrl: URL | null = null;
@@ -29,7 +29,7 @@ export class ProveedorSimulado implements ProveedorOAuth {
     return this.ultimaUrl.toString();
   }
 
-  /** La persona se identifica en el proveedor: devuelve el `code` con el que volvería el navegador. */
+  /** The person identifies at the provider: returns the `code` the browser would come back with. */
   emitirCodigo(identidad: Partial<IdentidadExterna> & { idExterno: string }): string {
     const codigo = `codigo-${this.codigos.size + 1}`;
     this.codigos.set(codigo, {
@@ -50,8 +50,8 @@ export class ProveedorSimulado implements ProveedorOAuth {
     if (this.roto) throw new ErrorProveedor("sin_respuesta");
     const i = this.codigos.get(p.codigo);
     if (!i) throw new ErrorProveedor("http_400");
-    this.codigos.delete(p.codigo); // un código sirve una sola vez
-    // PKCE: la huella del secreto que llega debe ser la que se mandó al empezar.
+    this.codigos.delete(p.codigo); // a code works only once
+    // PKCE: the fingerprint of the secret that arrives must be the one sent at the start.
     const huella = createHash("sha256").update(p.codeVerifier).digest("base64url");
     if (![...this.desafios.values()].includes(huella)) throw new ErrorProveedor("pkce");
     return i;

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Selectores de TEMA e IDIOMA. Dos presentaciones, como en la maqueta:
- *  - «compacto»: los dos selectores en una fila (esquina de las pantallas de acceso).
- *  - «completo»: cada selector con su rótulo (barra lateral de la aplicación).
- *  - «tema» / «idioma»: un solo selector (cabecera del sitio público en móvil: el idioma queda a la vista
- *    y el tema va dentro del menú desplegado).
+ * THEME and LANGUAGE selectors. Two presentations, as in the mockup:
+ *  - "compact": the two selectors in a row (corner of the sign-in screens).
+ *  - "full": each selector with its label (the application's sidebar).
+ *  - "theme" / "language": a single selector (public site header on mobile: the language stays in view
+ *    and the theme goes inside the dropdown menu).
  */
 import { usePreferencias } from "@/i18n/proveedor";
 import { SelectorSegmentado } from "@/componentes/ui/SelectorSegmentado";
@@ -14,7 +14,7 @@ import type { Idioma, Tema } from "@/lib/preferencias";
 
 interface Props {
   variante?: "compacto" | "completo" | "tema" | "idioma";
-  /** Clases extra, p. ej. «prefs-floating» para colocarlo en la esquina. */
+  /** Extra classes, e.g. "prefs-floating" to place it in the corner. */
   className?: string;
 }
 

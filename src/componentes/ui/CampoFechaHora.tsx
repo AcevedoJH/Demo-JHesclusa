@@ -1,10 +1,10 @@
 /**
- * Campo de fecha y hora con botón «Aceptar» (✓).
+ * Date and time field with an "Accept" button (✓).
  *
- * POR QUÉ: el calendario desplegable del navegador (`datetime-local`) es del propio navegador: no se puede
- * añadir un botón dentro ni detectar el doble clic en un día, y solo se cierra pulsando fuera. El botón
- * «Aceptar» de al lado quita el foco del campo, que es lo que cierra el desplegable y deja la fecha elegida.
- * También se cierra con Intro, que ya hace el navegador.
+ * WHY: the browser's dropdown calendar (`datetime-local`) belongs to the browser itself: a button cannot be
+ * added inside it nor a double click on a day detected, and it only closes by clicking outside. The "Accept"
+ * button beside it removes focus from the field, which is what closes the dropdown and leaves the chosen date.
+ * It also closes with Enter, which the browser already does.
  */
 "use client";
 
@@ -17,7 +17,7 @@ export function CampoFechaHora(props: Omit<ComponentProps<typeof Campo>, "type">
   const t = useTexto();
   const caja = useRef<HTMLDivElement>(null);
 
-  // Cierra el calendario: quitar el foco al input confirma lo elegido (el valor ya está en el estado).
+  // Closes the calendar: removing focus from the input confirms the choice (the value is already in the state).
   function aceptar() {
     caja.current?.querySelector("input")?.blur();
   }

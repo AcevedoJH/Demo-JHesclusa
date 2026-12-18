@@ -1,26 +1,26 @@
 /**
- * Lado de los controles del sitio público (doc 35, 2026-12-17): «derecha» (por defecto) o «izquierda».
+ * Side of the public site's controls: "derecha" (right, the default) or "izquierda" (left).
  *
- * Es UN solo ajuste con DOS interruptores sincronizados (`InterruptorLado`): uno al final del menú móvil y otro en el
- * panel del botón flotante de accesibilidad. Con «izquierda»:
- *  - en móvil (≤ 800 px) la cabecera se invierte: ☰ e idioma a la izquierda y la marca a la derecha, y el menú se abre
- *    y alinea a la izquierda;
- *  - en cualquier pantalla, el botón de accesibilidad pasa a la esquina de abajo a la izquierda.
+ * It is ONE setting with TWO synchronised switches (`InterruptorLado`): one at the end of the mobile menu and another in the
+ * floating accessibility button's panel. With "izquierda":
+ *  - on mobile (≤ 800 px) the header is mirrored: ☰ and language on the left and the brand on the right, and the menu opens
+ *    and aligns to the left;
+ *  - on any screen, the accessibility button moves to the bottom-left corner.
  *
- * Cómo funciona:
- *  - El lado vive en `<html data-menu-lado="izquierda">` (sin el atributo = derecha); el CSS (`app.css`) hace el resto.
- *  - Se guarda en el navegador (`jah-menu-lado`). El script de arranque lo aplica ANTES de pintar (sin parpadeo).
- *  - Al cambiar se avisa con un evento de `window`, para que todos los interruptores abiertos se pongan al día
- *    (`useLado`, en `InterruptorLado.tsx`, se suscribe con `suscribirLado`). Este módulo no usa React: también lo
- *    importa el script de arranque del layout, que se ejecuta en el servidor.
- *  - `cambiarLado` anima el cambio con la técnica FLIP: mide dónde estaban las piezas, cambia el lado y las desliza
- *    desde su sitio antiguo al nuevo. Con «menos movimiento» (sistema o accesibilidad) cambia sin animar.
+ * How it works:
+ *  - The side lives in `<html data-menu-lado="izquierda">` (without the attribute = right); the CSS (`app.css`) does the rest.
+ *  - It is stored in the browser (`jah-menu-lado`). The startup script applies it BEFORE painting (no flicker).
+ *  - On changing, a `window` event is fired so all open switches update
+ *    (`useLado`, in `InterruptorLado.tsx`, subscribes with `suscribirLado`). This module does not use React: the layout's
+ *    startup script, which runs on the server, also imports it.
+ *  - `cambiarLado` animates the change with the FLIP technique: it measures where the pieces were, changes the side and slides them
+ *    from their old place to the new one. With "reduced motion" (system or accessibility) it changes without animating.
  */
 export type Lado = "derecha" | "izquierda";
 export const CLAVE_LADO = "jah-menu-lado";
 const EVENTO = "jah-lado";
 
-/** Lo que manda es el atributo de <html> (lo pone el arranque y cada cambio). */
+/** What rules is the attribute on <html> (set by startup and by each change). */
 export function ladoActual(): Lado {
   if (typeof document === "undefined") return "derecha";
   return document.documentElement.getAttribute("data-menu-lado") === "izquierda"
@@ -28,7 +28,7 @@ export function ladoActual(): Lado {
     : "derecha";
 }
 
-/** Aplica el lado sin animar, lo guarda y avisa a los interruptores. */
+/** Applies the side without animating, stores it and notifies the switches. */
 export function fijarLado(lado: Lado): void {
   const html = document.documentElement;
   if (lado === "izquierda") html.setAttribute("data-menu-lado", "izquierda");
@@ -36,7 +36,7 @@ export function fijarLado(lado: Lado): void {
   try {
     localStorage.setItem(CLAVE_LADO, lado);
   } catch {
-    /* sin almacenamiento: vale para esta visita */
+    /* no storage: it holds for this visit */
   }
   window.dispatchEvent(new Event(EVENTO));
 }
@@ -48,11 +48,11 @@ function menosMovimiento(): boolean {
   );
 }
 
-/** Piezas que cambian de sitio: marca, idioma y ☰ de la cabecera, y el botón de accesibilidad. */
+/** Pieces that change place: brand, language and ☰ of the header, and the accessibility button. */
 const PIEZAS =
   ".sitio-cabecera .sitio-marca, .sitio-cabecera .sitio-prefs, .sitio-menu-boton, .a11y-flotante";
 
-/** Cambia el lado deslizando cada pieza desde su posición antigua (FLIP: First, Last, Invert, Play). */
+/** Changes the side by sliding each piece from its old position (FLIP: First, Last, Invert, Play). */
 export function cambiarLado(lado: Lado): void {
   const piezas = Array.from(document.querySelectorAll<HTMLElement>(PIEZAS));
   const antes = piezas.map((p) => p.getBoundingClientRect().left); // First
@@ -68,13 +68,13 @@ export function cambiarLado(lado: Lado): void {
   });
 }
 
-/** Para `useSyncExternalStore`: avisa cuando cambia el lado. Devuelve la función que deja de escuchar. */
+/** For `useSyncExternalStore`: notifies when the side changes. Returns the function that stops listening. */
 export function suscribirLado(aviso: () => void): () => void {
   window.addEventListener(EVENTO, aviso);
   return () => window.removeEventListener(EVENTO, aviso);
 }
 
-/** Trozo del script de arranque (`preferencias.ts`): aplica el lado guardado antes del primer pintado. */
+/** Piece of the startup script (`preferencias.ts`): applies the stored side before the first paint. */
 export const SCRIPT_ARRANQUE_LADO = `
   try {
     if (localStorage.getItem("${CLAVE_LADO}") === "izquierda") document.documentElement.setAttribute("data-menu-lado", "izquierda");

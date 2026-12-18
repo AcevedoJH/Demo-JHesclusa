@@ -1,4 +1,4 @@
-// Pruebas de las invitaciones de ejemplo y de sus reglas (doc 23 §2).
+// Tests of the sample invitations and their rules.
 import { describe, expect, it } from "vitest";
 import { crearFuenteInvitacionesMock } from "@/datos/mock/invitaciones";
 import type { SolicitudInvitacion } from "@/datos/tipos";
@@ -82,7 +82,7 @@ describe("invitaciones de ejemplo", () => {
       permisos: ["invitations_send", "invitations_manage"],
       caducaRol: "2026-12-27T10:00:00.000Z",
     });
-    // Un usuario normal no arrastra permisos aunque se envíen.
+    // A normal user carries no permissions even if they are sent.
     const normal = await f.crear({
       ...base,
       correo: "n@ejemplo.com",
@@ -93,7 +93,7 @@ describe("invitaciones de ejemplo", () => {
   });
 
   it("tope de 10 pendientes", async () => {
-    const f = nueva(); // ya hay 1 pendiente
+    const f = nueva(); // there is already 1 pending
     for (let n = 0; n < 9; n++) await f.crear({ ...base, correo: `p${n}@ejemplo.com` });
     await expect(f.crear({ ...base, correo: "otra@ejemplo.com" })).rejects.toMatchObject({
       codigo: "limite",
@@ -143,7 +143,7 @@ describe("BE-16 bis · correo bloqueado en la demo", () => {
     expect((await f.crear({ ...base, correo: "bloqueado@ejemplo.com" })).invitacion.estado).toBe(
       "pending",
     );
-    // Ya no estaba bloqueado: no hay nada que levantar.
+    // It was no longer blocked: there is nothing to lift.
     await expect(
       f.desbloquearCorreo("bloqueado@ejemplo.com", "Motivo de prueba", "buena"),
     ).rejects.toMatchObject({ codigo: "no_existe" });

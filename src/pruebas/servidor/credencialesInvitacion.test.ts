@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-12 · a1: token y código de una invitación (funciones puras).
+// Token and code of an invitation (pure functions).
 import { describe, expect, it } from "vitest";
 import {
   generarCodigo,
@@ -15,7 +15,7 @@ const CLAVE = Buffer.alloc(32, 9);
 describe("token del enlace", () => {
   it("es largo, apto para URL y distinto cada vez; solo se guarda su hash", () => {
     const a = generarToken();
-    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/); // 256 bits en base64url
+    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/); // 256 bits in base64url
     expect(generarToken()).not.toBe(a);
     expect(hashToken(a)).toMatch(/^[0-9a-f]{64}$/);
     expect(hashToken(a)).toBe(hashToken(a));

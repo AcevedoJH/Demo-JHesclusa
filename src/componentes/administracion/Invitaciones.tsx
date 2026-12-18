@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Pantalla «Invitaciones» (el titular y los administradores con el permiso de invitar; doc 23).
- * El registro es SOLO por invitación: un enlace enviado por correo y un código que quien invita
- * entrega por otro canal. Desde aquí se invita (con caducidad de 1 a 7 días y tipo de cuenta), se
- * reenvía el enlace (máximo 3 veces), se regenera el código y se revoca.
+ * "Invitations" screen (the owner and administrators with the invite permission).
+ * Sign-up is by invitation ONLY: a link sent by email and a code that the inviter
+ * delivers through another channel. From here one invites (with an expiry of 1 to 7 days and account type),
+ * resends the link (maximum 3 times), regenerates the code and revokes.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -26,7 +26,7 @@ import { ModalCodigoInvitacion } from "./ModalCodigoInvitacion";
 import { ModalInvitar } from "./ModalInvitar";
 import { useTextoRol } from "./useTextoRol";
 
-/** Topes de la beta (doc 23 §2.5). */
+/** Beta caps. */
 const MAX_PENDIENTES = 10;
 const MAX_ENVIOS = 3;
 
@@ -48,14 +48,14 @@ export function Invitaciones() {
   const datos = useDatos();
   const avisar = useAviso();
   const textoRol = useTextoRol();
-  // «Solo invitar» crea y reenvía; regenerar el código, revocar y borrar piden «invitar y gestionar».
+  // "Invite only" creates and resends; regenerating the code, revoking and deleting require "invite and manage".
   const yo = useUsuarioActual();
   const puedeGestionar = !!yo && cumple(yo, "invitations_manage");
   const [lista, setLista] = useState<ListaInvitaciones | null>(null);
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
   const [invitando, setInvitando] = useState(false);
-  // Código que se muestra una sola vez (al crear o regenerar) y el aviso de éxito de esa ventana.
+  // Code shown once (on creating or regenerating) and that window's success notice.
   const [codigo, setCodigo] = useState<{
     valor: string | null;
     enlace: string | null;
@@ -77,14 +77,14 @@ export function Invitaciones() {
     };
   }, [datos, intento]);
 
-  /** Vuelve a pedir la lista (para actualizar contadores y estados tras una acción). */
-  // Invitación que se va a revocar (a la espera de la segunda confirmación).
+  /** Asks for the list again (to update counters and states after an action). */
+  // Invitation about to be revoked (awaiting the second confirmation).
   const [aRevocar, setARevocar] = useState<Invitacion | null>(null);
-  // Invitación muerta que se va a borrar del todo (siempre pide confirmación: no se puede deshacer).
+  // Dead invitation about to be deleted for good (it always asks for confirmation: it cannot be undone).
   const [aBorrar, setABorrar] = useState<Invitacion | null>(null);
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
-  /** Revoca la invitación (después de confirmar, o directamente si la persona lo desactivó). */
+  /** Revokes the invitation (after confirming, or directly if the person disabled that). */
   const revocar = (i: Invitacion) =>
     accion(async () => {
       await datos.invitaciones.revocar(i.id);
@@ -100,7 +100,7 @@ export function Invitaciones() {
     setInvitando(true);
   }
 
-  /** Ejecuta una acción sobre una invitación y traduce los errores en un aviso comprensible. */
+  /** Runs an action on an invitation and translates errors into an understandable notice. */
   async function accion(hacer: () => Promise<void>) {
     try {
       await hacer();
@@ -183,7 +183,7 @@ export function Invitaciones() {
                   {i.envios}/{MAX_ENVIOS}
                 </td>
                 <td>
-                  {/* Solo las pendientes admiten acciones. */}
+                  {/* Only pending ones admit actions. */}
                   {i.estado === "pending" && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       <Boton
@@ -195,7 +195,7 @@ export function Invitaciones() {
                         onClick={() =>
                           accion(async () => {
                             const r = await datos.invitaciones.reenviar(i.id);
-                            // Sin servicio de correo, el enlace nuevo se le entrega al titular.
+                            // Without an email service, the new link is handed to the owner.
                             if (r.enlace !== null)
                               setCodigo({
                                 valor: null,
@@ -246,7 +246,7 @@ export function Invitaciones() {
                       )}
                     </div>
                   )}
-                  {/* Revocadas, caducadas y usadas: solo se pueden borrar (limpiar la lista). No se reactivan. */}
+                  {/* Revoked, expired and used ones: they can only be deleted (clean up the list). They are not reactivated. */}
                   {i.estado !== "pending" && puedeGestionar && (
                     <Boton
                       pequeno
@@ -280,7 +280,7 @@ export function Invitaciones() {
           void recargar();
         }}
       />
-      {/* Segunda confirmación al revocar; la casilla la desactiva (se recuerda en los ajustes). */}
+      {/* Second confirmation on revoking; the checkbox disables it (remembered in the settings). */}
       <ModalConfirmar
         abierto={aRevocar !== null}
         titulo={t("confRevokeInvTitle")}
@@ -295,7 +295,7 @@ export function Invitaciones() {
       >
         <p className="small">{t("confRevokeInvText", { correo: aRevocar?.correo ?? "" })}</p>
       </ModalConfirmar>
-      {/* Borrar del todo no se puede deshacer: sin casilla de «no volver a preguntar». */}
+      {/* Deleting for good cannot be undone: no "do not ask again" checkbox. */}
       <ModalConfirmar
         abierto={aBorrar !== null}
         titulo={t("confDeleteInvTitle")}

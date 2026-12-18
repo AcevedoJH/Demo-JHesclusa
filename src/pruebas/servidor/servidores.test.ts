@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Gestión de servidores MCP (BE-5, paso 5.1): estado guardado, detalle y edición con control de versión.
+// MCP server management: stored state, detail and editing with version control.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaServidor, aServidor } from "@/datos/http/esquemas";
@@ -54,7 +54,7 @@ async function entrar(con2fa = true): Promise<ClientePrueba> {
 const ruta = (sid = idServidor) => ({ params: { sid } });
 const fila = async () =>
   (await bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, idServidor)))[0];
-/** Cuántas peticiones al manifiesto ha recibido el MCP falso (cada comprobación de salud es una). */
+/** How many manifest requests the fake MCP has received (each health check is one). */
 const comprobaciones = () =>
   mcp.peticiones.filter((p) => p.ruta.endsWith("/admin/manifest")).length;
 
@@ -74,7 +74,7 @@ describe("estado guardado de los servidores", () => {
     expect(guardada.versionServidor).toBeTruthy();
     for (let i = 0; i < 5; i++) await c.pedir("GET /servers");
     await c.pedir("GET /servers/:sid", undefined, ruta());
-    expect(comprobaciones()).toBe(1); // todo salió de la base de datos
+    expect(comprobaciones()).toBe(1); // everything came from the database
   });
 
   it("cuando el estado guardado es viejo (más de 5 min) se vuelve a comprobar, y si no responde queda «sin conexión»", async () => {
@@ -114,7 +114,7 @@ describe("estado guardado de los servidores", () => {
     ]);
     const traducido = aServidor(EsquemaServidor.parse(r.cuerpo.items[1]));
     expect(traducido).toMatchObject({ categoria: "social", conectado: true, version: 1 });
-    // Nunca direcciones internas ni tokens.
+    // Never internal addresses or tokens.
     expect(JSON.stringify(r.cuerpo)).not.toContain(mcp.url);
     expect(JSON.stringify(r.cuerpo)).not.toContain(TOKEN_ADMIN_PRUEBA);
   });
@@ -226,11 +226,11 @@ describe("editar nombre y categoría", () => {
       urlAdmin: mcp.url,
       tokenAdmin: TOKEN_ADMIN_PRUEBA,
     });
-    // Primero sin 2FA (el titular debe tenerlo para cambiar nada)...
+    // First without 2FA (the owner must have it to change anything)...
     const c = await entrar(false);
     const sin2fa = await c.pedir("PATCH /servers/:sid", { name: "X" }, { ...ruta(), version: 1 });
     expect([sin2fa.status, sin2fa.cuerpo.code]).toEqual([403, "two_factor_missing"]);
-    // ...y con 2FA, en la misma sesión.
+    // ...and with 2FA, in the same session.
     await activarDosFactoresDelTitular(bd);
     const a = await c.pedir(
       "PATCH /servers/:sid",

@@ -1,8 +1,8 @@
 /**
- * Contenido del SITIO PÚBLICO (doc 35): portada, documentación y tutoriales. Una sola fuente, en español
- * e inglés. Reglas (doc 35 §5 y §8): solo lo que es cierto HOY; nada operativo (puertos, redes, claves,
- * reglas internas de moderación); sin fechas ni metas; ni «open source» ni cifras de uso.
- * Formato de los textos: ver `TextoRico` (párrafos con línea en blanco, «• » listas, `[texto](/ruta)`).
+ * Content of the PUBLIC SITE: home page, documentation and tutorials. A single source, in Spanish
+ * and English. Rules: only what is true TODAY; nothing operational (ports, networks, keys,
+ * internal moderation rules); no dates or goals; neither "open source" nor usage figures.
+ * Text format: see `TextoRico` (paragraphs with a blank line, "• " lists, `[text](/route)`).
  */
 import type { Idioma } from "@/lib/preferencias";
 
@@ -25,7 +25,7 @@ export const ETIQUETAS_PORTADA = {
   pasos: [
     {
       titulo: { es: "Conecta a tu agente", en: "Connect your agent" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "conectar-claude-code",
       texto: {
         es: "Creas un token de acceso y tu agente (por ejemplo, Claude Code) usa tus servidores a través de JHesclusa. Tus claves de Anthropic nunca pasan por aquí.",
@@ -34,7 +34,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Revisa lo que propone", en: "Review what it proposes" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "aprobar-publicaciones",
       texto: {
         es: "Cada publicación llega a tu bandeja. Puedes corregirla, aprobarla, rechazarla o devolverla a pendiente.",
@@ -43,7 +43,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Sale cuando tú lo apruebas", en: "It goes out when you approve it" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "aprobar-publicaciones",
       texto: {
         es: "Solo lo que apruebas se programa y se envía: hoy, a Instagram; después, a más servicios. Sin tu aprobación, no sale nada.",
@@ -55,7 +55,7 @@ export const ETIQUETAS_PORTADA = {
   funciones: [
     {
       titulo: { es: "Aprobación humana", en: "Human approval" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "aprobar-publicaciones",
       texto: {
         es: "Una bandeja para revisar, editar y aprobar cada publicación antes de que salga.",
@@ -64,7 +64,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Servidores MCP propios y externos", en: "Own and external MCP servers" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "servidores-mcp",
       texto: {
         es: "Conecta los de la plataforma o los tuyos. Los externos se añaden con una declaración de confianza.",
@@ -73,7 +73,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Tokens que controlas", en: "Tokens you control" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "tokens-gateway",
       texto: {
         es: "Un token por agente u ordenador, que se muestra una sola vez y se revoca al instante.",
@@ -82,7 +82,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Historial y papelera", en: "History and trash" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "historial-papelera",
       texto: {
         es: "Consulta lo publicado y recupera lo que enviaste a la papelera por error.",
@@ -91,7 +91,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Seguridad de cuenta", en: "Account security" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "mi-cuenta",
       texto: {
         es: "Contraseña, verificación en dos pasos, sesiones que puedes cerrar, tu perfil con avatar y la actividad reciente de tu cuenta.",
@@ -100,7 +100,7 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       titulo: { es: "Español e inglés, claro y oscuro", en: "Spanish and English, light and dark" },
-      /** Tutorial de /aprender al que enlaza la tarjeta («Más información»). */
+      /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "preferencias",
       texto: {
         es: "Con zona horaria y formato de hora a tu gusto, y pensado para teclado y lector de pantalla (WCAG 2.2 AA).",
@@ -136,7 +136,7 @@ export const ETIQUETAS_PORTADA = {
     { nombre: { es: "Instagram", en: "Instagram" }, pronto: false },
     {
       nombre: { es: "Avisos al móvil", en: "Phone notices" },
-      /** Segunda línea de la caja (canales disponibles). */
+      /** Second line of the box (available channels). */
       detalle: { es: "Telegram / ntfy", en: "Telegram / ntfy" },
       pronto: false,
     },
@@ -463,14 +463,14 @@ export const ETIQUETAS_SECCIONES = {
   sobreNosotros: { es: "Sobre nosotros", en: "About" },
 } as const;
 
-/** Dirección de la demo real (doc 29 y 35 §4); vacía mientras no exista. Solo la usa la página /demo. */
+/** Address of the real demo; empty while it does not exist. Only the /demo page uses it. */
 export const URL_DEMO = process.env.NEXT_PUBLIC_URL_DEMO ?? "";
 
 /**
- * ESQUEMA DE PROTECCIÓN (informativo, 2026-12-12): las capas que protegen al usuario, SOLO como conceptos. REGLAS (el
- * titular fue explícito: no dar información a atacantes): ni proveedores, ni nombres de componentes, ni dónde ni
- * cómo está alojado, ni cuántos hay ni cómo se conectan. Cada elemento lleva su estado y solo está «hoy» lo que
- * funciona y está comprobado: al comprobarse otro, se cambia aquí una palabra. Lo cubre un test de palabras vetadas.
+ * PROTECTION DIAGRAM (informative): the layers that protect the user, ONLY as concepts. RULES (the
+ * owner was explicit: give no information to attackers): no providers, no component names, no where or
+ * how it is hosted, no how many there are or how they connect. Each element carries its state and only what
+ * works and is verified is "today": when another is verified, one word is changed here. A banned-words test covers it.
  */
 export type EstadoProteccion = "hoy" | "preparacion";
 export const ESQUEMA_PROTECCION = {
@@ -484,7 +484,7 @@ export const ESQUEMA_PROTECCION = {
     hoy: { es: "Funciona hoy", en: "Works today" },
     preparacion: { es: "En preparación", en: "In preparation" },
   },
-  /** El recorrido de una acción, de izquierda a derecha (cada nodo, una frase corta). */
+  /** The path of an action, from left to right (each node, a short sentence). */
   cadena: [
     {
       id: "tu",
@@ -517,7 +517,7 @@ export const ESQUEMA_PROTECCION = {
       extras: [],
     },
   ],
-  /** Lo que acompaña a todo el recorrido (se dibuja debajo, unido con líneas discontinuas). */
+  /** What accompanies the whole path (drawn below, joined with dashed lines). */
   bandas: [
     {
       id: "registro",
@@ -549,7 +549,7 @@ export const ESQUEMA_PROTECCION = {
   ],
 } as const;
 
-/** Las seis secciones de la documentación pública (doc 35 §8.1), en el orden en que se muestran. */
+/** The six sections of the public documentation, in the order they are shown. */
 export const SECCIONES_DOCS = [
   { id: "empezar", titulo: { es: "Empezar", en: "Get started" } },
   { id: "cuenta", titulo: { es: "Tu cuenta", en: "Your account" } },
@@ -563,15 +563,15 @@ export type IdSeccionDocs = (typeof SECCIONES_DOCS)[number]["id"];
 
 export interface PaginaDocumentacion {
   slug: string;
-  /** Sección de la documentación a la que pertenece (agrupa el índice y el menú lateral). */
+  /** Documentation section it belongs to (groups the index and the side menu). */
   seccion: IdSeccionDocs;
-  /** Tutoriales (ids de la Ayuda) que explican el paso a paso de esta página: enlace «Hazlo paso a paso». */
+  /** Tutorials (Help ids) that explain this page step by step: "Do it step by step" link. */
   recetas?: readonly string[];
   titulo: TextoDoble;
   resumen: TextoDoble;
-  /** Pone delante de las secciones el esquema de protección (solo «Seguridad y privacidad»). */
+  /** Puts the protection diagram before the sections (only "Security and privacy"). */
   esquema?: "proteccion";
-  /** Las secciones se muestran como títulos desplegables (como las preguntas frecuentes) en vez de todo el texto. */
+  /** The sections are shown as collapsible titles (like the frequently asked questions) instead of all the text. */
   desplegable?: boolean;
   secciones: { titulo: TextoDoble; texto: TextoDoble }[];
 }
@@ -1022,7 +1022,7 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
   },
 ];
 
-/** Identificadores de los artículos de la Ayuda que se ofrecen como tutoriales públicos (doc 35 §6). */
+/** Identifiers of the Help articles offered as public tutorials. */
 export const TUTORIALES_PUBLICOS: readonly string[] = [
   "conectar-claude-code",
   "datos-de-cada-servicio",

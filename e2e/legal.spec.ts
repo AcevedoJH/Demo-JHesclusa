@@ -1,4 +1,4 @@
-// Pruebas de las páginas legales (FE-2): contenido, enlaces directos a las normas e idioma.
+// Tests of the legal pages: content, direct links to the rules and language.
 import { expect, test } from "@playwright/test";
 
 const PAGINAS = [
@@ -16,9 +16,9 @@ test.describe("páginas legales", () => {
     }) => {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
-      // Ya no hay cartel de «borrador» (decisión del titular, 2026-12-04).
+      // There is no longer a "draft" banner.
       await expect(page.getByText(/Borrador: texto de ejemplo|Draft: sample text/)).toHaveCount(0);
-      // Cada norma citada es un enlace directo a BOE o EUR-Lex.
+      // Each rule cited is a direct link to BOE or EUR-Lex.
       const enlaces = page.locator("a[target=_blank]");
       expect(await enlaces.count()).toBeGreaterThan(0);
       for (const href of await enlaces.evaluateAll((els) =>

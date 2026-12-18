@@ -1,8 +1,8 @@
-/** Página de un servidor MCP (resumen y herramientas). */
+/** Page of an MCP server (summary and tools). */
 import { Suspense } from "react";
 import { PaginaServidor } from "@/componentes/servidores/PaginaServidor";
 
-/** El id llega como promesa: se espera dentro de un `Suspense` (la página no se puede prerrenderizar con datos de la petición). */
+/** The id arrives as a promise: it is awaited inside a `Suspense` (the page cannot be prerendered with request data). */
 async function Contenido({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return <PaginaServidor id={id} />;

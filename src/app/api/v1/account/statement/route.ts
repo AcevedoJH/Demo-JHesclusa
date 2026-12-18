@@ -1,4 +1,4 @@
-/** Ruta de la API: la lógica está en `src/servidor/http/` (ADR-022). */
+/** API route: the logic lives in `src/servidor/http/`. */
 import { servir } from "@/servidor/http/servir";
 
 export const POST = servir("POST /account/statement");

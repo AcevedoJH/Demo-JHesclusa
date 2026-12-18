@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Cierra la sesión tras el tiempo sin actividad que la persona eligió (Preferencias → Seguridad).
- *  - Cuenta SOLO la actividad de la persona (ratón, teclado, toque, desplazamiento), no las peticiones automáticas.
- *  - El instante de la última actividad se comparte entre pestañas (localStorage).
- *  - Avisa a la API de su actividad como mucho cada 20 s: el servidor también cierra la sesión por su cuenta.
- *  - Un minuto antes avisa con una ventana («Seguir conectado»).
+ * Closes the session after the time without activity the person chose (Preferences → Security).
+ *  - It counts ONLY the person's activity (mouse, keyboard, touch, scrolling), not automatic requests.
+ *  - The instant of the last activity is shared between tabs (localStorage).
+ *  - It tells the API about its activity at most every 20 s: the server also closes the session on its own.
+ *  - A minute before it warns with a window ("Stay signed in").
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Boton } from "@/componentes/ui/Boton";
@@ -53,7 +53,7 @@ export function CierrePorInactividad() {
       try {
         localStorage.setItem(CLAVE_ACTIVIDAD, String(ahora));
       } catch {
-        /* sin almacenamiento: solo cuenta esta pestaña */
+        /* no storage: only this tab counts */
       }
       if (ahora - ultimoPing.current >= PING_CADA_MS) {
         ultimoPing.current = ahora;
@@ -63,7 +63,7 @@ export function CierrePorInactividad() {
     marcarRef.current = marcar;
     marcar();
 
-    // El ratón se mueve mucho: se anota como mucho cada segundo.
+    // The mouse moves a lot: it is noted at most once per second.
     let ultimoMovimiento = 0;
     const alMover = () => {
       const ahora = Date.now();
@@ -91,7 +91,7 @@ export function CierrePorInactividad() {
         try {
           sessionStorage.setItem(CLAVE_MOTIVO_SALIDA, "idle");
         } catch {
-          /* da igual */
+          /* it does not matter */
         }
         void cerrar()
           .catch(() => undefined)

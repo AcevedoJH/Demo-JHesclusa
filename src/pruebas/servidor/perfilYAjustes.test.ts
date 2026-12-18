@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Siembra del titular, perfil y ajustes — y que sus respuestas CUMPLEN el contrato del frontend (Zod).
+// Owner seeding, profile and settings — and that their responses MEET the frontend's contract (Zod).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaAjustes, EsquemaYo } from "@/datos/http/esquemas";
@@ -81,7 +81,7 @@ describe("perfil (GET /me)", () => {
     const [fila] = await bd.select().from(session);
     const [t] = await bd.select().from(user);
     const perfil = await obtenerPerfil(bd, t.id, fila.token);
-    // Contrato: lo que el servidor produce debe pasar el MISMO esquema con el que el frontend lo valida.
+    // Contract: what the server produces must pass the SAME schema the frontend validates it with.
     expect(() => EsquemaYo.parse(perfil)).not.toThrow();
     expect(perfil).toMatchObject({
       email: "titular@ejemplo.com",
@@ -214,10 +214,10 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       },
     });
     expect(await obtenerAjustes(bd, id)).toEqual(a);
-    // La confirmación de desconectar un servidor se guarda igual (se recuerda con su nombre en la base de datos).
+    // The confirmation of disconnecting a server is stored the same way (remembered with its name in the database).
     const d = await guardarAjustes(bd, id, { confirmations: { disconnect_server: false } });
     expect(d.confirmations).toMatchObject({ revoke_token: false, disconnect_server: false });
-    // Y se puede volver a activar.
+    // And it can be enabled again.
     expect(
       (await guardarAjustes(bd, id, { confirmations: { revoke_token: true } })).confirmations
         .revoke_token,
@@ -269,7 +269,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
     expect(a.preferences.notices.publication_failed_email).toBe("off");
     expect(a.trash_retention_days).toBe(60);
     expect(() => EsquemaAjustes.parse(a)).not.toThrow();
-    // Guardar otra cosa no toca las preferencias.
+    // Saving something else does not touch the preferences.
     expect((await guardarAjustes(bd, id, { trash_retention_days: 7 })).preferences).toEqual(
       a.preferences,
     );
@@ -285,7 +285,7 @@ describe("ajustes (GET/PUT /me/settings)", () => {
       preferences: { display: { time_zone: "America/Mexico_City", time_format: "12h" } },
     });
     expect(a.preferences.display).toEqual({ time_zone: "America/Mexico_City", time_format: "12h" });
-    // Cambiar solo una cosa no toca la otra ni los avisos.
+    // Changing only one thing touches neither the other nor the notices.
     const b = await guardarAjustes(bd, id, { preferences: { display: { time_format: "24h" } } });
     expect(b.preferences.display).toEqual({ time_zone: "America/Mexico_City", time_format: "24h" });
     expect(b.preferences.notices.email_server_down).toBe(true);

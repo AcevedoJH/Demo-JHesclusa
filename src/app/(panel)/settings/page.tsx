@@ -1,4 +1,4 @@
-/** «Ajustes» es un grupo del menú, no una pantalla: lleva a la primera página («Mi cuenta»). */
+/** "Settings" is a menu group, not a screen: it leads to the first page ("My account"). */
 import { redirect } from "next/navigation";
 
 export default function PaginaAjustes() {

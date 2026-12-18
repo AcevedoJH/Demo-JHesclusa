@@ -1,4 +1,4 @@
-// «Actividad de mi cuenta» y aviso de dispositivo nuevo (punto 10), en Mi cuenta → Seguridad.
+// "My account activity" and new-device notice, in My account → Security.
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";

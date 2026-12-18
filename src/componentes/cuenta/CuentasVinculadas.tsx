@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * «Cuentas vinculadas» (BE-15, doc 20 §3.2 bis): las cuentas de Google, Microsoft o GitHub unidas a ESTA cuenta, para
- * entrar sin escribir la contraseña. Aquí SOLO se vincula y desvincula (con la contraseña otra vez: es una acción de
- * seguridad); el acceso con ellas está en la pantalla de entrada.
+ * "Linked accounts": the Google, Microsoft or GitHub accounts joined to THIS account, to
+ * sign in without typing the password. Here one ONLY links and unlinks (with the password again: it is a
+ * security action); signing in with them is on the sign-in screen.
  *
- *  - Vincular: pide la contraseña, y lleva al navegador al proveedor; al volver, el servidor deja `?social=vinculada`
- *    (o el motivo del fallo) y se muestra aquí.
- *  - Desvincular: pide la contraseña. Si fuera la única forma de entrar (la cuenta no tiene contraseña) no se deja.
- *  - Los proveedores que el servidor aún no tiene activados se muestran como «Aún no disponible».
+ *  - Link: asks for the password, and takes the browser to the provider; on return, the server leaves `?social=vinculada`
+ *    (or the failure reason) and it is shown here.
+ *  - Unlink: asks for the password. If it were the only way to sign in (the account has no password) it is not allowed.
+ *  - Providers the server has not yet activated are shown as "Not available yet".
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -33,7 +33,7 @@ const NOMBRE: Record<ProveedorSocial, string> = {
   github: "GitHub",
 };
 
-/** Ventana común: pide la contraseña y ejecuta la acción (vincular o desvincular). */
+/** Common window: asks for the password and runs the action (link or unlink). */
 function VentanaConClave({
   titulo,
   texto,
@@ -61,7 +61,7 @@ function VentanaConClave({
     try {
       await onConfirmar(clave);
     } catch (err) {
-      // Contraseña incorrecta, proveedor sin activar, última forma de entrar…: cada una con su texto.
+      // Wrong password, provider not activated, last way in…: each with its own text.
       setError(
         err instanceof ErrorFuente && err.codigo === "clave"
           ? "errPwWrong"
@@ -117,7 +117,7 @@ export function CuentasVinculadasTarjeta() {
     tipo: "vincular" | "desvincular";
     p: ProveedorSocial;
   } | null>(null);
-  // Resultado de volver del proveedor (`?social=vinculada` o el motivo del fallo).
+  // Result of returning from the provider (`?social=vinculada` or the failure reason).
   const retorno = mensajeSocial(useRetornoSocial());
 
   const cargar = useCallback(() => {
@@ -133,7 +133,7 @@ export function CuentasVinculadasTarjeta() {
     cargar();
   }, [cargar]);
 
-  if (fallo) return null; // si no se puede cargar, la tarjeta no estorba: el resto de Mi cuenta sigue funcionando
+  if (fallo) return null; // if it cannot be loaded, the card does not get in the way: the rest of My account keeps working
   if (!info) return null;
 
   const fecha = (iso: string) => formatearFechaHora(iso, idioma);
@@ -202,8 +202,8 @@ export function CuentasVinculadasTarjeta() {
           onCerrar={() => setAccion(null)}
           onConfirmar={async (clave) => {
             const url = await datos.cuenta.iniciarVinculo(accion.p, clave);
-            if (url) return irA.ir(url); // el navegador se va al proveedor y vuelve con `?social=`
-            // La demostración no sale de la página: ya está vinculada.
+            if (url) return irA.ir(url); // the browser goes to the provider and returns with `?social=`
+            // The demonstration does not leave the page: it is already linked.
             setAccion(null);
             avisar(t("linkedLinkedNow"));
             cargar();

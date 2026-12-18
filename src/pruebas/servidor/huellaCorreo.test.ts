@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Huella del correo (doc 11 §7 y §12.4): los alias de una misma bandeja dan la MISMA huella; correos distintos, no.
+// Email fingerprint: aliases of the same mailbox give the SAME fingerprint; different emails, not.
 import { describe, expect, it } from "vitest";
 import {
   canonicoParaHuella,

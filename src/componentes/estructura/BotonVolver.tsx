@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Botón «Volver a JHesclusa» para las páginas públicas (contacto, preguntas frecuentes, denuncias,
- * legales): lleva a la bandeja si hay una sesión abierta y a la portada si no (no al acceso: quien
- * llega desde un enlace público no tiene por qué querer iniciar sesión).
+ * "Back to JHesclusa" button for public pages (contact, FAQ, reports,
+ * legal): it leads to the inbox if a session is open and to the home page if not (not to sign-in: whoever
+ * arrives from a public link need not want to sign in).
  */
 import Link from "next/link";
 import { IconoVolver } from "@/componentes/ui/Iconos";

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Desplegable «¿De qué servidores quieres el aviso?» (Preferencias → Avisos, correo de servidor caído).
- * Por defecto vale «Todos mis servidores» (también los que añadas después). Al desplegarlo hay una casilla por
- * servidor para quedarte solo con los que te importan (p. ej. no avisar del de notas). Siempre debe quedar al menos
- * uno: para no recibir ningún aviso se apaga el interruptor de arriba.
+ * "Which servers do you want the notice for?" dropdown (Preferences → Notices, server-down email).
+ * By default it is "All my servers" (also those you add later). Unfolded there is a checkbox per
+ * server to keep only those you care about (e.g. do not warn about the notes one). At least one must always
+ * remain: to receive no notice at all, the switch above is turned off.
  */
 import { useId, useState } from "react";
 import { Casilla } from "@/componentes/ui/Casilla";
@@ -17,7 +17,7 @@ export interface ServidorElegible {
 
 interface Props {
   servidores: ServidorElegible[];
-  /** `null` = todos. */
+  /** `null` = all. */
   seleccion: string[] | null;
   disabled?: boolean;
   onCambio: (seleccion: string[] | null) => void;
@@ -29,7 +29,7 @@ export function SelectorServidoresCaida({ servidores, seleccion, disabled, onCam
   const [abierto, setAbierto] = useState(false);
   const [aviso, setAviso] = useState(false);
   const ids = servidores.map((s) => s.id);
-  // Lo guardado que ya no existe (servidor borrado) no cuenta.
+  // What is stored but no longer exists (deleted server) does not count.
   const marcados = seleccion === null ? ids : ids.filter((id) => seleccion.includes(id));
 
   function alternar(id: string) {
@@ -51,7 +51,7 @@ export function SelectorServidoresCaida({ servidores, seleccion, disabled, onCam
   return (
     <div className="field field-selector-multi" data-testid="selector-servidores-caida">
       <label id={`${idPanel}-lbl`}>{t("avSetDownScopeLbl")}</label>
-      {/* Se ve igual que los demás desplegables de la página (mismo borde, relleno y flecha), pero deja marcar varios. */}
+      {/* It looks like the page's other dropdowns (same border, padding and arrow), but lets several be ticked. */}
       <button
         type="button"
         className="select-multi"

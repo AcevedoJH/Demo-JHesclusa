@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-16 b3: el motor de transiciones de la moderación (funciones puras: sin base de datos ni HTTP).
+// Moderation's transition engine (pure functions: no database or HTTP).
 import { describe, expect, it } from "vitest";
 import {
   avisosVigentes,
@@ -28,7 +28,7 @@ const cuenta = (extra: Partial<CuentaActual> = {}): CuentaActual => ({
   esUnoMismo: false,
   ...extra,
 });
-/** Una cuenta en el estado dado, con la fecha de suspensión que le corresponde (la base de datos la exige). */
+/** An account in the given state, with the suspension date that corresponds to it (the database requires it). */
 const en = (estado: Estado, extra: Partial<CuentaActual> = {}) =>
   cuenta({ estado, suspendidoEn: estado === "active" ? null : ANTES, ...extra });
 
@@ -61,7 +61,7 @@ const no = (c: CuentaActual, m: Medida): Rechazo => {
 };
 
 describe("matriz estado × medida (qué se puede desde cada estado)", () => {
-  // `true` = permitida con una categoría normal (grave); «block desde active» solo con crítica (se prueba aparte).
+  // `true` = allowed with a normal (serious) category; "block from active" only with a critical one (tested separately).
   const matriz: Record<Estado, Record<"suspend" | "reactivate" | "block" | "delete", boolean>> = {
     active: { suspend: true, reactivate: false, block: false, delete: false },
     suspended: { suspend: false, reactivate: true, block: true, delete: false },
@@ -149,7 +149,7 @@ describe("reactivar", () => {
   it("con 2 avisos vigentes NO se puede reactivar con aviso (sería el tercero: toca bloquear)", () => {
     const d = no(en("suspended", { avisosN: 2, ultimoAvisoEn: ANTES }), reactivar("warn"));
     expect([d.estado, d.codigo]).toEqual([409, "third_warning_blocks"]);
-    // …pero sí se puede reactivar SIN aviso (falso positivo) o bloquear.
+    // …but it can be reactivated WITHOUT a warning (false positive) or blocked.
     expect(
       decidir(en("suspended", { avisosN: 2, ultimoAvisoEn: ANTES }), reactivar("clear"), AHORA).ok,
     ).toBe(true);
@@ -179,7 +179,7 @@ describe("caducidad de los avisos (12 meses desde el último)", () => {
   };
   it("antes de cumplir 12 meses siguen vigentes; al cumplirlos, a 0", () => {
     expect(avisosVigentes(2, hace(11, 20), AHORA)).toBe(2);
-    expect(avisosVigentes(2, hace(12), AHORA)).toBe(0); // justo 12 meses: ya caducó
+    expect(avisosVigentes(2, hace(12), AHORA)).toBe(0); // exactly 12 months: it has already expired
     expect(avisosVigentes(2, hace(13), AHORA)).toBe(0);
   });
   it("sin avisos o sin fecha, 0; nunca más de 3", () => {

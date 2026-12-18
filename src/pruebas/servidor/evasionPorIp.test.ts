@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-12 · a5: señal de posible evasión de una penalización por coincidencia de IP (doc 11 §12.4).
-// Garantías: solo SEÑAL (nunca bloquea), nada de IP en claro en la base de datos, el titular la revisa.
+// Signal of possible evasion of a penalty by IP coincidence.
+// Guarantees: only a SIGNAL (it never blocks), no plaintext IP in the database, the owner reviews it.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -56,7 +56,7 @@ const CLAVE_NUEVA = "una-clave-larga-y-segura";
 
 async function entrar(correo: string, ip: string) {
   const c = new ClientePrueba(srv);
-  // Ana se creó con CLAVE_PRUEBA; las personas registradas por invitación, con CLAVE_NUEVA.
+  // Ana was created with CLAVE_PRUEBA; people registered by invitation, with CLAVE_NUEVA.
   const password = correo === CORREO_ANA ? CLAVE_PRUEBA : CLAVE_NUEVA;
   const r = await c.pedir("POST /auth/login", { email: correo, password }, { ip });
   return { c, r };
@@ -64,7 +64,7 @@ async function entrar(correo: string, ip: string) {
 const pedirDesde = (c: ClientePrueba, clave: string, cuerpo: unknown, ip: string) =>
   c.pedir(clave as "POST /auth/register", cuerpo, { ip });
 
-/** El titular invita a `correo` y esa persona se registra desde `ip`. Devuelve su id. */
+/** The owner invites `correo` and that person signs up from `ip`. Returns their id. */
 async function registrarDesde(correo: string, ip: string): Promise<string> {
   const inv = await titular.pedir("POST /admin/invitations", {
     email: correo,
@@ -120,7 +120,7 @@ beforeEach(async () => {
   });
   ana = alta.user.id;
   await bd.delete(session).where(eq(session.userId, ana));
-  // Ana entra desde su IP: queda en la auditoría y en la sesión.
+  // Ana signs in from her IP: it is kept in the audit log and in the session.
   const { r } = await entrar(CORREO_ANA, IP_ANA);
   expect(r.status).toBe(200);
 });
@@ -144,7 +144,7 @@ describe("señal de evasión por IP", () => {
     const s = await senales(id);
     expect(s).toHaveLength(1);
     expect(s[0]).toMatchObject({ nivel: "exact", motivo: "register", revisadaEn: null });
-    // La cuenta funciona con normalidad: la señal no limita nada.
+    // The account works normally: the signal limits nothing.
     const { c, r } = await entrar("otra@ejemplo.com", "198.51.100.9");
     expect(r.status).toBe(200);
     expect((await c.pedir("GET /me")).status).toBe(200);
@@ -166,9 +166,9 @@ describe("señal de evasión por IP", () => {
     const h = det.cuerpo.evasion_signals[0].hours_after_measure;
     expect(typeof h).toBe("number");
     expect(Math.abs(h)).toBeLessThan(2);
-    // Nada de IP en claro ni huellas en la respuesta.
+    // No plaintext IP or fingerprints in the response.
     expect(JSON.stringify(det.cuerpo)).not.toContain(IP_ANA);
-    // Sin señales, no hay contexto.
+    // Without signals, there is no context.
     const sin = await titular.pedir("GET /admin/users/:id", undefined, { params: { id: ana } });
     expect(sin.cuerpo.evasion_context).toBeNull();
   });
@@ -270,7 +270,7 @@ describe("señal de evasión por IP", () => {
     );
     expect(d.status).toBe(200);
     const id = await registrarDesde("otra@ejemplo.com", IP_ANA);
-    // Una señal por cada medida de origen (suspender, bloquear y borrar): la interfaz las agrupa por cuenta.
+    // One signal per originating measure (suspend, block and delete): the interface groups them by account.
     expect(await senales(id)).toHaveLength(3);
     await bd.delete(user).where(eq(user.id, id));
     expect(await senales(id)).toHaveLength(0);

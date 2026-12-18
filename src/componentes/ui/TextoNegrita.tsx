@@ -1,11 +1,11 @@
 /**
- * Pinta un texto del diccionario que lleva negritas marcadas como <b>…</b>, SIN usar
- * dangerouslySetInnerHTML (así nunca se interpreta HTML arbitrario). Solo entiende <b>.
+ * Renders a dictionary text carrying bold marked as <b>…</b>, WITHOUT using
+ * dangerouslySetInnerHTML (so arbitrary HTML is never interpreted). It only understands <b>.
  */
 import { Fragment } from "react";
 
 export function TextoNegrita({ texto }: { texto: string }) {
-  // Al partir por las etiquetas, las posiciones impares del resultado son el texto en negrita.
+  // When splitting by the tags, the odd positions of the result are the bold text.
   const partes = texto.split(/<b>|<\/b>/);
   return (
     <>

@@ -1,5 +1,5 @@
-// Avisos emergentes («toast»): salen, se quitan solos y NO dejan temporizadores vivos al desmontar
-// (un temporizador suelto saltaba con el navegador simulado ya cerrado: «window is not defined» en CI).
+// Pop-up notices ("toast"): they appear, remove themselves and leave NO live timers on unmounting
+// (a loose timer fired with the simulated browser already closed: "window is not defined" in CI).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { ProveedorAvisos, useAviso } from "@/componentes/ui/Avisos";

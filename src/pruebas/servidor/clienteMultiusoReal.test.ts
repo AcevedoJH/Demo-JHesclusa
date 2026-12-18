@@ -1,7 +1,7 @@
 // @vitest-environment node
-// El cliente del panel contra el MCP multiuso REAL (proceso de verdad, base SQLite temporal, puertos libres). Es la
-// prueba de que el panel y el servicio hablan EL MISMO contrato y calculan EL MISMO token derivado.
-// Se salta sola si el MCP no está construido (`npm run build` en `../Multipurpose-MCP`). Para exigirlo: MCP_REAL=1.
+// The panel's client against the REAL multipurpose MCP (a real process, a temporary SQLite database, free ports). It is the
+// proof that the panel and the service speak THE SAME contract and compute THE SAME derived token.
+// It skips itself if the MCP is not built (`npm run build` in `../Multipurpose-MCP`). To require it: MCP_REAL=1.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
@@ -43,7 +43,7 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
       cwd: RAIZ,
       env: {
         PATH: process.env.PATH ?? "",
-        // Sin «production»: el MCP real prohíbe MASTER_KEYS en claro en producción (decisión D2, doc 41 §12).
+        // Without "production": the real MCP forbids plaintext MASTER_KEYS in production.
         NODE_ENV: "development",
         ADMIN_TOKEN: MAESTRO,
         MASTER_KEYS: `1:${Buffer.alloc(32, 5).toString("base64")}`,
@@ -61,7 +61,7 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
       try {
         if ((await fetch(`${urlAdmin}/healthz`)).ok) break;
       } catch {
-        /* aún arrancando */
+        /* still starting */
       }
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -103,14 +103,14 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
     expect(avisosEs?.name).not.toBe(avisosEn?.name);
     expect(avisosEs?.fields.some((c) => c.secret)).toBe(true);
 
-    // Configuración no válida: 422 por campo, sin valores.
+    // Invalid configuration: 422 per field, without values.
     const malo = await fallo(
       cliente.guardarModulo(profileId, "api", { base_url: "http://no-es-https" }),
     );
     expect(malo.status).toBe(422);
     expect(malo.extras.errors?.length).toBeGreaterThan(0);
 
-    // Activar de verdad y comprobar que el secreto solo se ve como «guardado».
+    // Really activate and check that the secret is only seen as "stored".
     const guardado = await cliente.guardarModulo(profileId, "api", {
       base_url: "https://api.ejemplo.es/v1",
       token: "SECRETO-REAL-123",
@@ -143,7 +143,7 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
       id: "detect_telegram_chat",
       label: "Detectar mi chat",
     });
-    // Sin token (ni escrito ni guardado) y con un token de formato malo: 422 con el campo, sin llamar a Telegram.
+    // Without a token (neither typed nor stored) and with a badly formatted token: 422 with the field, without calling Telegram.
     const sin = await fallo(
       cliente.ejecutarAccion(profileId, "notify", "detect_telegram_chat", {}),
     );
@@ -155,7 +155,7 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
       }),
     );
     expect(malo.extras.errors).toEqual([{ field: "tg_token", code: "invalid_format" }]);
-    // Una acción que no existe: 404.
+    // An action that does not exist: 404.
     expect((await fallo(cliente.ejecutarAccion(profileId, "notify", "no_existe", {}))).status).toBe(
       404,
     );
@@ -165,7 +165,7 @@ describe.skipIf(!HAY_MCP)("ClienteMultiuso contra el MCP real", () => {
   it("un servidor no puede tocar a otro: el token de uno no vale para el otro (el MCP real lo comprueba)", async () => {
     const a = await cliente.crearPerfil();
     const b = await cliente.crearPerfil();
-    // Petición «a mano» con el token de A y la cabecera de B: el MCP real debe dar 403.
+    // A "by hand" request with A's token and B's header: the real MCP must give 403.
     const { derivarTokenAdmin } = await import("@/servidor/mcp/tokenDerivado");
     const r = await fetch(`${urlAdmin}/profile/modules`, {
       headers: {

@@ -1,4 +1,4 @@
-// Pruebas de las medidas del titular sobre una cuenta (suspender, reactivar, bloquear, borrar) con la fuente de ejemplo.
+// Tests of the owner's measures on an account (suspend, reactivate, block, delete) with the sample source.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -24,7 +24,7 @@ function renderizar() {
   );
 }
 
-/** Busca a una persona y abre su ficha («Gestionar»). */
+/** Searches for a person and opens their page ("Manage"). */
 async function abrirFicha(u: Usuario, correo = "marta.garcia@") {
   await screen.findByText("Mostrando 10 de 41 usuarios");
   await u.type(screen.getByLabelText("Buscar por nombre o correo"), correo);
@@ -60,7 +60,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     );
     expect(area.value).toMatch(/^Hola\. Te escribimos/);
     expect(area.value).toMatch(/spam/);
-    // Si la edita, cambiar de categoría ya no la pisa; «Restaurar la plantilla» la recupera.
+    // If they edit it, changing category no longer overwrites it; "Restore the template" recovers it.
     await u.type(area, " Añadido.");
     await u.selectOptions(
       within(v).getByLabelText("Categoría"),
@@ -70,7 +70,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     await u.click(within(v).getByRole("button", { name: "Restaurar la plantilla" }));
     expect(area.value).not.toMatch(/Añadido/);
     expect(area.value).toMatch(/incumple las Condiciones de uso/);
-    // Enseña lo que verá la persona.
+    // Shows what the person will see.
     expect(within(v).getByText("Esto es lo que verá la persona")).toBeInTheDocument();
   });
 
@@ -86,7 +86,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     const v = await suspender(u);
     await u.click(within(v).getByRole("button", { name: "Suspender…" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /la cuenta de/ })).toBeNull());
-    // La ficha se recarga: ahora ofrece reactivar o bloquear, y el historial recoge la suspensión.
+    // The page reloads: it now offers reactivate or block, and the history records the suspension.
     expect(await screen.findByRole("button", { name: "Reactivar…" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suspender…" })).toBeNull();
     expect(screen.getByText("Suspensión", { selector: "b" })).toBeInTheDocument();
@@ -105,7 +105,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     await u.type(within(v).getByLabelText("Tu contraseña"), "incorrecta");
     await u.click(within(v).getByRole("button", { name: "Suspender…" }));
     expect(await within(v).findByText("La contraseña no es correcta.")).toBeInTheDocument();
-    expect(ventana()).toBeInTheDocument(); // sigue abierta: no se aplicó
+    expect(ventana()).toBeInTheDocument(); // still open: it was not applied
   });
 
   it("bloquear desde activa solo vale con una categoría crítica y pide escribir el correo", async () => {
@@ -129,7 +129,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     await u.type(within(v).getByLabelText(/escribe el correo/), "marta.garcia@ejemplo.com");
     await u.click(within(v).getByRole("button", { name: "Bloquear…" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /la cuenta de/ })).toBeNull());
-    // Bloqueada: ahora se ofrece borrar (y la lista lo dice).
+    // Blocked: deleting is now offered (and the list says so).
     expect(await screen.findByRole("button", { name: "Borrar cuenta…" })).toBeInTheDocument();
     expect(screen.getAllByText("Bloqueado").length).toBeGreaterThan(0);
   });
@@ -138,7 +138,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     const u = userEvent.setup();
     renderizar();
     await abrirFicha(u);
-    // Primero bloquear (categoría crítica).
+    // First block (critical category).
     await u.click(screen.getByRole("button", { name: "Bloquear…" }));
     let v = ventana();
     await u.selectOptions(within(v).getByLabelText("Categoría"), "Estafa / phishing");
@@ -162,7 +162,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     const u = userEvent.setup();
     renderizar();
     await abrirFicha(u);
-    // Dos rondas suspender → reactivar con aviso.
+    // Two rounds suspend → reactivate with a warning.
     for (let n = 1; n <= 2; n += 1) {
       const v = await suspender(u);
       await u.click(within(v).getByRole("button", { name: "Suspender…" }));
@@ -206,7 +206,7 @@ describe("Señal de posible evasión (BE-12 a5)", () => {
     const u = userEvent.setup();
     renderizar();
     await screen.findByText("Mostrando 10 de 41 usuarios");
-    // Solo una cuenta de ejemplo tiene señal pendiente.
+    // Only one sample account has a pending signal.
     await u.type(screen.getByLabelText("Buscar por nombre o correo"), "carlos.garcia@");
     await screen.findByText("Mostrando 1 de 1 usuarios");
     expect(screen.getByText("Posible evasión")).toBeInTheDocument();
@@ -214,14 +214,14 @@ describe("Señal de posible evasión (BE-12 a5)", () => {
     const seccion = await screen.findByTestId("senales-evasion");
     expect(within(seccion).getByText(/Misma IP/)).toBeInTheDocument();
     expect(within(seccion).getByText(/No se ha limitado nada/)).toBeInTheDocument();
-    // Pistas para investigar (BE-12 a6): origen, invitación y tiempo desde la medida; nunca la IP.
+    // Hints to investigate: origin, invitation and time since the measure; never the IP.
     const contexto = within(seccion).getByTestId("contexto-evasion");
     expect(contexto).toHaveTextContent(/Coinciden 1 cuenta penalizada/);
     expect(contexto).toHaveTextContent(/Entró por una invitación tuya/);
     expect(seccion).toHaveTextContent(/alta 5 h después de la medida/);
     await u.click(within(seccion).getByRole("button", { name: "Marcar como revisada" }));
     await waitFor(() => expect(within(seccion).getByText("Revisada")).toBeInTheDocument());
-    // Ya no queda ninguna pendiente: la etiqueta de la lista se quita sin recargar.
+    // None is pending any more: the list's label is removed without reloading.
     await waitFor(() => expect(screen.queryByText("Posible evasión")).not.toBeInTheDocument());
   });
 
@@ -241,7 +241,7 @@ describe("Conservar como evidencia (BE-14)", () => {
     const v = await suspender(u);
     await u.click(within(v).getByRole("button", { name: "Suspender…" }));
     await u.click(await screen.findByRole("button", { name: "Conservar como evidencia" }));
-    // Sin motivo no se puede confirmar; «Otro» exige escribir una nota.
+    // Without a reason it cannot be confirmed; "Other" requires writing a note.
     expect(screen.getByRole("button", { name: "Conservar" })).toBeDisabled();
     await u.selectOptions(screen.getByLabelText("Motivo"), "Otro");
     expect(screen.getByRole("button", { name: "Conservar" })).toBeDisabled();
@@ -259,7 +259,7 @@ describe("Conservar como evidencia (BE-14)", () => {
 });
 
 describe("Aviso por correo de la medida (BE-17)", () => {
-  /** Como `renderizar`, pero con una fuente que dice si el correo a la persona salió o no. */
+  /** Like `renderizar`, but with a source that says whether the email to the person went out or not. */
   function renderizarConAviso(personaAvisada: boolean) {
     const fuente = crearFuenteDatosMock(0);
     const original = fuente.usuarios.aplicarMedida.bind(fuente.usuarios);

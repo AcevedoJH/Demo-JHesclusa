@@ -1,11 +1,11 @@
 /**
- * Campo de formulario: etiqueta + control + ayuda opcional.
- * Conecta la etiqueta con el control (htmlFor/id) y la ayuda con el control
- * (aria-describedby) para que los lectores de pantalla lean todo junto.
+ * Form field: label + control + optional help.
+ * It connects the label to the control (htmlFor/id) and the help to the control
+ * (aria-describedby) so screen readers read everything together.
  *
- * CONTRASEÑAS: todo campo `type="password"` lleva un «ojito» que deja ver lo escrito mientras se pulsa activado
- * (para comprobar que no te has equivocado al teclear). Empieza siempre oculto y se vuelve a ocultar al desmontarse
- * el campo (cambiar de pantalla). Es solo lo que la persona está escribiendo: nada guardado vuelve al navegador.
+ * PASSWORDS: every `type="password"` field carries an "eye" that shows what was typed while it is held on
+ * (to check you did not make a typo). It always starts hidden and hides again when the field unmounts
+ * (changing screen). It is only what the person is typing: nothing stored comes back to the browser.
  */
 "use client";
 
@@ -15,15 +15,15 @@ import { IconoLapiz, IconoOjo, IconoOjoTachado } from "./Iconos";
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   etiqueta: ReactNode;
-  /** Texto de ayuda bajo el campo. */
+  /** Help text under the field. */
   ayuda?: ReactNode;
-  /** Mensaje de error; si existe, el campo se marca como inválido. */
+  /** Error message; if present, the field is marked invalid. */
   error?: ReactNode;
-  /** Marca el campo como editable con un lápiz junto a su etiqueta (sin texto: es solo una pista visual). */
+  /** Marks the field as editable with a pencil next to its label (no text: it is only a visual hint). */
   editable?: boolean;
 }
 
-/** El botón del ojito, aparte para que solo las contraseñas necesiten el proveedor de textos. */
+/** The eye button, separate so only passwords need the text provider. */
 function BotonOjo({ visible, alternar }: { visible: boolean; alternar: () => void }) {
   const t = useTexto();
   const etiqueta = visible ? t("pwHideField") : t("pwShowField");
@@ -42,7 +42,7 @@ function BotonOjo({ visible, alternar }: { visible: boolean; alternar: () => voi
 }
 
 export function Campo({ etiqueta, ayuda, error, editable = false, ...atributos }: Props) {
-  // useId genera un identificador único y estable para enlazar etiqueta y control.
+  // useId generates a unique, stable identifier to link label and control.
   const id = useId();
   const [visible, setVisible] = useState(false);
   const esClave = atributos.type === "password";

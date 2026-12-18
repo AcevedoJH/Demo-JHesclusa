@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Eliminar servidores (BE-5, paso 5.5; ADR-031): irreversible, con el nombre escrito; revoca solo los tokens de
-// alcance único; conserva la auditoría y la actividad; no toca nada del servidor MCP.
+// Deleting servers: irreversible, with the name typed; it revokes only single-scope
+// tokens; it keeps the audit log and activity; it touches nothing on the MCP server.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -78,7 +78,7 @@ const existe = async (id = idServidor) =>
   (await bd.select().from(servidoresMcp).where(eq(servidoresMcp.id, id))).length === 1;
 const acciones = async () => (await bd.select().from(auditoria)).map((f) => f.accion);
 
-/** Un token de gateway con el alcance indicado; devuelve su valor y su id. */
+/** A gateway token with the indicated scope; returns its value and its id. */
 async function crearToken(nombre: string, alcance: "todos" | string[], revocado = false) {
   const valor = generarToken();
   const [fila] = await bd
@@ -210,7 +210,7 @@ describe("DELETE /servers/:sid", () => {
     expect(await tokenFila(varios.id)).toMatchObject({ revocadoEn: null, servidores: [idOtro] });
     expect(await tokenFila(todos.id)).toMatchObject({ revocadoEn: null, todos: true });
     expect((await tokenFila(delOtro.id)).revocadoEn).toBeNull();
-    // El token revocado ya no abre nada (misma respuesta que uno inexistente).
+    // The revoked token opens nothing (same response as a nonexistent one).
     expect((await pedirAlGateway(solo.valor)).status).toBe(401);
   });
 
@@ -254,7 +254,7 @@ describe("DELETE /servers/:sid", () => {
     expect(mcp.jobs.map((j) => j.id)).toEqual([job.id]);
     expect(mcp.peticiones.slice(peticionesAntes).filter((p) => p.metodo !== "GET")).toEqual([]);
     expect(poolDe(srv).abiertas).toBe(0);
-    // El slug ya no existe para el agente.
+    // The slug no longer exists for the agent.
     expect((await pedirAlGateway(token.valor)).status).toBe(404);
   });
 

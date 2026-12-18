@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Gateway MCP (BE-7, paso 7.3): la puerta `/mcp/<slug>` solo deja pasar a quien trae un token válido y con alcance.
+// MCP gateway: the `/mcp/<slug>` door only lets through whoever brings a valid, in-scope token.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { servidoresMcp, tokensGateway, user } from "@/servidor/bd/esquema";
@@ -45,7 +45,7 @@ afterEach(async () => {
   await cerrarBd();
 });
 
-/** Entra al panel y crea un token de gateway de verdad (el valor sale una sola vez). */
+/** Enters the panel and creates a real gateway token (the value comes out only once). */
 async function crearToken(scope: "all" | string[] = "all") {
   const c = new ClientePrueba(srv);
   await c.pedir("POST /auth/login", { email: CORREO_TITULAR, password: CLAVE_PRUEBA });
@@ -70,7 +70,7 @@ const con = (token: string) => ({ authorization: `Bearer ${token}` });
 describe("sin credencial válida: 401 con «WWW-Authenticate: Bearer» (sin OAuth)", () => {
   it("sin cabecera, con otro esquema, mal formado o desconocido: siempre lo mismo", async () => {
     const valido = (await crearToken()).token;
-    const desconocido = generarToken(); // con forma correcta pero que nadie creó
+    const desconocido = generarToken(); // correctly shaped but that nobody created
     const casos: Record<string, string>[] = [
       {},
       { authorization: "Basic dXNlcjpwYXNz" },
@@ -90,12 +90,12 @@ describe("sin credencial válida: 401 con «WWW-Authenticate: Bearer» (sin OAut
 
   it("la cookie de sesión del panel NO vale en el gateway, y un token de gateway NO vale en la API del panel", async () => {
     const { c, token } = await crearToken();
-    // Con la cookie del panel pero sin Bearer: 401.
+    // With the panel cookie but without Bearer: 401.
     const conCookie = await llamar("instagram", {
       cookie: c.hucha.cabeceras().get("cookie") ?? "",
     });
     expect(conCookie.status).toBe(401);
-    // Con el token de gateway en la API del panel: 401.
+    // With the gateway token on the panel API: 401.
     const peticion = new Request(`${ORIGEN}/api/v1/me`, { headers: con(token) });
     expect((await manejar(peticion, srv, RUTAS["GET /me"])).status).toBe(401);
   });
@@ -183,7 +183,7 @@ describe("último uso", () => {
     const primero = await leer();
     expect(primero?.getTime()).toBe(t0);
 
-    await autenticarGateway(req(), srv, "instagram", () => t0 + 30_000); // < 1 min: no escribe
+    await autenticarGateway(req(), srv, "instagram", () => t0 + 30_000); // < 1 min: it does not write
     expect((await leer())?.getTime()).toBe(t0);
 
     await autenticarGateway(req(), srv, "instagram", () => t0 + REFRESCO_ULTIMO_USO_MS + 1_000);
@@ -205,10 +205,10 @@ describe("la huella no sale de la base de datos", () => {
     const { token } = await crearToken();
     const [fila] = await bd.select().from(tokensGateway);
     expect(fila.huella).toBe(huellaDe(token));
-    // Presentar la HUELLA como si fuera el token no abre nada.
+    // Presenting the FINGERPRINT as if it were the token opens nothing.
     const r = await llamar("instagram", con(fila.huella));
     expect(r.status).toBe(401);
-    // El servidor sigue intacto.
+    // The server stays intact.
     expect((await bd.select().from(servidoresMcp)).map((s) => s.id)).toContain(idInstagram);
   });
 });

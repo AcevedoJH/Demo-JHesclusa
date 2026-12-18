@@ -1,6 +1,6 @@
 "use client";
 
-/** Lista de publicaciones de la bandeja (columna izquierda). Cada elemento es un botón seleccionable. */
+/** Inbox publication list (left column). Each element is a selectable button. */
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import type { Publicacion } from "@/datos/tipos";
 import { usePreferencias, useTexto } from "@/i18n/proveedor";
@@ -14,11 +14,11 @@ interface Props {
   publicaciones: Publicacion[];
   seleccionadaId: string | null;
   onSeleccionar: (id: string) => void;
-  /** Texto cuando no hay ninguna (por defecto, «no hay publicaciones»). */
+  /** Text when there is none (by default, "no publications"). */
   textoVacio?: string;
-  /** Orden aplicado: si es por fecha de entrada se muestra esa fecha; si no, la de publicación. */
+  /** Order applied: if by entry date that date is shown; otherwise, the publication date. */
   orden: OrdenConcreto;
-  /** «Ahora» (ms) para marcar lo urgente. */
+  /** "Now" (ms) to mark what is urgent. */
   ahora: number;
 }
 
@@ -41,7 +41,7 @@ export function ListaPublicaciones({
     <>
       {publicaciones.map((p) => {
         const activa = p.id === seleccionadaId;
-        // El título es la primera línea del texto (o «sin texto» para las STORIES).
+        // The title is the first line of the text (or "no text" for STORIES).
         const titulo = p.texto?.split("\n")[0] || t("noText", { type: p.medio.tipo });
         return (
           <button
@@ -55,7 +55,7 @@ export function ListaPublicaciones({
             <div>
               <div className="t">{titulo}</div>
               <div className="meta">
-                {/* En la papelera se muestra eso, no el estado que tenía. */}
+                {/* In the trash that is shown, not the state it had. */}
                 {p.enPapelera ? (
                   <Etiqueta estado="offline">{t("st_trash")}</Etiqueta>
                 ) : (

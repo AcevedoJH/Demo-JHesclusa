@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tema e idioma guardados en la cuenta (punto 6): `preferences.appearance`.
+// Theme and language stored in the account: `preferences.appearance`.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Servidor } from "@/servidor/http/contexto";
 import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";

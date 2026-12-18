@@ -1,6 +1,6 @@
 /**
- * Gateway MCP (`/mcp/<slug>`): por aquí llega Claude Code con un token de gateway. La lógica está en
- * `src/servidor/gateway/` (ADR-022). Streamable HTTP usa POST (mensajes), GET (canal de eventos) y DELETE (cierre).
+ * MCP gateway (`/mcp/<slug>`): Claude Code arrives here with a gateway token. The logic lives in
+ * `src/servidor/gateway/`. Streamable HTTP uses POST (messages), GET (event channel) and DELETE (close).
  */
 import { servirGateway } from "@/servidor/gateway/servirGateway";
 

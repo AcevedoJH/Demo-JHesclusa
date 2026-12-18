@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Esquema INFORMATIVO de protección, en el estilo del esquema de la portada: el recorrido de una acción (de izquierda
- * a derecha, con flechas) y, debajo, lo que acompaña a todo el recorrido. Una línea discontinua horizontal hace de
- * «red de seguridad»: CADA tarjeta (las de arriba y las de abajo) cuelga de ella con su propio enlace discontinuo,
- * para dar la sensación de que todo forma una misma red. Las tarjetas no se mueven al pasar el ratón (no son
- * clicables): como en el resto del sitio solo se ilumina por dentro el destello que sigue al puntero (`--mx`/`--my`, lo pone `MarcoPublico` con
- * `seguirLinterna`, ver `linterna.ts`).
- * Solo conceptos y frases cortas: nada de proveedores, nombres de componentes, alojamiento ni conexiones (el titular
- * fue explícito: no dar pistas a atacantes). Los textos salen de `ESQUEMA_PROTECCION` (`contenido/sitio.ts`), con un
- * test de palabras vetadas.
+ * INFORMATIVE protection diagram, in the style of the home page's diagram: the route of an action (left
+ * to right, with arrows) and, below, what accompanies the whole route. A horizontal dashed line acts as a
+ * "safety net": EACH card (those above and those below) hangs from it with its own dashed link,
+ * to give the feeling that everything forms one net. The cards do not move on mouse hover (they are not
+ * clickable): as elsewhere on the site only the flash following the pointer lights up inside (`--mx`/`--my`, set by `MarcoPublico` with
+ * `seguirLinterna`, see `linterna.ts`).
+ * Only concepts and short phrases: no providers, component names, hosting or connections (the owner
+ * was explicit: give no hints to attackers). The texts come from `ESQUEMA_PROTECCION` (`contenido/sitio.ts`), with a
+ * banned-words test.
  */
 import { ESQUEMA_PROTECCION as E } from "@/contenido/sitio";
 import { usePreferencias } from "@/i18n/proveedor";

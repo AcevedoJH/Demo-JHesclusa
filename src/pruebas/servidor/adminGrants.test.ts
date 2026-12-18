@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-13 paso 1 (migración 0028): permisos de administrador delegado. Las reglas las impone la BASE DE DATOS.
+// Delegated-administrator permissions (migration 0028). The rules are enforced by the DATABASE.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -78,7 +78,7 @@ describe("permisosVigentes", () => {
     expect(await permisosVigentes(bd, "u1", MAS(1))).toEqual([]);
     const [fila] = await bd.select().from(adminGrants);
     expect(fila.revocadaPor).toBe("t");
-    // Revocar a quien no tiene nada no falla.
+    // Revoking from someone who has nothing does not fail.
     expect(await revocarPermisos(bd, "u1", "t", MAS(2))).toBe(0);
   });
 

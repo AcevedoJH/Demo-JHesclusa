@@ -1,18 +1,18 @@
 "use client";
 
-/** Vista previa aproximada de la publicación, con el aspecto de Instagram (maqueta «.ig»). */
+/** Approximate preview of the publication, with Instagram's look. */
 import { useState } from "react";
 import type { Publicacion } from "@/datos/tipos";
 import { IconoLapiz } from "@/componentes/ui/Iconos";
 import { useTexto } from "@/i18n/proveedor";
 import { gradienteDe } from "./muestras";
 
-/** Nombre de la cuenta que se muestra en la vista previa. */
+/** Account name shown in the preview. */
 const CUENTA = "recuperafit";
 
 /**
- * Muestra el texto EDITADO (el borrador), no el guardado, para que la persona vea
- * cómo quedará mientras escribe.
+ * It shows the EDITED text (the draft), not the stored one, so the person sees
+ * how it will look while typing.
  */
 export function VistaPreviaIG({
   publicacion,
@@ -21,11 +21,11 @@ export function VistaPreviaIG({
 }: {
   publicacion: Publicacion;
   texto: string;
-  /** Si se da, aparece un lápiz que lleva a editar el texto (solo se ve cuando el formulario queda debajo). */
+  /** If given, a pencil appears that leads to editing the text (only seen when the form is below). */
   onEditar?: () => void;
 }) {
   const t = useTexto();
-  // Si la imagen no carga (URL caída, bloqueada o de ejemplo), se queda el degradado con el nombre del tipo.
+  // If the image does not load (dead, blocked or sample URL), the gradient with the type's name stays.
   const [fallida, setFallida] = useState<string | null>(null);
   const medio =
     publicacion.medio.tipo === "REELS"
@@ -45,7 +45,7 @@ export function VistaPreviaIG({
         </div>
         <div className="ig-media" style={{ background: gradienteDe(publicacion.muestraColor) }}>
           {conImagen ? (
-            // <img> normal a propósito: el panel referencia la URL y no la descarga ni la optimiza (doc 02).
+            // Plain <img> on purpose: the panel references the URL and neither downloads nor optimises it.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               className="ig-media-img"
@@ -59,7 +59,7 @@ export function VistaPreviaIG({
             medio
           )}
         </div>
-        {/* El texto puede ser largo y tener scroll: se hace enfocable para poder leerlo con el teclado. */}
+        {/* The text may be long and scroll: it is made focusable so it can be read with the keyboard. */}
         <div className="ig-cap-caja">
           <div className="ig-cap" tabIndex={0} role="region" aria-label={t("previewText")}>
             <b>{CUENTA}</b> {texto || <span className="muted">{t("noTextShort")}</span>}

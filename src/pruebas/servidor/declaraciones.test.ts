@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Registro sellado de declaraciones de confianza (BE-6, 6.2): solo añadir, cadena HMAC, revocación.
+// Sealed record of trust declarations: append-only, HMAC chain, revocation.
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { declaracionesConfianza, hostsBloqueados } from "@/servidor/bd/esquema";
@@ -46,7 +46,7 @@ describe("declaraciones de confianza", () => {
     expect([a.secuencia, a.selloPrevio]).toEqual([1, ""]);
     expect([b.secuencia, b.selloPrevio]).toEqual([2, a.recordHmac]);
     const otro = await registrarDeclaracion(bd, clave, datos("bea"));
-    expect(otro.secuencia).toBe(1); // cada persona tiene su cadena
+    expect(otro.secuencia).toBe(1); // each person has their own chain
     const r = await verificarCadena(bd, clave);
     expect(r).toMatchObject({ ok: true, problemas: [] });
     expect(r.revisadas).toBeGreaterThanOrEqual(3);
@@ -70,13 +70,13 @@ describe("declaraciones de confianza", () => {
     await rechaza(
       sql`update declaraciones_confianza set host = 'otro.com', revocada_en = now() where id = ${f.id}`,
     );
-    // Lo único permitido: revocar, una vez.
+    // The only thing allowed: revoke, once.
     await bd.execute(
       sql`update declaraciones_confianza set revocada_en = now() where id = ${f.id}`,
     );
     await rechaza(sql`update declaraciones_confianza set revocada_en = null where id = ${f.id}`);
     await rechaza(sql`update declaraciones_confianza set revocada_en = now() where id = ${f.id}`);
-    expect((await verificarCadena(bd, clave, "dani")).ok).toBe(true); // revocar no rompe el sello
+    expect((await verificarCadena(bd, clave, "dani")).ok).toBe(true); // revoking does not break the seal
   });
 
   it("revocarDeclaraciones marca las del servidor y no borra nada; es idempotente", async () => {

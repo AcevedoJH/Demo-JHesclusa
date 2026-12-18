@@ -1,5 +1,5 @@
-// «Linterna» del sitio público: el resplandor que sigue al ratón dentro de las tarjetas (doc 35, 2026-12-17).
-// Se prueba la mitad JavaScript (que `--mx`/`--my` lleguen a cada tarjeta); la mitad CSS se comprueba en el navegador.
+// "Flashlight" of the public site: the glow that follows the mouse inside the cards.
+// The JavaScript half is tested (that `--mx`/`--my` reach each card); the CSS half is checked in the browser.
 import { describe, expect, it } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
@@ -11,7 +11,7 @@ function renderizar(ui: React.ReactNode) {
   return render(<Proveedores fuente={crearFuenteDatosMock(0)}>{ui}</Proveedores>);
 }
 
-/** Simula el ratón en (x, y) de la pantalla sobre una tarjeta que empieza en (100, 50). */
+/** Simulates the mouse at (x, y) of the screen over a card that starts at (100, 50). */
 function moverRaton(tarjeta: Element, x: number, y: number) {
   tarjeta.getBoundingClientRect = () => ({ left: 100, top: 50 }) as DOMRect;
   fireEvent.pointerMove(tarjeta, { clientX: x, clientY: y });
@@ -49,7 +49,7 @@ describe("linterna del sitio", () => {
     const { container } = renderizar(<Portada />);
     const orbita = container.querySelector("svg.portada-orbita")!;
     const degradado = orbita.querySelector("radialGradient")!;
-    expect(degradado.id).not.toMatch(/:/); // un id con «:» rompería querySelector y url(#…)
+    expect(degradado.id).not.toMatch(/:/); // an id with ":" would break querySelector and url(#…)
     expect(orbita.querySelectorAll(".servicio .destello")).toHaveLength(5);
     expect(orbita.querySelector(".nucleo .destello")).not.toBeNull();
     for (const d of orbita.querySelectorAll(".destello")) {

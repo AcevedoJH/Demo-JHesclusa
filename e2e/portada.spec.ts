@@ -1,4 +1,4 @@
-// Portada y sitio público (doc 35): la raíz ya no redirige al acceso.
+// Home page and public site: the root no longer redirects to sign-in.
 import { expect, test } from "@playwright/test";
 
 test.describe("portada", () => {
@@ -49,7 +49,7 @@ test.describe("portada", () => {
   test("el botón flotante de accesibilidad aplica y recuerda las opciones también sin sesión", async ({
     page,
   }) => {
-    // 2026-12-17: tamaño, contraste, animaciones y densidad a mano en todo el sitio público.
+    // Size, contrast, animations and density by hand across the whole public site.
     await page.goto("/");
     const boton = page.getByRole("button", { name: /Accesibilidad: tamaño del texto/ });
     await boton.click();
@@ -59,7 +59,7 @@ test.describe("portada", () => {
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
     await page.keyboard.press("Escape");
     await expect(boton).toBeFocused();
-    // Se mantiene al recargar y en otra página pública (la copia del dispositivo la aplica el arranque).
+    // It is kept on reload and on another public page (the device's copy is applied at startup).
     await page.goto("/faq");
     await expect(page.locator("html")).toHaveAttribute("data-text", "large");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
@@ -71,8 +71,8 @@ test.describe("portada", () => {
   test("móvil: el menú se abre pegado a su lado y el interruptor lo pasa todo a la izquierda", async ({
     browser,
   }) => {
-    // 2026-12-17 (doc 35): caja flotante junto al ☰, opciones alineadas a su lado e interruptor de lado sincronizado
-    // con «Posición del botón» de accesibilidad. Se recuerda al recargar (lo aplica el script de arranque).
+    // Floating box next to the ☰, options aligned beside it and a side switch synchronised
+    // with the accessibility "Button position". It is remembered on reload (applied by the startup script).
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
@@ -81,29 +81,29 @@ test.describe("portada", () => {
     await menu.click();
     const nav = page.locator("#sitio-nav");
     await expect(nav).toBeVisible();
-    await page.waitForTimeout(400); // fin de la animación de apertura
-    // A la derecha: la marca pegada a la izquierda, el ☰ a la derecha y la caja del menú pegada a la derecha.
+    await page.waitForTimeout(400); // end of the opening animation
+    // On the right: the brand stuck to the left, the ☰ to the right and the menu box stuck to the right.
     const marca = (await caja(".sitio-cabecera .sitio-marca"))!;
     const boton = (await caja(".sitio-menu-boton"))!;
     const cajaMenu = (await nav.boundingBox())!;
     expect(marca.x).toBeLessThan(40);
     expect(boton.x + boton.width).toBeGreaterThan(390 - 40);
     expect(cajaMenu.x + cajaMenu.width).toBeGreaterThan(390 - 20);
-    expect(cajaMenu.width).toBeLessThan(390 - 40); // ajustada a su contenido, no a todo el ancho
-    // Las opciones van alineadas a la derecha de la caja (borde derecho de «Cómo funciona» junto al de la caja).
+    expect(cajaMenu.width).toBeLessThan(390 - 40); // fitted to its content, not to the whole width
+    // The options are aligned to the right of the box (the right edge of "How it works" next to the box's).
     const opcion = (await nav.getByRole("link", { name: "Cómo funciona" }).boundingBox())!;
     expect(cajaMenu.x + cajaMenu.width - (opcion.x + opcion.width)).toBeLessThan(24);
     expect(opcion.x - cajaMenu.x).toBeGreaterThan(24);
 
     await page.getByRole("switch", { name: "Lado del menú: a la derecha" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-menu-lado", "izquierda");
-    await page.waitForTimeout(500); // fin del deslizamiento
+    await page.waitForTimeout(500); // end of the slide
     expect((await caja(".sitio-cabecera .sitio-marca"))!.x).toBeGreaterThan(390 / 2);
     expect((await caja(".sitio-menu-boton"))!.x).toBeLessThan(40);
     expect((await nav.boundingBox())!.x).toBeLessThan(20);
     expect((await caja(".a11y-boton"))!.x).toBeLessThan(40);
 
-    // Se recuerda al recargar, y el interruptor de accesibilidad lo refleja.
+    // It is remembered on reload, and the accessibility switch reflects it.
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-menu-lado", "izquierda");
     await page.getByRole("button", { name: /Accesibilidad: tamaño del texto/ }).click();
@@ -117,16 +117,16 @@ test.describe("portada", () => {
   test("móvil: la barra del navegador que sale y se esconde (cambia solo el alto) no mueve las pistas ni salta la página", async ({
     browser,
   }) => {
-    // 2026-12-18: en un móvil real, al hacer scroll sube/baja la barra de direcciones y `innerHeight` cambia unas
-    // decenas de píxeles. Antes eso volvía a medir las pistas y, al subir desde el final, la página saltaba a mitad de
-    // la hoja de ruta. Ahora un cambio solo de alto (< 25 %) se ignora.
+    // On a real phone, scrolling raises/lowers the address bar and `innerHeight` changes by a few
+    // tens of pixels. Before, that re-measured the tracks and, scrolling up from the end, the page jumped to the middle of
+    // the roadmap. Now a height-only change (< 25 %) is ignored.
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
     await expect(page.locator("#hoja-de-ruta")).toHaveClass(/hoja-fijada/);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(600);
-    // Se va al final de la página (el pie) y se anota el alto de las pistas y dónde se está.
+    // Go to the end of the page (the footer) and note the tracks' height and where we are.
     await page.evaluate(() =>
       window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
     );
@@ -137,7 +137,7 @@ test.describe("portada", () => {
       y: window.scrollY,
       fin: document.documentElement.scrollHeight,
     }));
-    // Sale la barra del navegador: el alto baja 70 px. Se esconde otra vez: sube.
+    // The browser bar appears: the height drops 70 px. It hides again: it rises.
     for (const alto of [730, 800, 730]) {
       await page.setViewportSize({ width: 390, height: alto });
       await page.waitForTimeout(250);
@@ -149,16 +149,16 @@ test.describe("portada", () => {
     }));
     expect(despues.pista).toBe(antes.pista);
     expect(despues.pila).toBe(antes.pila);
-    expect(despues.fin).toBe(antes.fin); // la página no cambia de largo
+    expect(despues.fin).toBe(antes.fin); // the page does not change length
     await contexto.close();
   });
 
   test("móvil: las animaciones no se deshacen al subir: se congelan, y al subir más se reinician", async ({
     browser,
   }) => {
-    // 2026-12-18: por rendimiento y claridad, subir NO desenvuelve la hoja de ruta ni la pila. Un poco hacia arriba
-    // deja la escena como estaba; subir más la reinicia (el scroll vuelve al principio de la pista, con la escena
-    // fijada, así que no se ve ningún salto de sitio) y al volver a bajar la animación empieza de cero.
+    // For performance and clarity, scrolling up does NOT unwrap the roadmap nor the stack. A little upward
+    // leaves the scene as it was; scrolling up more resets it (scroll returns to the start of the track, with the scene
+    // pinned, so no jump of place is seen) and on scrolling down again the animation starts from scratch.
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
@@ -183,22 +183,22 @@ test.describe("portada", () => {
             ),
           ].filter((li) => Number(li.style.opacity) === 1).length,
       );
-    // Se baja por pasos (como un dedo) hasta que la primera tarjeta tiene todos sus puntos.
+    // Scroll down in steps (like a finger) until the first card has all its points.
     for (const n of [0.1, 0.3, 0.5, 0.7, 0.9]) await pantallas(n);
     const lleno = await abiertos();
     expect(lleno).toBeGreaterThan(0);
-    // Subir un poco (40 px): no desenvuelve nada.
+    // Scroll up a little (40 px): nothing is unwrapped.
     await page.evaluate(() => window.scrollBy({ top: -40, behavior: "instant" }));
     await page.waitForTimeout(200);
     expect(await abiertos()).toBe(lleno);
-    // Subir más (por pasos): la escena se reinicia (ningún punto abierto) y el scroll queda al principio de la pista.
+    // Scroll up more (in steps): the scene resets (no point open) and the scroll stays at the start of the track.
     for (let i = 0; i < 4; i++) {
       await page.evaluate(() => window.scrollBy({ top: -60, behavior: "instant" }));
       await page.waitForTimeout(120);
     }
     await page.waitForTimeout(200);
     expect(await abiertos()).toBe(0);
-    // Y al volver a bajar, la animación se reproduce otra vez.
+    // And on scrolling down again, the animation plays again.
     for (const n of [0.3, 0.6, 0.9]) await pantallas(n);
     expect(await abiertos()).toBeGreaterThan(0);
     await contexto.close();
@@ -207,28 +207,28 @@ test.describe("portada", () => {
   test("móvil: «Hoja de ruta» se queda fija y las tarjetas avanzan con el scroll, y se suelta al final", async ({
     browser,
   }) => {
-    // 2026-12-17 (doc 35): la sección se fija bajo la cabecera, están todas las tarjetas encadenadas a la línea, la
-    // actual va abriendo sus puntos, y al llegar la última la página sigue.
+    // The section pins under the header, all cards are chained to the line, the
+    // current one opens its points, and on reaching the last one the page continues.
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
     const sec = page.locator("#hoja-de-ruta");
     await expect(sec).toHaveClass(/hoja-fijada/);
     await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(600); // fuentes e imágenes terminan de colocarse y el hook vuelve a medir
-    // Se mide el recorrido de la pista y se salta a cada punto sin animación (el sitio hace scroll suave).
+    await page.waitForTimeout(600); // fonts and images finish settling and the hook measures again
+    // The track's run is measured and each point is jumped to without animation (the site scrolls smoothly).
     const geom = await page.evaluate(() => {
       const pista = document.querySelector<HTMLElement>(".hoja-pista")!;
       return {
         top: pista.getBoundingClientRect().top + window.scrollY,
         alto: pista.getBoundingClientRect().height,
-        // Donde se fija la escena: la misma cifra que usa el hook (el alto redondeado de la cabecera).
+        // Where the scene pins: the same figure the hook uses (the header's rounded height).
         arriba: parseFloat(pista.style.getPropertyValue("--hoja-top")),
         vh: window.innerHeight,
       };
     });
-    // La posición de la pista se lee en el momento de cada salto: al cargar, las imágenes y las fuentes mueven el
-    // resto de la página unos píxeles y una medida vieja desviaría el scroll.
+    // The track's position is read at the moment of each jump: on load, images and fonts shift the
+    // rest of the page a few pixels and an old measurement would deviate the scroll.
     const irA = async (pantallas: number) => {
       await page.evaluate(
         ({ pantallas, arriba }) => {
@@ -261,14 +261,14 @@ test.describe("portada", () => {
         };
       });
 
-    // Al llegar: están TODAS las tarjetas encadenadas (se ven varias), la primera sin puntos todavía.
+    // On arrival: ALL the cards are chained (several are seen), the first one with no points yet.
     await irA(0);
     const inicio = await estado();
     expect(inicio.visibles).toBeGreaterThanOrEqual(3);
     expect(inicio.puntos0.every((o) => o === 0)).toBe(true);
     expect(inicio.soga).toBeGreaterThan(300);
 
-    // Fija: entre dos scrolls dentro de la pista la escena no se mueve y la primera tarjeta va abriendo sus puntos.
+    // Pinned: between two scrolls inside the track the scene does not move and the first card opens its points.
     await irA(0.3);
     const medio = await estado();
     await irA(0.55);
@@ -279,7 +279,7 @@ test.describe("portada", () => {
       medio.puntos0.filter((o) => o === 1).length - 1,
     );
 
-    // Pausa con la tarjeta completa: dos scrolls seguidos en la espera final no cambian nada.
+    // Pause with the card complete: two consecutive scrolls in the final wait change nothing.
     await irA(0.9);
     const a = await estado();
     await irA(0.95);
@@ -287,7 +287,7 @@ test.describe("portada", () => {
     expect(a.puntos0.every((o) => o === 1)).toBe(true);
     expect(b.opacidades[0]).toBe(a.opacidades[0]);
 
-    // Al final de la pista se suelta: la escena sube con la página y la línea acaba en la última tarjeta.
+    // At the end of the track it is released: the scene rises with the page and the line ends at the last card.
     await page.evaluate((vh) => {
       const pista = document.querySelector<HTMLElement>(".hoja-pista")!;
       const r = pista.getBoundingClientRect();
@@ -296,7 +296,7 @@ test.describe("portada", () => {
     await page.waitForTimeout(300);
     expect((await estado()).escenaTop).toBeLessThan(geom.arriba - 5);
 
-    // Hacia atrás, de vuelta al principio, todo vuelve a su sitio.
+    // Backwards, back to the start, everything returns to its place.
     await irA(0);
     const vuelta = await estado();
     expect(vuelta.puntos0.every((o) => o === 0)).toBe(true);
@@ -307,7 +307,7 @@ test.describe("portada", () => {
   test("móvil: «Qué incluye» forma una pila de tarjetas torcidas, centrada, con la onda a la vista", async ({
     browser,
   }) => {
-    // 2026-12-17 (doc 35): las tarjetas llegan una a una y se posan unas sobre otras con giros alternos.
+    // The cards arrive one by one and settle on top of each other with alternating tilts.
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
@@ -357,18 +357,18 @@ test.describe("portada", () => {
         };
       });
 
-    // Al llegar solo se ve la primera tarjeta; las demás esperan fuera de la pantalla.
+    // On arrival only the first card is seen; the others wait off-screen.
     await irA(0);
     expect((await medir()).visibles).toBe(1);
-    // A mitad de recorrido, con la onda siempre a la vista (se fija con la sección).
+    // Halfway through, with the wave always in view (it pins with the section).
     for (const pantallas of [0.4, 1.3, 2.4, 3.5]) {
       await irA(pantallas);
       const m = await medir();
       expect(m.ondaTop).toBeGreaterThan(geom.arriba - 1);
       expect(m.ondaBottom).toBeLessThan(geom.vh);
     }
-    // Al final están todas posadas, con ángulos alternos de 1,8° a 3,8°, y la pila queda centrada en pantalla.
-    await irA(4.5); // el recorrido total de la pila es de 4,55 pantallas
+    // At the end they are all settled, with alternating angles from 1.8° to 3.8°, and the stack is centred on screen.
+    await irA(4.5); // the stack's total run is 4.55 screens
     const fin = await medir();
     expect(fin.visibles).toBe(6);
     fin.giros.forEach((g, i) => {
@@ -378,7 +378,7 @@ test.describe("portada", () => {
     });
     const centro = (fin.arriba + fin.abajo) / 2;
     expect(Math.abs(centro - (geom.arriba + geom.vh) / 2)).toBeLessThan(45);
-    // Al soltarse sigue la página: la escena sale por arriba.
+    // On release the page continues: the scene leaves through the top.
     await page.evaluate((vh) => {
       const pista = document.querySelector<HTMLElement>(".pila-pista")!;
       const r = pista.getBoundingClientRect();
@@ -392,8 +392,8 @@ test.describe("portada", () => {
   test("móvil: pulsar «Más información» en la pila y volver atrás deja la animación en el mismo punto", async ({
     browser,
   }) => {
-    // 2026-12-17: experiencia de usuario clave. Quien se para en una tarjeta de «Qué incluye», entra en su tutorial y
-    // vuelve con «atrás» tiene que reencontrar esa MISMA tarjeta al frente (no el principio, ni la portada de arriba).
+    // Key user experience. Whoever stops at a "What it includes" card, enters its tutorial and
+    // returns with "back" must find that SAME card at the front (not the start, nor the home above).
     const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
     const page = await contexto.newPage();
     await page.goto("/");
@@ -411,7 +411,7 @@ test.describe("portada", () => {
           scroll: Math.round(window.scrollY),
         };
       });
-    // Se llega a la tercera tarjeta (recorrido: 0,3 de espera + 0,85 por tarjeta, y un poco más).
+    // Reach the third card (run: 0.3 of wait + 0.85 per card, and a little more).
     await page.evaluate(() => {
       const pista = document.querySelector<HTMLElement>(".pila-pista")!;
       const pin = parseFloat(pista.style.getPropertyValue("--pila-top"));
@@ -424,7 +424,7 @@ test.describe("portada", () => {
     await page.waitForTimeout(400);
     const antes = await alFrente();
     expect(antes.scroll).toBeGreaterThan(1000);
-    // Se pulsa el «Más información» de la tarjeta que está al frente, con el ratón en su sitio real.
+    // Click the "More information" of the card at the front, with the mouse at its real position.
     const enlace = page
       .locator(".pila-fijada .sitio-rejilla > li")
       .filter({ hasText: antes.titulo! })
@@ -452,7 +452,7 @@ test.describe("portada", () => {
       await page.goto("/");
       await expect(page.getByRole("heading", { name: "Qué incluye" })).toBeAttached();
       await expect(page.locator(".pila-fijada, .hoja-fijada")).toHaveCount(0);
-      // Las tarjetas siguen en la rejilla normal (en flujo, no apiladas una sobre otra).
+      // The cards stay in the normal grid (in flow, not stacked on top of each other).
       const posiciones = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>(".sitio-rejilla > li")].map(
           (li) => getComputedStyle(li).position,
@@ -464,7 +464,7 @@ test.describe("portada", () => {
   });
 
   test("las rutas de docs y tutoriales desconocidas no rompen la página", async ({ page }) => {
-    // Desde la 404 propia (16/12): título, explicación y salidas a las zonas principales.
+    // From our own 404: title, explanation and exits to the main areas.
     for (const ruta of ["/docs/no-existe", "/aprender/no-existe"]) {
       await page.goto(ruta);
       await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();

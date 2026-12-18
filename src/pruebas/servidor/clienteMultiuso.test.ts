@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Cliente del panel hacia la puerta de administración del MCP multiuso (doc 37). Se prueba contra un MCP FALSO que
-// comprueba el token derivado como el real: si el cliente enviara otro token, o el maestro, nada funcionaría.
+// Panel client towards the multipurpose MCP's administration door. It is tested against a FAKE MCP that
+// checks the derived token like the real one: if the client sent another token, or the master, nothing would work.
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorHttp } from "@/servidor/http/errores";
@@ -165,7 +165,7 @@ describe("ClienteMultiuso", () => {
     );
     expect(e.status).toBe(502);
     expect(registros.join("\n")).not.toContain(url);
-    // para que `afterEach` pueda cerrar sin error
+    // so `afterEach` can close without error
     mcp = new McpMultiusoFalso();
     await mcp.iniciar();
   });

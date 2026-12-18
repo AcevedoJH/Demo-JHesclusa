@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Aviso por correo cuando la cuenta se bloquea por contraseñas incorrectas (2026-12-11).
+// Email notice when the account is blocked by wrong passwords.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, user } from "@/servidor/bd/esquema";
@@ -40,7 +40,7 @@ async function fallar(correo: string, veces: number) {
   await esperarAvisosIntentos();
 }
 
-/** Limitador con reloj propio: permite «esperar» el bloqueo de 1 min para llegar a los 10 fallos. */
+/** Limiter with its own clock: it allows "waiting out" the 1 min block to reach the 10 failures. */
 function conReloj() {
   let t = Date.now();
   srv.limitador = new Limitador(() => t);
@@ -75,7 +75,7 @@ describe("aviso de intentos fallidos", () => {
     await fallar(CORREO_TITULAR, 5);
     expect(buzon).toHaveLength(1);
     avanzar(301_000);
-    await fallar(CORREO_TITULAR, 5); // 15 fallos: bloqueo de 15 min
+    await fallar(CORREO_TITULAR, 5); // 15 failures: 15 min block
     expect(buzon).toHaveLength(1);
   });
 
@@ -88,7 +88,7 @@ describe("aviso de intentos fallidos", () => {
       ).status;
     await esperarAvisosIntentos();
     expect(buzon).toHaveLength(0);
-    expect(ultimo).toBe(429); // el 5.º fallo ya dice cuánto esperar, exista o no la cuenta
+    expect(ultimo).toBe(429); // the 5th failure already says how long to wait, whether or not the account exists
   });
 
   it("también va al correo de recuperación confirmado, si es otro", async () => {
@@ -119,7 +119,7 @@ describe("el bloqueo dice cuánto esperar y cuántos intentos van", () => {
     const sexto = await intento(CORREO_TITULAR);
     expect(sexto.status).toBe(429);
     expect(sexto.cuerpo.failed_attempts).toBe(5);
-    // Otra cuenta (desde la misma IP, por debajo del límite de IP) no está bloqueada: sigue el 401 normal.
+    // Another account (from the same IP, below the IP limit) is not blocked: the normal 401 follows.
     expect((await intento("otra@ejemplo.com")).status).toBe(401);
     await esperarAvisosIntentos();
   });

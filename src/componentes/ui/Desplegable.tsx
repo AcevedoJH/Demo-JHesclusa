@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Desplegable propio (botón + lista «listbox») que sustituye al <select> nativo allí donde la lista
- * nativa se colocaría mal (hoja de la bandeja en el móvil). La lista sale justo debajo del botón, con su
- * mismo ancho. Teclado: flechas, Intro/espacio, Esc (cierra solo el desplegable) y Tab.
+ * Own dropdown (button + "listbox") replacing the native <select> where the native list
+ * would be badly placed (the inbox sheet on mobile). The list appears right below the button, with its
+ * same width. Keyboard: arrows, Enter/space, Esc (closes only the dropdown) and Tab.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { IconoChevronSelector } from "./Iconos";
@@ -18,10 +18,10 @@ interface Props<T extends string> {
   valor: T;
   opciones: OpcionDesplegable<T>[];
   onCambio: (valor: T) => void;
-  /** Se avisa al abrir/cerrar (la hoja móvil crece para que quepa la lista). */
+  /** Notified on opening/closing (the mobile sheet grows so the list fits). */
   onAbrir?: (abierto: boolean) => void;
   className?: string;
-  /** Botón de acción principal (azul, como «primary»): para desplegables que ofrecen AÑADIR algo. */
+  /** Main action button (blue, like "primary"): for dropdowns that offer to ADD something. */
   primario?: boolean;
 }
 
@@ -47,7 +47,7 @@ export function Desplegable<T extends string>({
     if (!abrir && devolverFoco) boton.current?.focus();
   };
 
-  // Al abrir, el foco pasa a la opción elegida; al pulsar fuera, se cierra.
+  // On opening, focus moves to the chosen option; on clicking outside, it closes.
   useEffect(() => {
     if (!abierto) return;
     (
@@ -102,7 +102,7 @@ export function Desplegable<T extends string>({
             const li = (e.target as HTMLElement).closest("li");
             if (!li) return;
             if (e.key === "Escape") {
-              // Cierra solo el desplegable: se marca el evento para que la hoja que lo contiene lo ignore.
+              // Closes only the dropdown: the event is marked so the sheet containing it ignores it.
               e.preventDefault();
               e.stopPropagation();
               cambiar(false, true);

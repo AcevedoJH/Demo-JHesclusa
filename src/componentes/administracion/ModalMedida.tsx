@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Ventana de UNA medida sobre una cuenta (suspender, reactivar, bloquear o borrar; doc 11 §12).
- * Solo la abre el titular desde la ficha de la persona. Igual que la maqueta:
- *  - la categoría es obligatoria (menos al reactivar) y recomienda una gravedad;
- *  - el texto para la persona se rellena SOLO con una plantilla educada; si el titular lo edita ya no se pisa
- *    y puede «restaurar la plantilla»;
- *  - bloquear y borrar piden escribir el correo exacto; borrar, además, dos casillas;
- *  - TODA medida reconfirma la contraseña (no el código 2FA: la cuenta del titular ya lo exige para entrar);
- *  - se enseña «lo que verá la persona» antes de aplicar.
- * El servidor repite TODAS estas comprobaciones: aquí solo se ahorra al titular un viaje con un error evidente.
+ * Window for ONE measure on an account (suspend, reactivate, block or delete).
+ * Only the owner opens it, from the person's profile. As in the mockup:
+ *  - the category is mandatory (except on reactivating) and recommends a severity;
+ *  - the text for the person is filled in ONLY with a polite template; if the owner edits it it is no longer overwritten
+ *    and the template can be "restored";
+ *  - blocking and deleting ask to type the exact email; deleting, in addition, two checkboxes;
+ *  - EVERY measure re-confirms the password (not the 2FA code: the owner's account already requires it to sign in);
+ *  - "what the person will see" is shown before applying.
+ * The server repeats ALL these checks: here the owner is only spared a trip with an obvious error.
  */
 import { useId, useState, type FormEvent } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -28,7 +28,7 @@ import { usePreferencias } from "@/i18n/proveedor";
 import { CATEGORIAS_MODERACION, claveDeCategoria } from "@/lib/categoriasModeracion";
 import { plantillaMedida } from "@/lib/plantillasMedida";
 
-/** Mínimo de caracteres de la explicación (lo mismo que exige el servidor). */
+/** Minimum characters of the explanation (the same the server requires). */
 const EXPLICACION_MIN = 20;
 
 const TITULO: Record<TipoMedida, ClaveTexto> = {
@@ -54,7 +54,7 @@ interface Props {
   usuario: UsuarioListado;
   tipo: TipoMedida;
   onCerrar: () => void;
-  /** El servidor ya aplicó la medida. */
+  /** The server already applied the measure. */
   onAplicada: (resultado: ResultadoMedida) => void;
 }
 
@@ -66,7 +66,7 @@ function Formulario({ usuario, tipo, onCerrar, onAplicada }: Props) {
 
   const [categoria, setCategoria] = useState("");
   const [resultado, setResultado] = useState<"clear" | "warn">("clear");
-  // null = el texto es la plantilla (se recalcula sola); un texto = lo editó el titular y ya no se pisa.
+  // null = the text is the template (recomputed by itself); a text = the owner edited it and it is no longer overwritten.
   const [editado, setEditado] = useState<string | null>(null);
   const [nota, setNota] = useState("");
   const [correo, setCorreo] = useState("");
@@ -76,7 +76,7 @@ function Formulario({ usuario, tipo, onCerrar, onAplicada }: Props) {
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  // Con 2 avisos el siguiente sería el tercero: toca bloquear, no reactivar con aviso.
+  // With 2 warnings the next would be the third: it must be a block, not a reactivation with a warning.
   const terceroAviso = usuario.avisos >= 2;
   const avisoNuevo = tipo === "reactivate" && resultado === "warn" ? usuario.avisos + 1 : 0;
   const plantilla = plantillaMedida(t, tipo === "delete" ? "block" : tipo, categoria, avisoNuevo);
@@ -89,7 +89,7 @@ function Formulario({ usuario, tipo, onCerrar, onAplicada }: Props) {
   async function aplicar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
-    // Comprobaciones evidentes (el servidor las repite todas).
+    // Obvious checks (the server repeats them all).
     let fallo: ClaveTexto | null = null;
     if (pideCategoria && !cat) fallo = "msErrCat";
     else if (tipo === "block" && usuario.estado === "active" && cat?.gravedad !== "critical")

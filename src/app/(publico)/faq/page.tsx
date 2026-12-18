@@ -1,4 +1,4 @@
-/** Preguntas frecuentes: públicas (con o sin sesión). */
+/** Frequently asked questions: public (with or without a session). */
 import { PaginaFaq } from "@/componentes/estructura/PaginaFaq";
 
 export default function Pagina() {

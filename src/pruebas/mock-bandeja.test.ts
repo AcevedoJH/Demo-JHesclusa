@@ -1,10 +1,10 @@
-// Pruebas de la bandeja de ejemplo: reproduce las reglas del servidor MCP v1.1.0 (doc 26 §6).
+// Tests of the sample inbox: it reproduces the rules of MCP server v1.1.0.
 import { describe, expect, it } from "vitest";
 import { ErrorFuente } from "@/datos/errores";
 import { crearFuenteBandejaMock } from "@/datos/mock/bandeja";
 import type { EventoBandeja } from "@/datos/tipos";
 
-// Fecha «de hoy» fija para que los datos de ejemplo sean siempre los mismos.
+// Fixed "today" date so the sample data are always the same.
 const AHORA = new Date("2026-11-27T10:00:00.000Z");
 const nueva = () => crearFuenteBandejaMock({ latenciaMs: 0, ahora: () => AHORA });
 const enMinutos = (m: number) => new Date(AHORA.getTime() + m * 60_000).toISOString();
@@ -63,10 +63,10 @@ describe("bandeja de ejemplo", () => {
     expect(ok.estado).toBe("pending");
     expect(ok.aprobadaPor).toBe("Titular");
 
-    // Una publicación cuya fecha ya está muy próxima: se simula con «ahora» cercano a su fecha.
+    // A publication whose date is already very close: simulated with a "now" near its date.
     let reloj = AHORA;
     const g = crearFuenteBandejaMock({ latenciaMs: 0, ahora: () => reloj });
-    reloj = new Date(Date.parse((await g.obtener("j-8f2a")).publicarEn) - 30_000); // faltan 30 s
+    reloj = new Date(Date.parse((await g.obtener("j-8f2a")).publicarEn) - 30_000); // 30 s remain
     await expect(g.aprobar("j-8f2a", 1, { ahora: false })).rejects.toMatchObject({
       codigo: "fecha_proxima",
     });
@@ -113,9 +113,9 @@ describe("bandeja de ejemplo", () => {
 
   it("deshacer solo vale mientras está en cola: pendiente, rechazada o publicada dan error de estado; versión vieja, de versión", async () => {
     const f = nueva();
-    await expect(f.deshacerAprobacion("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // sin aprobar
-    await expect(f.deshacerAprobacion("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
-    await expect(f.deshacerAprobacion("j-3a77", 1)).rejects.toMatchObject({ codigo: "version" }); // en cola, versión vieja
+    await expect(f.deshacerAprobacion("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // not approved
+    await expect(f.deshacerAprobacion("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // published
+    await expect(f.deshacerAprobacion("j-3a77", 1)).rejects.toMatchObject({ codigo: "version" }); // queued, old version
     await expect(f.deshacerAprobacion("no-existe", 1)).rejects.toMatchObject({
       codigo: "no_existe",
     });
@@ -140,16 +140,16 @@ describe("bandeja de ejemplo", () => {
     expect(r.estado).toBe("pending_approval");
     expect(r.version).toBe(fallida.version + 1);
     expect(r.error).toBeUndefined();
-    await expect(f.reintentar("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pendiente
-    await expect(f.reintentar("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
+    await expect(f.reintentar("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pending
+    await expect(f.reintentar("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // published
     await expect(f.reintentar("no-existe", 1)).rejects.toMatchObject({ codigo: "no_existe" });
   });
 
   it("reabrir solo vale desde «rejected»: pendiente, en cola y publicada dan error de estado; versión vieja, de versión", async () => {
     const f = nueva();
-    await expect(f.reabrir("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pendiente
-    await expect(f.reabrir("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // publicada
-    await expect(f.reabrir("j-3a77", 1)).rejects.toMatchObject({ codigo: "estado" }); // en cola
+    await expect(f.reabrir("j-8f2a", 1)).rejects.toMatchObject({ codigo: "estado" }); // pending
+    await expect(f.reabrir("j-1d04", 3)).rejects.toMatchObject({ codigo: "estado" }); // published
+    await expect(f.reabrir("j-3a77", 1)).rejects.toMatchObject({ codigo: "estado" }); // queued
     const rechazada = await f.rechazar("j-8f2a", 1, "No");
     await expect(f.reabrir("j-8f2a", rechazada.version - 1)).rejects.toMatchObject({
       codigo: "version",
@@ -222,7 +222,7 @@ describe("bandeja de ejemplo", () => {
 
     it("una publicación EN COLA enviada a la papelera ya NO se publica aunque llegue su hora", async () => {
       const f = nueva();
-      const ap = await f.aprobar("j-8f2a", 1, { ahora: true }); // «publicar ya»: se publicaría en ~1,8 s
+      const ap = await f.aprobar("j-8f2a", 1, { ahora: true }); // "publish now": it would be published in ~1.8 s
       await f.enviarAPapelera("j-8f2a", ap.version);
       await new Promise((r) => setTimeout(r, 2100));
       const x = await f.obtener("j-8f2a");
@@ -243,7 +243,7 @@ describe("bandeja de ejemplo", () => {
       const rest2 = await f.restaurar(cola.id, enP2.version);
       expect(rest2.estado).toBe("pending_approval");
       expect(rest2.aprobadaPor).toBeUndefined();
-      await expect(f.restaurar(cola.id, rest2.version)).rejects.toMatchObject({ codigo: "estado" }); // ya no está en la papelera
+      await expect(f.restaurar(cola.id, rest2.version)).rejects.toMatchObject({ codigo: "estado" }); // no longer in the bin
     });
 
     it("eliminar definitivamente: solo desde la papelera; la publicación desaparece y se avisa", async () => {
@@ -252,7 +252,7 @@ describe("bandeja de ejemplo", () => {
       f.suscribir((e) => eventos.push(e));
       await expect(f.eliminarDefinitivamente("j-8f2a", 1)).rejects.toMatchObject({
         codigo: "estado",
-      }); // no está en la papelera
+      }); // not in the bin
       const p = await f.enviarAPapelera("j-8f2a", 1);
       await expect(f.eliminarDefinitivamente("j-8f2a", 1)).rejects.toMatchObject({
         codigo: "version",

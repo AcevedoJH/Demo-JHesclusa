@@ -1,4 +1,4 @@
-// Secciones del menú y selector de servidor (BE-8, ADR-029 y ADR-030).
+// Menu sections and server selector.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +27,7 @@ const servidor = (id: string, nombre: string, pendientes: number | null, estado 
   pendientes,
 });
 
-/** Fuente de ejemplo cuyas secciones son las que se indican, y que anota a qué servidor se pide la bandeja. */
+/** Sample source whose sections are those indicated, and which records which server the inbox is requested from. */
 function fuenteCon(secciones: SeccionServidores[]) {
   const base = crearFuenteDatosMock(0);
   const elegidos: string[] = [];
@@ -75,7 +75,7 @@ describe("menú por secciones", () => {
   it("cada otra categoría con servidores añade su sección justo detrás de «Redes sociales», en orden", () => {
     const r = rutas(["social", "correo", "otros"]);
     expect(r.slice(0, 3)).toEqual(["/inbox", "/section/correo", "/section/otros"]);
-    // Lo demás del menú (historial, servidores, ajustes…) sigue igual.
+    // The rest of the menu (history, servers, settings…) stays the same.
     expect(r).toContain("/history");
   });
 });

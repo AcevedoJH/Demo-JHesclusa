@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Caducidad por defecto de los tokens nuevos (punto 9): `preferences.tokens`.
+// Default expiry of new tokens: `preferences.tokens`.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Servidor } from "@/servidor/http/contexto";
 import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";

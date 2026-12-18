@@ -1,7 +1,7 @@
 /**
- * Reglas de una publicación de Instagram (las mismas que aplica el servidor MCP; doc 05).
- * Se usan en el navegador para avisar rápido y en la fuente de datos de ejemplo para simular al
- * servidor. El servidor real repite SIEMPRE estas comprobaciones.
+ * Rules of an Instagram publication (the same ones the MCP server applies).
+ * They are used in the browser to warn quickly and in the sample data source to simulate the
+ * server. The real server ALWAYS repeats these checks.
  */
 import type { TipoMedio } from "@/datos/tipos";
 import { contarMenciones, MAX_MENCIONES } from "./especificacionesInstagram";
@@ -11,34 +11,34 @@ export { MAX_MENCIONES };
 export const MAX_CARACTERES = 2200;
 export const MAX_HASHTAGS = 30;
 export const MAX_ALT = 1000;
-/** La fecha de publicación debe estar entre 2 minutos y 75 días en el futuro. */
+/** The publication date must be between 2 minutes and 75 days in the future. */
 export const MIN_MINUTOS = 2;
 export const MAX_DIAS = 75;
-/** Longitud máxima del motivo de un rechazo. */
+/** Maximum length of a rejection's reason. */
 export const MAX_MOTIVO = 500;
 
-/** Cuenta los hashtags de un texto (palabras que empiezan por #). */
+/** Counts the hashtags of a text (words starting with #). */
 export function contarHashtags(texto: string): number {
   return (texto.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
 }
 
-/** Un problema de validación: el campo afectado y el motivo. */
+/** A validation problem: the affected field and the reason. */
 export interface Problema {
   campo: "texto" | "textoAlt" | "publicarEn";
   mensaje: string;
 }
 
-/** Cambios que se pueden validar (todos opcionales). */
+/** Changes that can be validated (all optional). */
 export interface CambiosAValidar {
   texto?: string;
   textoAlt?: string;
-  /** Instante ISO (UTC) de la nueva fecha de publicación. */
+  /** ISO instant (UTC) of the new publication date. */
   publicarEn?: string;
 }
 
 /**
- * Valida los cambios de una publicación según su tipo de medio. Devuelve la lista de problemas
- * (vacía si todo es correcto).
+ * Validates the changes of a publication according to its media type. Returns the list of problems
+ * (empty if all is correct).
  */
 export function validarCambios(
   tipo: TipoMedio,

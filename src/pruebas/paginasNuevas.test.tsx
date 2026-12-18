@@ -1,4 +1,4 @@
-// Pruebas de las páginas «Sobre nosotros» y «Demo», la ayuda de la casilla de denuncias y las fechas legales.
+// Tests of the "About us" and "Demo" pages, the report checkbox's help and the legal dates.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -41,7 +41,7 @@ describe("Demo (provisional)", () => {
 describe("Sobre nosotros", () => {
   it("tiene las secciones pedidas, ya no deja marcadores pendientes y enlaza al aviso legal y al contacto", () => {
     renderizar(<PaginaSobreNosotros />);
-    // «Quién hay detrás» va primero, como tarjeta con los datos del aviso legal; no hay sección de colaboradores.
+    // "Who is behind" goes first, as a card with the legal notice's data; there is no collaborators section.
     const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titulos.slice(0, 2)).toEqual(["Quién hay detrás", "Por qué existe"]);
     expect(titulos).toEqual(expect.arrayContaining(["Cómo surgió", "Contacto"]));
@@ -50,7 +50,7 @@ describe("Sobre nosotros", () => {
     expect(screen.getByText(TITULAR.nif, { exact: false })).toBeVisible();
     expect(screen.getByRole("link", { name: TITULAR.correoContacto })).toBeVisible();
     expect(screen.queryByText(/TODO-TITULAR/)).not.toBeInTheDocument();
-    // Enlaces externos seguros: recuperafit.es y el portafolio del titular.
+    // Safe external links: recuperafit.es and the owner's portfolio.
     for (const [nombre, url] of [
       ["recuperafit.es", "https://recuperafit.es"],
       ["acevedojavier.dev", "https://acevedojavier.dev"],
@@ -105,7 +105,7 @@ describe("Denuncias: casilla de no identificarse", () => {
 describe("Fechas de los documentos legales", () => {
   it("hay una entrada por documento y llevan la fecha de apertura (14-12-2026), salvo los que cambiaron después", () => {
     expect(Object.keys(FECHAS_LEGALES).sort()).toEqual([...CLAVES_LEGALES].sort());
-    // Solo cambia la fecha del documento que cambia: cookies, el 17-12-2026 (nuevo «Lado de los controles»).
+    // Only the date of the document that changes: cookies (new "Controls side").
     const cambiados: Partial<Record<string, string>> = { cookies: "2026-12-17" };
     for (const [clave, f] of Object.entries(FECHAS_LEGALES))
       expect(f, clave).toBe(cambiados[clave] ?? "2026-12-14");

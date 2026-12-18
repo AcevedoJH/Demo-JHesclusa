@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Caducidad del token de Instagram: funciones puras (fecha de emisión → días que quedan).
+// Instagram token expiry: pure functions (issue date → days remaining).
 import { describe, expect, it } from "vitest";
 import {
   VIDA_TOKEN_DIAS,

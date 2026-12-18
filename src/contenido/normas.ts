@@ -1,14 +1,14 @@
 /**
- * Registro ÚNICO de normas citadas en las páginas legales (doc 10, sección 15).
- * Regla del titular: cada vez que un texto legal cita una ley, el nombre es un enlace
- * directo al texto oficial (BOE o EUR-Lex). Los textos usan SIEMPRE este registro,
- * nunca enlaces escritos a mano. Verificar los enlaces al publicar (doc 10 §15).
+ * SINGLE registry of rules cited in the legal pages.
+ * Owner's rule: every time a legal text cites a law, the name is a direct
+ * link to the official text (BOE or EUR-Lex). Texts ALWAYS use this registry,
+ * never hand-written links. Verify the links when publishing.
  */
 
 export interface Norma {
-  /** Nombre que se muestra al lector. */
+  /** Name shown to the reader. */
   nombre: string;
-  /** Dirección oficial del texto de la norma. */
+  /** Official address of the rule's text. */
   url: string;
 }
 
@@ -83,5 +83,5 @@ export const NORMAS = {
   },
 } as const satisfies Record<string, Norma>;
 
-/** Claves válidas del registro (para que el compilador avise si se cita una que no existe). */
+/** Valid keys of the registry (so the compiler warns if one that does not exist is cited). */
 export type ClaveNorma = keyof typeof NORMAS;

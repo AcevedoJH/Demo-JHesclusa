@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Alta de servidores MCP externos (BE-6, paso 6.4): declaración, anti-SSRF, límites, sonda y atomicidad.
+// Registering external MCP servers: declaration, anti-SSRF, limits, probe and atomicity.
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaServidor } from "@/datos/http/esquemas";
@@ -96,7 +96,7 @@ describe("POST /servers (externo): camino feliz", () => {
       server_version: "2.3.1",
     });
     expect(() => EsquemaServidor.parse(r.cuerpo)).not.toThrow();
-    // La respuesta no revela direcciones internas ni el token.
+    // The response reveals neither internal addresses nor the token.
     expect(JSON.stringify(r.cuerpo)).not.toContain(TOKEN_EXTERNO_PRUEBA);
 
     const [f] = await servidores();
@@ -113,14 +113,14 @@ describe("POST /servers (externo): camino feliz", () => {
       herramientasPermitidas: ["leer_notas", "crear_nota"],
     });
     expect(f.huellaHerramientas).toMatch(/^[0-9a-f]{64}$/);
-    // El token está cifrado y atado a esta fila.
+    // The token is encrypted and bound to this row.
     expect(JSON.stringify(f)).not.toContain(TOKEN_EXTERNO_PRUEBA);
     expect(srv.boveda.descifrar(f.tokenMcpCifrado!, contextoTokenMcp(f.id))).toBe(
       TOKEN_EXTERNO_PRUEBA,
     );
     expect(() => srv.boveda.descifrar(f.tokenMcpCifrado!, contextoTokenMcp("otro"))).toThrow();
 
-    // Declaración: texto exacto, quién, desde dónde, sellada y verificable.
+    // Declaration: exact text, who, from where, sealed and verifiable.
     const [d] = await declaraciones();
     expect(d).toMatchObject({
       usuario: idTitular,
@@ -135,9 +135,9 @@ describe("POST /servers (externo): camino feliz", () => {
       motivo: "alta",
       secuencia: 1,
     });
-    expect(d.sesionId).toMatch(/^[0-9a-f]{16}$/); // nunca el token de sesión
+    expect(d.sesionId).toMatch(/^[0-9a-f]{16}$/); // never the session token
     expect((await verificarCadena(bd, srv.claveSello)).ok).toBe(true);
-    // Auditoría con metadatos, sin secretos.
+    // Audit log with metadata, without secrets.
     const aud = (await bd.select().from(auditoria)).find(
       (x) => x.accion === "servidor.registrar_externo",
     );
@@ -179,7 +179,7 @@ describe("POST /servers (externo): camino feliz", () => {
       "POST /servers",
       cuerpo({ url: "https://otra.notas-ejemplo.com/mcp" }),
     );
-    expect([r2.status, r2.cuerpo.code]).toEqual([409, "already_exists"]); // mismo slug
+    expect([r2.status, r2.cuerpo.code]).toEqual([409, "already_exists"]); // same slug
     expect(await servidores()).toHaveLength(1);
     expect(await declaraciones()).toHaveLength(1);
   });

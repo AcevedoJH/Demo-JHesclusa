@@ -1,13 +1,12 @@
 "use client";
 
 /**
- * Mi cuenta → tarjeta «Perfil» (punto 12, 2026-12-16). En reposo es compacta y de solo lectura (avatar, nombre de
- * usuario, nombre completo); el botón «Editar» va pegado al título. Al pulsarlo (o al llegar desde el lápiz de la barra
- * lateral, ancla `#perfil`) se edita en la misma tarjeta:
- *  - Nombre de usuario: el que se ve en el panel.
- *  - Nombre completo: real, SOLO para moderación (nadie más que el titular lo ve). Cambiarlo pide declarar de nuevo
- *    que es verdadero.
- *  - Avatar: uno prediseñado (femeninos, masculinos o mixtos) o las iniciales. No se suben fotos.
+ * My account → "Profile" card. At rest it is compact and read-only (avatar, user name, full name); the "Edit" button sits next to the title. On pressing it (or on arriving from the sidebar's
+ * pencil, anchor `#perfil`) it is edited in the same card:
+ *  - User name: the one seen in the panel.
+ *  - Full name: real, ONLY for moderation (nobody but the owner sees it). Changing it asks to declare again
+ *    that it is true.
+ *  - Avatar: a predesigned one (feminine, masculine or mixed) or the initials. No photos are uploaded.
  */
 import { useEffect, useRef, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -48,14 +47,14 @@ export function PerfilEditable({
   const [declara, setDeclara] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(cuenta.avatar);
   const [guardando, setGuardando] = useState(false);
-  // ¿Ha pulsado Guardar con datos obligatorios sin rellenar? Entonces se señalan los que faltan.
+  // Did they press Save with mandatory data unfilled? Then the missing ones are pointed out.
   const [intento, setIntento] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
 
-  // Llegar con `#perfil` (lápiz de la barra lateral): se baja hasta aquí y se abre la edición.
+  // Arriving with `#perfil` (sidebar pencil): it scrolls down to here and opens editing.
   useEffect(() => {
     if (window.location.hash === "#perfil") {
-      // Se aplaza un instante para no cambiar el estado dentro del propio efecto.
+      // Deferred an instant so as not to change state inside the effect itself.
       const id = window.setTimeout(() => {
         setEditando(true);
         raiz.current?.scrollIntoView?.({ block: "start" });
@@ -82,7 +81,7 @@ export function PerfilEditable({
   const faltan = !nombreOk || !completoOk || !declaraOk;
 
   async function guardar() {
-    // Con algo obligatorio sin rellenar no se guarda: se señala qué falta (campos marcados y mensaje junto al botón).
+    // With something mandatory unfilled it does not save: what is missing is pointed out (marked fields and a message by the button).
     if (faltan) {
       setIntento(true);
       return;
@@ -163,7 +162,7 @@ export function PerfilEditable({
 
           <fieldset className="avatar-grupo">
             <legend>{t("profAvatar")}</legend>
-            {/* «En uso»: lo que quedará al guardar; cambia al ir pulsando cualquier avatar. */}
+            {/* "In use": what will remain on saving; it changes as any avatar is pressed. */}
             <p className="muted small" style={{ margin: "4px 0 0" }}>
               {t("profInUse")}
             </p>
@@ -202,7 +201,7 @@ export function PerfilEditable({
             </div>
           </fieldset>
 
-          {/* Justo encima de Guardar: así se ve por qué hay que marcarla. */}
+          {/* Right above Save: so it is clear why it must be ticked. */}
           {completoCambiado && (
             <>
               <Casilla checked={declara} onChange={(e) => setDeclara(e.target.checked)}>
@@ -218,7 +217,7 @@ export function PerfilEditable({
 
           <div className="actions" style={{ border: 0, padding: 0, alignItems: "center" }}>
             <Boton onClick={() => setEditando(false)}>{t("cancel")}</Boton>
-            {/* Solo se apaga si no hay nada que guardar; si faltan datos, el botón responde y dice qué falta. */}
+            {/* It is only disabled if there is nothing to save; if data is missing, the button responds and says what is missing. */}
             <Boton
               variante="primary"
               type="submit"

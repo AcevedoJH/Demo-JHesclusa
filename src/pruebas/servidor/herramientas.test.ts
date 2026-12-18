@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Explorador de herramientas real (BE-5, paso 5.3): el panel pide la lista al servidor MCP de verdad.
+// Real tool explorer: the panel asks the real MCP server for the list.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaHerramientas, aHerramienta } from "@/datos/http/esquemas";
@@ -77,7 +77,7 @@ describe("GET /servers/:sid/tools", () => {
     expect(echo.description).toBe("Devuelve el texto recibido");
     expect(echo.input_schema).toMatchObject({ type: "object", properties: { texto: {} } });
     expect((await fila()).herramientasN).toBe(3);
-    // Lo que valida y traduce el navegador.
+    // What the browser validates and translates.
     const parseado = EsquemaHerramientas.parse(r.cuerpo);
     expect(parseado.items.every((h) => h.allowed)).toBe(true);
     expect(aHerramienta(parseado.items[0]!).permitida).toBe(true);
@@ -91,7 +91,7 @@ describe("GET /servers/:sid/tools", () => {
       r.cuerpo.items.map((h: { name: string; allowed: boolean }) => [h.name, h.allowed]),
     );
     expect(porNombre).toEqual({ echo: true, falla: false, corta: false });
-    // Con la lista vacía, ninguna.
+    // With an empty list, none.
     await bd.update(servidoresMcp).set({ herramientasPermitidas: [] });
     const vacia = await c.pedir("GET /servers/:sid/tools", undefined, ruta());
     expect(vacia.cuerpo.items.every((h: { allowed: boolean }) => !h.allowed)).toBe(true);
@@ -111,7 +111,7 @@ describe("GET /servers/:sid/tools", () => {
     expect([r.status, r.cuerpo.code]).toEqual([502, "upstream_error"]);
     expect(JSON.stringify(r.cuerpo)).not.toContain("127.0.0.1");
     expect(JSON.stringify(r.cuerpo)).not.toContain(TOKEN_MCP_PRUEBA);
-    await upstream.iniciar(); // para que el cierre de afterEach no falle
+    await upstream.iniciar(); // so the afterEach closing does not fail
   });
 
   it("con el token del MCP mal puesto da un 502 genérico", async () => {
@@ -157,7 +157,7 @@ describe("GET /servers/:sid/tools", () => {
     }
     const sin = await new ClientePrueba(srv).pedir("GET /servers/:sid/tools", undefined, ruta());
     expect(sin.status).toBe(401);
-    expect(upstream.conexiones).toBe(0); // ni siquiera se llegó a consultar
+    expect(upstream.conexiones).toBe(0); // it was not even queried
   });
 });
 

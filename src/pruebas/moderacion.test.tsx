@@ -1,4 +1,4 @@
-// Pruebas de la pantalla «Moderación» (con la fuente de datos de ejemplo, sin pausas).
+// Tests of the "Moderation" screen (with the sample data source, without pauses).
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +11,7 @@ import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { ProveedorDatos } from "@/datos/fuente";
 import { crearFuenteDatosMock } from "@/datos/mock";
 
-/** Muestra el contador de casos abiertos (el que lleva el menú lateral). */
+/** Shows the open-cases counter (the one the side menu carries). */
 function Contador() {
   const { abiertos } = useModeracion();
   return <output aria-label="abiertos">{abiertos}</output>;
@@ -39,7 +39,7 @@ describe("Moderación", () => {
     renderizar();
     await screen.findByText("marta@ejemplo.com");
     expect(filas()).toHaveLength(3);
-    // Orden por plazo: marta (24 h), luis (46 h), ana (3 días).
+    // Order by deadline: marta (24 h), luis (46 h), ana (3 days).
     expect(filas().map((f) => within(f).getAllByRole("cell")[0]?.textContent)).toEqual([
       "marta@ejemplo.com",
       "luis@ejemplo.com",
@@ -92,7 +92,7 @@ describe("Moderación", () => {
     expect(await screen.findByText("Cuenta reactivada con aviso 1 de 3")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByLabelText("abiertos")).toHaveTextContent("2");
-    // Resuelto: sin botón de revisar y al final de la lista.
+    // Resolved: without a review button and at the end of the list.
     expect(
       screen.queryByRole("button", { name: "Revisar: ana@ejemplo.com" }),
     ).not.toBeInTheDocument();

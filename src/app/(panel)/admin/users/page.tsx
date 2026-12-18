@@ -1,4 +1,4 @@
-/** Usuarios: solo el titular (la ruta la protege el marco del panel; el servidor real, en cada petición). */
+/** Users: owner only (the route is protected by the panel frame; the real server, on each request). */
 import { Usuarios } from "@/componentes/administracion/Usuarios";
 
 export default function PaginaUsuarios() {

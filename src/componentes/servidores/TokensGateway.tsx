@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Tokens de gateway: la credencial que usa Claude Code para llegar a tus servidores a través del
- * panel (ADR-011: nunca es una clave de Anthropic). El valor completo se muestra UNA sola vez, al
- * crearlo; después solo se ve su nombre, alcance y último uso. Se pueden revocar y, una vez revocados, borrar de la lista.
+ * Gateway tokens: the credential Claude Code uses to reach your servers through the
+ * panel (never an Anthropic key). The full value is shown ONLY once, on
+ * creating it; afterwards only its name, scope and last use are seen. They can be revoked and, once revoked, deleted from the list.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
@@ -34,15 +34,15 @@ import { copiarAlPortapapeles } from "@/lib/copiar";
 import { useHace } from "./useHace";
 import { useTokensPorDefecto } from "./useTokensPorDefecto";
 
-/** Con más tokens que estos (activos + revocados) la lista deja de crecer y se desplaza dentro de su caja. */
+/** With more tokens than this (active + revoked) the list stops growing and scrolls inside its box. */
 export const MAX_FILAS_SIN_SCROLL = 10;
 
-/** Valor que representa «todos los servidores» en el selector de alcance. */
+/** Value representing "all servers" in the scope selector. */
 const TODOS = "__todos__";
 
 const OPCIONES_CADUCIDAD = OPCIONES_CADUCIDAD_GATEWAY;
 
-/** Formulario del token nuevo (vive dentro del Modal: al cerrarse se limpia solo). */
+/** New token form (it lives inside the Modal: on closing it clears itself). */
 function FormularioToken({
   servidores,
   numero,
@@ -62,7 +62,7 @@ function FormularioToken({
   const [nombre, setNombre] = useState(t("tokenNameDefault", { n: numero }));
   const [alcance, setAlcance] = useState(TODOS);
   const [enviando, setEnviando] = useState(false);
-  // Empieza con lo elegido en Preferencias (defecto: 3 meses y sin aviso); si la persona ya tocó algo, no se le cambia.
+  // It starts with what was chosen in Preferences (default: 3 months and no warning); if the person already touched something, it is not changed.
   const [vigencia, setVigencia] = useState<ValorVigencia>(valorVigenciaDe(90, OPCIONES_CADUCIDAD));
   const [aviso, setAviso] = useState<number | null>(null);
   const defectos = useTokensPorDefecto();
@@ -80,7 +80,7 @@ function FormularioToken({
     setEnviando(true);
     await onCrear(nombre, alcance === TODOS ? "all" : [alcance], {
       dias,
-      // Avisar de algo que no caduca no tiene sentido: sin caducidad no hay aviso.
+      // Warning about something that does not expire makes no sense: without an expiry there is no warning.
       avisoDias: dias === null ? null : aviso,
     });
     setEnviando(false);
@@ -153,13 +153,13 @@ export function TokensGateway() {
   const [error, setError] = useState<unknown>(false);
   const [intento, setIntento] = useState(0);
   const [modalAbierto, setModalAbierto] = useState(false);
-  // El valor completo del último token creado: se muestra una sola vez.
+  // The full value of the last token created: it is shown only once.
   const [recienCreado, setRecienCreado] = useState<string | null>(null);
-  // Token que se va a revocar (a la espera de la segunda confirmación).
+  // Token about to be revoked (awaiting the second confirmation).
   const [aRevocar, setARevocar] = useState<TokenGateway | null>(null);
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
 
-  // Mientras el valor del token está a la vista, recargar o cerrar la pestaña pide confirmación: se perdería.
+  // While the token's value is in view, reloading or closing the tab asks for confirmation: it would be lost.
   useEffect(() => {
     if (recienCreado === null) return;
     const avisarSalida = (e: BeforeUnloadEvent) => {
@@ -194,7 +194,7 @@ export function TokensGateway() {
       setRecienCreado(creado.token);
       setModalAbierto(false);
     } catch (err) {
-      // El servidor repite la exigencia del 2FA aunque la interfaz ya la haya comprobado.
+      // The server repeats the 2FA requirement even though the interface already checked it.
       if (err instanceof ErrorFuente && err.codigo === "sin_2fa") avisar(t("need2faToken"));
       else avisar(t(claveDeError(err)));
     }
@@ -235,7 +235,7 @@ export function TokensGateway() {
         }}
       />
     );
-  // Dirección del gateway del primer servidor de la plataforma (o del primero que haya).
+  // Gateway address of the platform's first server (or the first there is).
 
   return (
     <Tarjeta relleno style={{ marginBottom: 16 }}>
@@ -346,7 +346,7 @@ export function TokensGateway() {
         </div>
       )}
 
-      {/* Segunda confirmación al revocar; la casilla la desactiva (se recuerda en los ajustes). */}
+      {/* Second confirmation on revoking; the checkbox disables it (remembered in the settings). */}
       <ModalConfirmar
         abierto={aRevocar !== null}
         titulo={t("confRevokeTokenTitle")}
@@ -363,10 +363,10 @@ export function TokensGateway() {
       </ModalConfirmar>
 
       {/*
-        El valor del token nuevo se enseña SOLO en esta ventana (decisión del titular, 2026-11-30): al cerrarla
-        se borra de la memoria de la página y no hay forma de volver a verlo. Así no se queda a la vista mientras
-        se navega ni se muestra a quien mire la pantalla después.
-      */}
+       *         The new token's value is shown ONLY in this window: on closing it
+       *         it is erased from the page's memory and there is no way to see it again. This way it does not stay in view while
+       *         navigating nor is it shown to whoever looks at the screen afterwards.
+       */}
       <Modal
         abierto={recienCreado !== null}
         titulo={t("tokenDoneTitle")}
@@ -383,7 +383,7 @@ export function TokensGateway() {
           {recienCreado}
         </pre>
         <div className="actions" style={{ border: 0, marginTop: 12 }}>
-          {/* Lo importante es copiarlo: ese botón destaca; «Ya lo he copiado» es el cierre, sin protagonismo. */}
+          {/* What matters is copying it: that button stands out; "I have copied it" is the close, without prominence. */}
           <Boton variante="primary" onClick={() => recienCreado && void copiar(recienCreado)}>
             {t("copyToken")}
           </Boton>
@@ -396,7 +396,7 @@ export function TokensGateway() {
         titulo={t("tokNewTitle")}
         onCerrar={() => setModalAbierto(false)}
       >
-        {/* Un token de gateway da acceso a tus servidores desde herramientas de terceros (Claude Code): exige 2FA (doc 20 §3.5). */}
+        {/* A gateway token gives access to your servers from third-party tools (Claude Code): it requires 2FA. */}
         <ExigeDosFactores motivo="need2faToken" onCerrar={() => setModalAbierto(false)}>
           <FormularioToken
             servidores={servidores}

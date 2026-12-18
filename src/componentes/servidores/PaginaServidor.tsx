@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Página de UN servidor MCP (`/servers/<id>`, BE-5 paso 5.7): cabecera con su estado y pestañas. En esta entrega:
- * «Resumen» (datos del servidor y comprobación a petición) y «Herramientas» (con los permisos por herramienta).
- * «Actividad», «Bandeja» (si el servidor tiene cola) y «Ajustes», y los botones de conectar, desconectar y eliminar.
+ * Page of ONE MCP server (`/servers/<id>`): header with its state and tabs. In this delivery:
+ * "Summary" (server data and on-demand check) and "Tools" (with the per-tool permissions).
+ * "Activity", "Inbox" (if the server has a queue) and "Settings", and the connect, disconnect and delete buttons.
  */
 import { AlertaServidorCaido, estaCaido } from "./AlertaServidorCaido";
 import { useRecargarSecciones } from "@/componentes/panel/ProveedorSecciones";
@@ -50,11 +50,11 @@ export function PaginaServidor({ id }: { id: string }) {
   const { sistema, modo } = useConfigComando();
   const avisar = useAviso();
   const { hace, refrescar } = useHace();
-  // null = cargando; "no_existe" = no hay (o no es suyo).
+  // null = loading; "no_existe" = it does not exist (or is not theirs).
   const [servidor, setServidor] = useState<ServidorMcp | null | "no_existe">(null);
   const [error, setError] = useState<unknown>(null);
   const [intento, setIntento] = useState(0);
-  // Al crear un servidor multiuso desde el catálogo se llega con `?modulo=…`: se abre «Módulos» con esa función.
+  // On creating a multipurpose server from the catalogue one arrives with `?modulo=…`: "Modules" opens with that function.
   const moduloElegido = useSearchParams()?.get("modulo") ?? null;
   const [seccion, setSeccion] = useState<Seccion>(moduloElegido ? "modulos" : "resumen");
   const [comprobando, setComprobando] = useState(false);
@@ -62,7 +62,7 @@ export function PaginaServidor({ id }: { id: string }) {
   const { pedir, noVolverAPreguntar } = useConfirmaciones();
   const [confirmandoDesconexion, setConfirmandoDesconexion] = useState(false);
   const [eliminando, setEliminando] = useState(false);
-  // Cancelar la configuración de un servidor multiuso recién creado y todavía vacío: se ofrece eliminarlo.
+  // Cancelling the configuration of a newly created and still empty multipurpose server: deleting it is offered.
   const [cancelandoAlta, setCancelandoAlta] = useState(false);
   const [quitandoAlta, setQuitandoAlta] = useState(false);
   const [cambiando, setCambiando] = useState(false);
@@ -87,7 +87,7 @@ export function PaginaServidor({ id }: { id: string }) {
     };
   }, [datos, id, intento]);
 
-  /** Vuelve a comprobar el servidor ahora y actualiza lo que se ve. */
+  /** Checks the server again now and updates what is seen. */
   const comprobar = useCallback(async () => {
     setComprobando(true);
     try {
@@ -101,7 +101,7 @@ export function PaginaServidor({ id }: { id: string }) {
     }
   }, [datos, id, avisar, refrescar, t]);
 
-  /** Conecta o desconecta (temporal y reversible, ADR-031). */
+  /** Connects or disconnects (temporary and reversible). */
   const cambiarConexion = useCallback(
     async (conectar: boolean) => {
       setCambiando(true);
@@ -427,7 +427,7 @@ export function PaginaServidor({ id }: { id: string }) {
             servidorId={s.id}
             {...(moduloElegido ? { soloModulo: moduloElegido } : {})}
             onGuardado={() => {
-              // Al guardar, se piden las herramientas (así el servidor las cuenta) y se muestran ya activas.
+              // On saving, the tools are requested (so the server counts them) and they are shown as already active.
               void datos.servidores
                 .herramientas(s.id)
                 .catch(() => undefined)
@@ -437,7 +437,7 @@ export function PaginaServidor({ id }: { id: string }) {
                 .finally(() => setSeccion("herramientas"));
             }}
             onCancelar={() => {
-              // Servidor recién creado y sin ninguna función activada: cancelar = no quedarse con un servidor vacío.
+              // Newly created server with no function enabled: cancel = not keeping an empty server.
               if (moduloElegido && (s.herramientas ?? 0) === 0) setCancelandoAlta(true);
               else setSeccion("resumen");
             }}

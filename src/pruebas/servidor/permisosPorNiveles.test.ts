@@ -1,7 +1,7 @@
 // @vitest-environment node
-// Permisos delegados POR ÁREA Y NIVEL (18/12/2026, migración 0039): usuarios, moderación e invitaciones, cada una con
-// «solo ver / solo invitar» y «gestionar». Lo que NUNCA se delega (bloquear, borrar, roles de administrador, datos de
-// evasión, tocar a otros administradores) se prueba aquí con TODOS los permisos puestos.
+// Delegated permissions BY AREA AND LEVEL (migration 0039): users, moderation and invitations, each with
+// "view only / invite only" and "manage". What is NEVER delegated (block, delete, administrator roles, evasion data,
+// touching other administrators) is tested here with ALL permissions set.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { concederPermisos, expandirPermisos, type PermisoAdmin } from "@/servidor/admin/permisos";
@@ -52,7 +52,7 @@ async function entrarComo(correo: string): Promise<ClientePrueba> {
 const dar = (id: string, permisos: PermisoAdmin[], caducaEn: Date | null = null) =>
   concederPermisos(bd, { userId: id, permisos, por: idTitular, caducaEn });
 
-/** Una persona con 2FA fuerte y rol `user` en la base (como un delegado real). */
+/** A person with strong 2FA and role `user` in the database (like a real delegate). */
 async function crearDelegable(correo: string, nombre: string): Promise<string> {
   const id = await crearPersona(correo, nombre);
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, id));
@@ -72,7 +72,7 @@ beforeEach(async () => {
   idTitular = (await bd.select().from(user))[0]!.id;
   titular = await entrarComo(CORREO_TITULAR);
   await activarDosFactoresDelTitular(bd);
-  // La delegada entra ANTES de activar el 2FA (con el 2FA puesto, el login pediría el segundo paso).
+  // The delegate signs in BEFORE enabling 2FA (with 2FA set, the login would ask for the second step).
   idDelegada = await crearPersona("delegada@ejemplo.com", "Delegada");
   delegada = await entrarComo("delegada@ejemplo.com");
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idDelegada));
@@ -80,7 +80,7 @@ beforeEach(async () => {
   idOtroAdmin = await crearDelegable("otro.admin@ejemplo.com", "Otro admin");
   await dar(idOtroAdmin, ["moderation_view"]);
   idAna = await crearPersona("ana@ejemplo.com", "Ana");
-  // Ana tiene 2FA por correo activado (para poder reiniciárselo).
+  // Ana has email 2FA enabled (so it can be reset).
   await bd.update(user).set({ twoFactorEnabled: true }).where(eq(user.id, idAna));
   await bd.insert(twoFactor).values({ id: "tf-ana", secret: "x", backupCodes: "y", userId: idAna });
 });
@@ -117,7 +117,7 @@ describe("expandirPermisos", () => {
       "invitations_manage",
     ]);
     expect(expandirPermisos(["moderation_view"])).toEqual(["moderation_view"]);
-    expect(expandirPermisos(["cualquiera", "moderation"])).toEqual([]); // el vocabulario antiguo ya no vale
+    expect(expandirPermisos(["cualquiera", "moderation"])).toEqual([]); // the old vocabulary is no longer valid
   });
 });
 
@@ -244,7 +244,7 @@ describe("Usuarios · ver y gestionar", () => {
     );
     expect(borrar.status).toBe(403);
     expect((await bd.select().from(user).where(eq(user.id, idAna)))[0]!.estado).toBe("active");
-    // El titular sí puede bloquear (tras suspender).
+    // The owner can block (after suspending).
     expect((await suspender(titular, idAna)).status).toBe(200);
     expect((await bloquear(titular, idAna, "ana@ejemplo.com")).status).toBe(200);
   });
@@ -315,7 +315,7 @@ describe("Moderación", () => {
       { params: { id: d.id } },
     );
     expect(r.status).toBe(403);
-    // El titular sí ve los datos.
+    // The owner does see the data.
     expect((await titular.pedir("GET /admin/abuse-reports")).cuerpo.items[0]).toMatchObject({
       reporter_email: "marta@ejemplo.com",
       reporter_name: "Marta",
@@ -359,7 +359,7 @@ describe("Invitaciones", () => {
     const nueva = await invitar(delegada, "nueva@ejemplo.com");
     expect(nueva.status).toBe(201);
     const id = nueva.cuerpo.invitation.id as string;
-    // Reenviar espera 10 minutos entre envíos (409 invalid_state/too_soon), pero NO es un 403: tiene el permiso.
+    // Resending waits 10 minutes between sends (409 invalid_state/too_soon), but it is NOT a 403: they have the permission.
     const reenviar = await delegada.pedir(
       "POST /admin/invitations/:id/resend",
       {},

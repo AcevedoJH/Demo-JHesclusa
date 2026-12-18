@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Pinta el cuerpo de una guía (ver `lib/guias.ts` para el formato): subtítulos, pasos numerados en tarjetas,
- * cajas de «Qué necesitas», notas de consejo y de cuidado, negritas y enlaces. Solo texto: nunca se interpreta HTML.
- * Lo usan la Ayuda de la aplicación y los tutoriales públicos (`/aprender`).
+ * Renders a guide's body (see `lib/guias.ts` for the format): subtitles, numbered steps in cards,
+ * "What you need" boxes, tip and caution notes, bold text and links. Text only: HTML is never interpreted.
+ * Used by the application's Help and the public tutorials (`/aprender`).
  */
 import Link from "next/link";
 import { Fragment, useState } from "react";
@@ -72,8 +72,8 @@ function Bloque({
     );
   if (b.tipo === "nota")
     return (
-      // `role="note"` y no <aside>: una guía puede tener varias notas y cada <aside> sería una zona de la página
-      // («complementary») sin nombre propio, repetida (axe `landmark-unique`). Una nota no es una zona: es una nota.
+      // `role="note"` and not <aside>: a guide can have several notes and each <aside> would be a page region
+      // ("complementary") without its own name, repeated (axe `landmark-unique`). A note is not a region: it is a note.
       <div role="note" className={`guia-nota guia-nota-${b.nota}`}>
         <span className="guia-nota-icono" aria-hidden="true">
           {ICONO[b.nota]}
@@ -95,7 +95,7 @@ type Trozo =
   | { tipo: "suelto"; b: BloqueGuia; conTitulo: boolean }
   | { tipo: "parte"; titulo: string; cuerpo: BloqueGuia[] };
 
-/** Agrupa: cada «Parte N · …» / «Opción A · …» recoge los bloques que le siguen hasta el próximo subtítulo. */
+/** Groups: each "Part N · …" / "Option A · …" gathers the blocks that follow it until the next subtitle. */
 function trozosDeGuia(bloques: BloqueGuia[]): Trozo[] {
   const res: Trozo[] = [];
   let i = 0;
@@ -125,9 +125,9 @@ export function CuerpoGuia({
   etiquetaCerrar = "Cerrar todas",
 }: {
   parrafos: readonly string[];
-  /** Título de la lista de pasos cuando no la antecede un subtítulo propio (p. ej. «Paso a paso»). */
+  /** Title of the step list when no subtitle of its own precedes it (e.g. "Step by step"). */
   etiquetaPasos: string;
-  /** Nivel de los subtítulos: 2 en la página de un tutorial; 3 dentro de una tarjeta de la Ayuda (que ya lleva su h2). */
+  /** Level of the subtitles: 2 on a tutorial's page; 3 inside a Help card (which already carries its h2). */
   nivel?: 2 | 3;
   etiquetaAbrir?: string;
   etiquetaCerrar?: string;

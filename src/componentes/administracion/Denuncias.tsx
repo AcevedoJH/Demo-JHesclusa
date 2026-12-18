@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Pantalla «Denuncias» (BE-17; doc 11 §8, DSA art. 16): los avisos de contenido ilícito que envía cualquier persona
- * desde el formulario público. Las abiertas salen primero, con los avisos de abuso sexual infantil arriba y las más
- * antiguas antes (el plazo corre desde la recepción). Cada una pasa de «Recibida» a «En revisión» y se cierra como
- * «Resuelta» o «Rechazada» con una DECISIÓN MOTIVADA, que se comunica a quien avisó si dejó correo (art. 16.5).
+ * "Reports" screen (DSA art. 16): the notices of unlawful content anybody sends
+ * from the public form. Open ones come first, with child-sexual-abuse notices on top and the oldest
+ * before (the deadline runs from receipt). Each goes from "Received" to "Under review" and is closed as
+ * "Resolved" or "Rejected" with a REASONED DECISION, which is communicated to the reporter if they left an email (art. 16.5).
  */
 import { useEffect, useState } from "react";
 import { useCuando } from "@/componentes/panel/useCuando";
@@ -164,7 +164,7 @@ function Detalle({
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
   const d = denuncia;
-  // «Solo ver»: puede leerla, pero decidir y responder pide «ver y gestionar» (el servidor lo exige igualmente).
+  // "View only": they can read it, but deciding and replying requires "view and manage" (the server demands it anyway).
   const yo = useUsuarioActual();
   const puedeDecidir = !!yo && cumple(yo, "moderation_manage");
 

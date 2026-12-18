@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Preferencias → Accesibilidad (punto 7, 2026-12-15): menos animaciones, contraste alto, tamaño del texto y densidad.
- * Se guarda en la cuenta al cambiar y se aplica al momento a toda la pantalla (`fijarAccesibilidad`: atributos
- * `data-*` en <html> que lee `tokens.css`). El resto del panel lo recupera al entrar (`SincronizarAspecto`).
+ * Preferences → Accessibility: fewer animations, high contrast, text size and density.
+ * It is stored on the account on changing and applied at once to the whole screen (`fijarAccesibilidad`: `data-*`
+ * attributes on <html> read by `tokens.css`). The rest of the panel recovers it on entering (`SincronizarAspecto`).
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -36,7 +36,7 @@ export function AjustesAccesibilidad() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando (los campos quedan desactivados hasta saber lo guardado).
+  // null = still loading (the fields stay disabled until what is stored is known).
   const [prefs, setPrefs] = useState<PreferenciasAccesibilidad | null>(null);
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export function AjustesAccesibilidad() {
 
   async function guardar(cambios: Partial<PreferenciasAccesibilidad>) {
     const anterior = prefs;
-    if (anterior) fijarAccesibilidad({ ...anterior, ...cambios }); // se ve ya, sin esperar al servidor
+    if (anterior) fijarAccesibilidad({ ...anterior, ...cambios }); // it is seen at once, without waiting for the server
     setPrefs((p) => (p ? { ...p, ...cambios } : p));
     try {
       const g = await datos.ajustes.guardar({ accesibilidad: cambios });

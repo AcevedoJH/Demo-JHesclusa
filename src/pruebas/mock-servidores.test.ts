@@ -1,4 +1,4 @@
-// Pruebas de las fuentes de ejemplo de servidores, tokens y catálogo (reglas del doc 12 y de la API del panel).
+// Tests of the sample sources of servers, tokens and catalogue (and the panel API's rules).
 import { describe, expect, it } from "vitest";
 import { crearFuenteCatalogoMock } from "@/datos/mock/catalogo";
 import { crearFuenteServidoresMock } from "@/datos/mock/servidores";
@@ -7,7 +7,7 @@ import type { SolicitudServidor } from "@/datos/tipos";
 
 const servidores = () => crearFuenteServidoresMock({ latenciaMs: 0 });
 
-/** Solicitud válida de partida; cada prueba cambia solo lo que quiere probar. */
+/** A valid request to start from; each test changes only what it wants to test. */
 const base: SolicitudServidor = {
   nombre: "Mi servidor",
   url: "https://mcp.otro-ejemplo.org/mcp",
@@ -65,10 +65,10 @@ describe("servidores de ejemplo", () => {
     const antes = await f.secciones();
     expect(antes[0]).toMatchObject({ categoria: "social", pendientes: 2 });
     expect(antes[0]?.servidores[0]).toMatchObject({ id: "s-instagram", pendientes: 2 });
-    // El externo de ejemplo es de la categoría «otros» y no tiene cola: sin contador.
+    // The sample external one is in the "others" category and has no queue: no counter.
     const otros = antes.find((x) => x.categoria === "otros");
     expect(otros?.pendientes).toBeNull();
-    // Desconectar el único de «social» hace desaparecer su sección.
+    // Disconnecting the only "social" one makes its section disappear.
     await f.desconectar("s-instagram");
     expect((await f.secciones()).some((x) => x.categoria === "social")).toBe(false);
   });
@@ -134,7 +134,7 @@ describe("servidores de ejemplo", () => {
 
   it("conectar comprueba que responde: un servidor caído no se deja conectar", async () => {
     const f = servidores();
-    await f.desconectar("s-ejemplo"); // el externo de ejemplo está sin conexión
+    await f.desconectar("s-ejemplo"); // the sample external one is offline
     await expect(f.conectar("s-ejemplo")).rejects.toMatchObject({ codigo: "servidor" });
     expect((await f.obtener("s-ejemplo")).conectado).toBe(false);
   });
@@ -182,8 +182,8 @@ describe("servidores de ejemplo", () => {
         { nombre: " " },
         { tokenAdmin: "corto" },
         { slug: "Mal Slug" },
-        { urlMcp: "http://mcp:3000" }, // sin su token
-        { urlMcp: "http://mcp:3000", tokenMcp: "a".repeat(40) }, // igual que el de administración
+        { urlMcp: "http://mcp:3000" }, // without its token
+        { urlMcp: "http://mcp:3000", tokenMcp: "a".repeat(40) }, // same as administration
       ])
         await expect(f.registrar(propio(mal)), JSON.stringify(mal)).rejects.toMatchObject({
           codigo: "validacion",
@@ -214,7 +214,7 @@ describe("servidores de ejemplo", () => {
       ["schedule_instagram_post", false],
       ["get_scheduled_post_status", true],
     ]);
-    // Lista vacía = ninguna; null = todas otra vez. La política de un servidor no afecta a la de otro.
+    // Empty list = none; null = all again. One server's policy does not affect another's.
     await f.fijarPoliticaHerramientas("s-instagram", []);
     expect((await f.herramientas("s-instagram")).every((h) => !h.permitida)).toBe(true);
     await f.fijarPoliticaHerramientas("s-instagram", null);
@@ -320,7 +320,7 @@ describe("tokens de gateway de ejemplo", () => {
     expect(creado.token).toMatch(/^jah_ejemplo_[0-9a-f]{32}$/);
     const lista = await f.listar();
     expect(lista[0]).toMatchObject({ nombre: "Mi portátil", estado: "active", ultimoUso: null });
-    // Ningún campo del registro contiene el valor del token.
+    // No field of the record contains the token's value.
     expect(JSON.stringify(lista)).not.toContain(creado.token);
   });
 

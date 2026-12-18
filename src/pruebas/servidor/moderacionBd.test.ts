@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-16 b1 (migración 0015): estado de cuenta, historial de medidas de SOLO AÑADIR y huellas de correos bloqueados.
-// Lo importante se prueba contra PostgreSQL de verdad (PGlite): las reglas las impone la BASE DE DATOS, no solo el código.
+// Account state, APPEND-ONLY history of measures and fingerprints of blocked emails (migration 0015).
+// What matters is tested against real PostgreSQL (PGlite): the rules are enforced by the DATABASE, not just the code.
 import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -19,7 +19,7 @@ let cerrar: () => Promise<void>;
 beforeEach(async () => ({ bd, cerrar } = await crearBdPrueba()));
 afterEach(() => cerrar());
 
-/** Drizzle envuelve el error de la base de datos («Failed query»): el motivo real está en `cause`. */
+/** Drizzle wraps the database error ("Failed query"): the real reason is in `cause`. */
 async function motivoDelRechazo(operacion: PromiseLike<unknown>): Promise<string> {
   try {
     await operacion;
@@ -65,15 +65,15 @@ describe("estado de la cuenta (tabla user)", () => {
   });
 
   it("estado y fecha de suspensión van SIEMPRE a la par (restricción de la base de datos)", async () => {
-    // «suspendida» sin fecha: el gateway (que mira la fecha) no la frenaría → se rechaza.
+    // "suspended" without a date: the gateway (which looks at the date) would not stop it → rejected.
     expect(await motivoDelRechazo(nuevaCuenta({ estado: "suspended" }))).toMatch(
       /user_estado_coherente/,
     );
-    // «activa» con fecha: el gateway la frenaría aunque la moderación la vea activa → se rechaza.
+    // "active" with a date: the gateway would stop it even though moderation sees it active → rejected.
     expect(await motivoDelRechazo(nuevaCuenta({ suspendidoEn: new Date() }))).toMatch(
       /user_estado_coherente/,
     );
-    // Las dos formas coherentes sí valen, también el bloqueo (que conserva la fecha).
+    // The two coherent shapes are valid, also the block (which keeps the date).
     await nuevaCuenta({
       id: "u2",
       email: "b@e.com",
@@ -120,18 +120,18 @@ describe("una cuenta suspendida o bloqueada es intocable para su dueño (migraci
   });
 
   it("quien tuvo ALGUNA penalización (aunque ya esté activa) no puede borrarse: solo el titular", async () => {
-    // Historial de una suspensión ya levantada: la cuenta está activa, pero NO se puede borrar por sí misma.
+    // History of a suspension already lifted: the account is active, but it can NOT be deleted on its own.
     await nuevaCuenta();
     await medida({ tipo: "suspend" });
     expect(await motivoDelRechazo(bd.delete(user).where(eq(user.id, "u1")))).toMatch(
       /solo el titular puede borrarla/,
     );
-    // Un aviso (penalización leve) vigente cuenta igual.
+    // A warning (mild penalty) in force counts the same.
     await bd.insert(user).values({ id: "u2", name: "Bea", email: "b@e.com", avisosN: 1 });
     expect(await motivoDelRechazo(bd.delete(user).where(eq(user.id, "u2")))).toMatch(
       /solo el titular puede borrarla/,
     );
-    // El titular (con la marca de moderación) sí puede, bajo su responsabilidad.
+    // The owner (with the moderation mark) can, under their responsibility.
     await bd.transaction(async (tx) => {
       await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
       await tx.delete(user).where(eq(user.id, "u2"));
@@ -199,7 +199,7 @@ describe("una cuenta suspendida o bloqueada es intocable para su dueño (migraci
     expect((await bd.select().from(user))[0].estado).toBe("suspended");
     await bd.transaction(async (tx) => {
       await tx.execute(sql`select set_config('jah.moderacion', 'on', true)`);
-      await tx.delete(user); // en cascada borra también su credencial
+      await tx.delete(user); // cascading also deletes their credential
     });
     expect(await bd.select().from(user)).toHaveLength(0);
     expect(await bd.select().from(account)).toHaveLength(0);
@@ -257,7 +257,7 @@ describe("historial de medidas (medidas_cuenta): solo añadir", () => {
     });
     const filas = await bd.select().from(medidasCuenta);
     expect(filas).toHaveLength(1);
-    // Solo queda la huella del correo, nunca el correo.
+    // Only the email's fingerprint remains, never the email.
     expect(filas[0].huellaCorreo).toBe("h1");
   });
 });
@@ -275,7 +275,7 @@ describe("huellas de correos bloqueados", () => {
 
 describe("migración 0015 sobre datos que ya existían", () => {
   it("una cuenta que ya tenía fecha de suspensión (0011) pasa a «suspended» sin romper la restricción", async () => {
-    // Base «antigua»: solo las migraciones hasta la 0014 (copia de la carpeta con el diario recortado).
+    // "Old" database: only the migrations up to 0014 (a copy of the folder with the journal trimmed).
     const tmp = mkdtempSync(join(tmpdir(), "mig-"));
     const cliente = new PGlite();
     try {
@@ -297,7 +297,7 @@ describe("migración 0015 sobre datos que ya existían", () => {
       await antigua.execute(sql`
         insert into "user" (id, name, email, rol, suspendido_en)
         values ('vieja', 'Vieja', 'vieja@e.com', 'user', now()), ('sana', 'Sana', 'sana@e.com', 'user', null)`);
-      // Ahora, la carpeta COMPLETA (con la 0015) sobre esa misma base.
+      // Now, the COMPLETE folder (with 0015) over that same database.
       await migrate(antigua, { migrationsFolder: CARPETA_MIGRACIONES });
       const filas = await antigua.execute(sql`select id, estado from "user" order by id`);
       expect(filas.rows).toEqual([

@@ -13,7 +13,7 @@ describe("formatoCuentaAtras", () => {
     [0, "0:00"],
     [7, "0:07"],
     [60, "1:00"],
-    [299.2, "5:00"], // hacia arriba
+    [299.2, "5:00"], // rounded up
     [300, "5:00"],
     [3599, "59:59"],
     [3600, "1:00:00"],
@@ -71,7 +71,7 @@ describe("bloqueo guardado en la pestaña", () => {
     sessionStorage.setItem("jah-bloqueo-login", JSON.stringify({ correo: 3, hasta: 20_000 }));
     expect(leerBloqueo(10_000)).toBeNull();
     guardarBloqueo({ correo: "a@b.com", hasta: 10_000 + 48 * 3600_000, intentos: null });
-    expect(leerBloqueo(10_000)).toBeNull(); // más de 24 h: no es un bloqueo nuestro
+    expect(leerBloqueo(10_000)).toBeNull(); // more than 24 h: it is not a block of ours
   });
   it("olvidarBloqueo lo quita", () => {
     guardarBloqueo({ correo: "a@b.com", hasta: 20_000, intentos: null });

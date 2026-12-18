@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-2: cambio de correo (`PATCH /me`, `/auth/email-change/confirm`, `/auth/email-change/revert`).
+// Email change (`PATCH /me`, `/auth/email-change/confirm`, `/auth/email-change/revert`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, cambiosCorreo, session, user } from "@/servidor/bd/esquema";
@@ -162,7 +162,7 @@ describe("confirmar desde el correo nuevo", () => {
     expect(tokenDe(aviso!).length).toBeGreaterThan(20);
     const otra = await anonimo.pedir("POST /auth/email-change/confirm", { token });
     expect([otra.status, otra.cuerpo.code]).toEqual([422, "invalid_token"]);
-    // Se entra con la nueva dirección y ya no con la antigua.
+    // One signs in with the new address and no longer with the old one.
     const c = new ClientePrueba(srv);
     expect((await c.pedir("POST /auth/login", { email: NUEVO, password: CLAVE })).status).toBe(200);
     expect(

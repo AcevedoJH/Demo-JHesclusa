@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Idioma de notificaciones (2026-12-11) y cuenta en las filas de «login fallido».
+// Notification language and the account in the "failed login" rows.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, user } from "@/servidor/bd/esquema";
@@ -67,7 +67,7 @@ describe("ajuste «idioma de notificaciones»", () => {
     let r = await c.pedir("PUT /me/settings", { notification_language: "en" });
     expect(r.cuerpo.notification_language).toBe("en");
     r = await c.pedir("PUT /me/settings", { trash_retention_days: 7 });
-    expect(r.cuerpo.notification_language).toBe("en"); // otros cambios no lo tocan
+    expect(r.cuerpo.notification_language).toBe("en"); // other changes do not touch it
     r = await c.pedir("PUT /me/settings", { notification_language: null });
     expect(r.cuerpo.notification_language).toBeNull();
     expect((await c.pedir("PUT /me/settings", { notification_language: "fr" })).status).toBe(422);
@@ -78,7 +78,7 @@ describe("ajuste «idioma de notificaciones»", () => {
     const fallar = (cabeceras: Record<string, string>) =>
       c.pedir("POST /auth/login", { email: CORREO_TITULAR, ...mala }, { cabeceras });
     const { Limitador } = await import("@/servidor/http/limitador");
-    // El aviso por correo sale desde los 10 fallos (bloqueo de 5 min): se «espera» el primer bloqueo con un reloj propio.
+    // The email notice goes out from 10 failures (5 min block): the first block is "waited out" with a clock of its own.
     const diez = async () => {
       let t = Date.now();
       srv.limitador = new Limitador(() => t);
@@ -88,9 +88,9 @@ describe("ajuste «idioma de notificaciones»", () => {
     };
     await diez();
     await esperarAvisosIntentos();
-    expect(buzon.at(-1)!.idioma).toBe("en"); // sin elegir: el de la pantalla
+    expect(buzon.at(-1)!.idioma).toBe("en"); // not chosen: the screen's
 
-    // Con preferencia «es» y pantalla en inglés: sale en español.
+    // With preference "es" and the screen in English: it goes out in Spanish.
     const [t] = await bd.select().from(user).where(eq(user.email, CORREO_TITULAR));
     const { ajustesUsuario } = await import("@/servidor/bd/esquema");
     await bd

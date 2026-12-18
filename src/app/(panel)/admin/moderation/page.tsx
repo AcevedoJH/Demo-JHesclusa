@@ -1,4 +1,4 @@
-/** Moderación: el titular y los administradores con el permiso de moderar (lo comprueba el marco del panel y, en cada petición, el servidor). */
+/** Moderation: the owner and administrators with the moderate permission (checked by the panel frame and, on each request, the server). */
 import { Moderacion } from "@/componentes/administracion/Moderacion";
 
 export default function PaginaModeracion() {

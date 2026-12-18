@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Pantalla «Usuarios» (SOLO el titular; doc 20 §3.10). Lista todas las cuentas por orden
- * alfabético, con buscador por nombre o correo y selector «Mostrar 10 / 20 / 50 / 200 / Todos».
- * Al final de la lista se puede «Mostrar más» o «Mostrar todos». «Gestionar» abre la ventana para
- * dar, cambiar o quitar el rol de administrador y su caducidad.
+ * "Users" screen (owner ONLY). It lists all accounts in alphabetical
+ * order, with search by name or email and a "Show 10 / 20 / 50 / 200 / All" selector.
+ * At the end of the list one can "Show more" or "Show all". "Manage" opens the window to
+ * give, change or remove the administrator role and its expiry.
  *
- * Privacidad: solo se ve quién es la persona, su rol y su última conexión; nunca lo que hace.
+ * Privacy: only who the person is, their role and their last connection are seen; never what they do.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { useEffect, useId, useState } from "react";
@@ -23,13 +23,13 @@ import { fechaEnZona } from "@/lib/fechas";
 import { ModalGestionarUsuario } from "./ModalGestionarUsuario";
 import { useTextoRol } from "./useTextoRol";
 
-/** Opciones del selector «Mostrar». */
+/** Options of the "Show" selector. */
 const TAMANOS = ["10", "20", "50", "200", "all"] as const;
 type Tamano = (typeof TAMANOS)[number];
 
 const DIA_MS = 86_400_000;
 
-/** Quita tildes y mayúsculas para que «alvaro» encuentre «Álvaro». */
+/** Strips accents and capitals so that "alvaro" finds "Álvaro". */
 const normalizar = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function Usuarios() {
@@ -41,10 +41,10 @@ export function Usuarios() {
   const [intento, setIntento] = useState(0);
   const [consulta, setConsulta] = useState("");
   const [tamano, setTamano] = useState<Tamano>("10");
-  // Cuántos se muestran; null = el tamaño elegido. «Mostrar más» lo aumenta; cambiar la búsqueda lo reinicia.
+  // How many are shown; null = the chosen size. "Show more" increases it; changing the search resets it.
   const [mostrarN, setMostrarN] = useState<number | null>(null);
   const [gestionando, setGestionando] = useState<UsuarioListado | null>(null);
-  // «Ahora» se fija al abrir la pantalla (los textos «hace…» no cambian solos).
+  // "Now" is fixed when the screen opens (the "… ago" texts do not change on their own).
   const [ahora] = useState(() => Date.now());
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function Usuarios() {
     };
   }, [datos, intento]);
 
-  /** «hoy», «hace 9 días», «hace 3 meses», «hace más de un año». */
+  /** "today", "9 days ago", "3 months ago", "more than a year ago". */
   function ultimaConexion(iso: string | null): string {
     if (iso === null) return t("usrNever");
     const dias = Math.max(0, Math.floor((ahora - Date.parse(iso)) / DIA_MS));
@@ -74,7 +74,7 @@ export function Usuarios() {
     return t("usrYearsAgo");
   }
 
-  /** Baja automática por inactividad: 12 meses después de la última conexión. */
+  /** Automatic deletion for inactivity: 12 months after the last connection. */
   function bajaPrevista(iso: string | null): string {
     if (iso === null) return "—";
     const fecha = new Date(Date.parse(iso));
@@ -83,7 +83,7 @@ export function Usuarios() {
   }
 
   const textoRol = useTextoRol();
-  // Quien solo puede VER ve «Ver» en lugar de «Gestionar» (la ventana es de consulta).
+  // Whoever can only VIEW sees "View" instead of "Manage" (the window is read-only).
   const yo = useUsuarioActual();
   const puedeGestionar = !!yo && cumple(yo, "users_manage");
 
@@ -106,7 +106,7 @@ export function Usuarios() {
     );
   }
 
-  // Filtro por nombre o correo (la lista ya viene en orden alfabético).
+  // Filter by name or email (the list already comes in alphabetical order).
   const q = normalizar(consulta.trim());
   const coinciden = usuarios.filter(
     (u) => q === "" || normalizar(u.nombre).includes(q) || normalizar(u.correo).includes(q),
@@ -192,7 +192,7 @@ export function Usuarios() {
                           : "usrSuspended",
                     )}
                   </Etiqueta>
-                  {/* Aviso (no medida): coincidencia de IP con una cuenta penalizada, sin revisar. */}
+                  {/* Notice (not a measure): IP match with a penalised account, not reviewed. */}
                   {u.senalesPendientes > 0 && (
                     <>
                       {" "}
@@ -201,7 +201,7 @@ export function Usuarios() {
                   )}
                 </td>
                 <td>
-                  {/* Cómo protege la cuenta: aplicación (factor fuerte) o código por correo (más débil). */}
+                  {/* How it protects the account: app (strong factor) or email code (weaker). */}
                   {u.metodo2FA === "totp" ? (
                     <Etiqueta estado="online">{t("usr2faApp")}</Etiqueta>
                   ) : u.metodo2FA === "email" ? (
@@ -212,7 +212,7 @@ export function Usuarios() {
                 </td>
                 <td className="muted">{ultimaConexion(u.ultimaConexion)}</td>
                 <td>
-                  {/* El titular no se modifica desde aquí. */}
+                  {/* The owner is not modified from here. */}
                   {u.rol !== "owner" && (
                     <Boton
                       pequeno
@@ -257,12 +257,12 @@ export function Usuarios() {
         usuario={gestionando}
         onCerrar={() => setGestionando(null)}
         onGuardado={(guardado) => {
-          // Se sustituye la cuenta en la lista y se cierra la ventana.
+          // The account is replaced in the list and the window closes.
           setUsuarios((lista) => lista?.map((u) => (u.id === guardado.id ? guardado : u)) ?? lista);
           setGestionando(null);
         }}
         onMedida={(id, res) => {
-          // Borrada: sale de la lista y se cierra la ficha. Si no, se actualizan estado y avisos.
+          // Deleted: it leaves the list and the profile closes. Otherwise state and notices are updated.
           if (res.estado === "deleted") {
             setUsuarios((lista) => lista?.filter((u) => u.id !== id) ?? lista);
             setGestionando(null);

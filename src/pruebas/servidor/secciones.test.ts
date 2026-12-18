@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Secciones del menú por categoría (BE-8, ADR-029/030): solo con servidores conectados y con sus contadores.
+// Menu sections by category: only with connected servers and with their counters.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { servidoresMcp, user } from "@/servidor/bd/esquema";
@@ -60,7 +60,7 @@ describe("down_since (desde cuándo está caído)", () => {
   it("un servidor que no responde lo lleva (en las secciones y en su ficha) y uno que responde, a null", async () => {
     const c = await entrar();
     const antes = Date.now();
-    await mcp1.cerrar(); // deja de responder: la comprobación de salud lo marca «sin conexión» y anota desde cuándo
+    await mcp1.cerrar(); // it stops responding: the health check marks it "offline" and notes since when
     const secc = await c.pedir("GET /sections");
     const servidores = secc.cuerpo.items[0].servers as {
       id: string;
@@ -102,7 +102,7 @@ describe("GET /sections", () => {
     expect(social.servers.map((s: { pending_approval: number }) => s.pending_approval)).toEqual([
       2, 1,
     ]);
-    // Nunca direcciones internas ni tokens.
+    // Never internal addresses or tokens.
     expect(JSON.stringify(r.cuerpo)).not.toContain(mcp1.url);
     expect(JSON.stringify(r.cuerpo)).not.toContain(TOKEN_ADMIN_PRUEBA);
   });

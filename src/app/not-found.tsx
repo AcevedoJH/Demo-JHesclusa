@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Página 404 propia (dirección que no existe o que ha cambiado): con la cabecera y el pie del sitio y enlaces a las
- * zonas principales, para que quien llega desde un enlace roto no se quede sin salida.
+ * Our own 404 page (an address that does not exist or has changed): with the site's header and footer and links to the
+ * main areas, so whoever arrives from a broken link is not left without a way out.
  */
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { SalidasPublicas } from "@/componentes/estructura/SalidasPublicas";

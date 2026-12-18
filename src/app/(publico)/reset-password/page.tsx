@@ -1,4 +1,4 @@
-/** Elegir la contraseña nueva desde el enlace del correo. useSearchParams exige un «Suspense» alrededor (norma de Next.js). */
+/** Choose the new password from the email link. useSearchParams requires a "Suspense" around it (Next.js rule). */
 import { Suspense } from "react";
 import { RestablecerClave } from "@/componentes/pantallas/RestablecerClave";
 

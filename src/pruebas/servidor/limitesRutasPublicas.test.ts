@@ -1,7 +1,7 @@
 // @vitest-environment node
-// BE-18 · revisión de abuso de las RUTAS PÚBLICAS: ninguna debe poder usarse sin tope desde una misma IP.
-// Cada ruta se bombardea con peticiones erróneas desde UNA IP y debe acabar respondiendo 429 en pocas peticiones.
-// Si alguien añade una ruta pública nueva sin límite (o la quita de la lista), esta prueba lo dice.
+// Abuse review of the PUBLIC ROUTES: none must be usable without a cap from a single IP.
+// Each route is bombarded with wrong requests from ONE IP and must end up answering 429 within a few requests.
+// If someone adds a new public route without a limit (or removes it from the list), this test says so.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ClaveRuta } from "@/servidor/http/rutas";
 import type { Servidor } from "@/servidor/http/contexto";
@@ -18,9 +18,9 @@ afterEach(async () => {
 });
 
 const TOKEN = "a".repeat(40);
-/** Cuerpos con la FORMA correcta pero valores falsos (la ruta los procesa y los rechaza: eso es lo que cuenta). */
+/** Bodies with the right SHAPE but false values (the route processes and rejects them: that is what counts). */
 const CASOS: [ClaveRuta, (i: number) => unknown, number][] = [
-  // [ruta, cuerpo, tope de peticiones tras el que debe haber salido ya un 429]
+  // [route, body, request cap after which a 429 must already have come out]
   ["POST /auth/login", (i) => ({ email: `nadie${i}@ejemplo.com`, password: "incorrecta-1" }), 40],
   ["POST /auth/login/2fa", () => ({ code: "123456" }), 40],
   ["POST /auth/invitation/validate", () => ({ token: TOKEN }), 40],

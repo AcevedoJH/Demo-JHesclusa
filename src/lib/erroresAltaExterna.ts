@@ -1,13 +1,13 @@
 /**
- * Del error del alta de un servidor EXTERNO al texto que ve la persona (BE-6, 6.4). El servidor da un
- * `motivo` estable (`ip_literal`, `token_rejected`…); aquí se elige la frase. Sin motivo conocido → `null`
- * y la pantalla usa su mensaje general.
+ * From the error of registering an EXTERNAL server to the text the person sees. The server gives a stable
+ * `motivo` (`ip_literal`, `token_rejected`…); here the sentence is chosen. No known reason → `null`
+ * and the screen uses its general message.
  */
 import { ErrorFuente } from "@/datos/errores";
 import type { ClaveTexto } from "@/i18n/es";
 
 const POR_MOTIVO: Record<string, ClaveTexto> = {
-  // Dirección no permitida (anti-SSRF)
+  // Address not allowed (anti-SSRF)
   esquema_no_permitido: "extErrScheme",
   ip_literal: "extErrIp",
   host_interno: "extErrInternal",
@@ -19,7 +19,7 @@ const POR_MOTIVO: Record<string, ClaveTexto> = {
   url_invalida: "extErrInvalidUrl",
   url_demasiado_larga: "extErrInvalidUrl",
   redireccion_no_permitida: "extErrRedirect",
-  // La comprobación del servidor
+  // The server's check
   token_rejected: "extErrToken",
   unreachable: "extErrUnreachable",
   not_mcp: "extErrNotMcp",
@@ -28,7 +28,7 @@ const POR_MOTIVO: Record<string, ClaveTexto> = {
   tools_too_large: "extErrTools",
   invalid_tool_name: "extErrTools",
   duplicate_tool_name: "extErrTools",
-  // Declaración y límites
+  // Declaration and limits
   declaration_outdated: "extErrOutdated",
   declaration_mismatch: "extErrOutdated",
   declaration_unknown: "extErrOutdated",
@@ -37,7 +37,7 @@ const POR_MOTIVO: Record<string, ClaveTexto> = {
 
 export function claveErrorAltaExterna(err: unknown): ClaveTexto | null {
   if (!(err instanceof ErrorFuente)) return null;
-  if (err.codigo === "estado") return null; // ya existe, conflicto…: lo trata la pantalla
+  if (err.codigo === "estado") return null; // already exists, conflict…: handled by the screen
   const motivo = err.detalle.motivo;
   return motivo !== undefined ? (POR_MOTIVO[motivo] ?? null) : null;
 }

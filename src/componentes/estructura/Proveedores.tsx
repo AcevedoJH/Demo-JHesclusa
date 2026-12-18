@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Agrupa los «proveedores» globales (preferencias, avisos, fuente de datos y sesión) en un solo componente
- * de cliente, para que el diseño raíz (que se ejecuta en el servidor) los use fácilmente.
+ * Groups the global "providers" (preferences, notices, data source and session) in a single client
+ * component, so the root layout (which runs on the server) can use them easily.
  */
 import type { ReactNode } from "react";
 import { ProveedorPreferencias } from "@/i18n/proveedor";
@@ -18,9 +18,9 @@ export function Proveedores({
   usuarioInicial,
 }: {
   children: ReactNode;
-  /** Solo pruebas: persona que ya tiene la sesión abierta. */
+  /** Tests only: person who already has the session open. */
   usuarioInicial?: Usuario;
-  /** Fuente de datos a usar (las pruebas inyectan la suya; por defecto, la de esta compilación). */
+  /** Data source to use (tests inject their own; by default, this build's). */
   fuente?: FuenteDatos;
 }) {
   return (

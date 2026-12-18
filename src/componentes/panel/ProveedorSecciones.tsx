@@ -1,24 +1,24 @@
 "use client";
 
 /**
- * Secciones del menú (BE-8, ADR-029 y ADR-030).
+ * Menu sections.
  *
- * Idea en una frase: el menú lateral ya no tiene «Bandeja» fija; tiene UNA sección por categoría de servidor
- * (Redes sociales, Correo…), y solo aparece si la persona tiene en ella algún servidor conectado.
+ * Idea in one sentence: the sidebar no longer has a fixed "Inbox"; it has ONE section per server category
+ * (Social networks, Email…), and it only appears if the person has some connected server in it.
  *
- * Este proveedor hace tres cosas, y el resto del panel solo tiene que preguntarle:
- *   1. Carga las secciones del servidor (`GET /sections`) y las vuelve a pedir cuando algo puede haber cambiado
- *      (al volver a la pestaña, o cuando una pantalla llama a `recargar`: conectar, desconectar, eliminar…).
- *   2. Recuerda qué servidor eligió la persona en cada sección (el «selector de arriba», ADR-030).
- *   3. Resuelve cuál es el servidor elegido: el recordado si todavía existe y, si no, el primero de la lista.
+ * This provider does three things, and the rest of the panel only has to ask it:
+ *   1. It loads the sections from the server (`GET /sections`) and asks again when something may have changed
+ *      (on returning to the tab, or when a screen calls `recargar`: connect, disconnect, delete…).
+ *   2. It remembers which server the person chose in each section (the "selector at the top").
+ *   3. It resolves which server is chosen: the remembered one if it still exists and, if not, the first on the list.
  *
- * «Recordar» usa el almacenamiento del navegador (localStorage): es una comodidad de ESTE navegador, no un dato
- * de la cuenta, así que el servidor recordado no pasa por el servidor. Lo que sí es de la cuenta es SI se recuerda
- * (`preferences.inbox.remember_server`, por defecto sí): apagado, cada visita empieza por el primer servidor.
+ * "Remembering" uses browser storage (localStorage): it is a convenience of THIS browser, not account
+ * data, so the remembered server does not go through the server. What does belong to the account is WHETHER it is remembered
+ * (`preferences.inbox.remember_server`, yes by default): off, each visit starts with the first server.
  *
- * Servidor favorito (punto 13, 2026-12-16): también es de la cuenta (`preferences.inbox.favorite_server`). Si está en
- * la sección, es con el que se abre en cada visita (por encima de lo recordado; lo elegido en esta visita manda sobre
- * todo). Si ya no existe o no está en esa sección, se ignora sin más.
+ * Favourite server: it also belongs to the account (`preferences.inbox.favorite_server`). If it is in
+ * the section, it is the one opened on each visit (above what is remembered; what was chosen in this visit beats
+ * everything). If it no longer exists or is not in that section, it is simply ignored.
  */
 import {
   createContext,
@@ -35,19 +35,19 @@ import type { CategoriaServidor } from "@/lib/categoriasServidor";
 import { claveServidorElegido, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 
 interface ValorSecciones {
-  /** Secciones con servidores conectados, en el orden fijo de las categorías. */
+  /** Sections with connected servers, in the fixed order of the categories. */
   secciones: SeccionServidores[];
-  /** `true` hasta que llega la primera respuesta. */
+  /** `true` until the first response arrives. */
   cargando: boolean;
-  /** El servidor elegido en una categoría (o `null` si esa sección no existe). */
+  /** The server chosen in a category (or `null` if that section does not exist). */
   elegido(categoria: CategoriaServidor): ServidorDeSeccion | null;
-  /** Id del servidor favorito de la cuenta, o `null`. */
+  /** Id of the account's favourite server, or `null`. */
   favorito: string | null;
-  /** Marca (o quita con `null`) el servidor favorito en la cuenta. Falla si no se puede guardar. */
+  /** Marks (or removes with `null`) the favourite server on the account. Fails if it cannot be saved. */
   marcarFavorito(idServidor: string | null): Promise<void>;
-  /** Cambia el servidor de una sección y lo recuerda en este navegador. */
+  /** Changes a section's server and remembers it in this browser. */
   elegir(categoria: CategoriaServidor, idServidor: string): void;
-  /** Vuelve a pedir las secciones (tras conectar, desconectar, añadir o eliminar un servidor). */
+  /** Asks for the sections again (after connecting, disconnecting, adding or deleting a server). */
   recargar(): void;
 }
 
@@ -57,12 +57,12 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
   const datos = useDatos();
   const [secciones, setSecciones] = useState<SeccionServidores[]>([]);
   const [cargando, setCargando] = useState(true);
-  // Lo que la persona eligió en esta visita: { social: "id-del-servidor" }. Lo guardado de visitas anteriores
-  // se lee bajo demanda en `elegido`, así no hace falta leer el almacenamiento antes de tiempo.
+  // What the person chose in this visit: { social: "server-id" }. What was stored from earlier visits
+  // is read on demand in `elegido`, so storage need not be read ahead of time.
   const [elecciones, setElecciones] = useState<Partial<Record<CategoriaServidor, string>>>({});
-  // Cada vez que cambia este número se vuelven a pedir las secciones.
+  // Each time this number changes the sections are requested again.
   const [recarga, setRecarga] = useState(0);
-  // ¿Recordar el último servidor elegido? Es una preferencia de la cuenta (Preferencias → Bandeja, punto 8).
+  // Remember the last server chosen? It is an account preference (Preferences → Inbox).
   const [recordar, setRecordar] = useState(true);
   const [favorito, setFavorito] = useState<string | null>(null);
 
@@ -90,7 +90,7 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
         setSecciones(lista);
         setCargando(false);
       })
-      // Si falla (sin red, por ejemplo) se conserva lo que había: el menú no debe vaciarse por un fallo puntual.
+      // If it fails (no network, for example) what there was is kept: the menu must not empty because of a one-off failure.
       .catch(() => {
         if (activo) setCargando(false);
       });
@@ -99,7 +99,7 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
     };
   }, [datos, recarga]);
 
-  // Al volver a la pestaña se refrescan: así se ven los cambios hechos desde otro dispositivo o por el agente.
+  // On returning to the tab they are refreshed: so changes made from another device or by the agent are seen.
   useEffect(() => {
     const alVolver = () => {
       if (document.visibilityState === "visible") setRecarga((n) => n + 1);
@@ -130,8 +130,8 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
     (categoria: CategoriaServidor): ServidorDeSeccion | null => {
       const seccion = secciones.find((s) => s.categoria === categoria);
       if (!seccion) return null;
-      // Orden de preferencia: lo elegido en esta visita → el favorito (si está en la sección) → lo recordado → el
-      // primero de la lista (ADR-030, punto 4; favorito: punto 13).
+      // Order of preference: what was chosen in this visit → the favourite (if in the section) → what is remembered → the
+      // first on the list.
       const delFavorito = seccion.servidores.find((s) => s.id === favorito)?.id ?? null;
       const candidato =
         elecciones[categoria] ??
@@ -149,7 +149,7 @@ export function ProveedorSecciones({ children }: { children: ReactNode }) {
   return <ContextoSecciones.Provider value={valor}>{children}</ContextoSecciones.Provider>;
 }
 
-/** Acceso a las secciones desde cualquier componente del panel. */
+/** Access to the sections from any panel component. */
 export function useSecciones(): ValorSecciones {
   const contexto = useContext(ContextoSecciones);
   if (!contexto) throw new Error("useSecciones debe usarse dentro de <ProveedorSecciones>");
@@ -157,17 +157,17 @@ export function useSecciones(): ValorSecciones {
 }
 
 /**
- * Igual que `useSecciones`, pero devuelve `null` si no hay proveedor. Lo usa la bandeja para funcionar también
- * sola (en pruebas y en pantallas sin menú), como hacía antes de que existieran las secciones.
+ * Same as `useSecciones`, but it returns `null` if there is no provider. The inbox uses it to work also
+ * on its own (in tests and on screens without a menu), as it did before sections existed.
  */
 export function useSeccionesOpcional(): ValorSecciones | null {
   return useContext(ContextoSecciones);
 }
 
 /**
- * Devuelve la función que vuelve a pedir las secciones (o una que no hace nada si no hay proveedor). Se llama
- * después de cualquier cambio que pueda alterar el menú: conectar, desconectar, añadir, eliminar o cambiar la
- * categoría de un servidor.
+ * Returns the function that asks for the sections again (or one that does nothing if there is no provider). It is called
+ * after any change that may alter the menu: connect, disconnect, add, delete or change a server's
+ * category.
  */
 export function useRecargarSecciones(): () => void {
   const secciones = useContext(ContextoSecciones);

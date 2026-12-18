@@ -1,7 +1,7 @@
 /**
- * Del error de la fuente de datos al texto que ve la persona. Las pantallas tratan primero los códigos
- * que les atañen (versión, contraseña, límite…); lo que queda cae aquí, para no decir «no se ha podido»
- * cuando en realidad no hay conexión, ha caducado la sesión o el servidor está saturado.
+ * From the data source's error to the text the person sees. Screens handle first the codes
+ * that concern them (version, password, limit…); what is left falls here, so as not to say "could not be done"
+ * when in fact there is no connection, the session expired or the server is overloaded.
  */
 import { ErrorFuente } from "@/datos/errores";
 import type { ClaveTexto } from "./es";

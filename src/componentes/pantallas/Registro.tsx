@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * Pantalla de REGISTRO con invitación (doc 23 §2; maqueta «registro»).
+ * SIGN-UP screen with an invitation.
  *
- * Cómo funciona:
- *  1. La persona llega desde el enlace del correo: /register?i=<token>. El token se guarda
- *     en memoria y se QUITA de la barra de direcciones (para que no quede en el historial).
- *  2. Con el token, el servidor devuelve el correo invitado y el campo queda fijado.
- *  3. Debe escribir el código de invitación (que le dio el titular por otro canal), su
- *     contraseña, su fecha de nacimiento y marcar dos casillas (edad y términos).
- *  4. El servidor lo comprueba todo junto. Si algo de la invitación falla, el mensaje es
- *     siempre el mismo; tras 5 intentos fallidos la invitación se bloquea.
- * Las validaciones de aquí solo avisan rápido; el servidor repite todas.
+ * How it works:
+ *  1. The person arrives from the email link: /register?i=<token>. The token is kept
+ *     in memory and REMOVED from the address bar (so it does not stay in the history).
+ *  2. With the token, the server returns the invited email and the field is fixed.
+ *  3. They must type the invitation code (which the owner gave them through another channel), their
+ *     password, their date of birth and tick two checkboxes (age and terms).
+ *  4. The server checks everything together. If anything about the invitation fails, the message is
+ *     always the same; after 5 failed attempts the invitation is blocked.
+ * The validations here only warn quickly; the server repeats them all.
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -36,34 +36,34 @@ import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
 import { REGISTRO_CON_PROVEEDOR } from "@/configuracion/sitio";
 import type { IdentidadSocial } from "@/datos/tipos";
 
-/** Un error mostrado al usuario: la clave del texto y, a veces, los intentos que quedan. */
+/** An error shown to the user: the text key and, sometimes, the attempts left. */
 interface ErrorFormulario {
   clave: ClaveTexto;
   intentosRestantes?: number | null;
 }
 
-/** Nombre visible de cada proveedor. */
+/** Visible name of each provider. */
 const NOMBRE_PROVEEDOR = { google: "Google", microsoft: "Microsoft", github: "GitHub" } as const;
 
-/** ¿El correo que probó el proveedor es el de la invitación? (Sin correo fijado todavía, se da por bueno.) */
+/** Is the email the provider proved the invitation's? (With no email fixed yet, it is accepted.) */
 function coincide(probado: string | null, escrito: string, fijado: boolean): boolean {
   if (!probado) return false;
   return !fijado || probado.toLowerCase() === escrito.trim().toLowerCase();
 }
 
-// El token de la invitación se quita de la barra de direcciones; al ir al proveedor y volver se perdería. Se guarda
-// SOLO en esta pestaña (sessionStorage) justo antes de salir y se borra en cuanto se usa.
+// The invitation token is removed from the address bar; on going to the provider and back it would be lost. It is stored
+// ONLY in this tab (sessionStorage) right before leaving and is deleted as soon as it is used.
 const CLAVE_TOKEN_REGISTRO = "jah-registro-i";
 function guardarToken(token: string | null) {
   try {
     if (token) sessionStorage.setItem(CLAVE_TOKEN_REGISTRO, token);
   } catch {
-    /* sin almacenamiento: habrá que abrir otra vez el enlace de la invitación */
+    /* no storage: the invitation link will have to be opened again */
   }
 }
 function leerTokenGuardado(): string | null {
   try {
-    // No se borra aquí (React puede llamar dos veces al inicializar el estado): se borra al usarlo, en el efecto.
+    // It is not deleted here (React may call state initialisation twice): it is deleted on use, in the effect.
     return sessionStorage.getItem(CLAVE_TOKEN_REGISTRO);
   } catch {
     return null;
@@ -77,18 +77,18 @@ export function Registro() {
   const router = useRouter();
   const parametros = useSearchParams();
 
-  // Token del enlace de invitación. Se lee UNA vez al abrir la pantalla (valor inicial del estado)
-  // y se conserva aunque luego se quite de la dirección.
-  // Si se vuelve de un proveedor (`?social=`), el token se guardó en esta pestaña antes de salir (ver `guardarToken`).
+  // Invitation link token. It is read ONCE on opening the screen (initial state value)
+  // and kept even if it is later removed from the address.
+  // If one returns from a provider (`?social=`), the token was stored in this tab before leaving (see `guardarToken`).
   const [token] = useState<string | null>(() => parametros.get("i") ?? leerTokenGuardado());
-  // Vuelta del proveedor: o el id del proveedor (identidad confirmada) o el motivo de un fallo.
+  // Return from the provider: either the provider id (identity confirmed) or the reason for a failure.
   const retorno = useRetornoSocial();
   const mensajeRetorno = mensajeSocial(retorno);
   const [identidad, setIdentidad] = useState<IdentidadSocial | null>(null);
-  // Indica si el componente sigue en pantalla (para no actualizar estado ya desmontado).
+  // Indicates whether the component is still on screen (so as not to update already unmounted state).
   const montado = useRef(true);
 
-  // Campos del formulario.
+  // Form fields.
   const [codigo, setCodigo] = useState("");
   const [correo, setCorreo] = useState("");
   const [correoFijado, setCorreoFijado] = useState(false);
@@ -101,12 +101,12 @@ export function Registro() {
   const [nombreCompleto, setNombreCompleto] = useState("");
   const [declaraIdentidad, setDeclaraIdentidad] = useState(false);
 
-  // Estado de la pantalla.
+  // Screen state.
   const [error, setError] = useState<ErrorFormulario | null>(null);
   const [bloqueada, setBloqueada] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
-  // Marca cuándo el componente sigue en pantalla, para no actualizar estado ya desmontado.
+  // Marks when the component is still on screen, so as not to update already unmounted state.
   useEffect(() => {
     montado.current = true;
     return () => {
@@ -114,14 +114,14 @@ export function Registro() {
     };
   }, []);
 
-  // Al llegar desde el enlace: quitar el token de la dirección y pedir el correo invitado.
+  // On arriving from the link: remove the token from the address and ask for the invited email.
   useEffect(() => {
     if (!token) return;
-    window.history.replaceState(null, "", "/register"); // el token ya no queda visible en la URL
+    window.history.replaceState(null, "", "/register"); // the token is no longer visible in the URL
     try {
       sessionStorage.removeItem(CLAVE_TOKEN_REGISTRO);
     } catch {
-      /* nada que borrar */
+      /* nothing to delete */
     }
     datos.acceso.consultarInvitacion(token).then((invitacion) => {
       if (montado.current && invitacion) {
@@ -131,7 +131,7 @@ export function Registro() {
     });
   }, [token, datos]);
 
-  // Tras confirmar la identidad con un proveedor: se pide al servidor lo que demostró (correo) para enseñarlo.
+  // After confirming identity with a provider: the server is asked for what it proved (email) to show it.
   useEffect(() => {
     if (!esProveedorSocial(retorno)) return;
     let vivo = true;
@@ -149,7 +149,7 @@ export function Registro() {
     setError(null);
     if (bloqueada) return setError({ clave: "regErrLocked" });
 
-    // Comprobaciones rápidas del formulario (el servidor las repite).
+    // Quick form checks (the server repeats them).
     const edad = calcularEdad(nacimiento);
     if (!correoValido(correo) || !claveValida(clave) || clave !== clave2 || edad === null) {
       return setError({ clave: "regErrFields" });
@@ -202,7 +202,7 @@ export function Registro() {
           <h1 className="login-titulo">{t("regTitle")}</h1>
           <p className="muted small login-sub">{t("regSub")}</p>
 
-          {/* Sin el enlace de invitación no se puede completar el registro: se explica. */}
+          {/* Without the invitation link sign-up cannot be completed: it is explained. */}
           {!token && !correoFijado && <Alerta tipo="info">{t("regNoLink")}</Alerta>}
           {mensajeRetorno && <Alerta tipo={mensajeRetorno.tipo}>{t(mensajeRetorno.clave)}</Alerta>}
           {identidad && (

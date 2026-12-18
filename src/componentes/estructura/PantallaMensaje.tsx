@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pantalla sencilla con marca, un título, un texto y botones (404, error inesperado…).
- * Mantiene el marco visual de las pantallas de acceso: preferencias y pie legal.
+ * Simple screen with brand, a title, a text and buttons (404, unexpected error…).
+ * It keeps the visual frame of the sign-in screens: preferences and legal footer.
  */
 import type { ReactNode } from "react";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
@@ -13,7 +13,7 @@ import { Preferencias } from "@/componentes/estructura/Preferencias";
 interface Props {
   titulo: string;
   texto: string;
-  /** Botones o enlaces de la parte inferior. */
+  /** Buttons or links at the bottom. */
   acciones?: ReactNode;
 }
 

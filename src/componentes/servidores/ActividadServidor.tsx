@@ -1,6 +1,6 @@
 "use client";
 
-/** Pestaña «Actividad» de un servidor: lo que han hecho los agentes por el gateway, lo más reciente primero. */
+/** A server's "Activity" tab: what agents have done through the gateway, most recent first. */
 import { useCallback, useEffect, useState } from "react";
 import { Boton } from "@/componentes/ui/Boton";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
@@ -68,7 +68,7 @@ export function ActividadServidor({ servidor }: { servidor: ServidorMcp }) {
       </p>
     );
 
-  /** Traduce los valores conocidos; los que no, se muestran tal cual los dio el servidor. */
+  /** Translates known values; unknown ones are shown as the server gave them. */
   const texto = (prefijo: string, valor: string) => {
     const clave = `${prefijo}_${valor}` as ClaveTexto;
     return t(clave) === clave ? valor : t(clave);

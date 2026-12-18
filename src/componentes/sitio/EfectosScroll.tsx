@@ -1,24 +1,24 @@
 "use client";
 
 /**
- * Efectos de scroll de la portada SOLO EN MÓVIL (≤ 800 px) y sin «menos movimiento» (doc 35, 17/12):
+ * Home-page scroll effects ON MOBILE ONLY (≤ 800 px) and without "less motion":
  *
- *  - `useHojaFijada`: «Hoja de ruta». La sección se queda fija y el scroll avanza las tarjetas una a una, como una
- *    cadena atada a la línea: la actual al frente (sus puntos van apareciendo, con una pausa al terminar), las que pasan
- *    se alejan en túnel y las de abajo suben. Al llegar la última, la página sigue.
- *  - `usePilaTarjetas`: «Qué incluye». La sección se fija y las tarjetas llegan una a una desde abajo, torcidas, y se
- *    posan unas sobre otras formando una pila.
+ *  - `useHojaFijada`: "Roadmap". The section stays pinned and scrolling advances the cards one by one, like a
+ *    chain tied to the line: the current one at the front (its points appear, with a pause at the end), those that pass
+ *    move away in a tunnel and those below rise. On reaching the last one, the page continues.
+ *  - `usePilaTarjetas`: "What it includes". The section is pinned and the cards arrive one by one from below, tilted, and
+ *    settle on top of each other forming a stack.
  *
- * Cómo se reparten el trabajo (como el resto de adornos de la portada):
- *  - El JSX (Portada.tsx) trae SIEMPRE las envolturas `pista` > `escena` (en escritorio no hacen nada: `display:
- *    contents`). Aquí no se mueve ni se crea ningún nodo; React sigue siendo dueño del DOM.
- *  - Estos hooks solo ponen clases y estilos en línea (la posición de cada tarjeta) en cada scroll, y lo deshacen
- *    todo al salir de móvil, al activar «menos movimiento» o al desmontar.
- *  - Las cuentas (línea de tiempo, qué tarjeta toca, ángulos…) están en `lib/apilado.ts`, que sí se prueba.
+ * How the work is shared (like the rest of the home page's decorations):
+ *  - The JSX (Portada.tsx) ALWAYS brings the `pista` > `escena` wrappers (on desktop they do nothing: `display:
+ *    contents`). Here no node is moved or created; React stays the owner of the DOM.
+ *  - These hooks only set classes and inline styles (each card's position) on each scroll, and undo
+ *    everything on leaving mobile, enabling "less motion" or unmounting.
+ *  - The calculations (timeline, which card is due, angles…) are in `lib/apilado.ts`, which is tested.
  *
- * REGLA de accesibilidad: no se oculta nada al lector de pantalla (solo se mueve y se desvanece). La opción
- * «menos movimiento» de la web (`data-motion="reduce"`) y la del sistema desmontan el efecto: la portada queda como
- * en escritorio, todo a la vista.
+ * Accessibility RULE: nothing is hidden from the screen reader (it is only moved and faded). The web's "less motion"
+ * option (`data-motion="reduce"`) and the system's unmount the effect: the home page stays as
+ * on desktop, everything in view.
  */
 import { useEffect, type RefObject } from "react";
 import {
@@ -36,11 +36,11 @@ import {
 const MOVIL = "(max-width: 800px)";
 const SIN_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
-/** Separación entre tarjetas de la cadena de la hoja de ruta (px) y sitio de la tarjeta al frente (px). */
+/** Spacing between roadmap chain cards (px) and the front card's place (px). */
 const HUECO = 22;
 const SITIO = 64;
 
-/** Alto que ocupa la cabecera fija del sitio (0 si no es fija): la escena se fija justo debajo. */
+/** Height taken by the site's fixed header (0 if not fixed): the scene is pinned right below. */
 function alturaCabecera(): number {
   const cab = document.querySelector<HTMLElement>(".sitio-cabecera");
   if (!cab) return 0;
@@ -50,7 +50,7 @@ function alturaCabecera(): number {
     : 0;
 }
 
-/** Suma de lo que ocupan (alto + márgenes) los hijos de `padre` salvo `salvo`. */
+/** Sum of what the children of `padre` take (height + margins) except `salvo`. */
 function altoDeLosDemas(padre: HTMLElement, salvo: Element): number {
   return Array.from(padre.children)
     .filter((e) => e !== salvo)
@@ -63,8 +63,8 @@ function altoDeLosDemas(padre: HTMLElement, salvo: Element): number {
 }
 
 /**
- * Monta el efecto solo mientras haya móvil y movimiento; lo desmonta si deja de haberlo. Devuelve la limpieza.
- * (Sin `matchMedia`, como en las pruebas con jsdom, no hace nada.)
+ * Mounts the effect only while there is mobile and motion; unmounts it if that stops. Returns the cleanup.
+ * (Without `matchMedia`, as in jsdom tests, it does nothing.)
  */
 function mientrasHayMovimientoMovil(montar: () => () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
@@ -82,7 +82,7 @@ function mientrasHayMovimientoMovil(montar: () => () => void): () => void {
   };
   movil.addEventListener?.("change", revisar);
   quieto.addEventListener?.("change", revisar);
-  const observador = new MutationObserver(revisar); // «menos movimiento» de la web: <html data-motion>
+  const observador = new MutationObserver(revisar); // the web's "less motion": <html data-motion>
   observador.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["data-motion"],
@@ -97,15 +97,15 @@ function mientrasHayMovimientoMovil(montar: () => () => void): () => void {
 }
 
 /**
- * Pone en línea `rAF` el cálculo (como mucho uno por fotograma) y lo engancha a scroll y resize.
+ * Runs the calculation in `rAF` (at most one per frame) and hooks it to scroll and resize.
  *
- * OJO con el móvil real: al hacer scroll, la barra de direcciones del navegador se esconde (al bajar) y vuelve a
- * salir (al subir), y cada vez cambia `innerHeight` unas decenas de píxeles y salta `resize`. Si en cada uno de esos
- * avisos se volviera a medir, el alto de las pistas (que es «varias pantallas», así que cambia centenares de píxeles)
- * se movería bajo los pies de quien hace scroll y la página saltaría (en producción llevaba al visitante de golpe a
- * mitad de la hoja de ruta al subir desde el final). Por eso un resize que solo cambia el alto en menos de un 25 %
- * y no cambia el ancho se IGNORA: la pista conserva la medida con la que se montó. Giro de pantalla, cambio de
- * tamaño real o carga de fuentes sí vuelven a medir.
+ * CAREFUL on a real phone: on scrolling, the browser's address bar hides (going down) and comes back
+ * out (going up), and each time `innerHeight` changes by a few tens of pixels and `resize` fires. If on each of those
+ * events it were measured again, the tracks' height (which is "several screens", so it changes by hundreds of pixels)
+ * would move under the feet of whoever scrolls and the page would jump (in production it took the visitor suddenly to
+ * the middle of the roadmap on scrolling up from the end). That is why a resize that only changes the height by less than 25 %
+ * and does not change the width is IGNORED: the track keeps the measure it was mounted with. Screen rotation, a real
+ * size change or font loading do measure again.
  */
 function enganchar(medir: () => void, calcular: () => void): () => void {
   let pendiente = false;
@@ -133,7 +133,7 @@ function enganchar(medir: () => void, calcular: () => void): () => void {
   };
   window.addEventListener("scroll", pedir, { passive: true });
   window.addEventListener("resize", redimensionar);
-  // Las fuentes web cambian el alto de los textos: se vuelve a medir cuando están listas.
+  // Web fonts change the texts' height: it is measured again when they are ready.
   void document.fonts?.ready.then(remedir);
   calcular();
   return () => {
@@ -143,17 +143,17 @@ function enganchar(medir: () => void, calcular: () => void): () => void {
 }
 
 /**
- * Progreso «solo hacia delante» (18/12): la animación se reproduce al BAJAR y no se deshace al SUBIR.
+ * "Forward only" progress: the animation plays on SCROLLING DOWN and is not undone on SCROLLING UP.
  *
- * - Al bajar, el progreso es el de la posición del scroll (como siempre).
- * - Al subir un poco, la escena se queda congelada en lo más lejos que llegó (sin desenvolver nada y sin gastar
- *   cálculo en cada fotograma).
- * - Si se sube más de `UMBRAL_SUBIDA` px seguidos estando la escena fijada, se REINICIA: el scroll salta al principio
- *   de la pista (la escena está fijada, así que en pantalla no se mueve nada de sitio; solo vuelven las tarjetas a su
- *   estado inicial) y el visitante sigue subiendo con normalidad. Al volver a bajar, la animación empieza de cero.
- * - Si se sale por arriba de la pista, también queda reiniciada.
+ * - Going down, the progress is that of the scroll position (as always).
+ * - Going up a little, the scene stays frozen at the furthest it reached (unwrapping nothing and spending no
+ *   calculation on each frame).
+ * - If one scrolls up more than `UMBRAL_SUBIDA` px in a row with the scene pinned, it RESETS: the scroll jumps to the start
+ *   of the track (the scene is pinned, so nothing moves place on screen; only the cards return to their
+ *   initial state) and the visitor keeps scrolling up normally. On scrolling down again, the animation starts from scratch.
+ * - If it leaves through the top of the track, it is also reset.
  *
- * `origen` es el `top` de la pista en pantalla cuando el progreso vale 0; `total`, cuántas pantallas dura.
+ * `origen` is the track's `top` on screen when progress is 0; `total`, how many screens it lasts.
  */
 const UMBRAL_SUBIDA = 80;
 
@@ -162,7 +162,7 @@ function crearAvance(pista: HTMLElement) {
   let ultimaY = window.scrollY;
   let subida = 0;
   return {
-    /** Devuelve el progreso (en pantallas) que toca pintar ahora. */
+    /** Returns the progress (in screens) to paint now. */
     leer(origen: number, vh: number, total: number): number {
       const y = window.scrollY;
       const dy = y - ultimaY;
@@ -172,10 +172,10 @@ function crearAvance(pista: HTMLElement) {
       const top = pista.getBoundingClientRect().top;
       const bruto = (origen - top) / vh;
       if (bruto <= 0) {
-        maximo = 0; // fuera por arriba: reiniciada
+        maximo = 0; // out through the top: reset
         subida = 0;
       } else if (subida > UMBRAL_SUBIDA && maximo > 0 && bruto <= total + 0.001) {
-        // Fijada y subiendo: se vuelve al principio de la pista (misma imagen en pantalla, tarjetas reiniciadas).
+        // Pinned and going up: back to the start of the track (same image on screen, cards reset).
         maximo = 0;
         subida = 0;
         window.scrollTo({ top: y + (top - origen), behavior: "instant" });
@@ -188,7 +188,7 @@ function crearAvance(pista: HTMLElement) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------- */
-/* Hoja de ruta                                                                                                  */
+/* Roadmap */
 /* ------------------------------------------------------------------------------------------------------------- */
 
 function montarHoja(sec: HTMLElement): () => void {
@@ -208,12 +208,12 @@ function montarHoja(sec: HTMLElement): () => void {
   sec.classList.add("hoja-fijada");
 
   let arriba = 0;
-  let vh = window.innerHeight; // alto de pantalla con el que se midió (no se mueve con la barra del navegador)
+  let vh = window.innerHeight; // screen height it was measured with (it does not move with the browser bar)
   let areaH = 0;
-  let hNat: number[] = []; // alto de cada tarjeta con todos sus puntos
-  let cNat: number[] = []; // alto con los puntos cerrados (solo estado y título)
-  let pNat: number[][] = []; // alto natural de cada punto
-  let k: number[] = []; // reducción para que una tarjeta alta quepa en el área
+  let hNat: number[] = []; // height of each card with all its points
+  let cNat: number[] = []; // height with the points closed (state and title only)
+  let pNat: number[][] = []; // natural height of each point
+  let k: number[] = []; // reduction so a tall card fits in the area
   let ini: number[] = [];
   let total = 0;
 
@@ -233,7 +233,7 @@ function montarHoja(sec: HTMLElement): () => void {
     const alto = vh - arriba;
     pista.style.setProperty("--hoja-top", `${arriba}px`);
     pista.style.setProperty("--hoja-alto", `${alto}px`);
-    // El área de las tarjetas ocupa lo que queda de la escena bajo el título y la introducción.
+    // The cards' area takes what is left of the scene under the title and the introduction.
     areaH = Math.max(alto - altoDeLosDemas(escena, marco) - 8, 200);
     marco.style.height = `${areaH}px`;
     quitarEstiloPuntos();
@@ -247,25 +247,25 @@ function montarHoja(sec: HTMLElement): () => void {
     );
     cNat = fases.map((f) => f.offsetHeight);
     quitarEstiloPuntos();
-    k = hNat.map((h) => Math.min(1, (areaH - SITIO - 6) / h)); // una tarjeta más alta que el área se reduce
+    k = hNat.map((h) => Math.min(1, (areaH - SITIO - 6) / h)); // a card taller than the area is scaled down
     ultimo = -1;
     const t = lineaTiempoHoja(cuenta);
     ini = t.ini;
     total = t.total;
-    // La última tarjeta acaba con hueco debajo: se recorta para que la sección termine en su fondo.
+    // The last card ends with a gap below: it is trimmed so the section ends at its bottom.
     const hueco = Math.max(0, areaH - SITIO - hNat[N - 1] * k[N - 1] - 16);
     escena.style.marginBottom = `${-hueco}px`;
     pista.style.height = `${alto - hueco + total * vh}px`;
   };
 
   const avance = crearAvance(pista);
-  let ultimo = -1; // último progreso pintado (-1 = obliga a pintar, p. ej. tras volver a medir)
+  let ultimo = -1; // last progress painted (-1 = forces painting, e.g. after measuring again)
   const calcular = () => {
     const s = avance.leer(arriba, vh, total);
-    if (s === ultimo) return; // congelada (al subir) o sin cambios: no se toca nada
+    if (s === ultimo) return; // frozen (going up) or unchanged: nothing is touched
     ultimo = s;
     const { p, lee } = posicionHoja(s, cuenta, ini);
-    // 1) Puntos de cada tarjeta y su altura real ahora (cerrada + lo ya revelado).
+    // 1) Each card's points and its real height now (closed + what is already revealed).
     const hAct = fases.map((_, i) => {
       const ls = puntos[i];
       const d = p - i;
@@ -283,8 +283,8 @@ function montarHoja(sec: HTMLElement): () => void {
       });
       return (cNat[i] + (hNat[i] - cNat[i]) * (w ? wv / w : 1)) * k[i];
     });
-    // 2) La cadena: desde la tarjeta al frente (i0) hacia abajo, cada una a continuación de la anterior; entre dos
-    //    posiciones enteras de `p` se interpola (las de abajo suben y la de al frente se va).
+    // 2) The chain: from the front card (i0) downwards, each following the previous one; between two
+    //    whole positions of `p` it is interpolated (those below rise and the front one leaves).
     const i0 = Math.min(Math.floor(p + 1e-6), N - 1);
     const f0 = p - i0;
     const ypos = (i: number, j: number) => {
@@ -300,7 +300,7 @@ function montarHoja(sec: HTMLElement): () => void {
       let o = 1;
       let b = 0;
       if (i >= i0) {
-        // al frente o esperando debajo
+        // at the front or waiting below
         if (i === i0) {
           y = SITIO - 26 * f0;
           escala = k[i] * Math.pow(0.8, f0);
@@ -312,13 +312,13 @@ function montarHoja(sec: HTMLElement): () => void {
           y = ya + (yb - ya) * f0;
         }
       } else {
-        // ya pasó: se aleja en túnel hacia su nodo, que está en la línea
+        // already passed: it moves away in a tunnel towards its node, which is on the line
         escala = k[i] * Math.pow(0.8, d);
         y = SITIO - 26 * d;
         o = Math.max(1 - d * 0.33, 0);
         b = Math.min(d, 3) * 1.1;
       }
-      // Fondo opaco desde que está a punto de llegar (d = -0,5) hasta que acaba de salir su texto (d = 0).
+      // Opaque background from when it is about to arrive (d = -0.5) until its text has just left (d = 0).
       const q = d < 0 ? lim((d + 0.9) / 0.4) : lim(1 - d / 0.6);
       f.style.setProperty("--hoja-fondo", `${(82 + 18 * q).toFixed(1)}%`);
       f.style.transform = `translateY(${y.toFixed(1)}px) scale(${escala.toFixed(3)})`;
@@ -326,7 +326,7 @@ function montarHoja(sec: HTMLElement): () => void {
       f.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : "";
       f.style.visibility = o <= 0.01 || y > areaH ? "hidden" : "visible";
       f.style.zIndex = String(i + 1);
-      // La línea llega hasta el fondo de la tarjeta más baja que se ve.
+      // The line reaches the bottom of the lowest card seen.
       if (o > 0.01 && y < areaH)
         fondo = Math.max(fondo, y + 34 * escala + (hAct[i] / k[i] - 34) * escala);
     });
@@ -344,13 +344,13 @@ function montarHoja(sec: HTMLElement): () => void {
     soga.style.height = "";
     fases.forEach((f) => {
       f.style.cssText = "";
-      f.classList.add("visible"); // por si `useRevelar` la dejó pendiente: al deshacer, que no quede oculta
+      f.classList.add("visible"); // in case `useRevelar` left it pending: on undoing, it must not stay hidden
     });
     quitarEstiloPuntos();
   };
 }
 
-/** Hoja de ruta fijada en móvil. `idioma` solo vuelve a montarla cuando cambia el texto (cambian las alturas). */
+/** Roadmap pinned on mobile. `idioma` only mounts it again when the text changes (the heights change). */
 export function useHojaFijada(seccion: RefObject<HTMLElement | null>, idioma: string) {
   useEffect(() => {
     const sec = seccion.current;
@@ -360,7 +360,7 @@ export function useHojaFijada(seccion: RefObject<HTMLElement | null>, idioma: st
 }
 
 /* ------------------------------------------------------------------------------------------------------------- */
-/* Pila de «Qué incluye»                                                                                         */
+/* "What it includes" stack */
 /* ------------------------------------------------------------------------------------------------------------- */
 
 function montarPila(sec: HTMLElement): () => void {
@@ -375,7 +375,7 @@ function montarPila(sec: HTMLElement): () => void {
 
   let arriba = 0;
   let topSticky = 0;
-  let vh = window.innerHeight; // alto de pantalla con el que se midió (ver `enganchar`)
+  let vh = window.innerHeight; // screen height it was measured with (see `enganchar`)
   let A = 0;
   const total = totalPila(N);
 
@@ -383,16 +383,16 @@ function montarPila(sec: HTMLElement): () => void {
     arriba = alturaCabecera();
     vh = window.innerHeight;
     const alto = vh - arriba;
-    sec.classList.remove("pila-fijada"); // medir en flujo normal
+    sec.classList.remove("pila-fijada"); // measure in normal flow
     const mayor = Math.max(...tarjetas.map((t) => t.offsetHeight));
     sec.classList.add("pila-fijada");
-    const sup = PILA.PASO * (N - 1) + 18; // sitio para las tarjetas que suben
+    const sup = PILA.PASO * (N - 1) + 18; // room for the cards that rise
     A = mayor + sup + 30;
     lista.style.setProperty("--pila-alto", `${A}px`);
     lista.style.setProperty("--pila-sup", `${sup}px`);
-    const cabeza = altoDeLosDemas(escena, lista); // onda + título
+    const cabeza = altoDeLosDemas(escena, lista); // wave + title
     const hEsc = cabeza + A;
-    // Se centra la PILA (no el conjunto con título y onda): su centro visual queda en el centro de la zona útil.
+    // The STACK is centred (not the set with title and wave): its visual centre sits at the centre of the usable area.
     const centroPila = (sup - PILA.PASO * (N - 1) + sup + mayor) / 2;
     topSticky = arriba + Math.max(0, alto / 2 - cabeza - centroPila);
     pista.style.setProperty("--pila-top", `${topSticky}px`);
@@ -416,13 +416,13 @@ function montarPila(sec: HTMLElement): () => void {
       let brillo = 1;
       let escala = 1;
       if (d < 0) {
-        // llega desde abajo, girando hacia su ángulo
+        // arrives from below, turning to its angle
         const u = Math.min(-d, 1);
         y = (A + 40) * Math.pow(u, 1.15);
         giro += signo * 9 * u;
         x += signo * 36 * u;
       } else {
-        // posada: las anteriores suben un poco y se oscurecen un pelo, para que se vea el borde de la pila
+        // settled: the previous ones rise a little and darken slightly, so the stack's edge is seen
         y = -PILA.PASO * d;
         brillo = 1 - 0.035 * Math.min(d, 5);
         escala = 1 - 0.006 * Math.min(d, 5);
@@ -444,12 +444,12 @@ function montarPila(sec: HTMLElement): () => void {
     lista.style.cssText = "";
     tarjetas.forEach((t) => {
       t.style.cssText = "";
-      t.classList.add("visible"); // por si `useRevelar` la dejó pendiente: al deshacer, que no quede oculta
+      t.classList.add("visible"); // in case `useRevelar` left it pending: on undoing, it must not stay hidden
     });
   };
 }
 
-/** Pila de tarjetas de «Qué incluye» en móvil. `idioma` vuelve a montarla cuando cambia el texto. */
+/** Stack of "What it includes" cards on mobile. `idioma` mounts it again when the text changes. */
 export function usePilaTarjetas(seccion: RefObject<HTMLElement | null>, idioma: string) {
   useEffect(() => {
     const sec = seccion.current;
@@ -459,21 +459,21 @@ export function usePilaTarjetas(seccion: RefObject<HTMLElement | null>, idioma: 
 }
 
 /* ------------------------------------------------------------------------------------------------------------- */
-/* Volver al mismo punto                                                                                         */
+/* Back to the same point */
 /* ------------------------------------------------------------------------------------------------------------- */
 
 const CLAVE_POSICION = "jah-scroll-portada";
 
 /**
- * Si alguien se para en una tarjeta de «Qué incluye», pulsa «Más información» y vuelve atrás, tiene que reaparecer en
- * ESE punto de la animación (no en el principio de la portada).
+ * If someone stops at a "What it includes" card, presses "More information" and goes back, it must reappear at
+ * THAT point of the animation (not at the start of the home page).
  *
- * Normalmente ya lo hace el navegador / el enrutador de Next al restaurar el scroll (se comprobó en Chrome, tanto con
- * navegación interna como con carga completa). Pero las pistas de los efectos de arriba son MUY largas y su alto lo
- * pone JavaScript al montar: un navegador que restaure el scroll antes de eso (Safari, Firefox en algunos casos) lo
- * recortaría al final de la página, que entonces es más corta. Por eso, además, se recuerda la posición y, solo al
- * recargar o volver con el historial, se reaplica durante los primeros segundos si el navegador se quedó corto y el
- * usuario aún no ha tocado nada. No hace nada en escritorio (no hay pistas largas) ni en las pruebas (jsdom).
+ * Normally the browser / Next's router already does this on restoring the scroll (verified in Chrome, with both
+ * internal navigation and full load). But the effects' tracks above are VERY long and their height is set
+ * by JavaScript on mounting: a browser that restores the scroll before that (Safari, Firefox in some cases) would
+ * clip it to the end of the page, which is then shorter. That is why, in addition, the position is remembered and, only on
+ * reload or going back through the history, it is reapplied during the first seconds if the browser fell short and the
+ * user has not yet touched anything. It does nothing on desktop (no long tracks) nor in tests (jsdom).
  */
 export function useRecordarPosicion() {
   useEffect(() => {
@@ -482,7 +482,7 @@ export function useRecordarPosicion() {
     try {
       guardado = Number(sessionStorage.getItem(CLAVE_POSICION)) || 0;
     } catch {
-      return; // sin almacenamiento (modo privado estricto): se confía en el navegador
+      return; // no storage (strict private mode): the browser is trusted
     }
     let pendiente = false;
     const guardar = () => {
@@ -494,7 +494,7 @@ export function useRecordarPosicion() {
         try {
           sessionStorage.setItem(CLAVE_POSICION, String(guardado));
         } catch {
-          /* sin almacenamiento: nada que hacer */
+          /* no storage: nothing to do */
         }
       });
     };
@@ -517,8 +517,8 @@ export function useRecordarPosicion() {
         );
       }
     }
-    // Al volver/recargar, se empieza a recordar cuando ya ha pasado el intento de restaurar (si no, se pisaría lo
-    // guardado con el recorte del navegador).
+    // On going back/reloading, remembering starts once the restore attempt has passed (otherwise what was
+    // stored would be overwritten with the browser's clipped value).
     const empezar = window.setTimeout(
       () => window.addEventListener("scroll", guardar, { passive: true }),
       3000,

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Ventana de segunda confirmación («¿Seguro que quieres…?») con la casilla «No volver a mostrar
- * esta ventana». Al confirmar se entrega `noVolver` (true si la casilla estaba marcada) para que
- * quien la usa guarde la preferencia. Las acciones que NO se pueden deshacer no deben ofrecer la
- * casilla (`conCasilla={false}`): siempre piden confirmación.
- * El contenido vive dentro del Modal: al cerrarse, la casilla vuelve a estar sin marcar.
+ * Second-confirmation window ("Are you sure you want to…?") with the "Do not show
+ * this window again" checkbox. On confirming, `noVolver` is delivered (true if the checkbox was ticked) so
+ * whoever uses it stores the preference. Actions that CANNOT be undone must not offer the
+ * checkbox (`conCasilla={false}`): they always ask for confirmation.
+ * The content lives inside the Modal: on closing, the checkbox is unticked again.
  */
 import { useState, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
@@ -16,13 +16,13 @@ import { useTexto } from "@/i18n/proveedor";
 interface Props {
   abierto: boolean;
   titulo: string;
-  /** Texto del botón que confirma (p. ej. «Revocar»). */
+  /** Text of the button that confirms (e.g. "Revoke"). */
   textoAccion: string;
   onCerrar: () => void;
   onConfirmar: (noVolver: boolean) => void;
-  /** Deshabilita los botones mientras se hace la acción. */
+  /** Disables the buttons while the action is performed. */
   ocupado?: boolean;
-  /** Ofrece la casilla «No volver a mostrar esta ventana» (por defecto, sí). */
+  /** Offers the "Do not show this window again" checkbox (by default, yes). */
   conCasilla?: boolean;
   children: ReactNode;
 }

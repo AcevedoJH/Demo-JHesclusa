@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Buzón de avisos (BE-9 v2, ADR-032): condiciones, sincronización sin duplicados, visto, descartar y aislamiento.
+// Notice inbox: conditions, synchronisation without duplicates, seen, dismiss and isolation.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
 import { activarAlertaToken } from "@/servidor/ajustes/preferencias";
@@ -27,7 +27,7 @@ import {
   activarDosFactoresDelTitular,
 } from "./ayudasHttp";
 
-/* ---- Parte 1: las condiciones (función pura, sin base de datos) ---- */
+/* ---- Part 1: the conditions (pure function, no database) ---- */
 
 const AHORA = Date.parse("2026-12-04T12:00:00Z");
 const diasAtras = (n: number) => new Date(AHORA - n * 86_400_000).toISOString().slice(0, 10);
@@ -65,12 +65,12 @@ describe("condiciones de los avisos (lógica pura)", () => {
       ],
       preferencias: prefs,
     });
-    // Quedan ~5 días: con 7 de antelación avisa; con 3 no.
+    // ~5 days remain: with 7 of advance notice it warns; with 3 it does not.
     expect(claves(condicionesDe(entrada(55, 7)))).toEqual(["token_caducidad"]);
     expect(claves(condicionesDe(entrada(55, 3)))).toEqual([]);
-    // Sin antelación configurada en el servidor: nada.
+    // Without advance notice configured on the server: nothing.
     expect(claves(condicionesDe(entrada(58, null)))).toEqual([]);
-    // Preferencia apagada (defecto): nada, aunque el servidor tenga aviso.
+    // Preference off (default): nothing, even if the server has a notice.
     expect(
       claves(
         condicionesDe({
@@ -79,7 +79,7 @@ describe("condiciones de los avisos (lógica pura)", () => {
         }),
       ),
     ).toEqual([]);
-    // Vigencia propia (90 días): 85 días transcurridos → quedan 5.
+    // Own validity (90 days): 85 days elapsed → 5 remain.
     expect(claves(condicionesDe(entrada(85, 7, 90)))).toEqual(["token_caducidad"]);
     expect(claves(condicionesDe(entrada(55, 7, 90)))).toEqual([]);
   });
@@ -122,13 +122,13 @@ describe("condiciones de los avisos (lógica pura)", () => {
       muted_types: tipos as never,
       token_alerts: { instagram: true, gateway: false },
     });
-    // 2FA sin activar (warn): silenciado → no sale.
+    // 2FA not enabled (warn): silenced → it does not appear.
     const sin2fa = { dosFactores: false, servidores: [], ahora: AHORA };
     expect(claves(condicionesDe(sin2fa))).toEqual(["dos_factores"]);
     expect(
       claves(condicionesDe({ ...sin2fa, preferencias: silenciar(["two_factor_missing"]) })),
     ).toEqual([]);
-    // Token a punto de caducar: en warn se puede silenciar; en crítico (≤ 3 días) se ve siempre.
+    // Token about to expire: at warn it can be silenced; at critical (≤ 3 days) it is always seen.
     const tok = (dias: number) => ({
       dosFactores: true,
       ahora: AHORA,
@@ -217,11 +217,11 @@ describe("condiciones de los avisos (lógica pura)", () => {
       ahora: AHORA,
     });
     expect(claves(c)).toEqual(["servidor_offline:caido"]);
-    expect(c[0]?.datos).toEqual({ server_id: "caido", server_name: "Instagram" }); // sin hora conocida: sin `since`
+    expect(c[0]?.datos).toEqual({ server_id: "caido", server_name: "Instagram" }); // no known time: without `since`
   });
 });
 
-/* ---- Parte 2: la API con base de datos real (PGlite) ---- */
+/* ---- Part 2: the API with a real database (PGlite) ---- */
 
 let srv: Servidor;
 let bd: Bd;
@@ -244,8 +244,8 @@ beforeEach(async () => {
       tokenAdmin: TOKEN_ADMIN_PRUEBA,
     })
   ).id;
-  // Punto de partida limpio: el token lejos de caducar y el servidor «en línea y comprobado ahora». El 2FA se
-  // activa DESPUÉS de iniciar sesión (con 2FA el acceso pide un código): ver `entrarLimpio`.
+  // Clean starting point: the token far from expiring and the server "online and checked just now". 2FA is
+  // enabled AFTER signing in (with 2FA the sign-in asks for a code): see `entrarLimpio`.
   await bd
     .update(servidoresMcp)
     .set({
@@ -255,7 +255,7 @@ beforeEach(async () => {
       ultimaComprobacion: new Date(),
     })
     .where(eq(servidoresMcp.id, idServidor));
-  // La preferencia de avisar del token está apagada por defecto: estas pruebas la necesitan encendida.
+  // The token-notice preference is off by default: these tests need it on.
   await activarAlertaToken(bd, idTitular, "instagram");
 });
 afterEach(async () => {
@@ -270,7 +270,7 @@ async function entrar(): Promise<ClientePrueba> {
   ).toBe(200);
   return c;
 }
-/** Inicia sesión y, ya dentro, activa el 2FA: así no hay avisos de partida. */
+/** Signs in and, once inside, enables 2FA: this way there are no notices at the start. */
 async function entrarLimpio(): Promise<ClientePrueba> {
   const c = await entrar();
   await bd.update(user).set({ twoFactorEnabled: true });
@@ -340,7 +340,7 @@ describe("GET /notices", () => {
     const resueltos = await bd.select().from(avisos).where(eq(avisos.clave, "dos_factores"));
     expect(resueltos).toHaveLength(1);
     expect(resueltos[0]?.resueltoEn).not.toBeNull();
-    // Vuelve la condición.
+    // The condition returns.
     await sin2fa();
     const otra = await c.pedir("GET /notices");
     expect(otra.cuerpo.items).toHaveLength(1);
@@ -412,7 +412,7 @@ describe("POST /notices/:id/dismiss", () => {
     const r = await c.pedir("POST /notices/:id/dismiss", undefined, { params: { id } });
     expect(r.status).toBe(200);
     expect((await c.pedir("GET /notices")).cuerpo).toEqual({ items: [], unseen: 0 });
-    expect(await filasActivas()).toHaveLength(1); // sigue activo (descartado), no se duplica
+    expect(await filasActivas()).toHaveLength(1); // still active (dismissed), not duplicated
   });
 
   it("un id que no existe, mal formado o de otra persona da 404", async () => {
@@ -464,11 +464,11 @@ describe("POST /notices/:id/dismiss", () => {
   });
 });
 
-/* ---- Parte 3: tiempo real por la conexión de eventos (SSE) ---- */
+/* ---- Part 3: real time through the event connection (SSE) ---- */
 
 /**
- * Lector de eventos SSE que lee SIEMPRE en segundo plano y guarda lo que llega en una cola. (Esperar con un tiempo
- * límite encima de `reader.read()` perdería datos: una lectura abandonada se «come» el siguiente trozo.)
+ * SSE event reader that ALWAYS reads in the background and keeps what arrives in a queue. (Waiting with a time
+ * limit on top of `reader.read()` would lose data: an abandoned read "eats" the next chunk.)
  */
 class EventosEscuchados {
   private cola: { nombre: string; datos: string }[] = [];
@@ -483,11 +483,11 @@ class EventosEscuchados {
           this.cola.push(...analizador.empujar(dec.decode(value)));
         }
       } catch {
-        /* la conexión se cortó: se acabó */
+        /* the connection was cut: it is over */
       }
     })();
   }
-  /** Espera un evento con ese nombre (lo saca de la cola) o devuelve `null` si no llega a tiempo. */
+  /** Waits for an event with that name (taking it from the queue) or returns `null` if it does not arrive in time. */
   async esperar(nombre: string, ms = 3000) {
     const limite = Date.now() + ms;
     while (Date.now() < limite) {
@@ -518,7 +518,7 @@ describe("avisos en tiempo real (SSE)", () => {
     });
     expect(aviso).not.toHaveProperty("propietario");
 
-    // Una segunda revisión sin cambios no repite nada.
+    // A second review without changes repeats nothing.
     await sincronizarSuscritos(srv);
     expect(await eventos.esperar("notice.created", 600)).toBeNull();
 
@@ -551,7 +551,7 @@ describe("avisos en tiempo real (SSE)", () => {
   });
 
   it("los cambios que detecta GET /notices llegan también a las OTRAS pestañas", async () => {
-    // Las dos pestañas inician sesión ANTES de activar el 2FA (con 2FA el acceso pide un código).
+    // Both tabs sign in BEFORE enabling 2FA (with 2FA the sign-in asks for a code).
     const pestanaA = await entrar();
     const pestanaB = await entrar();
     await bd.update(user).set({ twoFactorEnabled: true });
@@ -570,7 +570,7 @@ describe("avisos en tiempo real (SSE)", () => {
   });
 });
 
-/* ---- Parte 3: token de administración del MCP multiuso (6.2d) ---- */
+/* ---- Part 3: administration token of the multipurpose MCP ---- */
 
 describe("avisos del token de administración del MCP (condiciones puras)", () => {
   const estado = (admin: Partial<EstadoMcp["admin_token"]> = {}): EstadoMcp => ({
@@ -675,7 +675,7 @@ describe("avisos del token de administración del MCP (con base de datos)", () =
   it("si el MCP está caído no hay aviso de rotación y el resultado se recuerda unos minutos", async () => {
     mf.forzar = { status: 500 };
     expect((await tipos()).filter((k) => k.startsWith("mcp_"))).toEqual([]);
-    mf.estadoToken.next_stale = true; // ya no se pregunta: está en la caché
+    mf.estadoToken.next_stale = true; // it is no longer asked: it is in the cache
     const antes = mf.peticiones.length;
     await tipos();
     expect(mf.peticiones.length).toBe(antes);

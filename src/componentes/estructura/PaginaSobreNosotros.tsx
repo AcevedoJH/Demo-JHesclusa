@@ -1,6 +1,6 @@
 "use client";
 
-/** Página pública «Sobre nosotros» (`/about`): contenido en contenido/paginasSitio.ts (los datos del titular, pendientes). */
+/** Public "About us" page (`/about`): content in contenido/paginasSitio.ts. */
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";
 import { TextoRico } from "@/componentes/estructura/TextoRico";
@@ -9,7 +9,7 @@ import { SOBRE_NOSOTROS as S } from "@/contenido/paginasSitio";
 import { TITULAR } from "@/configuracion/titular";
 import { usePreferencias } from "@/i18n/proveedor";
 
-/** Portafolio personal del titular: dominio raíz del subdominio de este sitio (solo se enseña en «Sobre nosotros»). */
+/** The owner's personal portfolio: root domain of this site's subdomain (only shown in "About us"). */
 const PORTAFOLIO = "https://acevedojavier.dev";
 
 export function PaginaSobreNosotros() {
@@ -19,7 +19,7 @@ export function PaginaSobreNosotros() {
       <Tarjeta relleno className="legal">
         <h1>{S.titulo[i]}</h1>
         <p className="muted">{S.intro[i]}</p>
-        {/* Mini tarjeta de presentación: los mismos datos que el aviso legal. */}
+        {/* Mini business card: the same data as the legal notice. */}
         <section aria-labelledby="sobre-quien" className="tarjeta-titular">
           <h2 id="sobre-quien">{S.tarjeta.titulo[i]}</h2>
           <p style={{ margin: "0 0 4px" }}>

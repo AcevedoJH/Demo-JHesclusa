@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Bandeja de aprobación guardada en la cuenta (punto 8): `preferences.inbox`.
+// Approval inbox stored in the account: `preferences.inbox`.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Servidor } from "@/servidor/http/contexto";
 import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";
@@ -59,7 +59,7 @@ describe("inbox", () => {
     const b = await c.pedir("PUT /me/settings", {
       preferences: { inbox: { sort: "created_asc" } },
     });
-    expect(b.cuerpo.preferences.inbox.favorite_server).toBe("srv-123"); // no tocarlo lo conserva
+    expect(b.cuerpo.preferences.inbox.favorite_server).toBe("srv-123"); // not touching it preserves it
     const d = await c.pedir("PUT /me/settings", {
       preferences: { inbox: { favorite_server: null } },
     });

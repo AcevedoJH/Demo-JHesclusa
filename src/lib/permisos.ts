@@ -1,17 +1,17 @@
 /**
- * Quién puede ver y usar qué en la administración (doc 20 §3.10).
- *  - El TITULAR (`owner`) puede todo.
- *  - Un ADMINISTRADOR delegado (`admin`) solo lo que el titular le concedió (`permisos`).
- *  - Un usuario normal no ve nada de administración.
- * IMPORTANTE: esto solo decide qué se MUESTRA. La comprobación real se hace siempre en el servidor
- * en cada petición (por eso ocultar un menú nunca es una protección por sí sola).
+ * Who can see and use what in administration.
+ *  - The OWNER (`owner`) can do everything.
+ *  - A delegated ADMINISTRATOR (`admin`) only what the owner granted (`permisos`).
+ *  - A normal user sees nothing of administration.
+ * IMPORTANT: this only decides what is SHOWN. The real check is always done on the server
+ * on every request (so hiding a menu is never protection by itself).
  */
 import type { PermisoAdmin, Usuario } from "@/datos/tipos";
 
-/** Lo que exige una pantalla: ser el titular o tener un permiso concreto. */
+/** What a screen requires: being the owner or having a specific permission. */
 export type Requisito = "owner" | PermisoAdmin;
 
-/** Todos los permisos, en orden canónico (el titular los tiene todos). */
+/** All permissions, in canonical order (the owner has them all). */
 export const PERMISOS_ADMIN: readonly PermisoAdmin[] = [
   "users_view",
   "users_manage",
@@ -21,14 +21,14 @@ export const PERMISOS_ADMIN: readonly PermisoAdmin[] = [
   "invitations_manage",
 ];
 
-/** Cada nivel alto incluye el bajo de su área. */
+/** Each high level includes the low one of its area. */
 const IMPLICA: Partial<Record<PermisoAdmin, PermisoAdmin>> = {
   users_manage: "users_view",
   moderation_manage: "moderation_view",
   invitations_manage: "invitations_send",
 };
 
-/** Añade lo implícito («gestionar» ⇒ el nivel bajo), sin repetidos y en orden canónico. */
+/** Adds what is implicit ("manage" ⇒ the low level), without repeats and in canonical order. */
 export function expandirPermisos(permisos: readonly PermisoAdmin[]): PermisoAdmin[] {
   const set = new Set<PermisoAdmin>();
   for (const p of permisos) {
@@ -45,7 +45,7 @@ export function cumple(usuario: Usuario, requisito: Requisito): boolean {
   return usuario.rol === "admin" && expandirPermisos(usuario.permisos).includes(requisito);
 }
 
-/** ¿Debe verse la sección «Administración» del menú? */
+/** Should the menu's "Administration" section be visible? */
 export function veAdministracion(usuario: Usuario): boolean {
   return usuario.rol === "owner" || (usuario.rol === "admin" && usuario.permisos.length > 0);
 }

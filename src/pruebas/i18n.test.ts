@@ -1,4 +1,4 @@
-// Pruebas del sistema de idiomas: que ES y EN estén completos y que traducir funcione.
+// Language system tests: that ES and EN are complete and that translating works.
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
 import { en } from "@/i18n/en";

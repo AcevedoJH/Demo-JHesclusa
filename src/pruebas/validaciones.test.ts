@@ -1,4 +1,4 @@
-// Pruebas de las validaciones de formulario.
+// Form validation tests.
 import { describe, expect, it } from "vitest";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
 

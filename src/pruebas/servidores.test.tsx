@@ -1,11 +1,11 @@
-// Pruebas de las pantallas de servidores, catálogo y ajustes (con las fuentes de datos de ejemplo).
+// Tests of the server, catalogue and settings screens (with the sample data sources).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
-// En las pruebas no hay enrutador real de Next.js.
-// El gateway ya no está detrás de Access; un test fuerza lo contrario para comprobar la rama del titular.
+// In tests there is no real Next.js router.
+// The gateway is no longer behind Access; a test forces the opposite to check the owner's branch.
 const flags = vi.hoisted(() => ({ acceso: false }));
 vi.mock("@/configuracion/sitio", async (original) => ({
   ...(await original<typeof import("@/configuracion/sitio")>()),
@@ -31,7 +31,7 @@ import { crearFuenteDatosMock } from "@/datos/mock";
 import { CODIGO_2FA_DEMO } from "@/datos/mock/cuenta";
 import { fijarPreferenciasHora, formatoHoraActual, zonaActual } from "@/lib/zonaHoraria";
 
-/** Envuelve la pantalla con los proveedores y fuentes de ejemplo sin pausas. */
+/** Wraps the screen with the providers and sample sources without pauses. */
 function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosMock(0)) {
   return render(
     <Proveedores>
@@ -42,7 +42,7 @@ function renderizar(pantalla: ReactNode, fuente: FuenteDatos = crearFuenteDatosM
   );
 }
 
-/** Fuente de ejemplo cuya cuenta YA tiene la verificación en dos pasos (necesaria para añadir un servidor externo). */
+/** Sample source whose account ALREADY has two-step verification (needed to add an external server). */
 async function fuenteCon2FA(): Promise<FuenteDatos> {
   const fuente = crearFuenteDatosMock(0);
   await fuente.cuenta.iniciarDosFactores("cualquiera");
@@ -62,7 +62,7 @@ describe("Servidores", () => {
   it("lista los servidores con su insignia de origen", async () => {
     renderizar(<Servidores />);
     const filas = await screen.findAllByRole("row");
-    expect(filas).toHaveLength(3); // cabecera + 2 servidores
+    expect(filas).toHaveLength(3); // header + 2 servers
     expect(within(filas[1]!).getByText("Plataforma")).toBeInTheDocument();
     expect(within(filas[2]!).getByText("Externo · declaración firmada")).toBeInTheDocument();
     expect(within(filas[1]!).getByText("/mcp/instagram")).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("Servidores", () => {
     expect(within(fila).queryByText("En línea")).not.toBeInTheDocument();
     expect(within(fila).queryByRole("button", { name: "Explorar" })).not.toBeInTheDocument();
     expect(within(fila).queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
-    // «Gestionar» sigue disponible: desde ahí se vuelve a conectar.
+    // "Manage" is still available: from there it is reconnected.
     expect(within(fila).getByRole("link", { name: "Gestionar" })).toBeInTheDocument();
   });
 
@@ -145,7 +145,7 @@ describe("Servidores", () => {
   it("se pueden abrir las herramientas de varios servidores (cada uno debajo) y cerrar cada una con su botón", async () => {
     const usuario = userEvent.setup();
     renderizar(<Servidores />);
-    // El segundo servidor está caído: tras dos reintentos vuelve a estar en línea.
+    // The second server is down: after two retries it is online again.
     await usuario.click(await screen.findByRole("button", { name: "Reintentar" }));
     await screen.findByText("Comprobación realizada");
     await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
@@ -160,7 +160,7 @@ describe("Servidores", () => {
       "Herramientas de «Instagram RecuperaFit»",
       "Herramientas de «Ejemplo genérico»",
     ]);
-    // Cerrar el primero deja el segundo abierto.
+    // Closing the first leaves the second open.
     await usuario.click(
       screen.getByRole("button", { name: "Cerrar las herramientas de «Instagram RecuperaFit»" }),
     );
@@ -267,12 +267,12 @@ describe("Servidores", () => {
   });
 
   describe("añadir un servidor externo (declaración de confianza)", () => {
-    /** Abre la ventana y devuelve sus elementos principales. */
+    /** Opens the window and returns its main elements. */
     async function abrir(usuario: ReturnType<typeof userEvent.setup>) {
       renderizar(<Servidores />, await fuenteCon2FA());
       await usuario.click(await screen.findByRole("button", { name: "+ Añadir servidor externo" }));
       const modal = await screen.findByRole("dialog", { name: "Añadir servidor MCP" });
-      // El formulario aparece cuando se confirma que la cuenta tiene 2FA.
+      // The form appears when it is confirmed that the account has 2FA.
       await within(modal).findByLabelText("Nombre");
       return {
         modal,
@@ -308,13 +308,13 @@ describe("Servidores", () => {
       const f = await abrir(usuario);
       expect(f.modal).toHaveTextContent("no procede de JHesclusa");
       expect(f.modal).toHaveTextContent("Tú eres responsable");
-      expect(f.casilla).not.toBeChecked(); // nunca premarcada
+      expect(f.casilla).not.toBeChecked(); // never pre-ticked
       expect(f.aceptar).toBeDisabled();
       await usuario.type(f.url, "https://mcp.otro-ejemplo.org/mcp");
-      expect(f.modal).toHaveTextContent("mcp.otro-ejemplo.org"); // la dirección se muestra destacada
+      expect(f.modal).toHaveTextContent("mcp.otro-ejemplo.org"); // the address is shown highlighted
       expect(f.aceptar).toBeDisabled();
       await usuario.click(f.casilla);
-      expect(f.aceptar).toBeDisabled(); // falta la contraseña
+      expect(f.aceptar).toBeDisabled(); // password missing
       await usuario.type(f.clave, "mi-contraseña");
       expect(f.aceptar).toBeEnabled();
     });
@@ -371,7 +371,7 @@ describe("Servidores", () => {
       expect(await within(f.modal).findByRole("alert")).toHaveTextContent(
         "No se pudo registrar la declaración",
       );
-      expect(screen.getAllByRole("row")).toHaveLength(3); // sigue habiendo solo 2 servidores (+ cabecera)
+      expect(screen.getAllByRole("row")).toHaveLength(3); // there are still only 2 servers (+ header)
     });
 
     it("exige nombre y token antes de guardar", async () => {
@@ -417,13 +417,13 @@ describe("Catálogo", () => {
       "Correo saliente",
       "Notas y recordatorios",
     ]);
-    // Los datos de la función se piden después, en la pestaña «Módulos» (no aquí).
+    // The function's data are asked for later, in the "Modules" tab (not here).
     expect(within(modal).queryByLabelText("Token de Instagram")).not.toBeInTheDocument();
     await usuario.selectOptions(lista, "Instagram");
     expect(modal).toHaveTextContent("schedule_instagram_post, get_scheduled_post_status");
     await usuario.selectOptions(lista, "Notas y recordatorios");
     expect(modal).toHaveTextContent("save_note, list_notes");
-    expect(crear).toBeDisabled(); // falta el nombre
+    expect(crear).toBeDisabled(); // name missing
     await usuario.type(within(modal).getByLabelText("Nombre del servidor"), "Tienda");
     expect(crear).toBeEnabled();
     await usuario.click(crear);
@@ -478,12 +478,12 @@ describe("Tokens y conexión: tokens de gateway", () => {
     await usuario.clear(nombre);
     await usuario.type(nombre, "Mi portátil nuevo");
     await usuario.click(within(modal).getByRole("button", { name: "Crear token" }));
-    // El valor sale en una ventana propia y solo ahí.
+    // The value appears in a window of its own and only there.
     const ventana = await screen.findByRole("dialog", { name: "Token creado" });
     const valor = within(ventana).getByTestId("token-nuevo").textContent ?? "";
     expect(valor).toMatch(/^jah_ejemplo_[0-9a-f]{32}$/);
     expect(within(ventana).getByText(/no se volverá a mostrar/)).toBeInTheDocument();
-    // Al cerrarla, el valor desaparece de la página y solo queda el registro (nombre, alcance, estado).
+    // On closing it, the value disappears from the page and only the record remains (name, scope, status).
     await usuario.click(within(ventana).getByRole("button", { name: "Ya lo he copiado" }));
     expect(screen.queryByTestId("token-nuevo")).toBeNull();
     expect(screen.queryByText(valor)).toBeNull();
@@ -503,7 +503,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["30 días", "3 meses", "6 meses", "12 meses", "No caduca", "Personalizado…"]);
-    // Personalizado: pide el número de días y no deja crear con uno que no vale.
+    // Custom: it asks for the number of days and does not allow creating with an invalid one.
     await usuario.selectOptions(caduca, "custom");
     const dias = within(modal).getByLabelText("Número de días");
     await usuario.type(dias, "0");
@@ -511,7 +511,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(within(modal).getByRole("button", { name: "Crear token" })).toBeDisabled();
     await usuario.clear(dias);
     await usuario.type(dias, "45");
-    // «Avísame»: aparece la antelación (3, 7, 14 o un mes).
+    // "Notify me": the advance notice appears (3, 7, 14 or a month).
     await usuario.click(within(modal).getByLabelText("Avísame cuando esté a punto de caducar"));
     const aviso = within(modal).getByLabelText("Antelación del aviso");
     expect(
@@ -541,12 +541,12 @@ describe("Tokens y conexión: tokens de gateway", () => {
 
     await usuario.keyboard("{Escape}");
     expect(screen.getByRole("dialog", { name: "Token creado" })).toBeInTheDocument();
-    // «Fuera» = el fondo oscuro que rodea a la ventana.
+    // "Outside" = the dark background surrounding the window.
     await usuario.pointer({ keys: "[MouseLeft]", target: ventana.parentElement as HTMLElement });
     expect(screen.getByRole("dialog", { name: "Token creado" })).toBeInTheDocument();
     expect(screen.getByTestId("token-nuevo")).toBeInTheDocument();
 
-    // La «X» de arriba a la derecha sí la cierra, y el valor desaparece.
+    // The "X" at the top right does close it, and the value disappears.
     await usuario.click(within(ventana).getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("dialog", { name: "Token creado" })).toBeNull();
     expect(screen.queryByTestId("token-nuevo")).toBeNull();
@@ -581,7 +581,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     const usuario = userEvent.setup();
     renderizar(<PaginaTokens />);
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
-    // Segunda confirmación: hay que confirmar en la ventana.
+    // Second confirmation: it must be confirmed in the window.
     const ventana = await screen.findByRole("dialog", { name: "Revocar token" });
     await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("Token revocado")).toBeInTheDocument();
@@ -591,12 +591,12 @@ describe("Tokens y conexión: tokens de gateway", () => {
   it("un token revocado se puede borrar de la lista; uno activo no tiene botón «Borrar»", async () => {
     const usuario = userEvent.setup();
     renderizar(<PaginaTokens />);
-    // Activo: solo «Revocar», nada de «Borrar».
+    // Active: only "Revoke", no "Delete".
     await usuario.click(await screen.findByRole("button", { name: /Revocar: Claude Code/ }));
     expect(screen.queryByRole("button", { name: /^Borrar: Claude Code/ })).not.toBeInTheDocument();
     const ventana = await screen.findByRole("dialog", { name: "Revocar token" });
     await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
-    // Revocado: aparece «Borrar»; al pulsarlo la fila desaparece.
+    // Revoked: "Delete" appears; pressing it removes the row.
     await usuario.click(await screen.findByRole("button", { name: /^Borrar: Claude Code/ }));
     expect(await screen.findByText("Token borrado")).toBeInTheDocument();
     expect(screen.queryByText("Claude Code", { selector: "b" })).not.toBeInTheDocument();
@@ -616,7 +616,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
       .getAllByRole("option")
       .map((o) => o.textContent);
     expect(nombres.length).toBeGreaterThan(0);
-    // Sin `<SLUG>` ni nada que teclear salvo el token: la dirección es la del servidor elegido.
+    // Without `<SLUG>` or anything to type except the token: the address is the chosen server's.
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent(/jhesclusa\.acevedojavier\.dev\/mcp\/[a-z0-9-]+ /);
     expect(comando.textContent ?? "").not.toContain("<SLUG>");
@@ -635,12 +635,12 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(comando).toHaveTextContent("--scope user");
     expect(comando.textContent ?? "").not.toContain("CF-Access");
     expect(comando.textContent ?? "").not.toContain("read -rs");
-    // Una persona normal no oye hablar de Cloudflare ni de Zero Trust.
+    // A normal person does not hear about Cloudflare or Zero Trust.
     expect(
       screen.getByText(/cambia <TOKEN> por el token que acabas de crear y ejecútalo/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Cloudflare|Zero Trust/i)).toBeNull();
-    // El sencillo avisa de que el token queda a la vista.
+    // The simple one warns that the token stays in view.
     expect(screen.getByText(/lleva el token escrito/)).toBeInTheDocument();
     expect(comando.textContent ?? "").not.toMatch(/jhes_|[0-9a-f]{32}/);
     expect(comando.textContent ?? "").not.toMatch(/ANTHROPIC|sk-ant/i);
@@ -659,7 +659,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
       screen.getByText(/no se ve en pantalla \(queda oculto por seguridad/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/lleva el token escrito/)).toBeNull();
-    // Se recuerda en este navegador: al volver a abrir la pantalla sigue elegido.
+    // It is remembered in this browser: on reopening the screen it stays chosen.
     unmount();
     renderizar(<PaginaTokens />);
     expect(await screen.findByLabelText("Tipo de comando")).toHaveValue("oculto");
@@ -674,7 +674,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Linux", "macOS", "Windows (PowerShell)", "Windows (Git Bash o WSL)"]);
-    // En el sencillo, el comando es igual en todos los sistemas y una línea lo explica.
+    // In the simple one, the command is the same on all systems and one line explains it.
     const sencillo = (await screen.findByText(/claude mcp add/)).textContent;
     expect(
       screen.getByText(/El comando sencillo es igual en todos los sistemas/),
@@ -706,7 +706,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
     expect(screen.getByText(/y los otros dos marcadores/)).toBeInTheDocument();
     expect(screen.queryByText(/Zero Trust/)).toBeNull();
-    // En el oculto, la terminal los pide uno a uno.
+    // In the hidden one, the terminal asks for them one by one.
     await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
     await waitFor(() => expect(comando).toHaveTextContent("read -rs JH_CF_SECRETO"));
     expect(comando).toHaveTextContent('"CF-Access-Client-Id: $JH_CF_ID"');
@@ -722,12 +722,12 @@ describe("Preferencias: avisos", () => {
     const caida = await screen.findByLabelText("Un servidor no responde");
     await waitFor(() => expect(caida).toBeEnabled());
     expect(caida).toBeChecked();
-    // Una persona normal no ve los avisos del titular.
+    // A normal person does not see the owner's notices.
     expect(screen.queryByLabelText(/servicio multiuso/)).toBeNull();
     await usuario.click(caida);
     expect(await screen.findByText("Preferencias de avisos guardadas")).toBeInTheDocument();
     expect(caida).not.toBeChecked();
-    // Caducidad de tokens: apagadas por defecto; con servidor y token de ejemplo se pueden activar.
+    // Token expiry: off by default; with a sample server and token they can be enabled.
     const tokIg = screen.getByLabelText(
       "Avisarme cuando el token de Instagram esté a punto de caducar",
     );
@@ -735,7 +735,7 @@ describe("Preferencias: avisos", () => {
     expect(tokIg).not.toBeChecked();
     await usuario.click(tokIg);
     await waitFor(() => expect(tokIg).toBeChecked());
-    // Correo de servidor caído: un interruptor (no una casilla); al apagarlo desaparece el desplegable de servidores.
+    // Server-down email: a switch (not a checkbox); turning it off removes the server dropdown.
     const correo = screen.getByRole("switch", {
       name: /Enviarme un correo si uno de mis servidores/,
     });
@@ -744,7 +744,7 @@ describe("Preferencias: avisos", () => {
     await usuario.click(correo);
     await waitFor(() => expect(correo).toHaveAttribute("aria-checked", "false"));
     expect(screen.queryByTestId("selector-servidores-caida")).toBeNull();
-    // Correo si falla una publicación: un interruptor (sin resumen diario), encendido por defecto.
+    // Email if a publication fails: a switch (without daily summary), on by default.
     const fallo = screen.getByRole("switch", {
       name: "Cuando falla una publicación o un envío, avisarme por correo",
     });
@@ -783,7 +783,7 @@ describe("Preferencias: avisos", () => {
       .filter((c) => c !== todos);
     expect(casillas.length).toBeGreaterThanOrEqual(2);
     casillas.forEach((c) => expect(c).toBeChecked());
-    // Quitar uno: pasa a una lista concreta.
+    // Removing one: it becomes a specific list.
     await usuario.click(casillas[0]!);
     await waitFor(async () =>
       expect((await fuente.ajustes.obtener()).avisos.correoServidorCaidoServidores).toHaveLength(
@@ -792,14 +792,14 @@ describe("Preferencias: avisos", () => {
     );
     expect(todos).not.toBeChecked();
     expect(within(panelSel).getByRole("button", { name: /de \d+ servidores/ })).toBeInTheDocument();
-    // Quitar todos menos uno y luego el último: no se deja (siempre al menos uno).
+    // Removing all but one and then the last: not allowed (always at least one).
     for (const c of casillas.slice(1, -1)) await usuario.click(c);
     const ultima = casillas.at(-1)!;
     await waitFor(() => expect(ultima).toBeChecked());
     await usuario.click(ultima);
     expect(await within(panelSel).findByText(/al menos un servidor/)).toBeInTheDocument();
     expect(ultima).toBeChecked();
-    // «Todos» vuelve al valor por defecto.
+    // "All" returns to the default value.
     await usuario.click(todos);
     await waitFor(async () =>
       expect((await fuente.ajustes.obtener()).avisos.correoServidorCaidoServidores).toBeNull(),

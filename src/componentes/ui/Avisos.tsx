@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Avisos emergentes («toast»). Cualquier componente puede mostrar uno con
- * const avisar = useAviso(); avisar("Texto"). Se anuncian con role="status"
- * para que los lectores de pantalla los lean sin interrumpir.
+ * Pop-up notices ("toast"). Any component can show one with
+ * const avisar = useAviso(); avisar("Text"). They are announced with role="status"
+ * so screen readers read them without interrupting.
  */
 import {
   createContext,
@@ -22,14 +22,14 @@ interface Aviso {
 
 const ContextoAvisos = createContext<((texto: string) => void) | null>(null);
 
-/** Duración de cada aviso en pantalla (milisegundos). */
+/** How long each notice stays on screen (milliseconds). */
 const DURACION_MS = 2600;
-let contador = 0; // genera identificadores únicos para cada aviso
+let contador = 0; // generates unique identifiers for each notice
 
 export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
-  // Temporizadores pendientes: se cancelan al desmontar para no tocar el estado de un componente que ya no existe
-  // (en las pruebas, un temporizador que salta con el navegador simulado ya cerrado da «window is not defined»).
+  // Pending timers: they are cancelled on unmounting so as not to touch the state of a component that no longer exists
+  // (in tests, a timer firing with the simulated browser already closed gives "window is not defined").
   const temporizadores = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   const avisar = useCallback((texto: string) => {
     const id = ++contador;
     setAvisos((actuales) => [...actuales, { id, texto }]);
-    // Pasado el tiempo, se quita ese aviso.
+    // After the time, that notice is removed.
     const t = setTimeout(() => {
       temporizadores.current.delete(t);
       setAvisos((actuales) => actuales.filter((a) => a.id !== id));
@@ -63,7 +63,7 @@ export function ProveedorAvisos({ children }: { children: ReactNode }) {
   );
 }
 
-/** Devuelve la función para mostrar un aviso. */
+/** Returns the function to show a notice. */
 export function useAviso() {
   const avisar = useContext(ContextoAvisos);
   if (!avisar) throw new Error("useAviso debe usarse dentro de <ProveedorAvisos>");

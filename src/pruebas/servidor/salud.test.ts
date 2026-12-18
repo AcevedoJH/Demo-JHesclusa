@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Salud de los servidores MCP (BE-5, paso 5.2): comprobar, guardar, repetir y comprobar a petición.
+// Health of the MCP servers: check, store, repeat and check on request.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { auditoria, servidoresMcp, user } from "@/servidor/bd/esquema";
@@ -79,12 +79,12 @@ describe("comprobarServidor", () => {
   });
 
   it("deja en la auditoría SOLO los cambios de estado (no la primera comprobación ni las repeticiones)", async () => {
-    await comprobarServidor(srv, await fila()); // primera: no hay estado anterior
-    await comprobarServidor(srv, await fila()); // sin cambio
+    await comprobarServidor(srv, await fila()); // first: there is no previous state
+    await comprobarServidor(srv, await fila()); // no change
     expect(await cambiosDeEstado()).toHaveLength(0);
     await mcp.cerrar();
     await comprobarServidor(srv, await fila()); // online → offline
-    await comprobarServidor(srv, await fila()); // sigue offline
+    await comprobarServidor(srv, await fila()); // still offline
     const cambios = await cambiosDeEstado();
     expect(cambios).toHaveLength(1);
     expect(cambios[0]).toMatchObject({ actor: "sistema", propietario: idTitular });
@@ -161,18 +161,18 @@ describe("programarPeriodica", () => {
     const tarea = vi.fn(async () => {
       activas += 1;
       maxActivas = Math.max(maxActivas, activas);
-      await new Promise((r) => setTimeout(r, 40_000)); // tarda más que el intervalo
+      await new Promise((r) => setTimeout(r, 40_000)); // takes longer than the interval
       activas -= 1;
     });
     const detener = programarPeriodica(tarea, 10_000, 5_000);
     await vi.advanceTimersByTimeAsync(4_999);
     expect(tarea).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(tarea).toHaveBeenCalledTimes(1); // la primera
-    await vi.advanceTimersByTimeAsync(30_000); // el intervalo salta varias veces mientras la tarea sigue
+    expect(tarea).toHaveBeenCalledTimes(1); // the first
+    await vi.advanceTimersByTimeAsync(30_000); // the interval fires several times while the task continues
     expect(tarea).toHaveBeenCalledTimes(1);
-    expect(maxActivas).toBe(1); // nunca dos a la vez
-    await vi.advanceTimersByTimeAsync(20_000); // la tarea ya terminó: el siguiente tic la vuelve a lanzar
+    expect(maxActivas).toBe(1); // never two at once
+    await vi.advanceTimersByTimeAsync(20_000); // the task has finished: the next tick launches it again
     expect(tarea.mock.calls.length).toBeGreaterThanOrEqual(2);
     detener();
     const llamadas = tarea.mock.calls.length;
@@ -198,9 +198,9 @@ describe("programarPeriodica", () => {
 describe("POST /servers/:sid/health-check", () => {
   it("comprueba ahora (sin esperar los 5 min), devuelve el estado nuevo y actualiza la base de datos", async () => {
     const c = await entrar();
-    await comprobarServidor(srv, await fila()); // estado reciente: «online»
+    await comprobarServidor(srv, await fila()); // recent state: "online"
     await mcp.cerrar();
-    // Una comprobación reciente (< 5 s) devuelve lo guardado; pasado ese margen, comprueba de verdad.
+    // A recent check (< 5 s) returns what is stored; past that margin, it really checks.
     await bd.update(servidoresMcp).set({
       ultimaComprobacion: new Date(Date.now() - ESPERA_ENTRE_COMPROBACIONES_MS - 1_000),
     });

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Valores por defecto de los tokens NUEVOS (Preferencias → Caducidad por defecto de tokens, punto 9). Devuelve
- * `null` hasta que llegan de la cuenta. Los formularios de alta los usan SOLO para rellenar sus campos mientras la
- * persona no haya tocado nada; cada token se puede crear con otra caducidad.
+ * Default values of NEW tokens (Preferences → Default token expiry). Returns
+ * `null` until they arrive from the account. Registration forms use them ONLY to fill in their fields while the
+ * person has not touched anything; each token can be created with another expiry.
  */
 import { useEffect, useState } from "react";
 import { useDatos } from "@/datos/fuente";

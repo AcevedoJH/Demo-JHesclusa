@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Alerta de «servidor caído» por correo (ADR-046): a los 60 min seguidos, una sola vez, y «ha vuelto» al recuperarse.
+// "Server down" alert by email: after 60 consecutive minutes, only once, and "it is back" on recovery.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -62,7 +62,7 @@ afterEach(async () => {
   await cerrarBd();
 });
 
-/** Correos dirigidos a personas (no el resumen al titular). */
+/** Emails addressed to people (not the summary to the owner). */
 const personas = () => correo.enviados.filter((m) => m.tipo === "service_down");
 const poner = (c: Partial<typeof servidoresMcp.$inferInsert>) =>
   bd.update(servidoresMcp).set(c).where(eq(servidoresMcp.id, idServidor));
@@ -116,9 +116,9 @@ describe("correo de «servidor caído»", () => {
     expect(m.texto).toContain("3. En el panel");
     expect(m.texto).toContain("lo tienes activado en Ajustes → Preferencias → Avisos");
     expect(m.texto).toContain("/settings/preferences#avisos");
-    // El HTML lleva la misma nota (el enlace https lo comprueba la prueba de la plantilla; aquí el origen es de pruebas).
+    // The HTML carries the same note (the https link is checked by the template test; here the origin is a test one).
     expect(m.html).toContain("Recibes este aviso porque lo tienes activado");
-    expect(m.texto).not.toMatch(/!|URGENTE|[A-ZÁÉÍÓÚ]{5,}/); // sin gritos ni exclamaciones
+    expect(m.texto).not.toMatch(/!|URGENTE|[A-ZÁÉÍÓÚ]{5,}/); // no shouting or exclamation marks
   });
 
   it("si el correo no se entrega, no se anota y se reintenta en la siguiente pasada", async () => {
@@ -156,10 +156,10 @@ describe("correo de «servidor caído»", () => {
     expect(aviso).toBeDefined();
     expect(aviso!.texto).not.toContain("ana@ejemplo.com");
     expect(aviso!.texto).not.toContain("Mi Instagram");
-    expect(personas()).toHaveLength(0); // a la persona le toca a la hora
+    expect(personas()).toHaveLength(0); // it is the person's turn at the due time
     expect((await fila()).avisoCaidaEn).toBeNull();
     expect((await fila()).avisoCaidaTitularEn).not.toBeNull();
-    // No se repite en la pasada siguiente.
+    // It is not repeated on the next pass.
     await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 5 * MIN));
     expect(correo.enviados.filter((m) => m.tipo === "server_down")).toHaveLength(1);
   });
@@ -250,7 +250,7 @@ describe("correo de «ha vuelto»", () => {
 describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)", () => {
   it("apagada: no se envía ni el aviso de caída ni el «ha vuelto», y no se reintenta cada pasada", async () => {
     await guardarAjustes(bd, ana, { preferences: { notices: { email_server_down: false } } });
-    // De terceros: así el único correo posible sería el de la persona (al titular le avisaría aparte uno de la plataforma).
+    // Third-party: this way the only possible email would be the person's (the owner would be told separately by a platform one).
     await poner({
       ultimoEstado: "offline",
       caidoDesde: hace(MINUTOS_ANTES_DE_AVISAR + 5),
@@ -259,11 +259,11 @@ describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)
     const r = await avisarServidoresCaidos(srv, AHORA);
     expect(r.caidas).toBe(0);
     expect(correo.enviados).toHaveLength(0);
-    // Quedó marcada como «ya avisada»: la siguiente pasada no la vuelve a mirar.
+    // It was marked "already notified": the next pass does not look at it again.
     expect((await fila()).avisoCaidaEn).not.toBeNull();
     await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 5 * MIN));
     expect(correo.enviados).toHaveLength(0);
-    // Vuelve: tampoco hay «ha vuelto» y la marca se limpia.
+    // It comes back: there is no "it is back" either and the mark is cleared.
     await poner({ ultimoEstado: "online", caidoDesde: null });
     await avisarServidoresCaidos(srv, new Date(AHORA.getTime() + 10 * MIN));
     expect(correo.enviados).toHaveLength(0);
@@ -287,7 +287,7 @@ describe("preferencia «correo si un servidor se cae» (Preferencias → Avisos)
     });
     expect((await avisarServidoresCaidos(srv, AHORA)).caidas).toBe(0);
     expect(correo.enviados).toHaveLength(0);
-    // Ahora sí lo vigila: la caída ya quedó marcada como avisada, así que se simula una caída nueva.
+    // Now it does watch it: the outage was already marked as notified, so a new outage is simulated.
     await guardarAjustes(bd, ana, {
       preferences: { notices: { email_server_down_servers: [idServidor] } },
     });

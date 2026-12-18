@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de «Usuarios» y de quién ve la administración (doc 20 §3.10).
+// End-to-end tests of "Users" and of who sees administration.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -92,7 +92,7 @@ test.describe("pantalla Usuarios (titular)", () => {
     await modal.getByRole("radio", { name: "Administrador" }).check();
     await modal.getByRole("checkbox", { name: "Puede invitar a gente" }).check();
     await modal.getByLabel("El permiso caduca en:").selectOption("1 semana");
-    // Cambiar el rol de alguien pide confirmar la contraseña (se gasta con cada cambio).
+    // Changing someone's role asks to confirm the password (spent with each change).
     await modal.getByLabel("Tu contraseña", { exact: true }).fill("mi-clave");
     await modal.getByRole("button", { name: "Guardar permisos" }).click();
     await expect(page.getByText("Permisos guardados")).toBeVisible();
@@ -128,7 +128,7 @@ for (const tema of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Gestionar: Ana López" }).click();
     await page.getByRole("dialog").getByRole("radio", { name: "Administrador" }).check();
     expect(await revisar(), "ventana").toEqual([]);
-    // Con los permisos por área y nivel a la vista (todos marcados y la caducidad con hora).
+    // With the per-area and per-level permissions in view (all ticked and the expiry with time).
     for (const area of [
       "Puede ver usuarios",
       "Puede revisar la moderación",

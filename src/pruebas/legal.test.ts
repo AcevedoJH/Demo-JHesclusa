@@ -1,4 +1,4 @@
-// Pruebas del contenido legal y del registro de normas (reglas del doc 10, sección 15).
+// Tests of the legal content and the rules registry.
 import { describe, expect, it } from "vitest";
 import { NORMAS } from "@/contenido/normas";
 import { CLAVES_LEGALES, contenidoLegal } from "@/contenido/legal";
@@ -77,10 +77,10 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
         expect(texto(clave), `${clave} ${idioma}`).toMatch(/Google, Microsoft/);
         expect(texto(clave), `${clave} ${idioma}`).not.toMatch(/Apple/);
       }
-      // La base jurídica de la política de privacidad debe estar a la vista.
+      // The legal basis of the privacy policy must be in view.
       expect(texto("privacidad")).toMatch(/6\.1\.b|6\(1\)\(b\)/);
-      // Decisión 2026-12-16: los proveedores aún no están activos y solo sirven para ENTRAR y VINCULAR; el
-      // registro no los usa. Las tres páginas lo dicen, y la de cookies nombra la cookie técnica del proceso.
+      // Decision: providers are not active yet and serve only to SIGN IN and LINK; sign-up
+      // does not use them. The three pages say so, and the cookies one names the process's technical cookie.
       for (const clave of ["privacidad", "cookies", "terminos"] as const) {
         expect(texto(clave), `${clave} ${idioma}`).toMatch(/próximamente|coming soon/);
       }
@@ -91,7 +91,7 @@ describe("acceso con Google, Microsoft o GitHub en las páginas legales", () => 
         /no se puede crear una cuenta con un proveedor|cannot be created with a provider/,
       );
       expect(texto("cookies")).toMatch(/jah-social/);
-      // Todo el almacenamiento del navegador que usa la app debe estar nombrado en la política de cookies.
+      // All browser storage the app uses must be named in the cookie policy.
       for (const clave of [
         "jah-a11y",
         "jah-ultima-actividad",

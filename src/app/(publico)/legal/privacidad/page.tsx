@@ -1,4 +1,4 @@
-/** Página legal «privacidad» (ruta fija: cualquier otro nombre da 404). */
+/** Legal page "privacy" (fixed route: any other name gives 404). */
 import { PaginaLegal } from "@/componentes/estructura/PaginaLegal";
 
 export default function Pagina() {

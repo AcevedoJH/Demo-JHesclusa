@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * Botones para entrar con la cuenta de otro proveedor (Google, Microsoft o GitHub) y el aviso
- * legal que los acompaña (doc 20 §3.2 bis y doc 10). Apple queda fuera por ahora: exige una
- * cuenta de pago y el proyecto es de coste cero (ADR-026).
+ * Buttons to sign in with another provider's account (Google, Microsoft or GitHub) and the legal
+ * notice that accompanies them. Apple is left out for now: it requires a paid
+ * account and the project has zero cost.
  *
- * Cómo funciona (BE-15):
- *  1. Al abrir la pantalla se pregunta al servidor qué proveedores tiene activos (los que tienen claves puestas).
- *  2. Al pulsar un botón activo se pide al servidor la dirección del proveedor (`POST /auth/social/start`) y se
- *     lleva allí al navegador. El proveedor devuelve a la persona al servidor, que decide y redirige de vuelta
- *     (`?social=<código>`, que leen las pantallas con `useRetornoSocial`).
- *  3. Un proveedor sin activar sigue visible, pero avisa de que todavía no está disponible.
- * El registro sigue siendo SOLO por invitación: con `intencion="register"` el proveedor solo confirma el correo.
+ * How it works:
+ *  1. On opening the screen, the server is asked which providers it has active (those with keys set).
+ *  2. Pressing an active button requests the provider's address from the server (`POST /auth/social/start`) and the
+ *     browser is taken there. The provider returns the person to the server, which decides and redirects back
+ *     (`?social=<code>`, which the screens read with `useRetornoSocial`).
+ *  3. A provider not activated stays visible, but warns that it is not yet available.
+ * Sign-up remains by invitation ONLY: with `intencion="register"` the provider only confirms the email.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -23,22 +23,22 @@ import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 
-/** Proveedores disponibles y el texto de su botón (el orden es el de la pantalla). */
+/** Available providers and the text of their button (the order is the screen's). */
 const PROVEEDORES: readonly { id: ProveedorSocial; texto: ClaveTexto }[] = [
   { id: "google", texto: "socialGoogle" },
   { id: "microsoft", texto: "socialMicrosoft" },
   { id: "github", texto: "socialGithub" },
 ];
 
-/** Lleva al navegador a otra dirección (aparte para poder sustituirlo en las pruebas). */
+/** Takes the browser to another address (separate so it can be replaced in tests). */
 export const irA = {
   ir: (url: string) => window.location.assign(url),
 };
 
 interface Props {
-  /** `login` (por defecto) entra con una cuenta ya vinculada; `register` solo confirma el correo para el registro. */
+  /** `login` (default) signs in with an already linked account; `register` only confirms the email for sign-up. */
   intencion?: "login" | "register";
-  /** Se llama justo antes de salir al proveedor (el registro guarda aquí lo que no puede perderse al volver). */
+  /** Called right before leaving for the provider (sign-up stores here what cannot be lost on return). */
   alSalir?: () => void;
 }
 
@@ -46,14 +46,14 @@ export function AccesoSocial({ intencion = "login", alSalir }: Props) {
   const t = useTexto();
   const avisar = useAviso();
   const datos = useDatos();
-  // Proveedores activos en el servidor (`null` = todavía no se sabe: los botones esperan).
+  // Providers active on the server (`null` = not known yet: the buttons wait).
   const [activos, setActivos] = useState<ProveedorSocial[] | null>(null);
   const [saliendo, setSaliendo] = useState<ProveedorSocial | null>(null);
   useEffect(() => {
     let vivo = true;
     datos.acceso
       .proveedoresSociales()
-      // Si no se puede saber, se tratan como no activos: el botón avisa en vez de fallar a medias.
+      // If it cannot be known, they are treated as not active: the button warns instead of failing halfway.
       .then((lista) => vivo && setActivos(lista))
       .catch(() => vivo && setActivos([]));
     return () => {
@@ -75,7 +75,7 @@ export function AccesoSocial({ intencion = "login", alSalir }: Props) {
   }
   return (
     <section className="acceso-social" aria-labelledby="acceso-social-titulo">
-      {/* Separador visual con el texto «o continúa con». */}
+      {/* Visual separator with the text "or continue with". */}
       <p id="acceso-social-titulo" className="acceso-social-o muted small">
         <span>{t("socialOr")}</span>
       </p>
@@ -92,7 +92,7 @@ export function AccesoSocial({ intencion = "login", alSalir }: Props) {
         ))}
       </div>
       {intencion === "register" && <p className="muted small">{t("socialRegHint")}</p>}
-      {/* Lo que se acepta y los datos que se reciben: debe verse ANTES de pulsar. */}
+      {/* What is accepted and the data received: it must be seen BEFORE pressing. */}
       <p className="muted small acceso-social-legal">
         {t("socialLegalA")}
         <Link href="/legal/terminos" target="_blank">

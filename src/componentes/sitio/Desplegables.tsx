@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Secciones de una página como títulos desplegables (mismo aspecto que las preguntas frecuentes, pero cada una
- * suelta, sin un marco grande alrededor). Cada título es un botón (`aria-expanded`); la página crece solo a medida
- * que la persona abre secciones. «Abrir todo / Cerrar todo» para quien prefiere leerlo seguido.
+ * Sections of a page as unfoldable titles (same look as the frequently asked questions, but each one
+ * loose, without a large frame around). Each title is a button (`aria-expanded`); the page grows only as
+ * the person opens sections. "Open all / Close all" for whoever prefers to read it straight through.
  */
 import { useState } from "react";
 import { TextoRico } from "@/componentes/estructura/TextoRico";

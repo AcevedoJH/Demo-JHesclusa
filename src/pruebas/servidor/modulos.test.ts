@@ -1,5 +1,5 @@
 // @vitest-environment node
-// F6 · 6.4: módulos de un servidor multiuso (`/servers/:sid/modules`). El panel es un canal: los SECRETOS no vuelven.
+// Modules of a multipurpose server (`/servers/:sid/modules`). The panel is a channel: SECRETS do not come back.
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -117,7 +117,7 @@ describe("ayuda de un campo («Detectar mi chat»)", () => {
     expect(r.status).toBe(200);
     expect(r.cuerpo).toEqual({ result: { chat_id: "123456789", name: "Javier" } });
     expect(JSON.stringify(r.cuerpo)).not.toContain(SECRETO);
-    // No activó el módulo.
+    // It did not activate the module.
     const [m] = (await listar()).cuerpo.modules as Modulo[];
     expect(m!.enabled).toBe(false);
     const texto = JSON.stringify(await bd.execute(sql`SELECT accion, detalles FROM auditoria`));

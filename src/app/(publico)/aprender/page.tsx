@@ -1,4 +1,4 @@
-/** Tutoriales públicos: índice (doc 35). */
+/** Public tutorials: index. */
 import { IndiceTutoriales } from "@/componentes/sitio/PaginaDocs";
 
 export default function Pagina() {

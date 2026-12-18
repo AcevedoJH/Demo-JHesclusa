@@ -1,4 +1,4 @@
-// Pruebas de la página pública de contacto con soporte.
+// Tests of the public support contact page.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -58,7 +58,7 @@ describe("Contacto", () => {
       name: /He leído y acepto la Política de privacidad y los Términos de uso/,
     });
     expect(casilla).not.toBeChecked();
-    // Solo los enlaces de la propia casilla (el pie de página tiene otros iguales).
+    // Only the links in the checkbox itself (the footer has other identical ones).
     const dentro = within(casilla.closest(".check") as HTMLElement);
     const privacidad = dentro.getByRole("link", { name: "Política de privacidad" });
     expect(privacidad).toHaveAttribute("href", "/legal/privacidad");
@@ -75,7 +75,7 @@ describe("Contacto", () => {
     const aviso = screen.getByTestId("aviso-recaptcha");
     expect(aviso).toHaveTextContent("Este sitio está protegido por reCAPTCHA.");
     expect(within(aviso).queryAllByRole("link")).toHaveLength(0);
-    // Ningún enlace de la página va a Google: solo a NUESTRAS políticas y a la ayuda.
+    // No link on the page goes to Google: only to OUR policies and to the help.
     const externos = screen
       .queryAllByRole("link")
       .filter((a) => /google\.com/.test(a.getAttribute("href") ?? ""));

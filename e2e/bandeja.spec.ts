@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo del panel y la bandeja de aprobación (FE-3).
+// End-to-end tests of the panel and the approval inbox.
 import { expect, test } from "@playwright/test";
 import { conSesion } from "./ayudas";
 
@@ -100,12 +100,12 @@ test.describe("bandeja", () => {
     await page.getByRole("tab", { name: "Publicadas" }).click();
     await expect(page.getByRole("button", { name: /Mitos sobre el dolor lumbar/ })).toBeVisible();
     await page.getByRole("tab", { name: "Pendientes" }).click();
-    // Enviar a la papelera (con confirmación).
+    // Send to the trash (with confirmation).
     await page.getByRole("button", { name: "Enviar a la papelera" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
     await expect(page.getByText("Enviada a la papelera")).toBeVisible();
     await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (2)");
-    // Aparece en la Papelera; restaurar la devuelve a Pendientes.
+    // It appears in the Trash; restoring it returns it to Pending.
     await page.getByRole("tab", { name: "Papelera (1)" }).click();
     await page.getByRole("button", { name: /3 ejercicios/ }).click();
     await page.getByRole("button", { name: "Restaurar" }).click();
@@ -115,7 +115,7 @@ test.describe("bandeja", () => {
       "true",
     );
     await expect(page.getByRole("tab", { name: /^Pendientes/ })).toHaveText("Pendientes (3)");
-    // Enviar otra vez y eliminarla para siempre (confirmación aparte).
+    // Send it again and delete it for good (separate confirmation).
     await page.getByRole("button", { name: "Enviar a la papelera" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Enviar a la papelera" }).click();
     await page.getByRole("tab", { name: "Papelera (1)" }).click();
@@ -157,7 +157,7 @@ test.describe("bandeja", () => {
     await expect(page.getByText("Reprogramada y aprobada: pasa a la cola")).toBeVisible();
     await page.getByRole("tab", { name: /^En cola/ }).click();
     await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
-    // Las fallidas no se mezclan con las rechazadas.
+    // Failed ones are not mixed with rejected ones.
     await page.getByRole("tab", { name: /^Fallidas/ }).click();
     await expect(page.getByRole("button", { name: /3 ejercicios/ })).toHaveCount(0);
   });
@@ -213,7 +213,7 @@ test.describe("bandeja", () => {
     await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
       /\(mi cambio\)/,
     );
-    // Al guardar, el servidor detecta el conflicto y se recarga la última versión.
+    // On saving, the server detects the conflict and the latest version is reloaded.
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText(/Se ha cargado la última versión/)).toBeVisible();
     await expect(page.getByLabel("Texto de la publicación", { exact: true })).toHaveValue(
@@ -280,10 +280,10 @@ test.describe("estructura del panel", () => {
     await conSesion(page);
     await page.goto("/inbox");
     const menu = page.getByRole("navigation", { name: "Navegación" });
-    // «Bandeja» se llama «Redes sociales»; el servidor externo de ejemplo es de la categoría «Otros».
+    // "Inbox" is called "Social networks"; the sample external server is in the "Other" category.
     await expect(menu.getByRole("link", { name: /Redes sociales/ })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Otros" })).toBeVisible();
-    // Con un solo servidor de la categoría, su nombre sale como título fijo (sin desplegable).
+    // With a single server in the category, its name shows as a fixed title (no dropdown).
     await expect(page.getByTestId("servidor-unico")).toHaveText("Instagram RecuperaFit");
     await expect(page.getByRole("combobox", { name: "Servidor" })).toHaveCount(0);
   });
@@ -306,7 +306,7 @@ test.describe("panel en el móvil", () => {
   }) => {
     await conSesion(page);
     await page.goto("/inbox");
-    // El botón del topbar cambia de nombre al abrirse («Cerrar menú»): se localiza por lo que controla.
+    // The top-bar button changes its name when opened ("Close menu"): it is located by what it controls.
     const boton = page.locator('button[aria-controls="barra-lateral"].menu-btn');
     await expect(boton).toHaveAccessibleName("Abrir menú");
     await expect(boton).toHaveAttribute("aria-expanded", "false");
@@ -314,14 +314,14 @@ test.describe("panel en el móvil", () => {
     await expect(boton).toHaveAttribute("aria-expanded", "true");
     await expect(boton).toHaveAccessibleName("Cerrar menú");
     await expect(page.locator("#barra-lateral")).toHaveClass(/open/);
-    // Pulsar fuera del cajón (el velo) lo cierra.
+    // Clicking outside the drawer (the scrim) closes it.
     await page.locator(".menu-velo").click({ position: { x: 380, y: 400 } });
     await expect(boton).toHaveAttribute("aria-expanded", "false");
     await boton.click();
     await page.keyboard.press("Escape");
     await expect(boton).toHaveAttribute("aria-expanded", "false");
     await boton.click();
-    // La X de la esquina del cajón también lo cierra.
+    // The X in the drawer's corner also closes it.
     await page.locator(".cerrar-cajon-btn").click();
     await expect(boton).toHaveAttribute("aria-expanded", "false");
     await boton.click();
@@ -341,10 +341,10 @@ test.describe("bandeja en escritorio: orden y selector", () => {
     await page.goto("/inbox");
     await expect(page.getByRole("button", { name: /3 ejercicios/ })).toBeVisible();
     await expect(page.locator(".picker")).toBeHidden();
-    await expect(page.locator(".grid-stats")).toHaveCount(0); // ya no hay tarjetas de recuento (ni en escritorio)
+    await expect(page.locator(".grid-stats")).toHaveCount(0); // there are no count cards any more (not even on desktop)
     await expect(page.getByRole("tab", { name: "Pendientes (3)" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Todas (7)" })).toBeVisible();
-    // Se ve el orden, pero no el estado (las pestañas ya lo hacen).
+    // The order is visible, but not the state (the tabs already do that).
     await expect(page.locator(".sheet-state")).toBeHidden();
     const titulos = () =>
       page.locator(".list .item .t").evaluateAll((l) => l.map((e) => e.textContent?.slice(0, 12)));
@@ -352,8 +352,8 @@ test.describe("bandeja en escritorio: orden y selector", () => {
     await page.getByRole("button", { name: /Ordenar por/ }).click();
     await page.getByRole("option", { name: "Fecha de publicación: más lejana primero" }).click();
     expect(await titulos()).toEqual(["Descanso act", "Rutina de 5 ", "3 ejercicios"]);
-    // El orden se guarda en la cuenta (Preferencias → Bandeja). En la demo la cuenta vive en memoria, así que se
-    // comprueba saliendo y volviendo por el menú (recargar devolvería los datos de ejemplo iniciales).
+    // The order is stored on the account (Preferences → Inbox). In the demo the account lives in memory, so it is
+    // checked by leaving and coming back through the menu (reloading would return the initial sample data).
     await page.getByRole("link", { name: "Historial" }).click();
     await page.getByRole("link", { name: /Redes sociales/ }).click();
     await expect(page.locator(".list .item").first()).toContainText("Descanso activo");
@@ -386,7 +386,7 @@ test.describe("bandeja en el móvil", () => {
     await expect(page.locator(".pk-state")).toHaveText("Pendientes · 2 de 3");
     expect(await page.evaluate(() => window.scrollY)).toBe(y0);
     await page.evaluate(() => window.scrollTo(0, 900));
-    // La cabecera (menú + título) nunca se esconde y el selector queda pegado justo debajo.
+    // The header (menu + title) is never hidden and the selector sits right below it.
     const cab = (await page.locator(".topbar").boundingBox())!;
     const sel = (await page.locator(".picker").boundingBox())!;
     expect(Math.abs(cab.y)).toBeLessThanOrEqual(1);
@@ -414,7 +414,7 @@ test.describe("bandeja en el móvil", () => {
   test("con pocas publicaciones, la hoja crece para que el desplegable se vea entero y a su altura", async ({
     page,
   }) => {
-    await page.getByRole("tab", { name: /^Rechazadas/ }).click(); // una sola publicación
+    await page.getByRole("tab", { name: /^Rechazadas/ }).click(); // a single publication
     await page.locator(".picker-main").click();
     const hoja = page.locator("#hoja-publicaciones");
     for (const nombre of [/Estado/, /Ordenar por/]) {
@@ -422,14 +422,14 @@ test.describe("bandeja en el móvil", () => {
       await boton.click();
       const lista = hoja.getByRole("listbox");
       await expect(lista).toBeVisible();
-      // La hoja se reajusta en el siguiente cuadro: se espera a que el diseño esté quieto antes de medir.
+      // The sheet readjusts on the next frame: wait until the layout is still before measuring.
       await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
       );
       const b = (await boton.boundingBox())!;
       const l = (await lista.boundingBox())!;
       const h = (await hoja.boundingBox())!;
-      // Justo debajo del botón, del mismo ancho y dentro de la hoja y de la pantalla.
+      // Right below the button, the same width and inside the sheet and the screen.
       expect(Math.abs(l.x - b.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(l.width - b.width)).toBeLessThanOrEqual(1);
       expect(l.y).toBeGreaterThanOrEqual(b.y + b.height);
@@ -438,7 +438,7 @@ test.describe("bandeja en el móvil", () => {
       expect(l.x).toBeGreaterThanOrEqual(0);
       await page.keyboard.press("Escape");
     }
-    await expect(hoja).toBeVisible(); // Escape cerró solo el desplegable
+    await expect(hoja).toBeVisible(); // Escape closed only the dropdown
   });
 
   test("al aprobar se pasa a la siguiente publicación", async ({ page }) => {
@@ -463,10 +463,10 @@ test.describe("bandeja: se nota lo editable y la vista ampliada", () => {
 
   test("sin tarjetas de recuento y con lápiz en los campos editables", async ({ page }) => {
     await expect(page.locator(".grid-stats")).toHaveCount(0);
-    await expect(page.locator(".field.editable")).toHaveCount(3); // texto, texto alternativo y fecha
+    await expect(page.locator(".field.editable")).toHaveCount(3); // text, alternative text and date
     await expect(page.locator(".field.editable .icono-lapiz").first()).toBeVisible();
     await expect(page.getByText(/Describe la imagen para quien no puede verla/)).toBeVisible();
-    // En una pantalla ancha el formulario está al lado: el lápiz de la vista previa no hace falta.
+    // On a wide screen the form is alongside: the preview's pencil is not needed.
     await expect(
       page.getByRole("button", { name: "Editar el texto de la publicación" }),
     ).toBeHidden();
@@ -479,7 +479,7 @@ test.describe("bandeja: se nota lo editable y la vista ampliada", () => {
     const color = (l: typeof area) => l.evaluate((e) => getComputedStyle(e).borderColor);
     const antes = await color(area);
     await area.hover();
-    // El borde cambia con una pequeña transición: se espera a que termine.
+    // The border changes with a small transition: wait for it to finish.
     await expect.poll(() => color(area)).not.toBe(antes);
     const medio = page.getByLabel("Medio (no editable)");
     const m1 = await color(medio);
@@ -498,11 +498,11 @@ test.describe("bandeja: se nota lo editable y la vista ampliada", () => {
     expect([caja.x, caja.y]).toEqual([0, 0]);
     expect(Math.round(caja.width)).toBe(1600);
     expect(Math.round(caja.height)).toBe(900);
-    // La foto sale más grande que en la vista normal (320 px) y cabe entera en la pantalla.
+    // The photo comes out larger than in the normal view (320 px) and fits entirely on the screen.
     const ig = (await page.locator(".detalle-card.ampliada .ig").boundingBox())!;
     expect(ig.width).toBeGreaterThan(400);
-    expect(ig.height).toBeLessThan(900 + 400); // la tarjeta puede desplazarse, pero la foto no la sobrepasa
-    // Se puede escribir y aprobar desde aquí; al salir, lo escrito sigue.
+    expect(ig.height).toBeLessThan(900 + 400); // the card may scroll, but the photo does not exceed it
+    // You can write and approve from here; on leaving, what was written remains.
     await page
       .getByLabel("Texto de la publicación", { exact: true })
       .fill("Texto escrito en pantalla completa");

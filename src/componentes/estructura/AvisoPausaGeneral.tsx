@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Franja fija mientras la pausa general está activada: recuerda que no se aprueba ni se publica nada y deja
- * reanudarla con un clic. Se actualiza sola cuando la tarjeta de Preferencias (u otra pestaña de la app) cambia la pausa.
+ * Fixed banner while the general pause is on: it reminds that nothing is approved or published and lets it be
+ * resumed with one click. It updates by itself when the Preferences card (or another tab of the app) changes the pause.
  */
 import { useSyncExternalStore } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";

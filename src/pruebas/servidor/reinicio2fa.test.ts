@@ -1,5 +1,5 @@
 // @vitest-environment node
-// `POST /admin/users/:id/2fa/reset`: el titular reinicia la verificación en dos pasos de una cuenta.
+// `POST /admin/users/:id/2fa/reset`: the owner resets an account's two-step verification.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, session, twoFactor, user } from "@/servidor/bd/esquema";
@@ -102,7 +102,7 @@ describe("POST /admin/users/:id/2fa/reset", () => {
     expect(buzon[0]!.texto).not.toMatch(/token|código de recuperación: /i);
     const filas = await bd.select().from(auditoria);
     expect(filas.some((f) => f.accion === "dos_factores.reiniciar")).toBe(true);
-    // Ya no tiene 2FA: repetirlo no es posible.
+    // It no longer has 2FA: repeating it is not possible.
     expect((await reiniciar(titular, idDelegada)).status).toBe(409);
   });
 

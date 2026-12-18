@@ -1,5 +1,5 @@
 // @vitest-environment node
-// F6 · 6.5c: el MCP multiuso no emite eventos; el concentrador lo consulta y genera los eventos al ver cambios.
+// The multipurpose MCP emits no events; the hub polls it and generates the events on seeing changes.
 import { describe, expect, it } from "vitest";
 import { ConcentradorEventos, type EventoParaCliente } from "@/servidor/mcp/concentradorEventos";
 
@@ -21,7 +21,7 @@ describe("sondeo de un servidor multiuso", () => {
     const eventos: EventoParaCliente[] = [];
     const baja = c.suscribir("s1", (e) => eventos.push(e));
     await new Promise((r) => setTimeout(r, 40));
-    expect(eventos).toHaveLength(0); // lo existente no es «nuevo»
+    expect(eventos).toHaveLength(0); // what already exists is not "new"
 
     trabajos = [...trabajos, { id: "b", status: "pending_approval", version: 1 }];
     await hasta(() => eventos.length === 1);
@@ -61,7 +61,7 @@ describe("sondeo de un servidor multiuso", () => {
     await new Promise((r) => setTimeout(r, 30));
     falla = false;
     await new Promise((r) => setTimeout(r, 30));
-    expect(eventos).toHaveLength(0); // la primera lectura buena es el punto de partida
+    expect(eventos).toHaveLength(0); // the first good read is the starting point
     baja();
   });
 });

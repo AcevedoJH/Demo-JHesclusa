@@ -1,4 +1,4 @@
-// Pruebas de la pantalla «Usuarios» del titular (con la fuente de datos de ejemplo, sin pausas).
+// Tests of the owner's "Users" screen (with the sample data source, without pauses).
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,7 +18,7 @@ function renderizar() {
   );
 }
 
-/** Filas del cuerpo de la tabla (sin la cabecera). */
+/** Rows of the table body (without the header). */
 const filas = () => screen.getAllByRole("row").slice(1);
 
 beforeEach(() => localStorage.clear());
@@ -29,7 +29,7 @@ describe("Usuarios: lista, buscador y paginación", () => {
     expect(await screen.findByText("Mostrando 10 de 41 usuarios")).toBeInTheDocument();
     expect(filas()).toHaveLength(10);
     expect(within(filas()[0]!).getByText("Álvaro García")).toBeInTheDocument();
-    // Privacidad: aviso visible de lo que NO se ve.
+    // Privacy: a visible notice of what is NOT seen.
     expect(screen.getAllByText(/No ves el contenido de sus publicaciones/).length).toBeGreaterThan(
       0,
     );
@@ -88,7 +88,7 @@ describe("Usuarios: lista, buscador y paginación", () => {
 });
 
 describe("Usuarios: gestionar permisos de administrador", () => {
-  /** Busca una cuenta por su correo y abre su ventana de gestión. */
+  /** Searches for an account by its email and opens its management window. */
   async function gestionar(correo: string, nombre: string) {
     const usuario = userEvent.setup();
     renderizar();
@@ -106,13 +106,13 @@ describe("Usuarios: gestionar permisos de administrador", () => {
       name: "Registro de actividad de la cuenta",
     });
     expect(ventana).not.toBe(modal);
-    expect(modal).not.toContainElement(ventana); // no se abre dentro de la ficha
+    expect(modal).not.toContainElement(ventana); // it does not open inside the page
     const tabla = await within(ventana).findByTestId("registro-cuenta");
     expect(within(tabla).getByText("acceso.login_fallido")).toBeInTheDocument();
     expect(within(ventana).getByRole("region")).toHaveStyle({ overflow: "auto" });
     expect(within(ventana).getByRole("button", { name: "Copiar" })).toBeEnabled();
     expect(within(ventana).getByRole("button", { name: "Descargar JSON" })).toBeEnabled();
-    // Escape cierra solo la ventana del registro; la ficha sigue abierta.
+    // Escape closes only the record window; the page stays open.
     await usuario.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Registro de actividad de la cuenta" })).toBeNull();
     expect(screen.getByRole("dialog", { name: "Ana López" })).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("Usuarios: gestionar permisos de administrador", () => {
       within(seccion).getByRole("button", { name: "Reiniciar verificación en dos pasos" }),
     );
     const confirmar = within(seccion).getByRole("button", { name: "Reiniciar" });
-    expect(confirmar).toBeDisabled(); // falta la contraseña
+    expect(confirmar).toBeDisabled(); // password missing
     await usuario.type(within(seccion).getByLabelText("Tu contraseña"), "mi-clave");
     await usuario.click(confirmar);
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ana López" })).toBeNull());
@@ -145,11 +145,11 @@ describe("Usuarios: gestionar permisos de administrador", () => {
     const guardar = within(modal).getByRole("button", { name: "Guardar permisos" });
     expect(within(modal).queryByText("Permisos de administrador")).not.toBeInTheDocument();
     await usuario.click(within(modal).getByRole("radio", { name: "Administrador" }));
-    expect(guardar).toBeDisabled(); // aún sin ningún permiso
+    expect(guardar).toBeDisabled(); // still without any permission
     await usuario.click(
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
     );
-    expect(guardar).toBeDisabled(); // falta la contraseña
+    expect(guardar).toBeDisabled(); // password missing
     await usuario.type(within(modal).getByLabelText("Tu contraseña"), "mi-clave");
     expect(guardar).toBeEnabled();
     await usuario.selectOptions(within(modal).getByLabelText("El permiso caduca en:"), "1 mes");
@@ -180,7 +180,7 @@ describe("Usuarios: gestionar permisos de administrador", () => {
 
   it("quitar el rol: un administrador vuelve a usuario normal", async () => {
     const { usuario, modal } = await gestionar("luis.lopez@", "Luis López");
-    // Ya es administrador de Moderación con caducidad.
+    // Already a Moderation administrator with expiry.
     expect(within(modal).getByRole("radio", { name: "Administrador" })).toBeChecked();
     expect(
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
@@ -196,7 +196,7 @@ describe("Usuarios: gestionar permisos de administrador", () => {
 
   it("cambiar permisos de quien ya es administrador (quitarle uno)", async () => {
     const { usuario, modal } = await gestionar("luis.lopez@", "Luis López");
-    // Ya tiene solo «Moderación»: al quitársela se queda sin ningún permiso y no se puede guardar.
+    // Already has only "Moderation": removing it leaves them with no permission and it cannot be saved.
     await usuario.click(
       within(modal).getByRole("checkbox", { name: "Puede revisar la moderación" }),
     );

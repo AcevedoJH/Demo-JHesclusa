@@ -1,16 +1,16 @@
 /**
- * Contenido de las páginas legales (borrador estructural; doc 10, sección 6).
- * Cada página se compone de secciones con un título, un texto y las normas que cita.
- * Las normas se indican por CLAVE del registro (normas.ts): la pantalla las convierte
- * en enlaces directos al texto oficial.
- * Los datos del titular salen de configuracion/titular.ts, nunca se escriben aquí.
- * Estos textos son un borrador de ejemplo: los redactará y revisará un profesional antes de publicar.
+ * Content of the legal pages (structural draft).
+ * Each page is composed of sections with a title, a text and the rules it cites.
+ * Rules are indicated by registry KEY (normas.ts): the screen turns them
+ * into direct links to the official text.
+ * The owner's data comes from configuracion/titular.ts, never written here.
+ * These texts are a sample draft: they will be written and reviewed by a professional before publishing.
  */
 import { TITULAR } from "@/configuracion/titular";
 import type { Idioma } from "@/lib/preferencias";
 import type { ClaveNorma } from "./normas";
 
-/** Las cuatro páginas legales, con el nombre de su ruta (/legal/<clave>). */
+/** The four legal pages, with the name of their route (/legal/<key>). */
 export type ClaveLegal = "aviso" | "privacidad" | "cookies" | "terminos" | "accesibilidad";
 export const CLAVES_LEGALES: readonly ClaveLegal[] = [
   "aviso",
@@ -21,15 +21,15 @@ export const CLAVES_LEGALES: readonly ClaveLegal[] = [
 ];
 
 /**
- * Fecha de versión de cada documento legal (formato AAAA-MM-DD), única y la misma en español e inglés.
- * La pantalla la muestra con el formato de cada idioma. Mientras valga `null` se muestra «pendiente de
- * publicación». Todas valen 2026-12-14 (día en que se abrió el sitio, decisión del titular el 16-12-2026); al cambiar un
- * documento, se cambia solo su fecha y sale sola en las dos lenguas. Cambia la fecha SOLO de los documentos que cambien.
+ * Version date of each legal document (YYYY-MM-DD format), single and the same in Spanish and English.
+ * The screen shows it in each language's format. While it is `null`, "pending
+ * publication" is shown. All are 2026-12-14 (the day the site opened); when a
+ * document changes, only its date is changed and it appears by itself in both languages. Change the date ONLY of the documents that change.
  */
 export const FECHAS_LEGALES: Record<ClaveLegal, string | null> = {
   aviso: "2026-12-14",
   privacidad: "2026-12-14",
-  cookies: "2026-12-17", // 17/12: añadido «Lado de los controles» (jah-menu-lado)
+  cookies: "2026-12-17", // added "Controls side" (jah-menu-lado)
   terminos: "2026-12-14",
   accesibilidad: "2026-12-14",
 };
@@ -37,7 +37,7 @@ export const FECHAS_LEGALES: Record<ClaveLegal, string | null> = {
 export interface SeccionLegal {
   titulo: string;
   texto: string;
-  /** Normas citadas en esta sección (se muestran como enlaces). */
+  /** Rules cited in this section (shown as links). */
   normas: readonly ClaveNorma[];
 }
 
@@ -46,7 +46,7 @@ export interface ContenidoLegal {
   secciones: readonly SeccionLegal[];
 }
 
-/** Devuelve todas las páginas legales en el idioma pedido. */
+/** Returns all the legal pages in the requested language. */
 export function contenidoLegal(idioma: Idioma): Record<ClaveLegal, ContenidoLegal> {
   return idioma === "en" ? EN : ES;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// F6 · 6.3: `GET /catalog` y `POST /catalog/:id/activate` (alta de servidores multiuso desde el catálogo).
+// `GET /catalog` and `POST /catalog/:id/activate` (registering multipurpose servers from the catalogue).
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { user } from "@/servidor/bd/esquema";
 import { servidoresMcp } from "@/servidor/bd/esquema";
@@ -89,7 +89,7 @@ describe("POST /catalog/:id/activate", () => {
       category: "otros",
       connected: true,
     });
-    // (Los campos de caducidad del token de Instagram llevan «token» en su nombre y no son secretos.)
+    // (The Instagram token's expiry fields carry "token" in their name and are not secrets.)
     const sinCaducidad = JSON.stringify(r.cuerpo).replace(
       /"token_(issued_on|valid_days|warning_days|days_left)"/g,
       '"caducidad"',

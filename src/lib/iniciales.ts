@@ -1,7 +1,7 @@
 /**
- * Iniciales para el avatar (punto 12): hasta dos letras, la primera de las dos primeras palabras del nombre
- * («Ana López» → «AL», «javier» → «J»). Se recorren con `Array.from` para no partir letras que ocupan dos unidades
- * (emojis, algunos alfabetos). Sin nombre devuelve «?».
+ * Initials for the avatar: up to two letters, the first of the first two words of the name
+ * ("Ana López" → "AL", "javier" → "J"). They are walked with `Array.from` so as not to split letters taking two units
+ * (emojis, some alphabets). With no name it returns "?".
  */
 export function iniciales(nombre: string): string {
   const palabras = nombre.trim().split(/\s+/).filter(Boolean);

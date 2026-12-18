@@ -1,6 +1,6 @@
 "use client";
 
-/** Página pública de preguntas frecuentes (`/faq`): se ve sin cuenta y enlaza al contacto. */
+/** Public frequently-asked-questions page (`/faq`): seen without an account and links to contact. */
 import Link from "next/link";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { BotonVolver } from "@/componentes/estructura/BotonVolver";

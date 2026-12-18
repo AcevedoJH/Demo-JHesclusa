@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Pantalla de REACTIVAR LA CUENTA (BE-14). Se ve al iniciar sesión con la baja programada: entrar NO la cancela (podría
- * ser un acceso sin querer, p. ej. el acceso automático del móvil). La persona decide:
- *  - «Reactivar cuenta»: cancela la baja y entra al panel.
- *  - «Seguir con la baja y salir»: cierra esta sesión y la baja continúa.
- * Si cierra la pestaña sin decidir, la baja sigue en pie.
+ * REACTIVATE THE ACCOUNT screen. It is seen on signing in with a scheduled deletion: signing in does NOT cancel it (it could
+ * be an unintended sign-in, e.g. the phone's automatic sign-in). The person decides:
+ *  - "Reactivate account": cancels the deletion and enters the panel.
+ *  - "Continue with deletion and sign out": closes this session and the deletion continues.
+ * If they close the tab without deciding, the deletion stands.
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -35,7 +35,7 @@ export function Reactivar() {
     datos.cuenta.obtener().then(
       (c) => {
         if (!activo) return;
-        // Sin baja pendiente no hay nada que decidir: al panel.
+        // Without a pending deletion there is nothing to decide: to the panel.
         if (c.bajaProgramadaPara === null) router.replace("/inbox");
         else {
           setFecha(c.bajaProgramadaPara);
@@ -53,8 +53,8 @@ export function Reactivar() {
     setOcupado(true);
     try {
       await datos.cuenta.cancelarBaja();
-      // Navegación completa: descarta el estado de la sesión limitada.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a propósito (ver arriba)
+      // Full navigation: discards the limited session's state.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- on purpose (see above)
       window.location.href = "/inbox";
     } catch (e) {
       setError(e);

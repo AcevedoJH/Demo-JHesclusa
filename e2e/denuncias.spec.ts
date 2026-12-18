@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo del canal público de denuncias (sin iniciar sesión).
+// End-to-end tests of the public reports channel (without signing in).
 import { expect, test } from "@playwright/test";
 
 test("sin sesión: se llega desde el pie de página y se envía una denuncia con su acuse", async ({
@@ -15,15 +15,15 @@ test("sin sesión: se llega desde el pie de página y se envía una denuncia con
   await page.getByLabel("¿Por qué crees que es ilícito?").fill("Publica un DNI sin consentimiento");
   await page.getByRole("checkbox", { name: /Declaro de buena fe/ }).check();
   await page.getByRole("checkbox", { name: /He leído y acepto/ }).check();
-  // Sin nombre ni correo no se envía (DSA art. 16.2.c)…
+  // Without name or email it is not sent (DSA art. 16.2.c)…
   await page.getByRole("button", { name: "Enviar notificación" }).click();
   await expect(page.locator(".alert.err")).toContainText("tu nombre y tu correo");
-  // …con ellos, sí.
+  // …with them, it is.
   await page.getByLabel("Tu nombre", { exact: true }).fill("Ana Pérez");
   await page.getByLabel("Tu correo", { exact: true }).fill("ana@ejemplo.com");
   await page.getByRole("button", { name: "Enviar notificación" }).click();
   await expect(page.getByTestId("referencia-denuncia")).toHaveText(/^DEN-[A-Z2-9]{6}$/);
-  // El campo trampa anti-spam no es visible ni se puede enfocar con el teclado.
+  // The anti-spam honeypot field is neither visible nor focusable with the keyboard.
   await page.getByRole("button", { name: "Enviar otra notificación" }).click();
   await expect(page.getByLabel("Web (déjalo vacío)")).not.toBeInViewport();
 });

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Ayuda del MODO DEMO: enlaces y códigos de prueba para recorrer el registro y la cuenta
- * suspendida con datos de ejemplo. No se muestra en producción (ver configuracion/demo.ts).
+ * DEMO MODE help: links and test codes to walk through sign-up and the suspended account
+ * with sample data. It is not shown in production (see configuracion/demo.ts).
  */
 import Link from "next/link";
 import { MODO_DEMO } from "@/configuracion/demo";

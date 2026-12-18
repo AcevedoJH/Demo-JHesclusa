@@ -1,4 +1,4 @@
-// Pruebas del canal de denuncias de ejemplo y de sus reglas (doc 11 §8, DSA art. 16).
+// Tests of the sample reports channel and its rules (DSA art. 16).
 import { describe, expect, it } from "vitest";
 import { crearFuenteDenunciasMock, MAX_DENUNCIAS_SEGUIDAS } from "@/datos/mock/denuncias";
 import type { SolicitudDenuncia } from "@/datos/tipos";
@@ -50,7 +50,7 @@ describe("denuncias de ejemplo", () => {
         codigo: "validacion",
       });
     }
-    // Con la excepción de abuso sexual infantil se puede avisar sin identificarse.
+    // With the child-sexual-abuse exception one can report without identifying oneself.
     await expect(
       f.enviar({ ...base, nombre: "", correo: "", abusoInfantil: true }),
     ).resolves.toBeDefined();

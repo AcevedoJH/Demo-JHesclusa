@@ -1,27 +1,27 @@
 /**
- * «Linterna» del sitio público: al mover el ratón sobre una tarjeta, un resplandor azul la sigue POR DENTRO.
+ * "Flashlight" of the public site: on moving the mouse over a card, a blue glow follows it INSIDE.
  *
- * Cómo funciona (en dos mitades):
- * 1. Este manejador guarda la posición del puntero, relativa a la tarjeta, en las variables CSS `--mx` y `--my`.
- * 2. El CSS de cada tarjeta (`::after` o un `<span>` de luz) pinta un `radial-gradient` centrado en
- *    `var(--mx) var(--my)` y solo lo muestra con `:hover`.
+ * How it works (in two halves):
+ * 1. This handler stores the pointer's position, relative to the card, in the CSS variables `--mx` and `--my`.
+ * 2. Each card's CSS (`::after` or a light `<span>`) paints a `radial-gradient` centred on
+ *    `var(--mx) var(--my)` and only shows it with `:hover`.
  *
- * Se pone UNA vez en el contenedor raíz (portada y `MarcoPublico`): el evento sube desde la tarjeta y aquí buscamos,
- * con `closest`, la tarjeta más cercana de esta lista. Así no hace falta un manejador por tarjeta.
+ * It is set ONCE on the root container (home page and `MarcoPublico`): the event bubbles up from the card and here we look,
+ * with `closest`, for the nearest card of this list. This way no handler per card is needed.
  *
- * REGLA: toda tarjeta nueva con linterna se añade a `TARJETAS_CON_LINTERNA`. Si solo tiene el CSS, la luz se queda
- * quieta en el centro (pasó con las listas de la documentación hasta el 17/12). Los dibujos SVG (esquema de la
- * portada y órbita de servicios) usan su propia versión, porque dentro de un SVG las coordenadas son otras.
+ * RULE: every new card with a flashlight is added to `TARJETAS_CON_LINTERNA`. If it only has the CSS, the light stays
+ * still in the centre (this happened with the documentation lists until 17/12). SVG drawings (the home page's
+ * diagram and the services orbit) use their own version, because inside an SVG the coordinates are different.
  */
 export const TARJETAS_CON_LINTERNA = [
-  ".sitio-pasos li", // «Cómo funciona»
-  ".sitio-rejilla li", // «Qué puedes hacer»
-  ".sitio-hoja-col", // hoja de ruta
-  ".sitio-esquema-enlace a", // enlace bajo el esquema del héroe
-  ".sitio-principios", // placa de «Principios» (17/12)
-  ".sitio-lista-paginas li", // listas de documentación y tutoriales
-  ".esq2-nodo", // esquema de protección (doc de seguridad)
-  ".a11y-panel", // panel del botón flotante de accesibilidad (17/12)
+  ".sitio-pasos li", // "How it works"
+  ".sitio-rejilla li", // "What you can do"
+  ".sitio-hoja-col", // roadmap
+  ".sitio-esquema-enlace a", // link under the hero diagram
+  ".sitio-principios", // "Principles" plate
+  ".sitio-lista-paginas li", // documentation and tutorial lists
+  ".esq2-nodo", // protection diagram (security doc)
+  ".a11y-panel", // panel of the floating accessibility button
 ].join(", ");
 
 export function seguirLinterna(e: React.PointerEvent<HTMLElement>) {
@@ -33,13 +33,13 @@ export function seguirLinterna(e: React.PointerEvent<HTMLElement>) {
 }
 
 /**
- * Versión para dibujos SVG: mueve el centro de un degradado radial (`<radialGradient gradientUnits="userSpaceOnUse">`)
- * a la posición del ratón, pasada a coordenadas del propio SVG con `getScreenCTM().inverse()`. Las cajas que lo
- * usan llevan un rectángulo `.destello` encima, visible solo con `:hover` (CSS).
+ * Version for SVG drawings: it moves the centre of a radial gradient (`<radialGradient gradientUnits="userSpaceOnUse">`)
+ * to the mouse position, converted to the SVG's own coordinates with `getScreenCTM().inverse()`. The boxes using
+ * it carry a `.destello` rectangle on top, visible only with `:hover` (CSS).
  */
 export function moverDestelloSvg(e: React.PointerEvent<SVGSVGElement>, idDegradado: string) {
   const svg = e.currentTarget;
-  // El id no debe llevar «:» (los de `useId()` sí: quitarlos antes con `.replace(/:/g, "")`).
+  // The id must not contain ":" (those of `useId()` do: remove them first with `.replace(/:/g, "")`).
   const g = svg.querySelector(`#${idDegradado}`);
   const m = svg.getScreenCTM();
   if (!g || !m) return;

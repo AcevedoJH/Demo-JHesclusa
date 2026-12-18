@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Ventanas de «Ajustes → Mi cuenta» y «Privacidad y datos» (doc 20 §3). Cada una pide lo que la acción necesita:
- *  - cambiar el correo y la contraseña, y desactivar el 2FA o borrar la cuenta, exigen la CONTRASEÑA
- *    (reautenticación: nadie con una sesión abierta en un ordenador ajeno puede hacerlo sin ella),
- *  - activar el 2FA se confirma con un código de 6 dígitos y muestra los 10 códigos de recuperación
- *    UNA sola vez.
- * Cada ventana vive dentro de un Modal: al cerrarse, su estado (y lo escrito) se descarta.
+ * Windows of "Settings → My account" and "Privacy and data". Each one asks for what the action needs:
+ *  - changing the email and the password, and disabling 2FA or deleting the account, require the PASSWORD
+ *    (re-authentication: nobody with a session open on someone else's computer can do it without it),
+ *  - enabling 2FA is confirmed with a 6-digit code and shows the 10 recovery codes
+ *    ONLY once.
+ * Each window lives inside a Modal: on closing, its state (and what was typed) is discarded.
  */
 import { claveDeError } from "@/i18n/errores";
 import QRCode from "qrcode";
@@ -29,11 +29,11 @@ import { claveValida, correoValido } from "@/lib/validaciones";
 interface BaseProps {
   abierto: boolean;
   onCerrar: () => void;
-  /** Se llama con el estado de la cuenta ya actualizado. */
+  /** Called with the account's already updated state. */
   onCambio: (estado: EstadoCuenta) => void;
 }
 
-/** Botones de siempre: cancelar y la acción principal (la deshabilita mientras se envía). */
+/** The usual buttons: cancel and the main action (disabled while sending). */
 function Acciones({
   onCerrar,
   textoAccion,
@@ -65,7 +65,7 @@ function Acciones({
   );
 }
 
-/** Ejecuta una acción del servidor con el control de «enviando» y de errores comunes. */
+/** Runs a server action with the "sending" control and common errors. */
 function useEnvio() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<ClaveTexto | null>(null);
@@ -84,7 +84,7 @@ function useEnvio() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Cambiar el correo                                                   */
+/* Change the email */
 /* ------------------------------------------------------------------ */
 
 function FormularioCorreo({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
@@ -163,7 +163,7 @@ export function ModalCorreo({ abierto, ...resto }: BaseProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Correo de recuperación (opcional)                                   */
+/* Recovery email (optional) */
 /* ------------------------------------------------------------------ */
 
 function FormularioRecuperacion({
@@ -175,7 +175,7 @@ function FormularioRecuperacion({
   const datos = useDatos();
   const [nuevo, setNuevo] = useState("");
   const [resultado, setResultado] = useState<"enviado" | "guardado" | null>(null);
-  // Cambiar uno que ya existe pide una segunda confirmación; ponerlo por primera vez, no.
+  // Changing one that already exists asks for a second confirmation; setting it for the first time, not.
   const [seguro, setSeguro] = useState(false);
   const { enviando, error, setError, enviar } = useEnvio();
 
@@ -264,7 +264,7 @@ function FormularioQuitarRecuperacion({ onCerrar, onCambio }: Omit<BaseProps, "a
   const datos = useDatos();
   const { enviando, error, enviar } = useEnvio();
 
-  // Este mismo cuadro es la confirmación («¿seguro?»): no hace falta contraseña ni segundo paso.
+  // This very dialog is the confirmation ("sure?"): no password or second step is needed.
   function quitar(e: FormEvent) {
     e.preventDefault();
     void enviar(
@@ -300,7 +300,7 @@ export function ModalQuitarRecuperacion({ abierto, ...resto }: BaseProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Cambiar la contraseña                                               */
+/* Change the password */
 /* ------------------------------------------------------------------ */
 
 function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
@@ -309,8 +309,8 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
   const avisar = useAviso();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
-  // Por defecto: se cierran TODAS las sesiones (también esta) y hay que volver a entrar. Si la persona eligió otra
-  // opción en Mi cuenta → Seguridad, sale marcada esa (siempre se puede cambiar aquí).
+  // By default: ALL sessions are closed (this one too) and the person must sign in again. If the person chose another
+  // option in My account → Security, that one comes ticked (it can always be changed here).
   const [sesiones, setSesiones] = useState<ModoSesionesClave>("all");
   useEffect(() => {
     let activo = true;
@@ -336,7 +336,7 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
           avisar(t("pwChanged"));
           onCerrar();
         } else {
-          // Todas las sesiones cerradas: la interfaz vuelve al acceso.
+          // All sessions closed: the interface returns to sign-in.
           avisar(t("pwChangedRelogin"));
           caducar();
         }
@@ -403,7 +403,7 @@ export function ModalClave({ abierto, ...resto }: BaseProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Activar la verificación en dos pasos                                */
+/* Enable two-step verification */
 /* ------------------------------------------------------------------ */
 
 function FormularioDosFactores({
@@ -414,21 +414,21 @@ function FormularioDosFactores({
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // Primero se pide la contraseña (reautenticación); con ella el servidor entrega la clave que se
-  // introduce en la aplicación de autenticación.
+  // First the password is asked (re-authentication); with it the server hands over the key to
+  // enter in the authenticator app.
   const { sesion } = useSesion();
-  // Titular y delegados solo pueden usar la aplicación (el correo es un factor más débil); el resto elige.
+  // The owner and delegates can only use the app (email is a weaker factor); the rest choose.
   const puedeCorreo = !soloApp && sesion.estado === "autenticado" && sesion.usuario.rol === "user";
   const [metodo, setMetodo] = useState<"app" | "correo" | null>(puedeCorreo ? null : "app");
   const [clave, setClave] = useState("");
   const [secreto, setSecreto] = useState<string | null>(null);
-  // Con el método «correo»: ya se mandó el primer código y se espera que lo escriba.
+  // With the "email" method: the first code was already sent and the person is expected to type it.
   const [codigoEnviado, setCodigoEnviado] = useState(false);
-  // Imagen del QR (se dibuja en el navegador a partir de la dirección otpauth; el secreto no sale de aquí).
+  // QR image (drawn in the browser from the otpauth address; the secret does not leave here).
   const [uri, setUri] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [codigo, setCodigo] = useState("");
-  // Códigos de recuperación: se muestran UNA vez, al terminar.
+  // Recovery codes: shown ONCE, at the end.
   const [codigos, setCodigos] = useState<string[] | null>(null);
   const { enviando, error, enviar } = useEnvio();
 
@@ -454,7 +454,7 @@ function FormularioDosFactores({
     let vigente = true;
     QRCode.toDataURL(uri, { margin: 1, width: 220 })
       .then((img) => vigente && setQr(img))
-      .catch(() => vigente && setQr(null)); // sin QR queda la clave escrita
+      .catch(() => vigente && setQr(null)); // without the QR the typed key remains
     return () => {
       vigente = false;
     };
@@ -508,7 +508,7 @@ function FormularioDosFactores({
     );
   }
 
-  // Paso 0 (solo usuarios normales): elegir cómo recibir el código.
+  // Step 0 (regular users only): choose how to receive the code.
   if (metodo === null) {
     return (
       <div>
@@ -532,7 +532,7 @@ function FormularioDosFactores({
     );
   }
 
-  // Por correo, ya enviado el código: solo falta escribirlo.
+  // By email, code already sent: it only remains to type it.
   if (metodo === "correo" && codigoEnviado) {
     return (
       <form onSubmit={verificar} noValidate>
@@ -558,7 +558,7 @@ function FormularioDosFactores({
     );
   }
 
-  // Paso 1: la contraseña. Hasta que no es correcta no se muestra ninguna clave.
+  // Step 1: the password. No key is shown until it is correct.
   if (secreto === null) {
     return (
       <form onSubmit={empezar} noValidate>
@@ -642,7 +642,7 @@ export function ModalDosFactores({
 }
 
 /* ------------------------------------------------------------------ */
-/* Desactivar la verificación en dos pasos                             */
+/* Disable two-step verification */
 /* ------------------------------------------------------------------ */
 
 function FormularioDesactivar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
@@ -703,7 +703,7 @@ export function ModalDesactivar2FA({ abierto, ...resto }: BaseProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Borrar la cuenta (baja con 14 días de gracia)                       */
+/* Delete the account (deletion with 14 days of grace) */
 /* ------------------------------------------------------------------ */
 
 function FormularioBorrar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
@@ -735,7 +735,7 @@ function FormularioBorrar({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
     <form onSubmit={programar} noValidate>
       <p className="small">{t("delText")}</p>
       <div className="form">
-        {/* El botón de confirmar sigue desactivado hasta marcar la casilla (nunca premarcada) y escribir la contraseña. */}
+        {/* The confirm button stays disabled until the checkbox is ticked (never pre-ticked) and the password is typed. */}
         <Casilla checked={entiende} onChange={(e) => setEntiende(e.target.checked)}>
           {t("delCheck")}
         </Casilla>

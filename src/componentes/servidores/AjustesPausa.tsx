@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Preferencias → Pausa general («modo vacaciones», 2026-12-15): un interruptor que detiene TODO lo que sale de la cuenta.
- * Mientras está activa no se aprueba nada nuevo (la publicación se queda pendiente) y los servidores multiuso se
- * pausan en el MCP (nada se borra). Se puede poner una fecha de fin («hasta el…», inclusive) y entonces se acaba sola.
+ * Preferences → General pause ("holiday mode"): a switch that stops EVERYTHING leaving the account.
+ * While active nothing new is approved (the publication stays pending) and multipurpose servers are
+ * paused in the MCP (nothing is deleted). An end date can be set ("until…", inclusive) and then it ends by itself.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -17,14 +17,14 @@ import { useTexto } from "@/i18n/proveedor";
 import { fijarPausaGeneral, pausaGeneralActual, suscribirPausaGeneral } from "@/lib/pausaGeneral";
 import { zonaActual } from "@/lib/zonaHoraria";
 
-/** Hoy (AAAA-MM-DD) en la zona de la persona: la fecha de fin no puede ser anterior. */
+/** Today (YYYY-MM-DD) in the person's zone: the end date cannot be earlier. */
 const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: zonaActual() });
 
 export function AjustesPausa() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // La verdad vive en `lib/pausaGeneral` (la comparte la franja de aviso): así «Reanudar» de la franja apaga también esto.
+  // The truth lives in `lib/pausaGeneral` (shared by the notice banner): so the banner's "Resume" also turns this off.
   const compartida = useSyncExternalStore(
     suscribirPausaGeneral,
     pausaGeneralActual,

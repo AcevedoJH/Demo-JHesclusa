@@ -1,8 +1,8 @@
-/** Superficie con borde y sombra (la «card» de la maqueta). */
+/** Surface with border and shadow (the mockup's "card"). */
 import type { HTMLAttributes } from "react";
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
-  /** Añade el relleno interior estándar. */
+  /** Adds the standard inner padding. */
   relleno?: boolean;
 }
 

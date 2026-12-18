@@ -1,20 +1,20 @@
 "use client";
 
 /**
- * Botón flotante de accesibilidad del sitio público (doc 35, 2026-12-17). Abajo a la derecha en la portada y en todas
- * las páginas con `MarcoPublico` (documentación, legales, contacto…); el panel no lo lleva porque ya tiene
- * Preferencias → Accesibilidad. Ofrece las MISMAS cuatro opciones: tamaño del texto, contraste alto, menos
- * animaciones y vista compacta.
+ * Floating accessibility button of the public site. Bottom right on the home page and on all
+ * pages with `MarcoPublico` (documentation, legal, contact…); the panel does not carry it because it already has
+ * Preferences → Accessibility. It offers the SAME four options: text size, high contrast, fewer
+ * animations and compact view.
  *
- * Dónde se guarda:
- *  - Siempre en este dispositivo (`jah-a11y`, la copia que lee el script de arranque para no parpadear) y se aplica al
- *    momento con `fijarAccesibilidad` (atributos `data-*` en <html> que lee `tokens.css`).
- *  - Con sesión, además en la cuenta (`ajustes.guardar`), para que el panel no lo deshaga al entrar.
+ * Where it is stored:
+ *  - Always on this device (`jah-a11y`, the copy read by the startup script so as not to flicker) and applied at
+ *    once with `fijarAccesibilidad` (`data-*` attributes on <html> read by `tokens.css`).
+ *  - With a session, also on the account (`ajustes.guardar`), so the panel does not undo it on entering.
  *
- * Accesible: botón con `aria-expanded`/`aria-controls`; el tamaño es un grupo de radio (flechas); las opciones son
- * interruptores (`role="switch"`). Escape o un clic fuera cierran el panel y el foco vuelve al botón.
+ * Accessible: button with `aria-expanded`/`aria-controls`; the size is a radio group (arrows); the options are
+ * switches (`role="switch"`). Escape or a click outside closes the panel and focus returns to the button.
  *
- * «Posición del botón» (17/12) lo pasa a la esquina izquierda (y también el menú del móvil): ver `lib/ladoControles.ts`.
+ * "Button position" moves it to the left corner (and the mobile menu too): see `lib/ladoControles.ts`.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
@@ -29,7 +29,7 @@ import {
   fijarAccesibilidad,
 } from "@/lib/accesibilidad";
 
-/** Lee la copia del dispositivo; si no hay o no se entiende, lo normal. */
+/** Reads the device's copy; if there is none or it is not understood, the normal one. */
 function leerCopia(): PreferenciasAccesibilidad {
   try {
     const guardado = JSON.parse(
@@ -54,7 +54,7 @@ export function BotonAccesibilidad() {
   const { sesion } = useSesion();
   const conSesion = sesion.estado === "autenticado";
   const [abierto, setAbierto] = useState(false);
-  // Hasta montar en el navegador no se sabe lo guardado: se empieza con lo normal (igual en servidor y cliente).
+  // Until mounted in the browser what is stored is not known: it starts with the normal (same on server and client).
   const [prefs, setPrefs] = useState<PreferenciasAccesibilidad>(ACCESIBILIDAD_POR_DEFECTO);
   const raiz = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -64,12 +64,12 @@ export function BotonAccesibilidad() {
   const idTitulo = `a11y-titulo-${id}`;
 
   useEffect(() => {
-    // Leer el almacenamiento solo puede hacerse ya en el navegador (después del primer pintado).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- lectura única tras hidratar (ver arriba)
+    // Reading storage can only be done in the browser (after the first paint).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- single read after hydration (see above)
     setPrefs(leerCopia());
   }, []);
 
-  // Al abrir, el foco va al tamaño marcado; Escape o un clic fuera cierran y el foco vuelve al botón.
+  // On opening, focus goes to the ticked size; Escape or a click outside closes and focus returns to the button.
   useEffect(() => {
     if (!abierto) return;
     panel.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -93,11 +93,11 @@ export function BotonAccesibilidad() {
     const nuevas = { ...prefs, ...cambios };
     setPrefs(nuevas);
     fijarAccesibilidad(nuevas);
-    // Con sesión, también en la cuenta (si falla, queda en el dispositivo; el panel lo vuelve a leer al entrar).
+    // With a session, also on the account (if it fails, it stays on the device; the panel reads it again on entering).
     if (conSesion) datos.ajustes.guardar({ accesibilidad: cambios }).catch(() => undefined);
   }
 
-  /** Flechas dentro del grupo de tamaños: pasan al siguiente/anterior y lo eligen (patrón de grupo de radio). */
+  /** Arrows inside the size group: they move to the next/previous and choose it (radio-group pattern). */
   function teclaTamano(e: React.KeyboardEvent<HTMLButtonElement>, i: number) {
     const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!paso) return;
@@ -205,7 +205,7 @@ export function BotonAccesibilidad() {
           prefs.densidad === "compact",
           (v) => cambiar({ densidad: v ? "compact" : "comfortable" }),
         )}
-        {/* Lado del botón (17/12): el mismo ajuste que el interruptor del menú móvil; «Restablecer» no lo toca. */}
+        {/* Button side: the same setting as the mobile menu's switch; "Reset" does not touch it. */}
         <InterruptorLado
           titulo={es ? "Posición del botón" : "Button position"}
           nota={es ? "También mueve el menú del móvil." : "Also moves the mobile menu."}
@@ -241,7 +241,7 @@ export function BotonAccesibilidad() {
         title={es ? "Accesibilidad" : "Accessibility"}
         onClick={() => setAbierto((a) => !a)}
       >
-        {/* Icono de accesibilidad universal (persona con los brazos abiertos), dibujado aquí. */}
+        {/* Universal accessibility icon (person with open arms), drawn here. */}
         <svg
           viewBox="0 0 24 24"
           fill="none"

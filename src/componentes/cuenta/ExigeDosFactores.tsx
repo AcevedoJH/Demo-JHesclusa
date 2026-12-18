@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Guardia de seguridad para acciones delicadas: solo muestra su contenido (`children`) si la cuenta
- * tiene la verificación en dos pasos (2FA); si no, explica el motivo y enlaza a «Mi cuenta y
- * privacidad» para activarla (doc 20 §3.5). Se usa al añadir un servidor externo y al crear un token
- * de gateway. Se comprueba al montarse (los Modal montan su contenido al abrirse). El servidor real
- * lo vuelve a exigir (`sin_2fa`): esto solo evita que la persona rellene un formulario inútil.
+ * Security guard for sensitive actions: it only shows its content (`children`) if the account
+ * has two-step verification (2FA); otherwise it explains why and links to "My account and
+ * privacy" to enable it. It is used when adding an external server and when creating a gateway
+ * token. It is checked on mounting (Modals mount their content when opened). The real server
+ * requires it again (`sin_2fa`): this only prevents the person filling in a useless form.
  */
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,7 +16,7 @@ import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 
 interface Props {
-  /** Texto que explica por qué hace falta el 2FA en esta acción. */
+  /** Text explaining why 2FA is needed in this action. */
   motivo: ClaveTexto;
   onCerrar: () => void;
   children: ReactNode;
@@ -33,7 +33,7 @@ export function ExigeDosFactores({ motivo, onCerrar, children }: Props) {
       .then(
         (c) =>
           activo &&
-          // El código por correo es un factor más débil: no vale para las acciones sensibles.
+          // The email code is a weaker factor: it is not valid for sensitive actions.
           setEstado(!c.dosFactores ? "no" : c.metodoDosFactores === "email" ? "correo" : "si"),
       )
       .catch(() => activo && setEstado("error"));
@@ -54,7 +54,7 @@ export function ExigeDosFactores({ motivo, onCerrar, children }: Props) {
     <>
       <Alerta tipo="warn">
         {t(estado === "correo" ? "need2faApp" : motivo)}{" "}
-        {/* Al ir a «Mi cuenta» se cierra la ventana: si no, al volver seguiría abierta. */}
+        {/* Going to "My account" closes the window: otherwise, on returning, it would still be open. */}
         <Link href="/settings/account" onClick={onCerrar}>
           {t("need2faLink")}
         </Link>

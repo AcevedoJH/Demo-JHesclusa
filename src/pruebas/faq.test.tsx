@@ -1,4 +1,4 @@
-// Pruebas de la página pública de preguntas frecuentes.
+// Tests of the public frequently-asked-questions page.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,7 +26,7 @@ describe("Preguntas frecuentes", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Preguntas frecuentes" }),
     ).toBeInTheDocument();
-    // Solo los del contenido: la cabecera del sitio tiene además su propio botón de menú (móvil).
+    // Only those of the content: the site header also has its own menu button (mobile).
     const botones = within(screen.getByRole("main")).getAllByRole("button", { expanded: false });
     expect(botones).toHaveLength(PREGUNTAS_FRECUENTES.length);
     expect(screen.getByRole("link", { name: "Contactar con soporte" })).toHaveAttribute(

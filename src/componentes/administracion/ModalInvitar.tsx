@@ -1,18 +1,18 @@
 "use client";
 
 /**
- * Ventana para INVITAR a una persona (doc 23 §2). El titular (o un administrador con el permiso de
- * invitar) escribe el correo y elige:
- *  - cuántos días valen el enlace y el código para registrarse (de 1 a 7),
- *  - el tipo de cuenta: usuario normal o administrador (con permisos y fecha de caducidad del
- *    permiso, doc 20 §3.10).
- * Se envía un correo con un enlace; el CÓDIGO no va en el correo: se muestra una sola vez después
- * de crear la invitación y se entrega por otro canal.
+ * Window to INVITE a person. The owner (or an administrator with the
+ * invite permission) types the email and chooses:
+ *  - how many days the link and code are valid for signing up (1 to 7),
+ *  - the account type: regular user or administrator (with permissions and permission
+ *    expiry date).
+ * An email with a link is sent; the CODE is not in the email: it is shown once after
+ * creating the invitation and handed over through another channel.
  *
- * BE-16 bis — correo bloqueado: si el correo es de una cuenta BORRADA antes, el servidor lo detecta al crear la
- * invitación. Solo al titular le devuelve la categoría y la fecha; entonces, y solo entonces, aparece el botón
- * «Levantar el bloqueo y volver a invitar» (motivo + casilla de responsabilidad + contraseña). Si el correo no está
- * bloqueado, o quien invita es un delegado, no aparece nada de esto.
+ * Blocked email: if the email belongs to a previously DELETED account, the server detects it on creating the
+ * invitation. Only the owner is returned the category and date; then, and only then, the button
+ * "Lift the block and invite again" appears (reason + responsibility checkbox + password). If the email is not
+ * blocked, or the inviter is a delegate, none of this appears.
  */
 import { claveDeError } from "@/i18n/errores";
 import { useId, useState, type FormEvent } from "react";
@@ -35,13 +35,13 @@ import { CamposPermisos } from "./CamposPermisos";
 interface Props {
   abierto: boolean;
   onCerrar: () => void;
-  /** Se llama cuando la invitación ya se creó (con su código, que se muestra una sola vez). */
+  /** Called when the invitation has been created (with its code, shown only once). */
   onCreada: (resultado: InvitacionConCodigo) => void;
 }
 
 const DIAS = [1, 2, 3, 4, 5, 6, 7];
 
-/** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta. */
+/** Form content. It lives inside the Modal: on closing, its state is discarded. */
 function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   const { t } = usePreferencias();
   const datos = useDatos();
@@ -51,10 +51,10 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   const [nota, setNota] = useState("");
   const [dias, setDias] = useState(7);
   const usuario = useUsuarioActual();
-  // Solo el titular invita a administradores: un delegado solo puede invitar a usuarios normales (el servidor lo exige).
+  // Only the owner invites administrators: a delegate can only invite regular users (the server demands it).
   const puedeInvitarAdmin = usuario?.rol === "owner";
   const [esAdmin, setEsAdmin] = useState(false);
-  // Por defecto, quien se invita como administrador puede invitar (lo más habitual).
+  // By default, whoever is invited as an administrator can invite (the most common case).
   const [permisos, setPermisos] = useState<PermisoAdmin[]>([
     "invitations_send",
     "invitations_manage",
@@ -62,14 +62,14 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   const [caducaRol, setCaducaRol] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
-  // BE-16 bis: bloqueo DETECTADO por el servidor (solo llega al titular) y el formulario para levantarlo.
+  // Block DETECTED by the server (it only reaches the owner) and the form to lift it.
   const [bloqueo, setBloqueo] = useState<{ categoria: string; desde: string } | null>(null);
   const [levantando, setLevantando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [responsable, setResponsable] = useState(false);
   const [clave, setClave] = useState("");
 
-  /** Otro correo = otra comprobación: el aviso de bloqueo era solo para el correo anterior. */
+  /** Another email = another check: the block notice was only for the previous email. */
   function cambiarCorreo(valor: string) {
     setCorreo(valor);
     if (bloqueo) {
@@ -95,7 +95,7 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
-    // Comprobaciones previas para dar un mensaje claro sin esperar al servidor.
+    // Prior checks to give a clear message without waiting for the server.
     if (!correoValido(correo)) return setError("invEmailReq");
     if (esAdmin && permisos.length === 0) return setError("errPermNone");
     if (levantando) {
@@ -110,10 +110,10 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
         try {
           await datos.invitaciones.desbloquearCorreo(correo, motivo.trim(), clave);
         } catch (err) {
-          // Si otra pestaña ya lo levantó, no hay nada que levantar: se sigue con la invitación.
+          // If another tab already lifted it, there is nothing to lift: one continues with the invitation.
           if (!(err instanceof ErrorFuente && err.codigo === "no_existe")) throw err;
         }
-        setClave(""); // la confirmación se gasta: otro intento pide escribirla de nuevo
+        setClave(""); // the confirmation is spent: another attempt asks to type it again
       }
       onCreada(await crear());
     } catch (err) {
@@ -125,7 +125,7 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
       else if (err instanceof ErrorFuente && err.codigo === "validacion" && levantando)
         setError("unbErrReason");
       else if (err instanceof ErrorFuente && err.codigo === "correo_bloqueado") {
-        // La detección: con los datos del bloqueo (solo el titular) se ofrece levantarlo; sin ellos, el aviso de siempre.
+        // The detection: with the block's data (owner only) lifting it is offered; without them, the usual notice.
         if (err.detalle.bloqueo) setBloqueo(err.detalle.bloqueo);
         else setError("invErrBlocked");
       } else if (err instanceof ErrorFuente && err.codigo === "invitacion_existente")
@@ -156,7 +156,7 @@ function Formulario({ onCerrar, onCreada }: Omit<Props, "abierto">) {
           value={nota}
           onChange={(e) => setNota(e.target.value)}
         />
-        {/* Caducidad del CÓDIGO de registro: cualquier número de días del 1 al 7. */}
+        {/* Expiry of the sign-up CODE: any number of days from 1 to 7. */}
         <div className="field">
           <label htmlFor={idDias}>{t("invExpires")}</label>
           <select id={idDias} value={dias} onChange={(e) => setDias(Number(e.target.value))}>

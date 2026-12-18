@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Accesibilidad guardada en la cuenta (punto 7): `preferences.accessibility`.
+// Accessibility stored in the account: `preferences.accessibility`.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Servidor } from "@/servidor/http/contexto";
 import { ClientePrueba, CLAVE_PRUEBA, CORREO_TITULAR, crearServidorPrueba } from "./ayudasHttp";
@@ -48,7 +48,7 @@ describe("accessibility", () => {
       text_size: "xlarge",
       density: "compact",
     });
-    // Tocar otro tema de preferencias no la borra.
+    // Touching another preferences theme does not erase it.
     const d = await c.pedir("PUT /me/settings", {
       preferences: { appearance: { theme: "dark" } },
     });

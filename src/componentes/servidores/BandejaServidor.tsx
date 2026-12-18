@@ -1,6 +1,6 @@
 "use client";
 
-/** Pestaña «Bandeja» de un servidor con cola de aprobación: sus contadores y el acceso a la bandeja. */
+/** "Inbox" tab of a server with an approval queue: its counters and access to the inbox. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
@@ -57,7 +57,7 @@ export function BandejaServidor({ servidor }: { servidor: ServidorMcp }) {
     ["srvQPublished", resumen.publicadas],
     ["srvQRejected", resumen.rechazadas],
     ["srvQFailed", resumen.conError],
-    // El multiuso no tiene papelera ni «próxima publicación».
+    // The multipurpose server has no trash nor "next publication".
     ...(multiuso ? [] : ([["srvQTrashed", resumen.papelera]] as const)),
   ] as const;
   return (

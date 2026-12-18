@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Correo de aviso de medida (DSA art. 17): la persona se entera aunque no entre al panel. Detrás de `EnviadorCorreo`:
-// sin proveedor no pasa nada (la medida vale igual); nunca lleva la nota interna ni va nada de texto a la auditoría.
+// Measure-notice email: the person finds out even without entering the panel. Behind `EnviadorCorreo`:
+// without a provider nothing happens (the measure holds anyway); it never carries the internal note nor does any text go to the audit log.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";

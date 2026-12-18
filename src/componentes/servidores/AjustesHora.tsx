@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Preferencias → Fecha y hora (2026-12-14): zona horaria con la que se ven todas las fechas del panel y formato de
- * hora (según el idioma, 24 h o 12 h). Se guarda al cambiar; al guardar se aplica ya a toda la pantalla
- * (`fijarPreferenciasHora`). El servidor usa la misma zona para el resumen diario por correo.
+ * Preferences → Date and time: the time zone in which all the panel's dates are seen and the time
+ * format (by language, 24 h or 12 h). It is stored on changing; on saving it is applied at once to the whole screen
+ * (`fijarPreferenciasHora`). The server uses the same zone for the daily email summary.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
@@ -23,7 +23,7 @@ const NOMBRE_FORMATO: Record<FormatoHora, ClaveTexto> = {
   "12h": "dtFormat12",
 };
 
-/** Zonas que ofrece el navegador (más «UTC»); si no sabe listarlas, unas cuantas habituales. */
+/** Zones the browser offers (plus "UTC"); if it cannot list them, a few usual ones. */
 function listarZonas(actual: string): string[] {
   let zonas: string[] = [];
   try {
@@ -77,7 +77,7 @@ export function AjustesHora() {
       const g = await datos.ajustes.guardar({ pantalla: cambios });
       setPrefs(g.pantalla);
       avisar(t("avSetSaved"));
-      // Se aplica ya a toda la pantalla.
+      // It is applied at once to the whole screen.
       fijarPreferenciasHora(g.pantalla.zonaHoraria, g.pantalla.formatoHora);
     } catch (err) {
       setPrefs(anterior);

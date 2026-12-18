@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-14: el historial de medidas se purga a los 12 meses del LEVANTAMIENTO de la sanción (doc 11 §12.4).
-// Un bloqueo no se levanta nunca → no se purga; una medida marcada como evidencia frena la purga de toda la cuenta.
+// The measures history is purged 12 months after the sanction is LIFTED.
+// A block is never lifted → it is not purged; a measure marked as evidence stops the purge of the whole account.
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -39,7 +39,7 @@ const hace = (meses: number, dias = 0) => {
   return d;
 };
 
-/** Inserta una medida con la fecha indicada (el historial es de solo añadir: aquí se simula el paso del tiempo). */
+/** Inserts a measure with the given date (the history is append-only: here the passage of time is simulated). */
 async function medida(tipo: string, creadaEn: Date, cuenta = ana) {
   const [m] = await bd
     .insert(medidasCuenta)
@@ -126,7 +126,7 @@ describe("purga del historial a los 12 meses del levantamiento", () => {
       .set({ avisosN: 1, ultimoAvisoEn: hace(3) })
       .where(eq(user.id, ana));
     expect((await purgarHistorialAntiguo(srv)).cuentas).toBe(0);
-    // Cuando el aviso caduca (12 meses del último), ya se puede.
+    // When the warning expires (12 months from the last), it is allowed.
     await bd
       .update(user)
       .set({ ultimoAvisoEn: hace(13) })

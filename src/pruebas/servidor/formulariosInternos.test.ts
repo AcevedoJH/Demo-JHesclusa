@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Entrada interna de los formularios (doc 43 §7): solo con la firma del Worker; guarda sin duplicar y sin IP.
+// Internal entry of the forms: only with the Worker's signature; it stores without duplicating and without IP.
 import { createHash, createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -104,7 +104,7 @@ describe("firma", () => {
       { secreto: "z".repeat(32) },
       { marca: Math.floor(Date.now() / 1000) - 600 },
       { marca: Math.floor(Date.now() / 1000) + 600 },
-      { clave: "next" }, // no hay secreto siguiente
+      { clave: "next" }, // there is no next secret
       { clave: "otra" },
     ];
     for (const o of malos) expect((await enviar(contacto(), o)).status).toBe(401);
@@ -125,7 +125,7 @@ describe("firma", () => {
     expect(r.status).toBe(429);
     expect(r.headers.get("retry-after")).not.toBeNull();
     expect(await bd.select().from(mensajesContacto)).toHaveLength(0);
-    // El Worker legítimo (otra IP, sin fallos) sigue entrando.
+    // The legitimate Worker (another IP, no failures) still gets in.
     expect((await enviar(contacto(), { ip: "198.51.100.7" })).status).toBe(201);
   });
 

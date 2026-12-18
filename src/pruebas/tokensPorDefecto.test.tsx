@@ -1,4 +1,4 @@
-// Caducidad por defecto de tokens nuevos (punto 9): la tarjeta de Preferencias la guarda y el formulario la usa.
+// Default expiry of new tokens: the Preferences card stores it and the form uses it.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";

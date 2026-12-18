@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Pantallas de los DOS enlaces del cambio de correo (BE-2, doc 20 §3.4):
- *   - /confirm-email-change?t=…  (llega al correo NUEVO)  → confirma el cambio.
- *   - /revert-email-change?t=…   (llega al correo ANTIGUO) → lo deshace durante 7 días.
- * Como en la verificación, el token se lee UNA vez, se QUITA de la barra de direcciones y se gasta contra el servidor,
- * que da un único resultado: bien, o «no vale» (desconocido, caducado o ya usado: no se distingue).
+ * Screens for the TWO email-change links:
+ *   - /confirm-email-change?t=…  (arrives at the NEW email)  → confirms the change.
+ *   - /revert-email-change?t=…   (arrives at the OLD email) → undoes it within 7 days.
+ * As with verification, the token is read ONCE, REMOVED from the address bar and spent against the server,
+ * which gives a single result: fine, or "not valid" (unknown, expired or already used: no distinction).
  */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -27,7 +27,7 @@ export function EnlaceCambioCorreo({ modo }: { modo: "confirmar" | "revertir" | 
   const parametros = useSearchParams();
   const [token] = useState<string | null>(() => parametros.get("t"));
   const [estado, setEstado] = useState<Estado>(token ? "comprobando" : "mal");
-  // En desarrollo React ejecuta los efectos dos veces: el enlace es de un solo uso, así que se gasta una sola.
+  // In development React runs effects twice: the link is single-use, so it is spent only once.
   const enviado = useRef(false);
   const ruta =
     modo === "confirmar"

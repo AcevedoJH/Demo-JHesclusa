@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { caducidadIgIgual, estadoInicialIg } from "@/componentes/servidores/CaducidadToken";
 
-// «Guardar» del token de Instagram se apaga mientras no haya nada distinto de lo guardado.
+// "Save" of the Instagram token is disabled while nothing differs from what is stored.
 describe("caducidadIgIgual", () => {
   const guardado = { tokenEmitidoEn: "2026-12-01", tokenValidoDias: 60, tokenAvisoDias: 7 };
 

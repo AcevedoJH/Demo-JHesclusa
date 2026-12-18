@@ -1,28 +1,28 @@
 /**
- * Avatares prediseñados (punto 12 ampliado, 2026-12-16). No se suben fotos: cada persona elige uno de esta lista
- * cerrada (o se queda con sus iniciales). Solo se guarda el id (`user.avatar`), nunca una imagen ni un dato de género:
- * los grupos «femeninos / masculinos / mixtos» son solo estilos de dibujo para que cada quien encuentre uno a su gusto.
+ * Predesigned avatars. No photos are uploaded: each person chooses one from this closed list
+ * (or keeps their initials). Only the id is stored (`user.avatar`), never an image or a gender datum:
+ * the "feminine / masculine / mixed" groups are just drawing styles so everyone finds one to their liking.
  *
- * Son dibujos vectoriales sencillos (cabeza, pelo y hombros) generados aquí mismo, sin archivos: así funcionan igual en
- * el panel, en las pruebas y en la maqueta. Para cambiarlos por otros más elaborados basta con sustituir `svgAvatar`
- * (mismos ids). La lista de ids también la usa el servidor para validar lo que se guarda.
+ * They are simple vector drawings (head, hair and shoulders) generated right here, without files: so they work the same in
+ * the panel, in tests and in the mockup. To replace them with more elaborate ones it is enough to substitute `svgAvatar`
+ * (same ids). The id list is also used by the server to validate what is saved.
  */
 
 /**
- * Grupos de la rejilla de elección (por tono de fondo, no por «tipo de persona»): dibujos con fondos cálidos, fríos o
- * suaves, y los avatares con la imagen de marca de JHesclusa (el robot). Nada de esto es un dato de la persona.
+ * Groups of the choice grid (by background tone, not by "type of person"): drawings with warm, cool or
+ * soft backgrounds, and the avatars with JHesclusa's brand image (the robot). None of this is a datum about the person.
  */
 export type GrupoAvatar = "calido" | "frio" | "suave" | "jh";
 
 interface Ficha {
   id: string;
   grupo: Exclude<GrupoAvatar, "jh">;
-  /** Fondo, piel, pelo y ropa (colores hexadecimales). */
+  /** Background, skin, hair and clothes (hexadecimal colours). */
   fondo: string;
   piel: string;
   pelo: string;
   ropa: string;
-  /** Peinado: largo, corto, rizado, moño, melena a la altura de la barbilla o sin pelo. */
+  /** Hairstyle: long, short, curly, bun, chin-length bob or bald. */
   peinado: "largo" | "corto" | "rizado" | "mono" | "bob" | "calvo";
   barba?: boolean;
   gafas?: boolean;
@@ -182,24 +182,24 @@ const FICHAS: Ficha[] = [
   },
 ];
 
-/** Avatares con la imagen de marca (el robot de JHesclusa); los archivos están en `public/avatares/`. Más colores, más adelante. */
+/** Avatars with the brand image (the JHesclusa robot); the files are in `public/avatares/`. More colours later. */
 const IMAGENES = ["jh1", "jh2", "jh3"];
 
 export const AVATARES: { id: string; grupo: GrupoAvatar }[] = [
   ...FICHAS.map((f) => ({ id: f.id, grupo: f.grupo as GrupoAvatar })),
   ...IMAGENES.map((id) => ({ id, grupo: "jh" as GrupoAvatar })),
 ];
-/** Ids válidos (los usa también el servidor para validar). */
+/** Valid ids (the server also uses them to validate). */
 export const IDS_AVATAR: readonly string[] = AVATARES.map((a) => a.id);
 export const esAvatarValido = (id: unknown): id is string =>
   typeof id === "string" && IDS_AVATAR.includes(id);
 
-/** Dirección de la imagen de un avatar de marca, o `null` si es un dibujo (o no existe). */
+/** Address of a brand avatar's image, or `null` if it is a drawing (or does not exist). */
 export function urlAvatar(id: string | null | undefined): string | null {
   return id && IMAGENES.includes(id) ? `/avatares/${id}.webp` : null;
 }
 
-/** Pelo que va DETRÁS de la cabeza (largo, melena, moño y rizos). */
+/** Hair that goes BEHIND the head (long, bob, bun and curls). */
 function peloDetras(f: Ficha): string {
   switch (f.peinado) {
     case "largo":
@@ -215,15 +215,15 @@ function peloDetras(f: Ficha): string {
   }
 }
 
-/** Pelo que va ENCIMA de la frente (flequillo o gorro de pelo). */
+/** Hair that goes ABOVE the forehead (fringe or hair cap). */
 function peloDelante(f: Ficha): string {
   if (f.peinado === "calvo") return "";
   return `<path d="M20 26c0-9 5-14 12-14s12 5 12 14c-4-4-8-5-12-5s-8 1-12 5z" fill="${f.pelo}"/>`;
 }
 
 /**
- * Devuelve el dibujo SVG (como texto) del avatar `id`, o `null` si no existe o es una imagen (`urlAvatar`). Es contenido propio y de una lista
- * cerrada: no incluye nunca nada que venga de la persona, así que es seguro pintarlo como HTML.
+ * Returns the SVG drawing (as text) of avatar `id`, or `null` if it does not exist or is an image (`urlAvatar`). It is own content from a
+ * closed list: it never includes anything coming from the person, so it is safe to paint as HTML.
  */
 export function svgAvatar(id: string | null | undefined): string | null {
   const f = FICHAS.find((x) => x.id === id);

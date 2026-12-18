@@ -1,4 +1,4 @@
-/** Insignia con el módulo que generó una propuesta (Instagram, webhook o correo). */
+/** Badge with the module that generated a proposal (Instagram, webhook or email). */
 import type { ModuloCola } from "@/datos/tipos";
 import { useTexto } from "@/i18n/proveedor";
 

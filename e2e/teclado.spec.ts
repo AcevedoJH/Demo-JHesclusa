@@ -1,5 +1,5 @@
-// FE-6 · Teclado y foco: ventanas con trampa de foco que devuelven el foco, indicador de foco
-// visible, temas de ayuda y menú operables solo con el teclado.
+// Keyboard and focus: windows with a focus trap that return focus, visible focus
+// indicator, help topics and menu operable with the keyboard alone.
 import { expect, test } from "@playwright/test";
 import { conSesion } from "./ayudas";
 
@@ -13,7 +13,7 @@ test("una ventana atrapa el foco, Escape la cierra y el foco vuelve al botón qu
   await page.keyboard.press("Enter");
   const ventana = page.getByRole("dialog", { name: "Añadir servidor MCP" });
   await expect(ventana).toBeVisible();
-  // Tabulando muchas veces el foco nunca sale de la ventana (ni hacia delante ni hacia atrás).
+  // Tabbing many times the focus never leaves the window (neither forward nor backward).
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press("Tab");
     expect(await ventana.evaluate((v) => v.contains(document.activeElement))).toBe(true);
@@ -54,7 +54,7 @@ test("«Saltar al contenido» y los temas de ayuda se manejan solo con el teclad
 }) => {
   await conSesion(page, "user");
   await page.goto("/help");
-  await page.waitForSelector("#barra-lateral"); // el panel aparece cuando se lee la sesión
+  await page.waitForSelector("#barra-lateral"); // the panel appears when the session is read
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Saltar al contenido" })).toBeFocused();
   await page.keyboard.press("Enter");

@@ -1,11 +1,11 @@
-// Pruebas de los usuarios de ejemplo y de las reglas de gestión de administradores (doc 20 §3.10).
+// Tests of the sample users and the administrator-management rules.
 import { describe, expect, it } from "vitest";
 import { crearFuenteUsuariosMock } from "@/datos/mock/usuarios";
 
 const AHORA = new Date("2026-11-27T10:00:00.000Z");
 const nueva = () => crearFuenteUsuariosMock({ latenciaMs: 0, ahora: () => AHORA });
 
-/** Un usuario normal con 2FA y otro sin 2FA, para probar las reglas. */
+/** A normal user with 2FA and another without 2FA, to test the rules. */
 async function elegir() {
   const lista = await nueva().listar();
   const con2fa = lista.find((u) => u.rol === "user" && u.tiene2FA)!;
@@ -20,7 +20,7 @@ describe("usuarios de ejemplo", () => {
     const nombres = lista.map((u) => u.nombre);
     expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, "es")));
     expect(nombres[0]).toBe("Álvaro García");
-    // Privacidad: solo estos datos de la cuenta, nada de lo que hace la persona.
+    // Privacy: only this account data, nothing of what the person does.
     expect(Object.keys(lista[0]!).sort()).toEqual(
       [
         "alta",
@@ -120,7 +120,7 @@ describe("usuarios de ejemplo", () => {
         caduca,
       ).rejects.toMatchObject({ codigo: "validacion" });
     }
-    // Mañana sí vale.
+    // Tomorrow is valid.
     await expect(
       f.cambiarRol(con2fa.id, {
         rol: "admin",

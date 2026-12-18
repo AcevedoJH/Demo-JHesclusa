@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Argumentos de los scripts de administración.
+// Arguments of the administration scripts.
 import { describe, expect, it } from "vitest";
 import { exigir, leerArgumentos, texto } from "@/servidor/cli/argumentos";
 

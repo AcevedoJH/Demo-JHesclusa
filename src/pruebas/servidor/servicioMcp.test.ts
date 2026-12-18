@@ -1,5 +1,5 @@
 // @vitest-environment node
-// El servicio MCP multiuso en la base del panel: una sola credencial de servicio, cifrada, atada a su fila (6.2b).
+// The multipurpose MCP service in the panel's database: a single service credential, encrypted, bound to its row.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { serviciosMcp } from "@/servidor/bd/esquema";
@@ -65,7 +65,7 @@ describe("servicio MCP multiuso: alta", () => {
     expect(() =>
       srv.boveda.descifrar(fila!.secretoMaestroCifrado, contextoSecretoMaestro("otra-fila")),
     ).toThrow();
-    // ni haciéndose pasar por el token de un servidor: contexto distinto
+    // not even posing as a server's token: different context
     expect(() =>
       srv.boveda.descifrar(fila!.secretoMaestroCifrado, `servidor:${id}:token_admin`),
     ).toThrow();
@@ -88,7 +88,7 @@ describe("servicio MCP multiuso: rotación del secreto maestro", () => {
     expect(filas).toHaveLength(1);
     expect(filas[0]?.version).toBe(2);
     expect(filas[0]?.rotadoEn).toBe("2026-12-30");
-    // El cliente ahora usa el maestro NUEVO: el MCP falso solo conoce el viejo → 502 genérico.
+    // The client now uses the NEW master: the fake MCP only knows the old one → generic 502.
     const cliente = clienteDelServicio(srv.boveda, (await obtenerServicioMcp(bd, SLUG_MULTIUSO))!);
     await expect(cliente.estado()).rejects.toMatchObject({ status: 502 });
   });

@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Actividad de mi cuenta (punto 10): `GET /me/security-activity` (lista cerrada, sin IP ni intentos fallidos) y la
-// preferencia `security.new_device_alert` (desactiva solo el correo de «dispositivo nuevo»).
+// My account activity: `GET /me/security-activity` (closed list, without IP or failed attempts) and the
+// `security.new_device_alert` preference (it disables only the "new device" email).
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, user } from "@/servidor/bd/esquema";
 import { anotar } from "@/servidor/auditoria";
@@ -47,7 +47,7 @@ describe("preferences.security.new_device_alert", () => {
       preferences: { security: { new_device_alert: false } },
     });
     expect(a.cuerpo.preferences.security.new_device_alert).toBe(false);
-    // Tocar el cierre por inactividad no pisa el aviso.
+    // Touching the inactivity closing does not overwrite the notice.
     const b = await c.pedir("PUT /me/settings", {
       preferences: { security: { idle_timeout_minutes: 60 } },
     });

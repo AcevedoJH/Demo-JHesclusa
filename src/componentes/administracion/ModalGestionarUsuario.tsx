@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * Ventana para GESTIONAR una cuenta (solo el titular; doc 20 §3.10): dar, cambiar o quitar el rol de
- * administrador, elegir sus permisos y, si se quiere, la fecha en la que caduca ese rol (por una
- * semana, un mes o para un trabajo concreto).
+ * Window to MANAGE an account (owner only): give, change or remove the
+ * administrator role, choose its permissions and, if wanted, the date that role expires (for a
+ * week, a month or a specific job).
  *
- * Se muestra quién es la persona, su rol y cuándo se conectó por última vez, y el REGISTRO de actividad de la
- * cuenta (bajo petición; se anota cada consulta). Nunca su contenido (publicaciones) ni credenciales.
+ * It shows who the person is, their role and when they last connected, and the account's activity
+ * LOG (on request; each query is recorded). Never their content (publications) nor credentials.
  *
- * Reglas (las comprueba SIEMPRE el servidor; aquí solo se evita pedir lo imposible):
- *  - un administrador necesita al menos un permiso,
- *  - necesita la verificación en dos pasos activada,
- *  - la caducidad, si se pone, es una fecha futura.
+ * Rules (ALWAYS checked by the server; here only the impossible is avoided):
+ *  - an administrator needs at least one permission,
+ *  - they need two-step verification enabled,
+ *  - the expiry, if given, is a future date.
  */
 import { claveDeError } from "@/i18n/errores";
 import { useId, useState, type FormEvent } from "react";
@@ -33,22 +33,22 @@ import type { ClaveTexto } from "@/i18n/es";
 import { usePreferencias } from "@/i18n/proveedor";
 
 interface Props {
-  /** Cuenta que se gestiona; null = ventana cerrada. */
+  /** Account being managed; null = window closed. */
   usuario: UsuarioListado | null;
   onCerrar: () => void;
-  /** Se llama cuando el servidor ya guardó el cambio. */
+  /** Called when the server has already saved the change. */
   onGuardado: (usuario: UsuarioListado) => void;
-  /** Se llama cuando el titular aplicó una medida (suspender, reactivar, bloquear, borrar). */
+  /** Called when the owner applied a measure (suspend, reactivate, block, delete). */
   onMedida: (id: string, resultado: ResultadoMedida) => void;
-  /** Se llama cuando el titular revisó una señal de evasión (quedan `pendientes`). */
+  /** Called when the owner reviewed an evasion signal (`pendientes` remain). */
   onSenales: (id: string, pendientes: number) => void;
-  /** Texto de «hace cuánto» se conectó (lo calcula la pantalla para no repetir el reloj). */
+  /** "How long ago" text of the last connection (computed by the screen so as not to repeat the clock). */
   ultimaConexion: (iso: string | null) => string;
-  /** Fecha prevista de baja automática por inactividad (12 meses sin conexión; doc 20 D4). */
+  /** Planned date of automatic deletion for inactivity (12 months without connecting). */
   bajaPrevista: (iso: string | null) => string;
 }
 
-/** Contenido del formulario. Vive dentro del Modal: al cerrarse, su estado se descarta. */
+/** Form content. It lives inside the Modal: on closing, its state is discarded. */
 function Formulario({
   usuario,
   onCerrar,
@@ -62,8 +62,8 @@ function Formulario({
   const datos = useDatos();
   const avisar = useAviso();
   const idTipo = useId();
-  // Qué puede hacer QUIEN MIRA (el servidor lo vuelve a comprobar en cada acción): solo el titular cambia roles, y un
-  // delegado actúa únicamente sobre cuentas normales y con «gestionar» en Usuarios.
+  // What WHOEVER LOOKS can do (the server checks again on each action): only the owner changes roles, and a
+  // delegate acts only on regular accounts and with "manage" on Users.
   const yo = useUsuarioActual();
   const esTitular = yo?.rol === "owner";
   const puedeActuar = !!yo && (esTitular || (cumple(yo, "users_manage") && usuario.rol === "user"));
@@ -74,7 +74,7 @@ function Formulario({
   const [clave, setClave] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
-  // Sin 2FA o sin ningún permiso no se puede dar el rol de administrador.
+  // Without 2FA or without any permission the administrator role cannot be given.
   const falta2FA = esAdmin && !usuario.tiene2FA;
   const puedeGuardar =
     !enviando && clave !== "" && (!esAdmin || (usuario.tiene2FA && permisos.length > 0));
@@ -125,7 +125,7 @@ function Formulario({
         <p className="small muted" style={{ margin: "0 0 10px" }}>
           {t("usrAuto", { d: bajaPrevista(usuario.ultimaConexion) })}
         </p>
-        {/* Aviso: aquí no se ven sus servidores ni contenidos; el registro de seguridad está más abajo. */}
+        {/* Notice: their servers and contents are not seen here; the security log is further down. */}
         <Alerta tipo="info" style={{ margin: "0 0 12px" }}>
           {t("usrPrivacy")}
         </Alerta>
@@ -215,7 +215,7 @@ function Formulario({
           </div>
         )}
       </form>
-      {/* Fuera del formulario: la ventana de cada medida tiene el suyo y no se anidan. */}
+      {/* Outside the form: each measure's window has its own and they do not nest. */}
       {puedeActuar && <ReiniciarDosFactores usuario={usuario} onReiniciado={onGuardado} />}
       {puedeActuar && <RegistroCuenta id={usuario.id} />}
       <SeccionMedidas usuario={usuario} onMedida={onMedida} onSenales={onSenales} />
@@ -231,7 +231,7 @@ export function ModalGestionarUsuario({ usuario, ...resto }: Props) {
       titulo={usuario?.nombre ?? t("usrManage")}
       onCerrar={resto.onCerrar}
     >
-      {/* La «key» reinicia el formulario al gestionar otra cuenta. */}
+      {/* The "key" resets the form when managing another account. */}
       {usuario && <Formulario key={usuario.id} usuario={usuario} {...resto} />}
     </Modal>
   );

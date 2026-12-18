@@ -1,7 +1,7 @@
 /**
- * Diseño raíz: el «marco» que envuelve todas las páginas.
- * Aquí se cargan los estilos globales, el script de arranque (tema sin parpadeo)
- * y los proveedores de idioma, tema y avisos.
+ * Root layout: the "frame" wrapping all pages.
+ * Here the global styles, the startup script (theme without flicker)
+ * and the language, theme and notice providers are loaded.
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ import { BannerDemo } from "@/componentes/estructura/BannerDemo";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { URL_PUBLICA } from "@/configuracion/sitio";
 import { SCRIPT_ARRANQUE } from "@/lib/preferencias";
-// Orden importante: primero los valores de diseño, luego los componentes y por último la estructura.
+// Order matters: first the design values, then the components and finally the structure.
 import "@/estilos/tokens.css";
 import "@/estilos/componentes.css";
 import "@/estilos/app.css";
@@ -19,14 +19,14 @@ const DESCRIPCION =
   "Un panel para conectar a tu agente de IA con tus herramientas mediante servidores MCP, con aprobación humana antes de que se publique o se envíe nada.";
 
 export const metadata: Metadata = {
-  // Con `metadataBase` las rutas relativas de abajo se convierten en direcciones completas (las vistas previas
-  // de WhatsApp, Telegram, Facebook, LinkedIn… exigen la dirección absoluta de la imagen).
+  // With `metadataBase` the relative paths below become full addresses (previews
+  // in WhatsApp, Telegram, Facebook, LinkedIn… require the image's absolute address).
   metadataBase: new URL(URL_PUBLICA),
   title: "JHesclusa",
   description: "Panel de control de servidores MCP con aprobación humana",
   icons: { icon: "/favicon.svg" },
-  // Vista previa al compartir el enlace (Open Graph): imagen 1200×630 (`public/og/portada.jpg`), sin texto que
-  // caduque (nada de «beta» ni fechas) para que valga siempre.
+  // Preview when sharing the link (Open Graph): 1200×630 image (`public/og/portada.jpg`), with no text that
+  // expires (nothing like "beta" or dates) so it is always valid.
   openGraph: {
     type: "website",
     siteName: "JHesclusa",
@@ -53,12 +53,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // suppressHydrationWarning: el script de arranque cambia lang y data-theme antes de que
-    // React cargue; es intencionado y evita un aviso falso.
+    // suppressHydrationWarning: the startup script changes lang and data-theme before
+    // React loads; this is intended and avoids a false warning.
     <html lang="es" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_ARRANQUE }} />
-        {/* Sin JavaScript no habría forma de mostrar la página: se deja visible. */}
+        {/* Without JavaScript there would be no way to show the page: it is left visible. */}
         <noscript>
           <style>{"html:not([data-listo]) body { visibility: visible !important; }"}</style>
         </noscript>

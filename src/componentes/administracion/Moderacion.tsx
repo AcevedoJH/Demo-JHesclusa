@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Pantalla «Moderación» (el titular y los administradores con el permiso de moderar; doc 11).
- * Cada detección del sistema suspende la cuenta de forma TEMPORAL y espera aquí la revisión de una
- * persona: nada se bloquea de forma definitiva sin que alguien lo decida. Los casos más urgentes
- * (los que vencen antes) salen primero; los resueltos, al final.
+ * "Moderation" screen (the owner and administrators with the moderate permission).
+ * Each system detection suspends the account TEMPORARILY and awaits a person's review
+ * here: nothing is blocked permanently without someone deciding. The most urgent cases
+ * (those due soonest) come first; resolved ones, last.
  */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { useState } from "react";
@@ -42,10 +42,10 @@ export function Moderacion() {
   const { casos, cargando, error, recargar, reemplazar } = useModeracion();
   const cuando = useCuando();
   const [revisando, setRevisando] = useState<CasoModeracion | null>(null);
-  // «Ahora» se fija al abrir la pantalla (los plazos no cambian solos en cada pintado).
+  // "Now" is fixed when the screen opens (deadlines do not change on their own with each paint).
   const [ahora] = useState(() => Date.now());
 
-  /** Plazo que queda: «24 h», «3 d» o «Vencido». */
+  /** Time left: "24 h", "3 d" or "Overdue". */
   function plazo(vence: string): string {
     const horas = Math.ceil((Date.parse(vence) - ahora) / HORA_MS);
     if (horas <= 0) return t("modOverdue");
@@ -62,7 +62,7 @@ export function Moderacion() {
     );
   }
 
-  // Más urgentes primero; los resueltos, al final.
+  // Most urgent first; resolved ones last.
   const ordenados = [...casos].sort((a, b) => {
     if ((a.estado === "done") !== (b.estado === "done")) return a.estado === "done" ? 1 : -1;
     return Date.parse(a.vence) - Date.parse(b.vence);

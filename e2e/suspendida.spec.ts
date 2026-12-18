@@ -1,5 +1,5 @@
-// Pruebas de extremo a extremo de la cuenta suspendida o bloqueada (doc 11 §6 y §12).
-// En modo demo la versión se fuerza con `?estado=suspended|blocked` (la pantalla ya no usa `?aviso=`).
+// End-to-end tests of the suspended or blocked account.
+// In demo mode the variant is forced with `?estado=suspended|blocked` (the screen no longer uses `?aviso=`).
 import { expect, test } from "@playwright/test";
 
 test.describe("cuenta suspendida", () => {

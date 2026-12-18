@@ -1,4 +1,4 @@
-// Pruebas de la comprobación de direcciones de servidores externos y del «slug».
+// Tests of the external server address check and of the "slug".
 import { describe, expect, it } from "vitest";
 import { dominioDe, esDominioInterno, slugDe, urlServidorPermitida } from "@/lib/urlServidor";
 

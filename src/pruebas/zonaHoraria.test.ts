@@ -1,4 +1,4 @@
-// Pruebas de las conversiones de fecha en Europe/Madrid (incluido el cambio de hora).
+// Tests of date conversions in Europe/Madrid (including the clock change).
 import { afterEach, describe, expect, it } from "vitest";
 import {
   diasDesde,
@@ -24,7 +24,7 @@ describe("isoAInputLocal / inputLocalAIso", () => {
   });
 
   it("respeta el cambio de hora de primavera (29 de marzo de 2026)", () => {
-    // A las 03:30 ya rige la hora de verano (UTC+2).
+    // At 03:30 summer time (UTC+2) is already in force.
     expect(inputLocalAIso("2026-03-29T03:30")).toBe("2026-03-29T01:30:00.000Z");
   });
 
@@ -54,7 +54,7 @@ describe("horaEnZona y diasDesde", () => {
     expect(diasDesde("2026-11-27T08:00:00.000Z", ahora)).toBe(0);
     expect(diasDesde("2026-11-26T20:00:00.000Z", ahora)).toBe(1);
     expect(diasDesde("2026-11-24T10:00:00.000Z", ahora)).toBe(3);
-    // 23:30 UTC del día 26 ya es el día 27 en Madrid (UTC+1): cuenta como hoy.
+    // 23:30 UTC on the 26th is already the 27th in Madrid (UTC+1): it counts as today.
     expect(diasDesde("2026-11-26T23:30:00.000Z", ahora)).toBe(0);
   });
 });
@@ -70,7 +70,7 @@ describe("zona y formato elegidos por la persona", () => {
   afterEach(() => fijarPreferenciasHora("Europe/Madrid", "auto"));
 
   it("cambiar la zona cambia lo que se escribe; con otra zona explícita manda esa", () => {
-    const iso = "2026-12-15T18:30:00Z"; // Madrid UTC+1, México UTC−6
+    const iso = "2026-12-15T18:30:00Z"; // Madrid UTC+1, Mexico UTC−6
     expect(horaEnZona(iso)).toBe("19:30");
     fijarPreferenciasHora("America/Mexico_City", "auto");
     expect(zonaActual()).toBe("America/Mexico_City");
@@ -88,7 +88,7 @@ describe("zona y formato elegidos por la persona", () => {
     fijarPreferenciasHora("Europe/Madrid", "12h");
     expect(horaEnZona(iso)).toMatch(/^7:30\s?PM$/i);
     expect(formatearFechaHora(iso, "en")).toMatch(/7:30\s?PM/i);
-    fijarPreferenciasHora("Europe/Madrid", "12h"); // igual: sin aviso
+    fijarPreferenciasHora("Europe/Madrid", "12h"); // same: no notice
     fijarPreferenciasHora("Europe/Madrid", "24h");
     expect(horaEnZona(iso)).toBe("19:30");
     expect(formatearFechaHora(iso, "es")).toContain("19:30");

@@ -1,5 +1,5 @@
-// Quien no tiene permiso para una pantalla de administración no la ve ni un instante:
-// el marco del panel ni siquiera monta su contenido (y le devuelve a la bandeja).
+// Whoever lacks permission for an administration screen does not see it even for an instant:
+// the panel frame does not even mount its content (and returns them to the inbox).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { PanelLayout } from "@/componentes/estructura/PanelLayout";
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => ruta,
 }));
 
-/** Abre una sesión de ejemplo (la guarda donde la lee la fuente de datos de ejemplo) y pinta el marco. */
+/** Opens a sample session (stores it where the sample data source reads it) and paints the frame. */
 function renderizarConSesion(usuario: object, rutaActual: string) {
   ruta = rutaActual;
   sessionStorage.setItem("jah-sesion-demo", JSON.stringify(usuario));

@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Ventana modal accesible.
- *  - Bloquea el fondo y se cierra con Escape o al pulsar fuera.
- *  - «Trampa de foco»: Tab y Mayús+Tab circulan solo dentro de la ventana.
- *  - Al abrir, el foco pasa a la ventana; al cerrar, vuelve al elemento que la abrió.
- * (Era una mejora pendiente de la maqueta, ver doc 07 Fase 2.)
+ * Accessible modal window.
+ *  - It blocks the background and closes with Escape or on clicking outside.
+ *  - "Focus trap": Tab and Shift+Tab cycle only inside the window.
+ *  - On opening, focus moves to the window; on closing, it returns to the element that opened it.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Boton } from "@/componentes/ui/Boton";
@@ -16,19 +15,19 @@ interface Props {
   titulo: string;
   onCerrar: () => void;
   /**
-   * Ventana de cierre DELIBERADO (para acciones importantes, p. ej. un valor que solo se enseña una vez):
-   * NO se cierra con Escape ni al pulsar fuera, solo con la «X» de arriba a la derecha o con un botón de
-   * dentro. Así un clic o una tecla por error no hace perder lo que se está enseñando.
+   * DELIBERATE-close window (for important actions, e.g. a value shown only once):
+   * it does NOT close with Escape nor on clicking outside, only with the "X" at the top right or with a button
+   * inside. This way a mistaken click or key does not lose what is being shown.
    */
   soloConBoton?: boolean;
-  /** Texto accesible de la «X» (solo con `soloConBoton`); lo pone quien usa la ventana, ya traducido. */
+  /** Accessible text of the "X" (only with `soloConBoton`); set by whoever uses the window, already translated. */
   etiquetaCerrar?: string;
-  /** Ancho propio de la ventana (por defecto 480 px), p. ej. `"min(960px, 100%)"` para tablas largas. */
+  /** Own width of the window (default 480 px), e.g. `"min(960px, 100%)"` for long tables. */
   ancho?: string;
   children: ReactNode;
 }
 
-/** Selector de los elementos que pueden recibir el foco con el teclado. */
+/** Selector of the elements that can receive keyboard focus. */
 const FOCALIZABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -46,22 +45,22 @@ export function Modal({
 
   useEffect(() => {
     if (!abierto) return;
-    // Recordamos quién tenía el foco para devolvérselo al cerrar.
+    // We remember who had focus to give it back on closing.
     const anterior = document.activeElement as HTMLElement | null;
-    // Foco inicial: primer elemento interactivo, o la propia ventana si no hay.
+    // Initial focus: first interactive element, or the window itself if there is none.
     const primero = ventana.current?.querySelector<HTMLElement>(FOCALIZABLES);
     (primero ?? ventana.current)?.focus();
 
     function alPulsarTecla(evento: KeyboardEvent) {
       if (evento.key === "Escape") {
-        // Con varias ventanas abiertas (una encima de otra), Escape solo cierra la de arriba.
+        // With several windows open (one on top of another), Escape only closes the top one.
         const fondos = document.querySelectorAll(".modal-bg");
         const arriba = fondos[fondos.length - 1];
         if (!soloConBoton && ventana.current?.closest(".modal-bg") === arriba) onCerrar();
         return;
       }
       if (evento.key !== "Tab" || !ventana.current) return;
-      // Trampa de foco: si el foco se sale por un extremo, lo devolvemos al otro.
+      // Focus trap: if focus leaves through one end, we send it back to the other.
       const lista = Array.from(ventana.current.querySelectorAll<HTMLElement>(FOCALIZABLES));
       if (lista.length === 0) {
         evento.preventDefault();
@@ -90,7 +89,7 @@ export function Modal({
   return (
     <div
       className="modal-bg"
-      // Cerrar solo si se pulsa el fondo, no el contenido de la ventana.
+      // Close only if the background is clicked, not the window's content.
       onMouseDown={(e) => {
         if (!soloConBoton && e.target === e.currentTarget) onCerrar();
       }}

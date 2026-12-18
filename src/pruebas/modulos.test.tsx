@@ -1,4 +1,4 @@
-// Pestaña «Módulos» de un servidor multiuso (6.4): formularios generados desde el esquema; los secretos no vuelven.
+// "Modules" tab of a multipurpose server: forms generated from the schema; secrets do not come back.
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -24,7 +24,7 @@ function renderizar(soloModulo?: string, onCancelar?: () => void) {
   );
   return fuente;
 }
-/** Con ningún módulo activo solo hay un desplegable: se elige el módulo para ver su tarjeta. */
+/** With no module active there is only a dropdown: the module is chosen to see its card. */
 async function abrir(nombre: string) {
   await userEvent.click(await screen.findByLabelText("Activar más módulos:"));
   await userEvent.click(await screen.findByRole("option", { name: `${nombre} · Sin activar` }));
@@ -45,11 +45,11 @@ describe("Módulos del servidor multiuso", () => {
     const u = userEvent.setup();
     renderizar("webhook");
     const f = await screen.findByRole("form", { name: "Webhook saliente" });
-    // Mientras está sin activar: modo guiado, un solo módulo y sin desplegable.
+    // While not activated: guided mode, a single module and no dropdown.
     expect(screen.queryByLabelText("Activar más módulos:")).toBeNull();
     await u.type(within(f).getByLabelText("Dirección de destino"), "https://ejemplo.com/hook");
     await u.click(within(f).getByRole("button", { name: "Guardar y activar" }));
-    // Ya activo: sigue la URL con el módulo, pero el desplegable con los demás aparece.
+    // Already active: the URL follows the module, but the dropdown with the others appears.
     await waitFor(() => expect(screen.getByLabelText("Activar más módulos:")).toBeInTheDocument());
     expect(screen.getByRole("form", { name: "Webhook saliente" })).toBeInTheDocument();
     await u.click(screen.getByLabelText("Activar más módulos:"));
@@ -67,7 +67,7 @@ describe("Módulos del servidor multiuso", () => {
     );
     expect(within(avisos).getByLabelText("ID del chat")).toHaveAttribute("type", "text");
     expect(within(avisos).getByText("Sin activar")).toBeInTheDocument();
-    // Solo se ve UNA tarjeta a la vez: el resto de módulos están en el desplegable.
+    // Only ONE card is seen at a time: the other modules are in the dropdown.
     expect(screen.queryByRole("form", { name: "Webhook saliente" })).toBeNull();
     await abrir("Webhook saliente");
     expect(
@@ -93,7 +93,7 @@ describe("Módulos del servidor multiuso", () => {
     expect(JSON.stringify(await fuente.servidores.modulos("s-multiuso", "es"))).not.toContain(
       SECRETO,
     );
-    // Cambiar solo el chat conserva el secreto (no se reenvía).
+    // Changing only the chat keeps the secret (it is not resent).
     await u.clear(within(despues).getByLabelText("ID del chat"));
     await u.type(within(despues).getByLabelText("ID del chat"), "456");
     await u.click(within(despues).getByRole("button", { name: "Guardar cambios" }));
@@ -118,11 +118,11 @@ describe("Módulos del servidor multiuso", () => {
     const u = userEvent.setup();
     renderizar();
     const f = await abrir("Avisos al móvil");
-    // Al principio: Telegram, sin los campos de ntfy.
+    // At the start: Telegram, without the ntfy fields.
     expect(within(f).getByRole("radio", { name: "Telegram" })).toBeChecked();
     expect(within(f).getByLabelText("Token del bot de Telegram")).toBeInTheDocument();
     expect(within(f).queryByLabelText("Tema secreto (16-64 caracteres)")).toBeNull();
-    // Al elegir ntfy: salen los de ntfy y se esconden los de Telegram.
+    // On choosing ntfy: the ntfy ones appear and the Telegram ones are hidden.
     await u.click(within(f).getByRole("radio", { name: "ntfy" }));
     expect(within(f).getByLabelText("Tema secreto (16-64 caracteres)")).toBeInTheDocument();
     expect(within(f).queryByLabelText("Token del bot de Telegram")).toBeNull();
@@ -139,7 +139,7 @@ describe("Módulos del servidor multiuso", () => {
     const u = userEvent.setup();
     renderizar();
     const f = await abrir("Avisos al móvil");
-    // Sin activar no hay botón de prueba (no hay nada guardado con qué probar).
+    // Without activating there is no test button (nothing stored to test with).
     expect(within(f).queryByRole("button", { name: "Enviar aviso de prueba" })).toBeNull();
     await u.type(within(f).getByLabelText("Token del bot de Telegram"), SECRETO);
     await u.type(within(f).getByLabelText("ID del chat"), "123");
@@ -160,17 +160,17 @@ describe("Módulos del servidor multiuso", () => {
     renderizar();
     const f = await abrir("Avisos al móvil");
     const boton = within(f).getByRole("button", { name: "Detectar mi chat" });
-    // Sin token: el motivo sale junto al campo del token.
+    // Without a token: the reason appears next to the token field.
     await u.click(boton);
     expect(
       await within(f).findAllByText("«Token del bot de Telegram» es obligatorio."),
     ).not.toHaveLength(0);
-    // Con token: el identificador se rellena solo, y no se ha guardado nada.
+    // With a token: the identifier fills itself in, and nothing has been stored.
     await u.type(within(f).getByLabelText("Token del bot de Telegram"), SECRETO);
     await u.click(boton);
     await waitFor(() => expect(within(f).getByLabelText("ID del chat")).toHaveValue("123456789"));
     expect(within(f).getByText("Sin activar")).toBeInTheDocument();
-    // Un campo sin ayuda no tiene botón.
+    // A field without help has no button.
     expect(within(f).getAllByRole("button", { name: "Detectar mi chat" })).toHaveLength(1);
   });
 

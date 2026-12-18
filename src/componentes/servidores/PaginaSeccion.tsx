@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Pantalla de una sección de categoría que NO tiene pantalla propia (correo, calendario, notas, mensajería,
- * otros). Según el ADR-029 solo se construye una pantalla especializada cuando existe un contrato que el panel
- * entiende (hoy, la cola de aprobación de publicaciones); para el resto vale lo común: la página del servidor
- * con su Resumen, Herramientas, Ajustes y Actividad. Por eso esta pantalla es solo dos piezas ya hechas:
- *   - el selector de servidor de arriba (ADR-030), y
- *   - la página del servidor elegido.
+ * Screen of a category section that has NO screen of its own (email, calendar, notes, messaging,
+ * other). A specialised screen is only built when there is a contract the panel
+ * understands (today, the publication approval queue); for the rest the common one applies: the server page
+ * with its Summary, Tools, Settings and Activity. That is why this screen is just two ready-made pieces:
+ *   - the server selector at the top, and
+ *   - the chosen server's page.
  */
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -22,7 +22,7 @@ export function PaginaSeccion({ categoria }: { categoria: string }) {
   const secciones = useSeccionesOpcional();
   const conocida = CATEGORIAS_SERVIDOR.find((c) => c === categoria);
 
-  // «Redes sociales» es la bandeja: esa ruta tiene su propia pantalla.
+  // "Social networks" is the inbox: that route has its own screen.
   useEffect(() => {
     if (categoria === "social") router.replace("/inbox");
   }, [categoria, router]);
@@ -39,7 +39,7 @@ export function PaginaSeccion({ categoria }: { categoria: string }) {
   return (
     <>
       <SelectorServidor categoria={conocida} />
-      {/* `key`: al elegir otro servidor la página se monta de nuevo y no arrastra datos del anterior. */}
+      {/* `key`: on choosing another server the page is mounted anew and drags no data from the previous one. */}
       {elegido && <PaginaServidor key={elegido.id} id={elegido.id} />}
     </>
   );

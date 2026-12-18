@@ -1,9 +1,9 @@
 /**
- * Comprobación de vida (`GET /api/healthz`) para el healthcheck de Docker y del túnel. Solo dice que el
- * proceso responde: NO consulta la base de datos ni devuelve ningún dato.
+ * Liveness check (`GET /api/healthz`) for the Docker and tunnel healthcheck. It only says that the
+ * process responds: it does NOT query the database nor return any data.
  */
 export async function GET(req: Request): Promise<Response> {
-  // Leer algo de la petición lo marca como dinámico: sin esto, Next lo «congelaría» en la compilación.
+  // Reading something from the request marks it as dynamic: without this, Next would "freeze" it at build time.
   req.headers.get("host");
   return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
 }

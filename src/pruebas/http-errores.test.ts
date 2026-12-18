@@ -1,4 +1,4 @@
-// Traducción de errores de la API (doc 15 §5) a códigos de la interfaz.
+// Translation of API errors into interface codes.
 import { describe, expect, it } from "vitest";
 import { segundosDeRetryAfter, traducirError } from "@/datos/http/errores";
 

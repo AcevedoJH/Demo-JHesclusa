@@ -1,6 +1,6 @@
 "use client";
 
-/** Historial: todas las publicaciones con su estado, fecha y detalle (motivo de rechazo o error). */
+/** History: all publications with their state, date and detail (rejection or error reason). */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";

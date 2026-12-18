@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Reconfirmar un servidor EXTERNO que cambió desde que se firmó (BE-6, paso 6.6). Primero se LEE qué cambió
- * (herramientas añadidas, quitadas y modificadas: solo sus nombres, porque lo demás es texto de un tercero); después
- * se vuelve a firmar la declaración con la contraseña. Las herramientas nuevas quedan bloqueadas hasta que se activen.
+ * Re-confirm an EXTERNAL server that changed since it was signed. First WHAT changed is READ
+ * (tools added, removed and modified: only their names, because the rest is a third party's text); then
+ * the declaration is signed again with the password. New tools stay blocked until they are enabled.
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { ExigeDosFactores } from "@/componentes/cuenta/ExigeDosFactores";
@@ -25,7 +25,7 @@ interface Props {
   abierto: boolean;
   servidor: ServidorMcp;
   onCerrar: () => void;
-  /** Se llama cuando ya se reconfirmó (con el servidor actualizado). */
+  /** Called when it has been re-confirmed (with the updated server). */
   onHecho: (servidor: ServidorMcp) => void;
 }
 

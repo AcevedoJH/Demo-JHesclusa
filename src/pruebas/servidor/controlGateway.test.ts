@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Control del gateway (BE-7, paso 7.5): permisos por herramienta, actividad del agente y límite de peticiones.
+// Gateway control: per-tool permissions, agent activity and request limit.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { McpError } from "@modelcontextprotocol/sdk/types.js";
@@ -84,7 +84,7 @@ async function conectar(token: string): Promise<Client> {
   return cliente;
 }
 
-/** El titular entra al panel (con o sin 2FA) para tocar la política y leer la actividad. */
+/** The owner enters the panel (with or without 2FA) to touch the policy and read the activity. */
 async function panel(con2fa = true): Promise<ClientePrueba> {
   const c = new ClientePrueba(srv);
   await c.pedir("POST /auth/login", { email: CORREO_TITULAR, password: CLAVE_PRUEBA });
@@ -116,14 +116,14 @@ describe("permisos por herramienta: en el gateway", () => {
     const r = await p.pedir("PUT /servers/:sid/tool-policy", { allowed: ["echo"] }, ruta());
     expect([r.status, r.cuerpo]).toEqual([200, { allowed: ["echo"] }]);
 
-    // Surte efecto en la SIGUIENTE petición, sin reiniciar nada.
+    // It takes effect on the NEXT request, without restarting anything.
     expect(nombres(await c.listTools())).toEqual(["echo"]);
     const ok = await c.callTool({ name: "echo", arguments: { texto: "hola" } });
     expect(ok.content).toEqual([{ type: "text", text: "eco: hola" }]);
     const error = await c.callTool({ name: "corta", arguments: {} }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(McpError);
     expect((error as McpError).message).toContain("no está permitida");
-    expect(upstream.llamadas.map((l) => l.nombre)).toEqual(["echo"]); // «corta» nunca llegó
+    expect(upstream.llamadas.map((l) => l.nombre)).toEqual(["echo"]); // "short" never arrived
   });
 
   it("una herramienta NUEVA del servidor queda bloqueada hasta que se añada; lista vacía = ninguna", async () => {
@@ -171,7 +171,7 @@ describe("permisos por herramienta: la ruta de la política", () => {
       const r = await p.pedir("PUT /servers/:sid/tool-policy", cuerpo, ruta());
       expect([r.status, r.cuerpo.code], JSON.stringify(cuerpo)).toEqual([422, "validation_failed"]);
     }
-    // Los repetidos se quitan.
+    // Repeated ones are removed.
     const r = await p.pedir(
       "PUT /servers/:sid/tool-policy",
       { allowed: ["echo", "echo", "falla"] },
@@ -236,7 +236,7 @@ describe("actividad del agente", () => {
       duration_ms: number | null;
       code: string | null;
     }[];
-    // La más reciente primero.
+    // The most recent first.
     expect(items.map((i) => [i.action, i.tool, i.result])).toEqual([
       ["tools/call", "corta", "denegado"],
       ["tools/call", "falla", "error"],
@@ -251,7 +251,7 @@ describe("actividad del agente", () => {
     expect(items[1].code).toBe("tool_error");
     expect(typeof items[2].duration_ms).toBe("number");
 
-    // Nada del contenido: ni lo que mandó el agente ni lo que respondió la herramienta.
+    // Nothing of the content: neither what the agent sent nor what the tool responded.
     const todo =
       JSON.stringify(r.cuerpo) + JSON.stringify(await bd.select().from(actividadGateway));
     expect(todo).not.toContain("TEXTO-SECRETO-DEL-AGENTE");
@@ -341,7 +341,7 @@ describe("actividad del agente", () => {
     const filas = await bd.select().from(actividadGateway);
     expect(filas).toHaveLength(1);
     expect(filas[0].id).not.toBe(viejo[0].id);
-    // La purga explícita también funciona.
+    // The explicit purge also works.
     await purgarActividad(bd, Date.now() + (RETENCION_DIAS + 1) * 86_400_000);
     expect(await bd.select().from(actividadGateway)).toHaveLength(0);
   });
@@ -387,7 +387,7 @@ describe("límite de peticiones por token", () => {
     const d1 = l.intentar("a");
     expect(d1).toMatchObject({ permitido: false, primeraVez: true });
     expect(l.intentar("a")).toMatchObject({ permitido: false, primeraVez: false });
-    expect(l.intentar("b")).toEqual({ permitido: true }); // otro token, otra cuenta
+    expect(l.intentar("b")).toEqual({ permitido: true }); // another token, another account
     t += 60_000;
     expect(l.intentar("a")).toEqual({ permitido: true });
   });
@@ -403,8 +403,8 @@ describe("límite de peticiones por token", () => {
       expect([r.status, (await r.json()).code]).toEqual([429, "rate_limited"]);
       expect(Number(r.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
     }
-    expect(upstream.autorizaciones).toHaveLength(0); // no se tocó el servidor MCP
-    // Otro token no se ve afectado.
+    expect(upstream.autorizaciones).toHaveLength(0); // the MCP server was not touched
+    // Another token is not affected.
     expect((await post(otro.token)).status).toBe(200);
     const limitadas = (await bd.select().from(actividadGateway)).filter(
       (f) => f.resultado === "limitado",

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tokens de gateway (BE-7, paso 7.2): crear (valor una sola vez), listar, revocar, alcance y límites.
+// Gateway tokens: create (value only once), list, revoke, scope and limits.
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EsquemaToken, EsquemaTokenCreado } from "@/datos/http/esquemas";
@@ -56,7 +56,7 @@ describe("el valor del token", () => {
     const b = generarToken();
     expect(a).not.toBe(b);
     expect(a.startsWith(PREFIJO_TOKEN)).toBe(true);
-    expect(a).toHaveLength(PREFIJO_TOKEN.length + 43); // 32 bytes en base64url
+    expect(a).toHaveLength(PREFIJO_TOKEN.length + 43); // 32 bytes in base64url
     expect(huellaDe(a)).toMatch(/^[0-9a-f]{64}$/);
     expect(huellaDe(a)).not.toContain(a);
   });
@@ -110,7 +110,7 @@ describe("crear", () => {
     expect(fila.huella).toBe(huellaDe(dato.token));
     expect(JSON.stringify(fila)).not.toContain(dato.token);
 
-    // Ni el listado, ni la auditoría, ni el estado de la base vuelven a contener el valor.
+    // Neither the listing, nor the audit log, nor the database state ever contains the value again.
     const lista = await c.pedir("GET /gateway-tokens");
     expect(JSON.stringify(lista.cuerpo)).not.toContain(dato.token);
     expect(JSON.stringify(lista.cuerpo)).not.toContain(fila.huella);
@@ -141,7 +141,7 @@ describe("crear", () => {
       [{ field: "scope", code: "unknown_server" }],
     ]);
 
-    // Servidor de OTRA persona con otro nombre: no se puede apuntar a él.
+    // Another person's server with another name: it cannot be pointed at.
     await bd
       .insert(user)
       .values({ id: "otra", name: "Otra", email: "otra@ejemplo.com", rol: "user" });
@@ -155,7 +155,7 @@ describe("crear", () => {
     const b = await crear(c, { name: "x", scope: ["Servidor ajeno"] });
     expect(b.cuerpo.errors).toEqual([{ field: "scope", code: "unknown_server" }]);
 
-    // Dos servidores propios con el MISMO nombre: ambiguo.
+    // Two own servers with the SAME name: ambiguous.
     await registrarServidorCola(bd, srv.boveda, {
       propietario: idTitular,
       nombre: "Instagram RecuperaFit",
@@ -189,7 +189,7 @@ describe("crear", () => {
     expect((await crear(c, { name: "a", scope: "all" }, "clave-1")).status).toBe(201);
     const repetido = await crear(c, { name: "a", scope: "all" }, "clave-1");
     expect([repetido.status, repetido.cuerpo.code]).toEqual([409, "already_created"]);
-    expect(JSON.stringify(repetido.cuerpo)).not.toContain(PREFIJO_TOKEN + "x"); // sin valor
+    expect(JSON.stringify(repetido.cuerpo)).not.toContain(PREFIJO_TOKEN + "x"); // without a value
     expect(await bd.select().from(tokensGateway)).toHaveLength(1);
     expect((await crear(c, { name: "b", scope: "all" }, "clave-2")).status).toBe(201);
   });

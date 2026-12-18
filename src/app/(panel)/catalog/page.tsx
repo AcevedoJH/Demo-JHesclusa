@@ -1,4 +1,4 @@
-/** Catálogo de servidores de la plataforma. */
+/** Catalogue of platform servers. */
 import { Catalogo } from "@/componentes/servidores/Catalogo";
 
 export default function PaginaCatalogo() {

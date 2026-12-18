@@ -1,7 +1,7 @@
 /**
- * robots.txt propio. Lo público se puede rastrear; la API y el MCP no son contenido para buscadores.
- * Ojo: si en Cloudflare está activo «Gestionar tu robots.txt» (AI Crawl Control), Cloudflare antepone
- * su bloque «Content-Signal», que Lighthouse da por inválido (SEO 92). Desactívalo allí.
+ * Own robots.txt. Public pages may be crawled; the API and the MCP are not content for search engines.
+ * Note: if "Manage your robots.txt" (AI Crawl Control) is active in Cloudflare, Cloudflare prepends
+ * its "Content-Signal" block, which Lighthouse considers invalid (SEO 92). Disable it there.
  */
 import type { MetadataRoute } from "next";
 import { URL_PUBLICA } from "@/configuracion/sitio";

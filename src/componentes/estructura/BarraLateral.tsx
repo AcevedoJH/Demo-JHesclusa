@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Barra lateral del panel: marca, menú de navegación, preferencias (tema e idioma), datos de la
- * persona y cierre de sesión. En pantallas estrechas se muestra como un cajón (clase «open»).
+ * Panel sidebar: brand, navigation menu, preferences (theme and language), the
+ * person's data and sign-out. On narrow screens it is shown as a drawer (class "open").
  */
 import { Avatar } from "@/componentes/ui/Avatar";
 import Link from "next/link";
@@ -28,7 +28,7 @@ import type { ClaveTexto } from "@/i18n/es";
 import { CLAVE_GRUPO_AJUSTES, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
 import { useTexto } from "@/i18n/proveedor";
 
-/** Texto con el que se muestra cada rol bajo el nombre. */
+/** Text with which each role is shown under the name. */
 const ETIQUETA_ROL: Record<RolUsuario, ClaveTexto> = {
   owner: "roleOwner",
   admin: "roleAdmin",
@@ -36,15 +36,15 @@ const ETIQUETA_ROL: Record<RolUsuario, ClaveTexto> = {
 };
 
 interface Props {
-  /** Cajón abierto (solo pantallas estrechas). */
+  /** Drawer open (narrow screens only). */
   abierta: boolean;
-  /** Menú colapsado (solo pantallas anchas): solo iconos; el contenido ocupa todo el ancho. */
+  /** Menu collapsed (wide screens only): icons only; the content takes the whole width. */
   colapsado: boolean;
-  /** Contrae el menú o lo vuelve a fijar abierto. */
+  /** Collapses the menu or fixes it open again. */
   onAlternarColapso: () => void;
   usuario: Usuario;
   onCerrarSesion: () => void;
-  /** Cierra el cajón en móvil (botón X de la esquina). */
+  /** Closes the drawer on mobile (X button in the corner). */
   onCerrarMenu: () => void;
 }
 
@@ -60,12 +60,12 @@ export function BarraLateral({
   const ruta = usePathname();
   const { publicaciones } = useBandeja();
   const secciones = useSeccionesOpcional();
-  // Menú según las secciones (solo categorías con servidores conectados). Sin proveedor, el menú de siempre.
+  // Menu according to the sections (only categories with connected servers). Without a provider, the usual menu.
   const menuGeneral = menuGeneralPara(
     secciones && !secciones.cargando ? secciones.secciones.map((s) => s.categoria) : null,
   );
-  // Contador de «Redes sociales»: lo pendiente en el servidor que se está viendo (esto se actualiza al instante
-  // con los eventos en tiempo real) más lo que dicen las secciones de los OTROS servidores de la categoría.
+  // "Social networks" counter: what is pending on the server being viewed (updated instantly
+  // with real-time events) plus what the sections of the category's OTHER servers say.
   const vistos = publicaciones.filter(
     (p) => p.estado === "pending_approval" && !p.enPapelera,
   ).length;
@@ -78,17 +78,17 @@ export function BarraLateral({
   const pendientes = vistos + deOtros;
   const { abiertos: casosAbiertos } = useModeracion();
 
-  // Solo se muestran las pantallas de administración que esta persona puede usar.
+  // Only the administration screens this person can use are shown.
   const menuAdmin = menuAdminPara(usuario);
 
-  // Grupo plegable «Ajustes»: `manual` es lo que la persona dejó a mano (true = abierto, false =
-  // plegado); sin valor (null) sigue a la pantalla: se abre solo al estar dentro de una de sus páginas.
+  // Collapsible "Settings" group: `manual` is what the person left by hand (true = open, false =
+  // folded); with no value (null) it follows the screen: it opens by itself when inside one of its pages.
   const [manual, setManual] = useState<boolean | null>(() => {
     const v = leerAlmacen(CLAVE_GRUPO_AJUSTES);
     return v === "open" ? true : v === "closed" ? false : null;
   });
-  // Al navegar a una página del grupo estando plegado, vuelve a abrirse (se ajusta durante el pintado,
-  // sin efectos: es el patrón que recomienda React para reaccionar a un cambio de valor).
+  // On navigating to a page of the group while folded, it opens again (adjusted during painting,
+  // without effects: it is the pattern React recommends to react to a value change).
   const [rutaVista, setRutaVista] = useState(ruta);
   if (ruta !== rutaVista) {
     setRutaVista(ruta);
@@ -97,17 +97,17 @@ export function BarraLateral({
     }
   }
 
-  /** Un enlace del menú; marca como activo el de la pantalla actual. */
-  // OJO: es una función que devuelve el enlace (no un componente): si fuera un componente definido
-  // aquí dentro, cada vez que el menú se vuelve a pintar React recrearía los enlaces y el foco del
-  // teclado se perdería.
+  /** A menu link; it marks the current screen's one as active. */
+  // CAREFUL: it is a function that returns the link (not a component): if it were a component defined
+  // in here, each time the menu is repainted React would recreate the links and keyboard focus
+  // would be lost.
   function elemento(e: ElementoMenu) {
     const activo = ruta === e.ruta || ruta.startsWith(`${e.ruta}/`);
     return (
       <Link
         key={e.ruta}
         href={e.ruta}
-        // Con el menú colapsado solo se ven iconos: el nombre aparece al dejar el ratón encima.
+        // With the menu collapsed only icons are seen: the name appears on mouse hover.
         title={colapsado ? t(e.texto) : undefined}
         className={activo ? "active" : ""}
         aria-current={activo ? "page" : undefined}
@@ -115,7 +115,7 @@ export function BarraLateral({
         <span className="icono-menu">
           <e.icono />
         </span>
-        {/* Con el menú colapsado el texto se oculta a la vista pero lo siguen leyendo los lectores de pantalla. */}
+        {/* With the menu collapsed the text is hidden from view but screen readers still read it. */}
         <span className="texto">{t(e.texto)}</span>
         {e.contador && (
           <span className="badge">{e.contador === "bandeja" ? pendientes : casosAbiertos}</span>
@@ -124,7 +124,7 @@ export function BarraLateral({
     );
   }
 
-  /** Un grupo plegable (como «Ajustes»). Con el menú colapsado (solo iconos) es un único enlace a su primera pantalla. */
+  /** A collapsible group (like "Settings"). With the menu collapsed (icons only) it is a single link to its first screen. */
   function grupo(g: GrupoMenu) {
     const dentro = rutaEnGrupo(g, ruta);
     const abierto = manual ?? dentro;
@@ -179,7 +179,7 @@ export function BarraLateral({
     >
       <div className="sidebar-head">
         <Marca enlace />
-        {/* Doble flecha: contrae el menú; con el menú colapsado, lo vuelve a abrir. */}
+        {/* Double arrow: collapses the menu; with the menu collapsed, it opens it again. */}
         <button
           type="button"
           className="btn sm colapsar-btn"
@@ -191,7 +191,7 @@ export function BarraLateral({
         >
           <IconoFlecha />
         </button>
-        {/* Solo móvil: X en la esquina del cajón para cerrarlo. */}
+        {/* Mobile only: X in the drawer's corner to close it. */}
         <button
           type="button"
           className="btn sm cerrar-cajon-btn"
@@ -214,7 +214,7 @@ export function BarraLateral({
         )}
       </nav>
       <div className="spacer" />
-      {/* Tema e idioma, siempre visibles (también en el cajón móvil), justo encima de la cuenta. */}
+      {/* Theme and language, always visible (also in the mobile drawer), right above the account. */}
       <div className="solo-expandido prefs-menu">
         <Preferencias variante="completo" />
       </div>
@@ -224,7 +224,7 @@ export function BarraLateral({
           <div style={{ fontWeight: 600 }}>{usuario.nombre}</div>
           <div className="muted small">{t(ETIQUETA_ROL[usuario.rol])}</div>
         </div>
-        {/* Lápiz: lleva directo a la tarjeta «Perfil» de Mi cuenta (ancla #perfil). */}
+        {/* Pencil: leads straight to My account's "Profile" card (anchor #perfil). */}
         <Link
           href="/settings/account#perfil"
           className="lapiz solo-expandido"

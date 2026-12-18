@@ -1,5 +1,5 @@
-// Fuente de datos HTTP: cada método usa la ruta, las cabeceras y el cuerpo del contrato (doc 15 / doc 30)
-// y devuelve los tipos de la interfaz. Se prueba con un `fetch` de mentira.
+// HTTP data source: each method uses the route, headers and body of the contract
+// and returns the interface's types. It is tested with a fake `fetch`.
 import { VERSION_ACTUAL_DECLARACION, huellaTextoNavegador } from "@/contenido/declaracionConfianza";
 import { describe, expect, it, vi } from "vitest";
 import { crearFuenteDatosHttp, type EventSourceLike } from "@/datos/http/fuenteHttp";
@@ -304,7 +304,7 @@ describe("acceso", () => {
       maxDeclaraciones: 3,
     });
     await f.datos.acceso.enviarDeclaracion({ texto: "hola" });
-    // Solo `text`: el servidor rechaza campos de más (esquema estricto).
+    // Only `text`: the server rejects extra fields (strict schema).
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ text: "hola" });
   });
 
@@ -430,7 +430,7 @@ describe("servidores", () => {
         accepted: true,
         version: VERSION_ACTUAL_DECLARACION,
         language: "es",
-        // La misma huella que calcula el servidor con su copia del texto.
+        // The same fingerprint the server computes with its copy of the text.
         sha256: await huellaTextoNavegador("es"),
       },
     });
@@ -473,7 +473,7 @@ describe("servidores", () => {
     expect(nuevo).toMatchObject({ nombre: "Nuevo", categoria: "otros", version: 2 });
     const peticion = f.llamadas.at(-1)!;
     expect(peticion.cuerpo).toEqual({ name: "Nuevo", category: "otros" });
-    expect(JSON.stringify(peticion)).toContain("1"); // If-Match con la versión que vio la persona
+    expect(JSON.stringify(peticion)).toContain("1"); // If-Match with the version the person saw
     await f.datos.servidores.editar("1", 2, { categoria: "social" });
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ category: "social" });
   });
@@ -563,7 +563,7 @@ describe("servidores", () => {
       mcp_token: "b".repeat(40),
       token_issued_on: "2026-11-20",
     });
-    // Sin MCP ni slug ni fecha: esos campos ni se envían.
+    // No MCP, slug or date: those fields are not even sent.
     await f.datos.servidores.registrar({
       nombre: "X",
       urlAdmin: "http://x:3001",
@@ -1212,12 +1212,12 @@ describe("buzón de avisos (BE-9)", () => {
     oyentes.get("notice.created")!({ data: "no es json" });
     oyentes.get("notice.created")!({ data: JSON.stringify({ notice: { id: 1 } }) });
     oyentes.get("job.created")!({ data: JSON.stringify({ job: post("p1") }) });
-    // Cada uno recibe solo lo suyo.
+    // Each one receives only its own.
     expect(avisos).toEqual(["creado:dos_factores", "actualizado:dos_factores", "resuelto:n1"]);
     expect(pubs).toEqual(["p1"]);
 
     pararAvisos();
-    expect(cerrar).not.toHaveBeenCalled(); // la bandeja sigue escuchando
+    expect(cerrar).not.toHaveBeenCalled(); // the inbox keeps listening
     pararBandeja();
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
@@ -1308,7 +1308,7 @@ describe("administración", () => {
       caduca: "2027-01-01T12:00:00.000Z",
       clave: "x",
     });
-    // Primero reconfirma la contraseña; el servidor la gasta con cada cambio de permisos.
+    // It first reconfirms the password; the server spends it on every permission change.
     const [reauth, put] = f.llamadas.slice(-2);
     expect([reauth!.url, reauth!.cuerpo]).toEqual(["/api/v1/auth/reauth", { password: "x" }]);
     expect(put!.cuerpo).toEqual({
@@ -1401,7 +1401,7 @@ describe("administración", () => {
     });
     expect(c.codigo).toBe("ABCD-1234");
     expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ email: "n@b.es", days: 3 });
-    expect(c.enlace).toBeNull(); // el servidor lo envió por correo: no hay enlace que entregar
+    expect(c.enlace).toBeNull(); // the server sent it by email: there is no link to hand over
     const re = await f.datos.invitaciones.reenviar("i1");
     expect([re.invitacion.id, re.enlace]).toEqual(["i1", null]);
     expect((await f.datos.invitaciones.regenerar("i1")).codigo).toBe("NUEVO");
@@ -1481,7 +1481,7 @@ describe("administración", () => {
       email: "malo@gmail.com",
       reason: "Cuenta de prueba",
     });
-    // Un delegado recibe el 409 sin datos del bloqueo: la pantalla no ofrecerá el botón.
+    // A delegate receives the 409 without the block's data: the screen will not offer the button.
     const delegado = fuente({
       "POST /api/v1/admin/invitations": { estado: 409, json: { code: "email_blocked" } },
     });
@@ -1689,7 +1689,7 @@ describe("cuenta y formularios", () => {
     expect(a.referencia).toBe("C-1");
     expect(obtenerTokenCaptcha).toHaveBeenCalledWith("contact");
     expect(f.llamadas.at(-1)!.cuerpo).toMatchObject({ captcha_token: "captcha-1", website: "" });
-    // Es una llamada a otro origen: ni cabecera CSRF ni cookies del panel.
+    // It is a call to another origin: neither CSRF header nor panel cookies.
     expect(f.llamadas.at(-1)!.url).toBe("https://forms.example/contact");
     expect(Object.keys(f.llamadas.at(-1)!.cabeceras).map((k) => k.toLowerCase())).not.toContain(
       "x-csrf-token",
@@ -1760,14 +1760,14 @@ describe("cuenta y formularios", () => {
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ trash_retention_days: 90 });
     const raro = fuente({ "GET /api/v1/me/settings": { json: { trash_retention_days: 5000 } } });
     expect((await raro.datos.ajustes.obtener()).diasPapelera).toBe(30);
-    // Sin el bloque «confirmations», todas piden confirmación (valor por defecto).
+    // Without the "confirmations" block, all ask for confirmation (default value).
     expect((await raro.datos.ajustes.obtener()).confirmaciones).toEqual({
       revocarToken: true,
       revocarInvitacion: true,
       enviarAPapelera: true,
       desconectarServidor: true,
     });
-    // Solo se envía lo que cambia.
+    // Only what changes is sent.
     const g = fuente({
       "PUT /api/v1/me/settings": {
         json: { trash_retention_days: 30, confirmations: { revoke_token: false } },

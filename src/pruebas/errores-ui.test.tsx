@@ -1,5 +1,5 @@
-// Estados de error en pantalla: mensaje según la causa (sin conexión, sesión caducada, servidor…),
-// botón «Reintentar» que recupera, y reacción global a 401 y cuenta suspendida.
+// Error states on screen: message according to the cause (no connection, expired session, server…),
+// "Retry" button that recovers, and global reaction to 401 and a suspended account.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -28,7 +28,7 @@ import { ProveedorSesion } from "@/datos/sesion";
 import { claveDeError } from "@/i18n/errores";
 import { es } from "@/i18n/es";
 
-// En las pruebas no hay enrutador real de Next.js (el catálogo lo usa al crear un servidor).
+// In tests there is no real Next.js router (the catalogue uses it when creating a server).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => "/",
@@ -42,7 +42,7 @@ const TITULAR = {
   permisos: ["invitations", "moderation"],
 };
 
-/** Fuente de ejemplo en la que UN método falla (con el error dado) hasta que se llama a `arreglar()`. */
+/** Sample source in which ONE method fails (with the given error) until `arreglar()` is called. */
 function fuenteConFallo(ruta: `${keyof FuenteDatos}.${string}`, codigo: CodigoErrorFuente) {
   const base = crearFuenteDatosMock(0);
   const [grupo, metodo] = ruta.split(".") as [keyof FuenteDatos, string];
@@ -223,7 +223,7 @@ describe("errores globales", () => {
       const { sesion } = useSesion();
       return <output aria-label="estado">{sesion.estado}</output>;
     }
-    // Sin sesión propia: se usa la del propio `Proveedores`, que es donde escucha `ErroresGlobales`.
+    // No session of its own: the one in `Proveedores` itself is used, which is where `ErroresGlobales` listens.
     sessionStorage.setItem("jah-sesion-demo", JSON.stringify(TITULAR));
     render(
       <Proveedores fuente={crearFuenteDatosMock(0)}>

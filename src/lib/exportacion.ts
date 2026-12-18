@@ -1,8 +1,8 @@
 /**
- * Arma el archivo «Descargar mis datos» (derecho de acceso y portabilidad, RGPD arts. 15 y 20).
- * Incluye lo que la persona tiene en la plataforma (cuenta, servidores con sus declaraciones y
- * nombres de tokens) pero NUNCA secretos: ni contraseñas, ni los valores de los tokens, ni las
- * credenciales de los servidores (el servidor real tampoco los devuelve, doc 06).
+ * Builds the "Download my data" file (right of access and portability, GDPR arts. 15 and 20).
+ * It includes what the person has on the platform (account, servers with their declarations and
+ * token names) but NEVER secrets: no passwords, no token values, no
+ * server credentials (the real server does not return them either).
  */
 import type { FuenteDatos } from "@/datos/fuente";
 
@@ -29,7 +29,7 @@ export async function exportarMisDatos(datos: FuenteDatos) {
       transporte: s.transporte,
       ...(s.declaracion ? { declaracionDeConfianza: s.declaracion } : {}),
     })),
-    // El registro sellado completo (texto aceptado, IP, sellos y estado de la cadena).
+    // The full sealed record (accepted text, IP, seals and chain status).
     declaracionesDeConfianza: declaraciones,
     tokens: tokens.map((t) => ({ nombre: t.nombre, creadoEn: t.creadoEn, estado: t.estado })),
   };

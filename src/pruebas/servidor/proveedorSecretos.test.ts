@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Proveedor de secretos del entorno: variable normal, fichero («_FILE») y secreto que falta.
+// Environment secrets provider: normal variable, file ("_FILE") and missing secret.
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

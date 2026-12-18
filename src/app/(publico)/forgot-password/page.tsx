@@ -1,4 +1,4 @@
-/** «Olvidé mi contraseña»: pide el enlace por correo (BE-14, doc 20 §3.3). */
+/** "I forgot my password": asks for the link by email. */
 import { OlvideClave } from "@/componentes/pantallas/OlvideClave";
 
 export default function PaginaOlvideClave() {

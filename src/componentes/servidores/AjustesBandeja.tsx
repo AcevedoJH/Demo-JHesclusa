@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Preferencias → Bandeja de aprobación (punto 8, 2026-12-16): con qué pestaña se abre la bandeja, en qué orden se
- * ven las publicaciones y si se recuerda el último servidor elegido en cada sección. Se guarda en la cuenta al
- * cambiar (`preferences.inbox`); la bandeja lo aplica al abrirse. El orden también se cambia desde la propia lista.
+ * Preferences → Approval inbox: which tab the inbox opens with, in what order the
+ * publications are seen and whether the last server chosen in each section is remembered. It is stored on the account on
+ * changing (`preferences.inbox`); the inbox applies it on opening. The order can also be changed from the list itself.
  */
 import { useEffect, useState } from "react";
 import { useAviso } from "@/componentes/ui/Avisos";
@@ -35,9 +35,9 @@ export function AjustesBandeja() {
   const t = useTexto();
   const datos = useDatos();
   const avisar = useAviso();
-  // null = todavía cargando (los campos quedan desactivados hasta saber lo guardado).
+  // null = still loading (the fields stay disabled until what is stored is known).
   const [prefs, setPrefs] = useState<PreferenciasBandeja | null>(null);
-  // Servidores conectados (de todas las secciones) entre los que se puede elegir el favorito.
+  // Connected servers (of all sections) among which the favourite can be chosen.
   const [servidores, setServidores] = useState<{ id: string; nombre: string }[]>([]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function AjustesBandeja() {
     try {
       const g = await datos.ajustes.guardar({ bandeja: cambios });
       setPrefs(g.bandeja);
-      guardarOrden(g.bandeja.orden); // copia del dispositivo, para que la bandeja abra ya con él
+      guardarOrden(g.bandeja.orden); // device copy, so the inbox opens with it right away
       avisar(t("avSetSaved"));
     } catch (err) {
       setPrefs(anterior);

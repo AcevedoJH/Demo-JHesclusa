@@ -1,6 +1,6 @@
 // @vitest-environment node
-// BE-16 b6: pruebas HOSTILES de conjunto de la moderación manual. Cada caso intenta romper una garantía de las
-// medidas del titular, de la sesión limitada o de las declaraciones, como lo haría alguien con mala intención.
+// HOSTILE overall tests of manual moderation. Each case tries to break a guarantee of the
+// owner's measures, the limited session or the declarations, as someone with bad intent would.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -88,7 +88,7 @@ describe("textos hostiles", () => {
       expect(r.status).toBe(422);
     }
     expect(await bd.select().from(declaracionesCuenta)).toHaveLength(0);
-    // Los saltos de línea y tabuladores normales SÍ valen (es un texto libre).
+    // Normal line breaks and tabs ARE valid (it is free text).
     expect(
       (await c.pedir("POST /account/statement", { text: `${TEXTO}\n\nGracias.\tUn saludo.` }))
         .status,
@@ -165,10 +165,10 @@ describe("el historial de la persona y su declaración", () => {
     );
     c = await entrarComo(CORREO_ANA);
     const st = (await c.pedir("GET /account/status")).cuerpo;
-    expect(st.statements).toEqual([]); // las de la medida anterior no cuentan ni se muestran como nuevas
+    expect(st.statements).toEqual([]); // those of the previous measure do not count nor are shown as new
     expect(st.can_submit_statement).toBe(true);
     expect((await c.pedir("POST /account/statement", { text: TEXTO })).status).toBe(201);
-    // El titular conserva TODAS (las de las dos medidas).
+    // The owner keeps ALL of them (those of both measures).
     const ficha = await titular.pedir("GET /admin/users/:id", undefined, { params: { id: ana } });
     expect(ficha.cuerpo.statements).toHaveLength(4);
   });
@@ -182,25 +182,25 @@ describe("recorrido completo suspender → declarar → bloquear → borrar", ()
     expect((await medida("block", bloq({ internal_note: NOTA }))).status).toBe(200);
     expect((await medida("delete", borr())).status).toBe(200);
 
-    // La cuenta ya no existe y su declaración se fue con ella (datos personales)…
+    // The account no longer exists and its declaration went with it (personal data)…
     expect(await bd.select().from(user).where(eq(user.id, ana))).toHaveLength(0);
     expect(await bd.select().from(declaracionesCuenta)).toHaveLength(0);
-    // …no puede volver a entrar…
+    // …it cannot sign in again…
     const otra = new ClientePrueba(srv);
     expect(
       (await otra.pedir("POST /auth/login", { email: CORREO_ANA, password: CLAVE_PRUEBA })).status,
     ).toBe(401);
-    // …y queda la evidencia mínima: historial (con motivo) y la huella del correo.
+    // …and the minimum evidence remains: history (with reason) and the email's fingerprint.
     const historial = await bd.select().from(medidasCuenta);
     expect(historial.map((m) => m.tipo).sort()).toEqual(["block", "delete", "suspend"]);
     expect(await bd.select().from(correosBloqueados)).toHaveLength(1);
 
-    // La auditoría tiene metadatos, nunca el correo, la nota interna ni lo que escribió la persona.
+    // The audit log has metadata, never the email, the internal note or what the person wrote.
     const volcado = JSON.stringify(await bd.select().from(auditoria)).toLowerCase();
     for (const secreto of ["ana.secreta", NOTA.toLowerCase(), "facturas", "negocio"]) {
       expect(volcado, secreto).not.toContain(secreto);
     }
-    // El historial de medidas tampoco guarda el correo (solo su huella).
+    // The measures history does not store the email either (only its fingerprint).
     expect(JSON.stringify(historial).toLowerCase()).not.toContain("ana.secreta");
   });
 

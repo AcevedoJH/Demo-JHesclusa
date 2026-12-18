@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Acceso con Better Auth + PGlite: contraseña (argon2id), sesión y segundo factor TOTP.
+// Sign-in with Better Auth + PGlite: password (argon2id), session and TOTP second factor.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { account, session, user } from "@/servidor/bd/esquema";
@@ -19,7 +19,7 @@ let cerrar: () => Promise<void>;
 beforeEach(async () => ({ bd, auth, cerrar } = await crearEntornoAuth()));
 afterEach(() => cerrar());
 
-/** Inicia sesión como el titular y devuelve la respuesta, anotando las cookies en la hucha. */
+/** Signs in as the owner and returns the response, noting the cookies in the jar. */
 async function entrar(hucha: HuchaCookies, clave = CLAVE_PRUEBA) {
   const r = await auth.api.signInEmail({
     body: { email: "titular@ejemplo.com", password: clave },
@@ -55,7 +55,7 @@ describe("contraseña y sesión", () => {
       asResponse: true,
     });
     expect(inexistente.status).toBe(401);
-    // La respuesta no distingue «correo inexistente» de «contraseña incorrecta».
+    // The response does not distinguish "nonexistent email" from "wrong password".
     expect(await mala.clone().json()).toEqual(await inexistente.clone().json());
     expect(await bd.select().from(session)).toHaveLength(0);
   });
@@ -95,7 +95,7 @@ describe("contraseña y sesión", () => {
 });
 
 describe("segundo factor (TOTP)", () => {
-  /** Activa el 2FA del titular y devuelve el secreto, los códigos de recuperación y la hucha ya con sesión. */
+  /** Enables the owner's 2FA and returns the secret, the recovery codes and the jar already with a session. */
   async function activar2FA() {
     const hucha = new HuchaCookies();
     await entrar(hucha);
@@ -103,7 +103,7 @@ describe("segundo factor (TOTP)", () => {
       body: { password: CLAVE_PRUEBA },
       headers: hucha.cabeceras(),
     });
-    // La respuesta puede ser de dos tipos (TOTP o código por correo): aquí solo usamos TOTP.
+    // The response can be of two types (TOTP or code by email): here we only use TOTP.
     if (inicio.method !== "totp") throw new Error("Se esperaba un segundo factor TOTP");
     const secreto = secretoDeTotpUri(inicio.totpURI);
     const confirmado = await auth.api.verifyTOTP({
@@ -127,7 +127,7 @@ describe("segundo factor (TOTP)", () => {
     const hucha = new HuchaCookies();
     const r = await entrar(hucha);
     expect(await r.clone().json()).toMatchObject({ twoFactorRedirect: true });
-    // Todavía no hay sesión válida.
+    // There is no valid session yet.
     expect(await auth.api.getSession({ headers: hucha.cabeceras() })).toBeNull();
     const mal = await auth.api.verifyTOTP({
       body: { code: "000000" },

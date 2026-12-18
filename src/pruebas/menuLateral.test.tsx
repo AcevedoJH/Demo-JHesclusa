@@ -1,4 +1,4 @@
-// Menú lateral colapsable: la flecha lo contrae/fija y se recuerda entre visitas.
+// Collapsible side menu: the arrow collapses/pins it and it is remembered between visits.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -50,14 +50,14 @@ describe("menú lateral colapsable", () => {
     await usuario.click(await screen.findByRole("button", { name: "Contraer el menú" }));
     expect(container.querySelector(".app")).toHaveClass("menu-colapsado");
     expect(localStorage.getItem("jah-menu")).toBe("collapsed");
-    // Cada enlace sigue teniendo su nombre accesible aunque no se vea el texto.
+    // Each link still has its accessible name even if the text is not seen.
     expect(screen.getByRole("link", { name: /Redes sociales/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ayuda" })).toBeInTheDocument();
-    // Con el menú colapsado, la flecha pasa a «Abrir el menú».
+    // With the menu collapsed, the arrow becomes "Open the menu".
     const fijar = screen.getByRole("button", { name: "Abrir el menú" });
     expect(fijar).toHaveAttribute("aria-expanded", "false");
     unmount();
-    // Al volver a abrir la aplicación, sigue colapsado.
+    // On reopening the application, it stays collapsed.
     const otra = renderizar();
     await screen.findByRole("button", { name: "Abrir el menú" });
     expect(otra.container.querySelector(".app")).toHaveClass("menu-colapsado");
@@ -78,7 +78,7 @@ describe("menú lateral colapsable", () => {
     await screen.findByRole("button", { name: "Contraer el menú" });
     const antes = screen.getByRole("link", { name: /Historial/ });
     antes.focus();
-    // Cambiar el estado del menú obliga a pintarlo otra vez.
+    // Changing the menu state forces it to be painted again.
     await usuario.click(screen.getByRole("button", { name: "Contraer el menú" }));
     const despues = screen.getByRole("link", { name: /Historial/ });
     expect(despues).toBe(antes);
@@ -99,20 +99,20 @@ describe("cajón del menú en móvil: cerrarlo", () => {
     const { container } = renderizar();
     const abrir = await screen.findByRole("button", { name: "Abrir menú" });
     await usuario.click(abrir);
-    // Abierto: el botón del topbar cambia a «Cerrar menú» y aparece el velo.
+    // Open: the topbar button changes to "Close menu" and the veil appears.
     expect(abrir).toHaveAttribute("aria-expanded", "true");
     expect(container.querySelector(".sidebar")).toHaveClass("open");
     expect(container.querySelector(".menu-velo")).not.toBeNull();
-    // Pulsar fuera (el velo) cierra.
+    // Pressing outside (the veil) closes.
     await usuario.click(container.querySelector(".menu-velo")!);
     expect(container.querySelector(".sidebar")).not.toHaveClass("open");
     expect(container.querySelector(".menu-velo")).toBeNull();
-    // La X de la esquina del cajón también cierra.
+    // The X in the drawer's corner also closes.
     await usuario.click(abrir);
     const equis = container.querySelector(".cerrar-cajon-btn") as HTMLElement;
     await usuario.click(equis);
     expect(container.querySelector(".sidebar")).not.toHaveClass("open");
-    // Y Escape.
+    // And Escape.
     await usuario.click(abrir);
     await usuario.keyboard("{Escape}");
     expect(container.querySelector(".sidebar")).not.toHaveClass("open");

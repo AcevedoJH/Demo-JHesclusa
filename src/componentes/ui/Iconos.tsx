@@ -1,11 +1,11 @@
 /**
- * Iconos SVG propios (sin librería externa). Todos usan «currentColor»: toman el color
- * del texto que los rodea. Son decorativos (aria-hidden): el botón que los contiene
- * lleva su propia etiqueta para los lectores de pantalla.
+ * Own SVG icons (no external library). All use "currentColor": they take the colour
+ * of the surrounding text. They are decorative (aria-hidden): the button containing them
+ * carries its own label for screen readers.
  */
 import type { SVGProps } from "react";
 
-/** Propiedades comunes de todos los iconos. */
+/** Properties common to all icons. */
 const base: SVGProps<SVGSVGElement> = {
   viewBox: "0 0 24 24",
   fill: "none",
@@ -49,7 +49,7 @@ export const IconoAviso = () => (
   </svg>
 );
 
-/** Campana del buzón de avisos (BE-9). */
+/** Notice inbox bell. */
 export const IconoCampana = () => (
   <svg {...base}>
     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -57,7 +57,7 @@ export const IconoCampana = () => (
   </svg>
 );
 
-/* ---- Iconos del menú lateral (se ven solos cuando el menú está colapsado) ---- */
+/* ---- Sidebar icons (seen alone when the menu is collapsed) ---- */
 
 export const IconoBandeja = () => (
   <svg {...base}>
@@ -134,35 +134,35 @@ export const IconoModeracion = () => (
   </svg>
 );
 
-/** Doble flecha para colapsar o abrir el menú: apunta a la izquierda y se gira con CSS cuando está colapsado. */
+/** Double arrow to collapse or open the menu: it points left and is rotated with CSS when collapsed. */
 export const IconoFlecha = () => (
   <svg {...base}>
     <path d="m12 6-6 6 6 6M19 6l-6 6 6 6" />
   </svg>
 );
 
-/** Aspa para cerrar (sustituye al símbolo ✕). */
+/** Cross to close (replaces the ✕ symbol). */
 export const IconoCerrar = () => (
   <svg {...base}>
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
 
-/** Punta de flecha hacia abajo («v»): indica que algo se despliega; se gira al abrirse (ver .help-chevron). */
+/** Downward arrowhead ("v"): indicates something unfolds; it rotates on opening (see .help-chevron). */
 export const IconoDesplegar = () => (
   <svg {...base} className="help-chevron">
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
 
-/** Flecha hacia la izquierda para volver (sustituye al símbolo ←). */
+/** Left arrow to go back (replaces the ← symbol). */
 export const IconoVolver = () => (
   <svg {...base}>
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
 
-/** Llave (tokens y conexión). */
+/** Key (tokens and connection). */
 export const IconoLlave = () => (
   <svg {...base}>
     <circle cx="8" cy="15" r="4" />
@@ -170,49 +170,49 @@ export const IconoLlave = () => (
   </svg>
 );
 
-/** Escudo (privacidad y datos). */
+/** Shield (privacy and data). */
 export const IconoEscudo = () => (
   <svg {...base}>
     <path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" />
   </svg>
 );
 
-/** Punta de flecha sencilla (grupos plegables del menú); se gira al abrir con CSS. */
+/** Simple arrowhead (the menu's collapsible groups); it rotates on opening with CSS. */
 export const IconoChevron = () => (
   <svg {...base}>
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
 
-/** Como IconoChevron, para los desplegables y el selector de publicaciones; se gira al abrirse (ver .pk-chev). */
+/** Like IconoChevron, for dropdowns and the publication selector; it rotates on opening (see .pk-chev). */
 export const IconoChevronSelector = () => (
   <svg {...base} className="pk-chev">
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
 
-/** Lápiz: marca lo que se puede editar. */
+/** Pencil: marks what can be edited. */
 export const IconoLapiz = () => (
   <svg {...base} className="icono-lapiz">
     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
   </svg>
 );
 
-/** Flechas hacia las esquinas: ampliar a pantalla completa. */
+/** Arrows towards the corners: expand to full screen. */
 export const IconoAmpliar = () => (
   <svg {...base}>
     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
   </svg>
 );
 
-/** Flechas hacia el centro: volver al tamaño normal. */
+/** Arrows towards the centre: back to normal size. */
 export const IconoReducir = () => (
   <svg {...base}>
     <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
   </svg>
 );
 
-/** Ojo abierto: «mostrar la contraseña». */
+/** Open eye: "show the password". */
 export const IconoOjo = () => (
   <svg {...base}>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
@@ -220,7 +220,7 @@ export const IconoOjo = () => (
   </svg>
 );
 
-/** Ojo tachado: «ocultar la contraseña». */
+/** Crossed-out eye: "hide the password". */
 export const IconoOjoTachado = () => (
   <svg {...base}>
     <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1" />

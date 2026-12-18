@@ -1,4 +1,4 @@
-// Pruebas de la pantalla «Invitaciones» (con la fuente de datos de ejemplo, sin pausas).
+// Tests of the "Invitations" screen (with the sample data source, without pauses).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,7 +20,7 @@ function renderizar() {
 
 beforeEach(() => localStorage.clear());
 
-/** Abre la ventana de invitar. */
+/** Opens the invite window. */
 async function abrirInvitar(usuario: ReturnType<typeof userEvent.setup>) {
   renderizar();
   await usuario.click(await screen.findByRole("button", { name: "+ Invitar" }));
@@ -37,7 +37,7 @@ describe("Invitaciones: lista", () => {
     expect(
       screen.getByText("Usuarios activos: 2 de 20 · Invitaciones pendientes: 1 de 10"),
     ).toBeInTheDocument();
-    // Solo la pendiente tiene acciones.
+    // Only the pending one has actions.
     expect(screen.getAllByRole("button", { name: /Reenviar enlace:/ })).toHaveLength(1);
   });
 });
@@ -68,7 +68,7 @@ describe("Invitaciones: invitar", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("nueva@ejemplo.com")).toBeInTheDocument();
     expect(screen.getByText(/Invitaciones pendientes: 2 de 10/)).toBeInTheDocument();
-    // El código ya no se vuelve a mostrar en ninguna parte.
+    // The code is no longer shown anywhere again.
     expect(screen.queryByText(codigo.textContent ?? "—")).not.toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("Invitaciones: invitar", () => {
     expect(within(modal).queryByText("Permisos de administrador")).not.toBeInTheDocument();
     await usuario.click(within(modal).getByRole("radio", { name: /Administrador/ }));
     expect(within(modal).getByText(/activar la verificación en dos pasos/)).toBeInTheDocument();
-    // Por defecto solo «invitar»: se la quitamos y no se puede crear.
+    // By default only "invite": we remove it and it cannot be created.
     await usuario.click(within(modal).getByRole("checkbox", { name: "Puede invitar a gente" }));
     await usuario.click(within(modal).getByRole("button", { name: "Crear y enviar enlace" }));
     expect(await within(modal).findByRole("alert")).toHaveTextContent("Marca al menos un permiso");
@@ -171,12 +171,12 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     expect(screen.getByText(/Código nuevo generado; el anterior ya no vale/)).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Hecho" }));
     await usuario.click(screen.getByRole("button", { name: "Revocar: ana@ejemplo.com" }));
-    // Segunda confirmación: hay que confirmar en la ventana.
+    // Second confirmation: it must be confirmed in the window.
     const ventana = await screen.findByRole("dialog", { name: "Revocar invitación" });
     await usuario.click(within(ventana).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("Invitación revocada")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("Revocada")).toBeInTheDocument());
-    // Revocada: ya no hay reenviar, regenerar ni revocar; solo «Borrar».
+    // Revoked: there is no resend, regenerate or revoke any more; only "Delete".
     for (const accion of ["Reenviar", "Regenerar código", "Revocar"]) {
       expect(
         screen.queryByRole("button", { name: `${accion}: ana@ejemplo.com` }),
@@ -193,7 +193,7 @@ describe("Invitaciones: acciones sobre una pendiente", () => {
     await usuario.click(within(revocar).getByRole("button", { name: "Revocar" }));
     await usuario.click(await screen.findByRole("button", { name: "Borrar: ana@ejemplo.com" }));
     const ventana = await screen.findByRole("dialog", { name: "Borrar invitación" });
-    // Borrar no se puede deshacer: no ofrece «No volver a mostrar esta ventana».
+    // Deleting cannot be undone: it does not offer "Do not show this window again".
     expect(within(ventana).queryByRole("checkbox")).not.toBeInTheDocument();
     await usuario.click(within(ventana).getByRole("button", { name: "Borrar" }));
     expect(await screen.findByText("Invitación borrada")).toBeInTheDocument();
@@ -283,13 +283,13 @@ describe("Invitaciones: correo bloqueado (BE-16 bis)", () => {
     expect(
       within(modal).getByRole("button", { name: "Levantar el bloqueo y volver a invitar" }),
     ).toBeInTheDocument();
-    // Otro correo: el aviso era del anterior, así que se va.
+    // Another email: the notice was for the previous one, so it goes away.
     await usuario.clear(correo);
     await usuario.type(correo, "libre@ejemplo.com");
     expect(
       within(modal).queryByRole("button", { name: "Levantar el bloqueo y volver a invitar" }),
     ).not.toBeInTheDocument();
-    // Y un correo que no está bloqueado se invita sin ver nunca el botón.
+    // And an email that is not blocked is invited without ever seeing the button.
     await usuario.click(within(modal).getByRole("button", { name: CREAR }));
     expect(await screen.findByTestId("codigo-invitacion")).toBeInTheDocument();
   });

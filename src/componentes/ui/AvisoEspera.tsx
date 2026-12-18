@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Aviso de «demasiados intentos» con CUENTA ATRÁS (pedido del titular, 2026-12-11).
- *   «Ha habido 5 intentos fallidos. Puedes volver a intentarlo dentro de 4:59.»
- * Se actualiza cada segundo hasta llegar a 0, y entonces avisa a quien lo usa (`alTerminar`) para que quite el
- * bloqueo y reactive el botón. El número que cambia va oculto a los lectores de pantalla (leerlo cada segundo sería
- * insoportable): ellos reciben UNA frase fija con el tiempo redondeado.
+ * "Too many attempts" notice with a COUNTDOWN.
+ *   "There have been 5 failed attempts. You can try again in 4:59."
+ * It updates every second until it reaches 0, and then it tells whoever uses it (`alTerminar`) so they lift the
+ * block and re-enable the button. The changing number is hidden from screen readers (reading it every second would be
+ * unbearable): they receive ONE fixed sentence with the rounded time.
  */
 import { useEffect, useState } from "react";
 import { Alerta } from "./Alerta";
@@ -19,9 +19,9 @@ export function AvisoEspera({
   intentos,
   alTerminar,
 }: {
-  /** Instante (ms Unix) en que termina la espera. */
+  /** Instant (Unix ms) when the wait ends. */
   hasta: number;
-  /** Texto con `{tiempo}` y, si procede, `{n}`. */
+  /** Text with `{tiempo}` and, if applicable, `{n}`. */
   clave: ClaveTexto;
   intentos?: number | null;
   alTerminar: () => void;

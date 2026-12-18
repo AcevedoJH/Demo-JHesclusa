@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-12 · a2: rutas del titular para las invitaciones (`/admin/invitations`).
+// The owner's routes for invitations (`/admin/invitations`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";
@@ -86,7 +86,7 @@ describe("crear una invitación", () => {
       role: "user",
     });
     const [fila] = await bd.select().from(invitaciones);
-    // Solo huellas: ni el token ni el código están en la base de datos.
+    // Fingerprints only: neither the token nor the code is in the database.
     expect(fila!.tokenHash).toBe(hashToken(tokenDe(r.cuerpo.link)));
     expect(fila!.codigoHmac).toBe(hmacCodigo(srv.claveSello, fila!.id, r.cuerpo.code));
     expect(JSON.stringify(fila)).not.toContain(tokenDe(r.cuerpo.link));
@@ -186,7 +186,7 @@ describe("crear una invitación", () => {
       .where(eq(invitaciones.id, r.cuerpo.invitation.id));
     const l = await c.pedir("GET /admin/invitations");
     expect(l.cuerpo.invitations[0].status).toBe("expired");
-    expect((await crear()).status).toBe(201); // el mismo correo ya puede invitarse de nuevo
+    expect((await crear()).status).toBe(201); // the same email can be invited again
   });
 });
 
@@ -232,7 +232,7 @@ describe("reenviar, regenerar el código y revocar", () => {
     expect(fila!.intentos).toBe(0);
     expect(fila!.codigoHmac).toBe(hmacCodigo(srv.claveSello, id, g.cuerpo.code));
     expect(fila!.codigoHmac).not.toBe(hmacCodigo(srv.claveSello, id, r.cuerpo.code));
-    expect(g.cuerpo).not.toHaveProperty("link"); // el enlace no cambia ni se reenvía
+    expect(g.cuerpo).not.toHaveProperty("link"); // the link neither changes nor is resent
   });
 
   it("revocar: pasa a «revoked» y ya no se puede reenviar, regenerar ni revocar de nuevo", async () => {
@@ -255,7 +255,7 @@ describe("reenviar, regenerar el código y revocar", () => {
   it("borrar: una revocada desaparece (204); una pendiente da 409; deja rastro sin el correo", async () => {
     const r = await crear();
     const id = r.cuerpo.invitation.id as string;
-    // Pendiente: no se puede borrar (primero se revoca).
+    // Pending: it cannot be deleted (it is revoked first).
     const pendiente = await c.pedir(
       "DELETE /admin/invitations/:id/permanent",
       undefined,
@@ -267,7 +267,7 @@ describe("reenviar, regenerar el código y revocar", () => {
     const v = await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id));
     expect(v.status).toBe(204);
     expect(await bd.select().from(invitaciones)).toHaveLength(0);
-    // Ya no existe: 404.
+    // It no longer exists: 404.
     expect(
       (await c.pedir("DELETE /admin/invitations/:id/permanent", undefined, params(id))).status,
     ).toBe(404);
@@ -370,7 +370,7 @@ describe("BE-16 bis · levantar el bloqueo de un correo (solo el titular)", () =
     expect(r.cuerpo.code).toBe("email_blocked");
     expect(r.cuerpo.blocked_category).toBe("fraud");
     expect(r.cuerpo.blocked_since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    // Un correo que NO está bloqueado se invita sin más: no hay nada que levantar.
+    // An email that is NOT blocked is simply invited: there is nothing to lift.
     const ok = await crear();
     expect(ok.status).toBe(201);
     expect(ok.cuerpo.blocked_category).toBeUndefined();

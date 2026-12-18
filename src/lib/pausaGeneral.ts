@@ -1,6 +1,6 @@
 /**
- * Pausa general («modo vacaciones»): estado de módulo con suscripción, como `inactividad.ts`. `PanelLayout` lo carga al
- * entrar y la tarjeta de Preferencias y el aviso superior lo cambian; así todos se enteran sin pasar por un contexto.
+ * General pause ("holiday mode"): module state with subscription, like `inactividad.ts`. `PanelLayout` loads it on
+ * entering and the Preferences card and the top notice change it; this way all find out without going through a context.
  */
 import type { PreferenciasPausa } from "@/datos/tipos";
 

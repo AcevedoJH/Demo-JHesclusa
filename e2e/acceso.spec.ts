@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de la pantalla de acceso (FE-1).
+// End-to-end tests of the sign-in screen.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -20,7 +20,7 @@ test.describe("pantalla de acceso", () => {
     await page.getByRole("radio", { name: "Oscuro" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload();
-    // El atributo ya está puesto desde el primer momento (script de arranque).
+    // The attribute is already set from the very first moment (startup script).
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
@@ -84,7 +84,7 @@ test.describe("pantalla de acceso", () => {
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}: ${v.help}`),
     ).toEqual([]);
-    // Un código malo no entra; el bueno sí.
+    // A bad code does not get in; the good one does.
     await page.getByLabel("Código de 6 dígitos").fill("000000");
     await page.getByRole("button", { name: "Verificar y entrar" }).click();
     await expect(page.locator(".alert.err")).toContainText("El código no es correcto");

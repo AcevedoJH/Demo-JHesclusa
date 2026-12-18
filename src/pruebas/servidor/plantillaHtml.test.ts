@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Plantilla HTML de los correos: marca, un solo botón, escape de todo y cosas que NO debe llevar (el Worker de
-// avisos también las rechaza; aquí se comprueba que la plantilla nunca las genera).
+// Email HTML template: brand, a single button, escaping of everything and things it must NOT carry (the notices
+// Worker rejects them too; here it is checked that the template never generates them).
 import { describe, expect, it } from "vitest";
 import { correoHtml, esc } from "@/servidor/correo/plantillaHtml";
 import { mensajeInvitacion, nombreParaCorreo } from "@/servidor/invitaciones/mensaje";
@@ -16,7 +16,7 @@ const base = {
   boton: { texto: "Entrar", enlace: ENLACE },
 };
 
-/** Todos los valores de href/src del HTML. */
+/** All href/src values of the HTML. */
 const urls = (html: string) => [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map((m) => m[1]!);
 
 describe("esc", () => {
@@ -31,13 +31,13 @@ describe("correoHtml", () => {
   it("lleva la marca en texto (sin imagen), título, párrafo, UN botón con el enlace, aviso legal y el idioma", () => {
     const h = correoHtml(base);
     expect(h).toContain('<html lang="es">');
-    // La marca es texto: nunca una imagen remota (se veía como icono roto en Gmail y Yahoo).
+    // The brand is text: never a remote image (it showed as a broken icon in Gmail and Yahoo).
     expect(h).toContain(">JHesclusa</span>");
     expect(h).not.toContain("<img");
     expect(h).not.toContain("logo.png");
     expect(h).toContain(">Hola</h1>");
     expect(h).toContain("Un párrafo.");
-    expect(h.match(/<a /g)!.length).toBe(3); // botón + Términos + Privacidad
+    expect(h.match(/<a /g)!.length).toBe(3); // button + Terms + Privacy
     expect(urls(h)).toContain(ENLACE);
     expect(urls(h)).toContain(`${ORIGEN}/terms`);
     expect(urls(h)).toContain(`${ORIGEN}/privacy`);
@@ -52,10 +52,10 @@ describe("correoHtml", () => {
     });
     expect(h).not.toContain("<script");
     expect(h).not.toContain("<b>");
-    // El texto del párrafo aparece escapado, pero NO como enlace ni imagen reales.
+    // The paragraph's text appears escaped, but NOT as a real link or image.
     expect(urls(h)).not.toContain("https://malo.es/p.gif");
     expect(h).not.toContain('<img src="https://malo.es');
-    // Las comillas del texto quedan escapadas, así que no puede salirse de ningún atributo.
+    // The text's quotes end up escaped, so it cannot break out of any attribute.
     expect(h).toContain(
       "&lt;img src=&quot;https://malo.es/p.gif&quot; onerror=&quot;x()&quot;&gt;",
     );
@@ -82,7 +82,7 @@ describe("correoHtml", () => {
     });
     expect(urls(ok)).toContain(`${ORIGEN}/settings/preferences#avisos`);
     expect(ok).toContain("Cambiar &lt;aviso&gt;");
-    expect(ok.match(/<a /g)!.length).toBe(4); // botón + enlace pequeño + Términos + Privacidad
+    expect(ok.match(/<a /g)!.length).toBe(4); // button + small link + Terms + Privacy
     for (const enlace of ["http://x.es", "javascript:alert(1)", "/ruta"]) {
       const h = correoHtml({ ...base, enlaceNota: { texto: "Cambiar", enlace } });
       expect(h).not.toContain(">Cambiar<");
@@ -110,7 +110,7 @@ describe("correos con HTML", () => {
       expect(m.texto).toContain(ENLACE);
       expect(m.html).toContain(ENLACE);
       expect(m.html).toContain(idioma === "es" ? ">Crear mi cuenta<" : ">Create my account<");
-      // El HTML nunca muestra el código de invitación ni el enlace como texto largo a la vista.
+      // The HTML never shows the invitation code or the link as a long text in view.
       expect(m.html).not.toContain(`>${ENLACE}<`);
     }
   });
@@ -156,7 +156,7 @@ describe("nombre de quien invita", () => {
       "es",
       '<img src="https://malo.es/x">',
     );
-    // El correo no lleva ninguna imagen (ni la de la plantilla ni la colada por el texto).
+    // The email carries no image (neither the template's nor one slipped in through the text).
     expect(m.html!).not.toContain("<img");
     expect(m.asunto).not.toContain("<");
     expect(urls(m.html!)).not.toContain("https://malo.es/x");

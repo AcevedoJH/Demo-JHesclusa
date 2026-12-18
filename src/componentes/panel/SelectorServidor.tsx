@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * Selector de servidor de una sección (ADR-030). Va arriba del todo de las pantallas de la sección
- * («Redes sociales», «Correo»…) y decide de qué servidor son los datos que se ven debajo.
+ * A section's server selector. It sits at the very top of the section's screens
+ * ("Social networks", "Email"…) and decides which server the data seen below belongs to.
  *
- * Tres casos, para no mostrar controles que no sirven:
- *   - Ningún servidor conectado en la sección → un aviso con un enlace a «Servidores MCP».
- *   - Un solo servidor → solo su nombre, como título fijo (no hay nada que elegir).
- *   - Dos o más → un desplegable con todos, con el número de pendientes de cada uno, y una estrella para marcar el
- *     servidor elegido como favorito (con él se abre la sección en cada visita; punto 13).
+ * Three cases, so as not to show useless controls:
+ *   - No connected server in the section → a notice with a link to "MCP servers".
+ *   - A single server → just its name, as a fixed title (there is nothing to choose).
+ *   - Two or more → a dropdown with all of them, with each one's pending count, and a star to mark the
+ *     chosen server as favourite (the section opens with it on each visit).
  *
- * Es un `<select>` nativo (no uno inventado): ya funciona con teclado, lector de pantalla y móvil sin esfuerzo.
+ * It is a native `<select>` (not an invented one): it already works with keyboard, screen reader and mobile with no effort.
  */
 import Link from "next/link";
 import { useSeccionesOpcional } from "@/componentes/panel/ProveedorSecciones";
@@ -26,7 +26,7 @@ export function SelectorServidor({ categoria }: { categoria: CategoriaServidor }
   const { t } = usePreferencias();
   const secciones = useSeccionesOpcional();
   const avisar = useAviso();
-  // Sin proveedor (pruebas o pantallas sueltas) o todavía cargando: no se enseña nada.
+  // Without a provider (tests or standalone screens) or still loading: nothing is shown.
   if (!secciones || secciones.cargando) return null;
 
   const seccion = secciones.secciones.find((s) => s.categoria === categoria);
@@ -50,7 +50,7 @@ export function SelectorServidor({ categoria }: { categoria: CategoriaServidor }
     );
   }
 
-  /** «Nombre (3 pendientes)» o «Nombre · sin conexión»: lo que ayuda a decidir sin abrirlos todos. */
+  /** "Name (3 pending)" or "Name · offline": what helps decide without opening them all. */
   const texto = (s: (typeof seccion.servidores)[number]) =>
     s.estado === "offline"
       ? `${s.nombre} · ${t("selSinConexion")}`
@@ -100,7 +100,7 @@ export function SelectorServidor({ categoria }: { categoria: CategoriaServidor }
   );
 }
 
-/** Botón amarillo «¿Qué hacer?» bajo el selector si el servidor elegido no responde. */
+/** Yellow "What to do?" button under the selector if the chosen server does not respond. */
 function AvisoCaidaDeSeccion({ servidor }: { servidor: ServidorDeSeccion }) {
   if (servidor.estado !== "offline") return null;
   return (

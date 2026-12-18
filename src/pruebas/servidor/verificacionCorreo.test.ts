@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-12 · a4: verificación del correo (`/auth/verify-email`, `/auth/verify-email/resend`).
+// Email verification (`/auth/verify-email`, `/auth/verify-email/resend`).
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditoria, user, verification } from "@/servidor/bd/esquema";
@@ -24,7 +24,7 @@ let buzon: MensajeCorreo[];
 const CORREO = "nueva@ejemplo.com";
 const CLAVE_NUEVA = "una-clave-larga-y-segura";
 
-/** Enviador de prueba: guarda lo que «mandaría» y simula un proveedor que acepta todo. */
+/** Test sender: it keeps what it "would send" and simulates a provider that accepts everything. */
 class EnviadorCaptura implements EnviadorCorreo {
   async enviar(m: MensajeCorreo) {
     buzon.push(m);
@@ -34,7 +34,7 @@ class EnviadorCaptura implements EnviadorCorreo {
 const tokenDe = (m: MensajeCorreo) =>
   new URL(/https?:\/\/\S+/.exec(m.texto)![0]).searchParams.get("t")!;
 
-/** El titular invita (el enlace llega por el correo capturado) y la persona se registra. */
+/** The owner invites (the link arrives through the captured email) and the person signs up. */
 async function registrarNueva(correo: string) {
   const inv = await titular.pedir("POST /admin/invitations", {
     email: correo,
@@ -127,7 +127,7 @@ describe("verificación del correo", () => {
   it("un proveedor que falla no rompe el registro", async () => {
     const capturador = srv.correo;
     srv.correo = {
-      // Cae solo el correo de verificación; el de la invitación sale.
+      // Only the verification email drops; the invitation's goes out.
       enviar: async (m) => {
         if (m.asunto.includes("Confirma")) throw new Error("proveedor caído");
         return capturador.enviar(m);

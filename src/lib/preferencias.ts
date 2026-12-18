@@ -1,35 +1,35 @@
 /**
- * Preferencias de interfaz del usuario (tema e idioma).
- * Se guardan en localStorage (documento 10, sección 8): son elecciones del usuario,
- * no cookies de seguimiento. Todo acceso va dentro de try/catch porque el
- * almacenamiento puede estar bloqueado (modo privado, ajustes del navegador…).
+ * User interface preferences (theme and language).
+ * They are stored in localStorage: they are the user's choices,
+ * not tracking cookies. All access goes inside try/catch because
+ * storage can be blocked (private mode, browser settings…).
  */
 
 import { SCRIPT_ARRANQUE_ACCESIBILIDAD } from "./accesibilidad";
 import { SCRIPT_ARRANQUE_LADO } from "./ladoControles";
 
-/** Temas posibles: claro, oscuro o el que use el sistema operativo. */
+/** Possible themes: light, dark or whatever the operating system uses. */
 export type Tema = "light" | "dark" | "system";
 
-/** Idiomas disponibles. Para añadir uno: nuevo diccionario en src/i18n y aquí. */
+/** Available languages. To add one: a new dictionary in src/i18n and here. */
 export type Idioma = "es" | "en";
 
-/** Claves con las que se guarda cada preferencia (las mismas que la maqueta). */
+/** Keys under which each preference is stored (the same as the mockup). */
 export const CLAVE_TEMA = "jah-theme";
 export const CLAVE_IDIOMA = "jah-lang";
-/** Menú lateral: «collapsed» (colapsado) o «fixed» (fijo, el valor por defecto). */
+/** Side menu: "collapsed" or "fixed" (the default). */
 export const CLAVE_MENU = "jah-menu";
 
-/** Grupo «Ajustes» del menú: «open» o «closed» si la persona lo plegó o desplegó a mano; sin valor, sigue a la pantalla. */
+/** "Settings" menu group: "open" or "closed" if the person folded or unfolded it by hand; with no value, it follows the screen. */
 export const CLAVE_GRUPO_AJUSTES = "jah-grupo-ajustes";
 
 /**
- * Último servidor elegido en el selector de cada sección (ADR-030). Se guarda en el navegador, uno por categoría
- * (por ejemplo «jah-servidor-social»); si ese servidor ya no existe, la sección vuelve al primero.
+ * Last server chosen in each section's selector. It is stored in the browser, one per category
+ * (for example "jah-servidor-social"); if that server no longer exists, the section goes back to the first.
  */
 export const claveServidorElegido = (categoria: string): string => `jah-servidor-${categoria}`;
 
-/** Lee un valor del almacenamiento; devuelve null si no existe o no se puede leer. */
+/** Reads a value from storage; returns null if it does not exist or cannot be read. */
 export function leerAlmacen(clave: string): string | null {
   try {
     return localStorage.getItem(clave);
@@ -38,28 +38,28 @@ export function leerAlmacen(clave: string): string | null {
   }
 }
 
-/** Guarda un valor; si el almacenamiento falla, la interfaz sigue funcionando igual. */
+/** Stores a value; if storage fails, the interface keeps working the same. */
 export function guardarAlmacen(clave: string, valor: string): void {
   try {
     localStorage.setItem(clave, valor);
   } catch {
-    /* sin almacenamiento: la preferencia solo dura mientras la página esté abierta */
+    /* no storage: the preference lasts only while the page is open */
   }
 }
 
-/** Convierte un texto guardado en un Tema válido (cualquier otra cosa = «system»). */
+/** Turns a stored text into a valid Theme (anything else = "system"). */
 export function normalizarTema(valor: string | null): Tema {
   return valor === "light" || valor === "dark" ? valor : "system";
 }
 
-/** Convierte un texto guardado en un Idioma válido (por defecto, español). */
+/** Turns a stored text into a valid Language (Spanish by default). */
 export function normalizarIdioma(valor: string | null): Idioma {
   return valor === "en" ? "en" : "es";
 }
 
 /**
- * Aplica el tema al documento. Con «system» se quita el atributo y manda
- * la preferencia del sistema (ver tokens.css).
+ * Applies the theme to the document. With "system" the attribute is removed and the
+ * system preference rules (see tokens.css).
  */
 export function aplicarTema(tema: Tema): void {
   const raiz = document.documentElement;
@@ -68,9 +68,9 @@ export function aplicarTema(tema: Tema): void {
 }
 
 /**
- * Script que se ejecuta ANTES de pintar la página (va en <head>). Pone el tema y el
- * idioma guardados para que no haya parpadeo de colores. Es un texto porque se
- * inserta tal cual en el HTML; debe funcionar solo, sin importar nada.
+ * Script that runs BEFORE painting the page (it goes in <head>). It sets the stored theme and
+ * language so there is no colour flicker. It is a text because it is
+ * inserted as-is into the HTML; it must work on its own, importing nothing.
  */
 export const SCRIPT_ARRANQUE = `
 (function () {

@@ -1,4 +1,4 @@
-// Pruebas de «Ajustes → Mi cuenta» y «Ajustes → Privacidad y datos» (con la fuente de datos de ejemplo, sin pausas).
+// Tests of "Settings → My account" and "Settings → Privacy and data" (with the sample data source, without pauses).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -30,7 +30,7 @@ function renderizar(
   fuenteDada?: ReturnType<typeof crearFuenteDatosMock>,
 ) {
   sessionStorage.setItem("jah-sesion-demo", JSON.stringify(personas[persona]));
-  // La fuente de ejemplo lee la sesión al crearse: se crea DESPUÉS de guardarla.
+  // The sample source reads the session on creation: it is created AFTER saving it.
   const fuente = fuenteDada ?? crearFuenteDatosMock(0);
   return render(
     <Proveedores>
@@ -62,7 +62,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const completo = within(tarjeta).getByLabelText("Nombre completo");
     await userEvent.type(completo, "Ana López García");
     const guardar = within(tarjeta).getByRole("button", { name: "Guardar cambios" });
-    // Falta declarar que el nombre es verdadero: el botón responde y señala qué falta.
+    // Declaring that the name is true is missing: the button responds and points out what is missing.
     await userEvent.click(guardar);
     expect(await within(tarjeta).findByText(/Marca la declaración/)).toBeInTheDocument();
     expect(within(tarjeta).getByText(/Faltan datos obligatorios/)).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
       within(tarjeta).getByLabelText(/Declaro que este nombre completo es verdadero/),
     );
     await userEvent.click(within(tarjeta).getByRole("radio", { name: "Tonos cálidos 1" }));
-    // «En uso» sigue lo que se va pulsando (un dibujo, no las iniciales).
+    // "In use" follows what is being pressed (a drawing, not the initials).
     expect(within(within(tarjeta).getByTestId("avatar-en-uso")).queryByText("AL")).toBeNull();
     expect(within(tarjeta).getByTestId("avatar-en-uso").querySelector("svg")).not.toBeNull();
     await userEvent.click(guardar);
@@ -96,7 +96,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(await screen.findByRole("button", { name: "Cambiar correo" }));
     const modal = await screen.findByRole("dialog", { name: "Cambiar correo" });
     const enviar = within(modal).getByRole("button", { name: "Enviar enlace de confirmación" });
-    expect(enviar).toBeDisabled(); // sin contraseña
+    expect(enviar).toBeDisabled(); // without password
     await usuario.type(within(modal).getByLabelText("Nuevo correo"), "no-es-correo");
     await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
     await usuario.click(enviar);
@@ -109,7 +109,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     ).toBeInTheDocument();
     await usuario.click(within(modal).getByRole("button", { name: "Hecho" }));
     expect(screen.getByText(/Pendiente de confirmar: nuevo@ejemplo.com/)).toBeInTheDocument();
-    expect(screen.getByText(/yo@ejemplo.com/)).toBeInTheDocument(); // el actual sigue valiendo
+    expect(screen.getByText(/yo@ejemplo.com/)).toBeInTheDocument(); // the current one is still valid
   });
 
   it("correo de recuperación: sin configurar sale un aviso amarillo suave; configurarlo lo deja pendiente y se puede quitar", async () => {
@@ -121,8 +121,8 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(screen.getByRole("button", { name: "Configurar" }));
     const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
     const guardar = within(modal).getByRole("button", { name: "Guardar" });
-    expect(guardar).toBeDisabled(); // sin correo escrito
-    expect(within(modal).queryByLabelText("Contraseña")).toBeNull(); // sin contraseña
+    expect(guardar).toBeDisabled(); // no email typed
+    expect(within(modal).queryByLabelText("Contraseña")).toBeNull(); // without password
     await usuario.type(within(modal).getByLabelText("Correo de recuperación"), "no-es-correo");
     await usuario.click(guardar);
     expect(await within(modal).findByRole("alert")).toHaveTextContent("Escribe un correo válido");
@@ -168,7 +168,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
       "respaldo@ejemplo.com",
     );
     await usuario.click(within(primero).getByRole("button", { name: "Guardar" }));
-    expect(await within(primero).findByText(/Hemos enviado un enlace/)).toBeInTheDocument(); // sin «¿seguro?»
+    expect(await within(primero).findByText(/Hemos enviado un enlace/)).toBeInTheDocument(); // without "are you sure?"
     await usuario.click(within(primero).getByRole("button", { name: "Hecho" }));
     await usuario.click(screen.getByRole("button", { name: "Cambiar" }));
     const modal = await screen.findByRole("dialog", { name: "Correo de recuperación" });
@@ -266,11 +266,11 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
-    // Paso 0 (usuario normal): elegir el método. Aquí, la aplicación autenticadora.
+    // Step 0 (normal user): choose the method. Here, the authenticator app.
     await usuario.click(
       within(modal).getByRole("button", { name: "Aplicación autenticadora (recomendada)" }),
     );
-    // Paso 1: la contraseña (reautenticación). Con una incorrecta no se muestra ninguna clave.
+    // Step 1: the password (re-authentication). With a wrong one no key is shown.
     expect(within(modal).queryByTestId("clave-2fa")).toBeNull();
     await usuario.type(within(modal).getByLabelText("Contraseña"), "incorrecta");
     await usuario.click(within(modal).getByRole("button", { name: "Continuar" }));
@@ -282,7 +282,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await waitFor(() =>
       expect(within(modal).getByTestId("clave-2fa")).toHaveTextContent("JBSWY3DPEHPK3PXP"),
     );
-    // Además de la clave escrita, se dibuja el QR para escanearlo.
+    // Besides the typed key, the QR is drawn to scan it.
     expect(await within(modal).findByTestId("qr-2fa")).toHaveAttribute(
       "src",
       expect.stringMatching(/^data:image\/png;base64,/),
@@ -300,7 +300,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     expect(within(modal).getByText(/no se volverán a mostrar/)).toBeInTheDocument();
     await usuario.click(within(modal).getByRole("button", { name: "Hecho" }));
     expect(screen.getByText("Activada")).toBeInTheDocument();
-    // Los códigos ya no se ven en la pantalla.
+    // The codes are no longer seen on screen.
     expect(screen.queryByTestId("codigos-recuperacion")).not.toBeInTheDocument();
   });
 
@@ -311,7 +311,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     const modal = await screen.findByRole("dialog", {
       name: "Activar la verificación en dos pasos",
     });
-    // Al elegir el correo se avisa de que con él no se pueden generar tokens.
+    // On choosing email it is warned that tokens cannot be generated with it.
     expect(within(modal).getByText(/no podrás generar tokens/)).toBeInTheDocument();
     await usuario.click(within(modal).getByRole("button", { name: "Código por correo" }));
     await usuario.type(within(modal).getByLabelText("Contraseña"), "mi-clave");
@@ -326,13 +326,13 @@ describe("Mi cuenta: perfil y seguridad", () => {
     );
     expect(screen.getByText("Activada (por correo)")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Verificación en dos pasos" })).toBeChecked();
-    // Apagarlo con el interruptor abre la ventana que pide la contraseña (no se apaga solo).
+    // Turning it off with the switch opens the window asking for the password (it does not turn off by itself).
     await usuario.click(screen.getByRole("switch", { name: "Verificación en dos pasos" }));
     expect(
       await screen.findByRole("dialog", { name: "Desactivar la verificación en dos pasos" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Verificación en dos pasos" })).toBeChecked();
-    // Puede pasarse a la aplicación autenticadora (factor fuerte).
+    // It can be switched to the authenticator app (strong factor).
     expect(
       screen.getByRole("button", { name: "Usar aplicación autenticadora" }),
     ).toBeInTheDocument();
@@ -351,7 +351,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.type(within(modal).getByLabelText("Código de 6 dígitos"), "123456");
     await usuario.click(within(modal).getByRole("button", { name: "Verificar y activar" }));
     await usuario.click(await within(modal).findByRole("button", { name: "Hecho" }));
-    // Encendido (aria-checked) y bloqueado: no se puede apagar.
+    // On (aria-checked) and locked: it cannot be turned off.
     const interruptor = screen.getByRole("switch", { name: "Verificación en dos pasos" });
     expect(interruptor).toBeChecked();
     expect(interruptor).toBeDisabled();
@@ -366,14 +366,14 @@ describe("Mi cuenta: perfil y seguridad", () => {
     expect(await screen.findByText("Passkey añadida")).toBeInTheDocument();
     expect(screen.getByText(/Passkey 1/)).toBeInTheDocument();
     expect(screen.getByText("Passkeys: 1")).toBeInTheDocument();
-    // Quitarla (con confirmación) devuelve el contador a «Ninguna».
+    // Removing it (with confirmation) returns the counter to "None".
     await usuario.click(screen.getByRole("button", { name: "Quitar la passkey Passkey 1" }));
     await usuario.click(await screen.findByRole("button", { name: "Quitar" }));
     expect(await screen.findByText("Passkey quitada")).toBeInTheDocument();
     expect(screen.getByText("Passkeys: Ninguna")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Añadir passkey" }));
     await screen.findByText("Passkeys: 1");
-    // Segunda confirmación: cancelar no cierra nada; confirmar sí.
+    // Second confirmation: cancelling closes nothing; confirming does.
     await usuario.click(screen.getByRole("button", { name: "Cerrar otras sesiones" }));
     const aviso = await screen.findByRole("dialog", { name: "Cerrar las demás sesiones" });
     expect(within(aviso).queryByText(/No volver a mostrar/)).not.toBeInTheDocument();
@@ -400,11 +400,11 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.click(botones[0]!);
     const aviso = await screen.findByRole("dialog", { name: "Cerrar sesión de un dispositivo" });
     expect(aviso).toHaveTextContent(/¿Seguro que quieres cerrar la sesión de/);
-    // Cancelar: sigue habiendo las mismas sesiones y ningún aviso de «cerrada».
+    // Cancel: the same sessions remain and no "closed" notice.
     await usuario.click(within(aviso).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByText("Sesión cerrada")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Cerrar la sesión de / })).toHaveLength(antes);
-    // Confirmar: se cierra.
+    // Confirm: it is closed.
     await usuario.click(screen.getAllByRole("button", { name: /^Cerrar la sesión de / })[0]!);
     await usuario.click(
       within(
@@ -459,7 +459,7 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     await usuario.click(
       await screen.findByRole("button", { name: "Ver y descargar mis datos (JSON o CSV)" }),
     );
-    // Primero se ve; no se descarga nada hasta pulsar «Descargar JSON».
+    // It is seen first; nothing is downloaded until "Download JSON" is pressed.
     expect(await screen.findByTestId("vista-datos")).toBeInTheDocument();
     expect(descargas).toHaveLength(0);
     await usuario.click(screen.getByRole("button", { name: "Descargar JSON" }));
@@ -467,7 +467,7 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     const texto = JSON.stringify(descargas[0]?.contenido);
     expect(descargas[0]?.nombre).toBe("mis-datos-jhesclusa.json");
     expect(texto).toContain("yo@ejemplo.com");
-    expect(texto).toContain("Claude Code — portátil"); // nombre del token
+    expect(texto).toContain("Claude Code — portátil"); // token name
     expect(texto).not.toMatch(/jah_ejemplo_|password|clave|secreto|Bearer/i);
   });
 
@@ -510,10 +510,10 @@ describe("Privacidad y datos: declaraciones, datos y baja", () => {
     const modal = await screen.findByRole("dialog", { name: "Borrar mi cuenta" });
     const confirmar = within(modal).getByRole("button", { name: "Programar la baja" });
     const casilla = within(modal).getByRole("checkbox");
-    expect(casilla).not.toBeChecked(); // nunca premarcada
+    expect(casilla).not.toBeChecked(); // never pre-ticked
     expect(confirmar).toBeDisabled();
     await usuario.click(casilla);
-    expect(confirmar).toBeDisabled(); // falta la contraseña
+    expect(confirmar).toBeDisabled(); // password missing
     await usuario.type(within(modal).getByLabelText("Contraseña"), "incorrecta");
     await usuario.click(confirmar);
     expect(await within(modal).findByRole("alert")).toHaveTextContent(

@@ -1,4 +1,4 @@
-// Accesibilidad en la cuenta (punto 7): al entrar se aplica lo guardado y la tarjeta de Preferencias lo cambia al momento.
+// Accessibility in the account: on entering, what is stored is applied and the Preferences card changes it instantly.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

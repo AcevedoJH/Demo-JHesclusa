@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Registro de actividad de UNA cuenta, visto solo por el titular (decisión 2026-12-12): para resolver dudas o
- * peticiones de la persona y para investigar. Se abre en una VENTANA GRANDE aparte (con su propio desplazamiento,
- * para que un registro largo no alargue la ficha), con «Copiar», «Descargar JSON» y «Cerrar». No se carga hasta
- * pulsar el botón y cada consulta queda anotada en la auditoría. La persona no ve este registro. Sin contenidos ni
- * secretos: acción, fecha, quién y desde qué IP.
+ * Activity log of ONE account, seen only by the owner: to resolve doubts or
+ * requests from the person and to investigate. It opens in a separate LARGE WINDOW (with its own scrolling,
+ * so a long log does not lengthen the profile), with "Copy", "Download JSON" and "Close". It is not loaded until
+ * the button is pressed and each query is recorded in the audit trail. The person does not see this log. No content or
+ * secrets: action, date, who and from which IP.
  */
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -30,7 +30,7 @@ const ACTORES: Record<EntradaRegistro["actor"], ClaveTexto> = {
   other: "logActorOther",
 };
 
-/** Lo que se copia o descarga: el mismo registro, con nombres de campo estables (en inglés, como la API). */
+/** What is copied or downloaded: the same log, with stable field names (in English, like the API). */
 export function registroParaExportar(id: string, filas: EntradaRegistro[]) {
   return {
     account_id: id,
@@ -88,7 +88,7 @@ export function RegistroCuenta({ id }: { id: string }) {
         (filas.length === 0 ? (
           <p className="small muted">{t("logEmpty")}</p>
         ) : (
-          // Límite de alto propio: si el registro crece, aparece la barra de desplazamiento dentro de la ventana.
+          // Own height limit: if the log grows, a scroll bar appears inside the window.
           <div
             className="registro-scroll"
             style={{ maxHeight: "min(60vh, 560px)", overflow: "auto" }}
@@ -152,7 +152,7 @@ export function RegistroCuenta({ id }: { id: string }) {
         {t("logIntro")}
       </p>
       <Boton onClick={() => void abrir()}>{t("logShow")}</Boton>
-      {/* Ventana aparte, fuera de la ficha (así Escape y el foco no se mezclan con los de la ficha). */}
+      {/* Separate window, outside the profile (so Escape and focus do not mix with the profile's). */}
       {abierto && typeof document !== "undefined" ? createPortal(ventana, document.body) : null}
     </section>
   );

@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * La campana del buzón de avisos (BE-9, ADR-032): arriba a la derecha de la cabecera del panel.
+ * The notice inbox's bell: top right of the panel header.
  *
- * Cómo funciona, paso a paso:
- *   1. Es un BOTÓN con nombre «Avisos, N sin leer» (para lectores de pantalla). El rojo no es la única señal:
- *      lleva el número escrito.
- *   2. Al pulsarlo se abre una lista (patrón «botón que despliega un panel»: `aria-expanded` y `aria-controls`).
- *      Abrirla marca los avisos como VISTOS: el número desaparece y el destello se para.
- *   3. Cada aviso tiene su texto, un botón de acción (si procede) y «Descartar».
- *   4. Escape o pulsar fuera la cierran y devuelven el foco al botón.
+ * How it works, step by step:
+ *   1. It is a BUTTON named "Notices, N unread" (for screen readers). Red is not the only signal:
+ *      the number is written on it.
+ *   2. Pressing it opens a list ("button that expands a panel" pattern: `aria-expanded` and `aria-controls`).
+ *      Opening it marks the notices as SEEN: the number disappears and the flash stops.
+ *   3. Each notice has its text, an action button (if applicable) and "Dismiss".
+ *   4. Escape or clicking outside closes it and returns focus to the button.
  *
- * El destello de la campana es corto (lo decide el proveedor) y con «reducir movimiento» no hay animación.
+ * The bell's flash is short (decided by the provider) and with "reduce motion" there is no animation.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
@@ -32,7 +32,7 @@ export function CampanaAvisos() {
   const boton = useRef<HTMLButtonElement>(null);
   const idPanel = useId();
   const datos = useDatos();
-  // ¿Tiene activado el correo por servidor caído? (`null` = aún no se sabe). Se consulta al abrir el buzón.
+  // Does it have the server-down email enabled? (`null` = not known yet). Queried when opening the inbox.
   const [avisosCuenta, setAvisosCuenta] = useState<{
     activo: boolean;
     servidores: string[] | null;
@@ -56,16 +56,16 @@ export function CampanaAvisos() {
     };
   }, [abierto, datos]);
   const panel = useRef<HTMLDivElement>(null);
-  // Servidor cuya alerta se pulsó («¿Qué hacer?»): su aviso sale el primero del buzón.
+  // Server whose alert was pressed ("What to do?"): its notice comes first in the inbox.
   const [enfocado, setEnfocado] = useState<string | null>(null);
-  // Reloj para «lleva X» de los servidores caídos mientras el buzón está abierto.
+  // Clock for "down for X" of the down servers while the inbox is open.
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => {
     if (!abierto) return;
     const id = setInterval(() => setAhora(Date.now()), 30_000);
     return () => clearInterval(id);
   }, [abierto]);
-  // Al abrir, la lista empieza arriba (donde están las emergencias).
+  // On opening, the list starts at the top (where the emergencies are).
   useEffect(() => {
     if (abierto && panel.current) panel.current.scrollTop = 0;
   }, [abierto, enfocado]);
@@ -78,7 +78,7 @@ export function CampanaAvisos() {
     setAbierto(!abierto);
   }
 
-  // El botón «¿Qué hacer?» de un servidor caído abre este buzón.
+  // The "What to do?" button of a down server opens this inbox.
   useEffect(() => {
     const alAbrir = (e: Event) => {
       const id = (e as CustomEvent<{ servidorId?: string }>).detail?.servidorId;
@@ -92,7 +92,7 @@ export function CampanaAvisos() {
     return () => window.removeEventListener(ABRIR_AVISOS, alAbrir);
   }, [abierto, marcarVistos]);
 
-  // Escape cierra (y devuelve el foco al botón); pulsar fuera también cierra.
+  // Escape closes (and returns focus to the button); clicking outside also closes.
   useEffect(() => {
     if (!abierto) return;
     const alTecla = (e: KeyboardEvent) => {
@@ -116,7 +116,7 @@ export function CampanaAvisos() {
     };
   }, [abierto]);
 
-  // La alerta pulsada va la primera; el resto, en el orden de siempre (emergencias arriba, la última en llegar primero).
+  // The pressed alert goes first; the rest, in the usual order (emergencies on top, latest arrival first).
   const lista = enfocado
     ? [
         ...avisos.filter((a) => a.tipo === "server_offline" && a.datos["server_id"] === enfocado),
@@ -145,7 +145,7 @@ export function CampanaAvisos() {
           </span>
         )}
       </button>
-      {/* Anuncio cortés para lectores de pantalla cuando llega un aviso nuevo (no roba el foco). */}
+      {/* Polite announcement for screen readers when a new notice arrives (it does not steal focus). */}
       <p className="sr-only" role="status">
         {sinVer > 0 ? t("avBellUnread", { n: sinVer }) : ""}
       </p>
@@ -202,7 +202,7 @@ export function CampanaAvisos() {
                       {a.tipo === "server_offline" &&
                         avisosCuenta !== null &&
                         (() => {
-                          // Tres casos: interruptor apagado / servidor no elegido / servidor vigilado.
+                          // Three cases: switch off / server not chosen / server watched.
                           const elegido =
                             avisosCuenta.servidores === null ||
                             avisosCuenta.servidores.includes(String(a.datos["server_id"]));

@@ -1,4 +1,4 @@
-/** Reactivar la cuenta con baja programada (la sesión está limitada hasta decidir). */
+/** Reactivate the account with a scheduled deletion (the session is limited until deciding). */
 import { Reactivar } from "@/componentes/pantallas/Reactivar";
 
 export default function PaginaReactivar() {

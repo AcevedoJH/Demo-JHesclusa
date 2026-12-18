@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Menú de la persona en la cabecera del sitio público (portada, docs, aprender…): con la sesión abierta se ve su
- * avatar y su nombre (así sabe que está dentro) y, al pulsarlo, se despliegan los accesos típicos de una cuenta:
- * Mi cuenta, Preferencias, Mis servidores MCP, Tokens y conexión, Privacidad y datos y Cerrar sesión.
- * Es un botón que abre/cierra un panel de enlaces (patrón «disclosure»): se cierra con Escape, al pulsar fuera o
- * al elegir una opción, y funciona con teclado y lector de pantalla.
+ * The person's menu in the public site's header (home, docs, learn…): with a session open their
+ * avatar and name are seen (so they know they are inside) and, on pressing it, the typical account links unfold:
+ * My account, Preferences, My MCP servers, Tokens and connection, Privacy and data and Sign out.
+ * It is a button that opens/closes a panel of links ("disclosure" pattern): it closes with Escape, on clicking outside or
+ * on choosing an option, and works with keyboard and screen reader.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -30,7 +30,7 @@ export function MenuUsuarioSitio({ alElegir }: { alElegir?: () => void }) {
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
 
-  // Escape y pulsar fuera cierran el panel.
+  // Escape and clicking outside close the panel.
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: MouseEvent) => {

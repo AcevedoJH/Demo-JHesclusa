@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Campo para un SECRETO (token, clave de firma...): siempre oculto, con un botón «Ver» que lo muestra
- * solo unos segundos y lo vuelve a ocultar solo. Sirve para comprobar que no te has equivocado al
- * copiar y pegar, sin dejar el secreto a la vista (por ejemplo, si alguien mira la pantalla).
+ * Field for a SECRET (token, signing key...): always hidden, with a "View" button that shows it
+ * only for a few seconds and hides it again by itself. It serves to check you did not make a mistake when
+ * copying and pasting, without leaving the secret in view (for example, if someone looks at the screen).
  *
- * Solo se puede ver LO QUE LA PERSONA ESTÁ ESCRIBIENDO: los secretos ya guardados nunca vuelven al
- * navegador (doc 06), así que no hay nada que mostrar de ellos.
+ * Only WHAT THE PERSON IS TYPING can be seen: already stored secrets never come back to the
+ * browser, so there is nothing to show of them.
  *
- * Accesibilidad: el botón dice cuánto tiempo se mostrará y el estado se anuncia por `aria-pressed`;
- * el campo se vuelve a ocultar al salir de él y al cerrar la ventana.
+ * Accessibility: the button says how long it will be shown and the state is announced through `aria-pressed`;
+ * the field is hidden again on leaving it and on closing the window.
  */
 import {
   useEffect,
@@ -21,7 +21,7 @@ import {
 } from "react";
 import { useTexto } from "@/i18n/proveedor";
 
-/** Segundos que se ve el secreto antes de ocultarse solo. */
+/** Seconds the secret is visible before hiding itself. */
 export const SEGUNDOS_VISIBLE = 3;
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type"> {
@@ -34,14 +34,14 @@ export function CampoSecreto({ etiqueta, ayuda, onBlur, ...atributos }: Props) {
   const id = useId();
   const idAyuda = `${id}-ayuda`;
   const [visible, setVisible] = useState(false);
-  // Temporizador que lo vuelve a ocultar (se guarda para poder cancelarlo).
+  // Timer that hides it again (stored so it can be cancelled).
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelar = () => {
     if (temporizador.current) clearTimeout(temporizador.current);
     temporizador.current = null;
   };
-  // Al desmontar (p. ej. al cerrar la ventana) se cancela el temporizador.
+  // On unmounting (e.g. on closing the window) the timer is cancelled.
   useEffect(() => cancelar, []);
 
   function alternar() {
@@ -63,7 +63,7 @@ export function CampoSecreto({ etiqueta, ayuda, onBlur, ...atributos }: Props) {
           aria-describedby={ayuda ? idAyuda : undefined}
           style={{ flex: 1 }}
           onBlur={(e) => {
-            // Al salir del campo se oculta (salvo que el foco pase al propio botón «Ver»).
+            // On leaving the field it is hidden (unless focus moves to the "View" button itself).
             if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.dataset.ver === id)) {
               cancelar();
               setVisible(false);

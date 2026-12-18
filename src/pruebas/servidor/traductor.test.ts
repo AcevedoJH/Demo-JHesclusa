@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Traductor del gateway (BE-7, paso 7.4): un cliente MCP de verdad (Streamable HTTP, como Claude Code) habla con
-// el gateway, y el gateway habla con un servidor MCP de verdad que usa SSE antiguo.
+// Gateway translator: a real MCP client (Streamable HTTP, like Claude Code) talks to
+// the gateway, and the gateway talks to a real MCP server that uses the old SSE.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { McpError } from "@modelcontextprotocol/sdk/types.js";
@@ -52,7 +52,7 @@ const registrar = (
     ...(urlMcp ? { urlMcp, tokenMcp } : {}),
   });
 
-/** Un token de gateway de verdad para esa persona (se inserta su huella, como haría la ruta de crear). */
+/** A real gateway token for that person (its fingerprint is inserted, as the create route would do). */
 async function tokenDe(propietario: string, todos = true): Promise<string> {
   const token = generarToken();
   await bd.insert(tokensGateway).values({
@@ -64,7 +64,7 @@ async function tokenDe(propietario: string, todos = true): Promise<string> {
   return token;
 }
 
-/** Un cliente MCP de verdad (el mismo SDK que usa Claude Code) conectado al gateway, sin red: en el mismo proceso. */
+/** A real MCP client (the same SDK Claude Code uses) connected to the gateway, without network: in the same process. */
 async function conectar(token: string, slug = "instagram"): Promise<Client> {
   const cliente = new Client({ name: "claude-code-de-prueba", version: "1.0.0" });
   const transporte = new StreamableHTTPClientTransport(new URL(`${ORIGEN}/mcp/${slug}`), {
@@ -97,7 +97,7 @@ describe("Claude Code (Streamable HTTP) ⇄ servidor MCP (SSE antiguo)", () => {
     const fallo = await c.callTool({ name: "falla", arguments: {} });
     expect(fallo.isError).toBe(true);
     expect(fallo.content).toEqual([{ type: "text", text: "no se pudo publicar" }]);
-    // Una herramienta inexistente: el servidor lo cuenta como error de herramienta, y el gateway lo respeta.
+    // A nonexistent tool: the server reports it as a tool error, and the gateway respects it.
     const ausente = await c.callTool({ name: "no-existe", arguments: {} });
     expect(ausente.isError).toBe(true);
     expect(JSON.stringify(ausente.content)).toContain("no-existe");
@@ -135,7 +135,7 @@ describe("una sola conexión compartida hacia el servidor", () => {
     const fallo = await c.callTool({ name: "corta", arguments: {} }).catch((e: unknown) => e);
     expect(fallo).toBeInstanceOf(McpError);
     expect(upstream.llamadas.filter((l) => l.nombre === "corta")).toHaveLength(1);
-    // Y la conexión estropeada se descarta: la siguiente llamada funciona.
+    // And the damaged connection is discarded: the next call works.
     const siguiente = await c.callTool({ name: "echo", arguments: { texto: "sigue" } });
     expect(siguiente.content).toEqual([{ type: "text", text: "eco: sigue" }]);
   });
@@ -146,7 +146,7 @@ describe("una sola conexión compartida hacia el servidor", () => {
     const lista = await c.listTools();
     expect(upstream.autorizaciones.length).toBeGreaterThanOrEqual(2);
     expect(new Set(upstream.autorizaciones)).toEqual(new Set([`Bearer ${TOKEN_MCP_PRUEBA}`]));
-    // Lo que ve el cliente no contiene ni el token del servidor ni su dirección interna.
+    // What the client sees contains neither the server's token nor its internal address.
     const visto = JSON.stringify(lista) + JSON.stringify(c.getServerCapabilities());
     expect(visto).not.toContain(TOKEN_MCP_PRUEBA);
     expect(visto).not.toContain(upstream.url);
@@ -167,7 +167,7 @@ describe("cuando el servidor falla, Claude Code recibe un error limpio", () => {
     expect(mensaje).toContain("El servidor MCP no responde");
     expect(mensaje).not.toContain(TOKEN_MCP_PRUEBA);
     expect(mensaje).not.toContain("127.0.0.1");
-    // El `afterEach` vuelve a cerrar el servidor falso: se crea otro para que no falle.
+    // `afterEach` closes the fake server again: another is created so it does not fail.
     upstream = new UpstreamSdkFalso();
     await upstream.iniciar();
   });

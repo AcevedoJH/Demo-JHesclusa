@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Piezas para elegir cuándo caduca un token y con cuánta antelación avisar (2026-12-14):
- *  - `SelectorVigencia`: «Válido por» / «Caduca en» con opciones fijas y «Personalizado…» (nº de días).
- *  - `AvisoAntelacion`: casilla «Avísame cuando esté a punto de caducar» + antelación (3, 7, 14 o 30 días).
- * Las usan el alta del servidor, la configuración de Instagram del multiuso, los ajustes del servidor y la
- * creación de tokens de gateway.
+ * Pieces to choose when a token expires and how far ahead to warn:
+ *  - `SelectorVigencia`: "Valid for" / "Expires in" with fixed options and "Custom…" (number of days).
+ *  - `AvisoAntelacion`: checkbox "Warn me when it is about to expire" + lead time (3, 7, 14 or 30 days).
+ * They are used by server registration, the multipurpose Instagram configuration, the server settings and
+ * gateway token creation.
  */
 import { Casilla } from "@/componentes/ui/Casilla";
 import {
@@ -20,19 +20,19 @@ import {
 import { Campo } from "@/componentes/ui/Campo";
 import { useTexto } from "@/i18n/proveedor";
 
-/** Una opción fija de vigencia: los días y cómo se escribe («3 meses», «60 días»…). */
+/** A fixed validity option: the days and how it is written ("3 months", "60 days"…). */
 export interface OpcionVigencia {
   dias: number;
   meses?: number;
 }
 
-/** Valor del selector: una opción fija (`"90"`), «no caduca» (`"never"`) o «personalizado» (`"custom"` + días). */
+/** Selector value: a fixed option (`"90"`), "does not expire" (`"never"`) or "custom" (`"custom"` + days). */
 export interface ValorVigencia {
   opcion: string;
   personalizado: string;
 }
 
-/** Vigencia inicial del selector para unos días dados (si no es una opción fija, queda como personalizada). */
+/** Initial validity of the selector for given days (if it is not a fixed option, it stays as custom). */
 export function valorVigenciaDe(dias: number | null, opciones: OpcionVigencia[]): ValorVigencia {
   if (dias === null) return { opcion: "never", personalizado: "" };
   return opciones.some((o) => o.dias === dias)
@@ -40,7 +40,7 @@ export function valorVigenciaDe(dias: number | null, opciones: OpcionVigencia[])
     : { opcion: "custom", personalizado: String(dias) };
 }
 
-/** Días elegidos: un entero, `null` si «no caduca», o `"invalido"` si lo personalizado no vale. */
+/** Days chosen: an integer, `null` if "does not expire", or `"invalido"` if the custom value is not valid. */
 export function diasDeVigencia(v: ValorVigencia): number | null | "invalido" {
   if (v.opcion === "never") return null;
   const n = v.opcion === "custom" ? Number(v.personalizado) : Number(v.opcion);
@@ -70,7 +70,7 @@ export function SelectorVigencia({
 }) {
   const t = useTexto();
   const malo = valor.opcion === "custom" && diasDeVigencia(valor) === "invalido";
-  // Desplegable CORTO y, si se elige «Personalizado», el nº de días AL LADO (como la zona horaria y el formato de hora).
+  // SHORT dropdown and, if "Custom" is chosen, the number of days BESIDE it (like the time zone and time format).
   return (
     <div className="campos-fila">
       <div className="field field-vigencia">
@@ -115,7 +115,7 @@ export function SelectorVigencia({
   );
 }
 
-/** Casilla «avísame» + desplegable de antelación (se enseña al marcarla). `dias` = null → casilla sin marcar. */
+/** "Warn me" checkbox + lead-time dropdown (shown on ticking it). `dias` = null → unticked checkbox. */
 export function AvisoAntelacion({
   id,
   dias,
@@ -127,7 +127,7 @@ export function AvisoAntelacion({
   dias: number | null;
   onChange: (dias: number | null) => void;
   deshabilitado?: boolean;
-  /** Texto de ayuda bajo la casilla (p. ej. «hace falta la fecha»). */
+  /** Help text under the checkbox (e.g. "the date is needed"). */
   nota?: string;
 }) {
   const t = useTexto();
@@ -163,27 +163,27 @@ export function AvisoAntelacion({
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Token de Instagram: fecha de emisión + «válido por» + «avísame»                             */
+/* Instagram token: issue date + "valid for" + "warn me" */
 /* ------------------------------------------------------------------------------------------ */
 
 const OPCIONES_INSTAGRAM: OpcionVigencia[] = VIGENCIAS_INSTAGRAM.map((dias) => ({ dias }));
 
-/** «Válido por» inicial del token de Instagram para unos días dados (los de Preferencias o el defecto de siempre). */
+/** Initial "valid for" of the Instagram token for given days (those from Preferences or the usual default). */
 export function vigenciaInstagramDe(dias: number): ValorVigencia {
   return valorVigenciaDe(dias, OPCIONES_INSTAGRAM);
 }
 
-/** Lo que la persona escribe sobre la caducidad del token de Instagram. */
+/** What the person writes about the Instagram token's expiry. */
 export interface EstadoCaducidadIg {
-  /** Fecha de emisión AAAA-MM-DD ("" = sin anotar). */
+  /** Issue date YYYY-MM-DD ("" = not noted). */
   emitido: string;
   vigencia: ValorVigencia;
-  /** Antelación del aviso (3, 7, 14 o 30); `null` = sin aviso. */
+  /** Warning lead time (3, 7, 14 or 30); `null` = no warning. */
   aviso: number | null;
 }
 
-/** Valores iniciales: lo que ya tiene el servidor o, si es nuevo, «válido por» 60 días y sin aviso. */
-/** Opciones fijas de «Caduca en» de un token de gateway: 30 días, 3, 6 y 12 meses. */
+/** Initial values: what the server already has or, if new, "valid for" 60 days and no warning. */
+/** Fixed options of a gateway token's "Expires in": 30 days, 3, 6 and 12 months. */
 export const OPCIONES_CADUCIDAD_GATEWAY: OpcionVigencia[] = VIGENCIAS_GATEWAY.map((dias) =>
   dias === 30 ? { dias } : { dias, meses: dias === 365 ? 12 : dias / 30 },
 );
@@ -202,7 +202,7 @@ export function estadoInicialIg(
   };
 }
 
-/** ¿Dos estados dicen lo mismo? (Para apagar «Guardar» mientras no haya nada nuevo que guardar.) */
+/** Do two states say the same? (To turn "Save" off while there is nothing new to save.) */
 export function caducidadIgIgual(a: EstadoCaducidadIg, b: EstadoCaducidadIg): boolean {
   return (
     a.emitido === b.emitido &&
@@ -211,13 +211,13 @@ export function caducidadIgIgual(a: EstadoCaducidadIg, b: EstadoCaducidadIg): bo
   );
 }
 
-/** ¿Se puede enviar? La vigencia debe ser válida y, para avisar, hace falta la fecha de emisión. */
+/** Can it be sent? The validity must be valid and, to warn, the issue date is needed. */
 export function caducidadIgValida(e: EstadoCaducidadIg): boolean {
   const dias = diasDeVigencia(e.vigencia);
   return dias !== "invalido" && dias !== null && (e.aviso === null || e.emitido !== "");
 }
 
-/** Lo que se envía al servidor (solo lo necesario; sin fecha no se manda aviso). */
+/** What is sent to the server (only what is needed; without a date no warning is sent). */
 export function aCambiosIg(e: EstadoCaducidadIg): CaducidadInstagram {
   const dias = diasDeVigencia(e.vigencia);
   return {

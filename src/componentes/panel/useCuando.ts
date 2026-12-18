@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Devuelve una función que escribe «cuándo» ocurrió algo de forma cercana:
- * «ahora», «hoy 10:42», «ayer 20:03» o «hace 3 días» (según el idioma y la hora de Madrid).
+ * Returns a function that writes "when" something happened in a friendly way:
+ * "now", "today 10:42", "yesterday 20:03" or "3 days ago" (depending on language and Madrid time).
  */
 import { useCallback, useState } from "react";
 import { useTexto } from "@/i18n/proveedor";
@@ -10,7 +10,7 @@ import { diasDesde, horaEnZona } from "@/lib/zonaHoraria";
 
 export function useCuando(): (iso: string) => string {
   const t = useTexto();
-  // «Ahora» se fija al abrir la pantalla: así los textos no cambian solos en cada pintado.
+  // "Now" is fixed when the screen opens: so the texts do not change by themselves with each paint.
   const [ahora] = useState(() => new Date());
   return useCallback(
     (iso: string) => {

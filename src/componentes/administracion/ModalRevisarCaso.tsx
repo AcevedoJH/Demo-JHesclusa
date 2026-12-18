@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Ventana para REVISAR un caso de moderación (doc 11 §5.4 y §6). La persona que modera ve el caso
- * (cuenta, categoría, regla, avisos, extracto mínimo y la declaración del usuario) y decide:
- *   - falso positivo → reactiva la cuenta SIN aviso (y se corrige la regla),
- *   - incumplimiento real → reactiva CON aviso (n de 3),
- *   - bloquear la cuenta (siempre disponible; obligatorio al tercer aviso).
- * La motivación es obligatoria: se comunica a la persona afectada (DSA art. 17).
+ * Window to REVIEW a moderation case. The moderator sees the case
+ * (account, category, rule, warnings, minimal excerpt and the user's statement) and decides:
+ *   - false positive → reactivates the account WITHOUT a warning (and the rule is corrected),
+ *   - real breach → reactivates WITH a warning (n of 3),
+ *   - block the account (always available; mandatory at the third warning).
+ * The reasoning is mandatory: it is communicated to the affected person (DSA art. 17).
  */
 import { claveDeError } from "@/i18n/errores";
 import { useState } from "react";
@@ -25,10 +25,10 @@ import { CLAVE_CATEGORIA } from "./categoriasCaso";
 const MAX_MOTIVO = 500;
 
 interface Props {
-  /** Caso que se revisa; null = ventana cerrada. */
+  /** Case being reviewed; null = window closed. */
   caso: CasoModeracion | null;
   onCerrar: () => void;
-  /** Se llama cuando el servidor ya guardó la decisión. */
+  /** Called when the server has already saved the decision. */
   onResuelto: (caso: CasoModeracion) => void;
 }
 
@@ -43,7 +43,7 @@ function Formulario({
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
-  // Con 2 avisos, el siguiente sería el tercero: toca bloquear.
+  // With 2 warnings, the next would be the third: it must be a block.
   const tercerAviso = caso.avisos >= 2;
 
   async function decidir(decision: DecisionCaso) {
@@ -137,7 +137,7 @@ export function ModalRevisarCaso({ caso, ...resto }: Props) {
   const t = useTexto();
   return (
     <Modal abierto={caso !== null} titulo={t("modReview")} onCerrar={resto.onCerrar}>
-      {/* La «key» reinicia el formulario al revisar otro caso. */}
+      {/* The "key" resets the form when reviewing another case. */}
       {caso && <Formulario key={caso.id} caso={caso} {...resto} />}
     </Modal>
   );

@@ -1,4 +1,4 @@
-// Bandeja de denuncias del titular (BE-17; DSA art. 16) con la fuente de ejemplo.
+// The owner's reports inbox (DSA art. 16) with the sample source.
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -74,7 +74,7 @@ describe("pantalla Denuncias", () => {
     );
     await u.type(within(v).getByLabelText(/Decisión motivada/), "Hemos retirado la publicación.");
     await u.click(within(v).getByRole("button", { name: "Resolver" }));
-    // Cerrada: se ve la decisión comunicada y ya no hay botones de decidir.
+    // Closed: the communicated decision is seen and there are no more decide buttons.
     expect(await within(v).findByText("Hemos retirado la publicación.")).toBeInTheDocument();
     expect(within(v).queryByRole("button", { name: "Resolver" })).toBeNull();
   });

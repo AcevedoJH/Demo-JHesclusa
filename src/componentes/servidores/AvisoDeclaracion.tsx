@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * El aviso de seguridad y la casilla de la DECLARACIÓN DE CONFIANZA (doc 12 §3), con el texto versionado de
- * `src/contenido/declaracionConfianza.ts`. Lo comparten el alta de un servidor externo y su reconfirmación: así
- * se firma SIEMPRE el mismo texto, en el idioma en que se está viendo.
+ * The security notice and the checkbox of the TRUST DECLARATION, with the versioned text from
+ * `src/contenido/declaracionConfianza.ts`. It is shared by registering an external server and re-confirming it: so
+ * the SAME text is always signed, in the language being viewed.
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -13,11 +13,11 @@ import { textoDeclaracion } from "@/contenido/declaracionConfianza";
 import { usePreferencias } from "@/i18n/proveedor";
 
 interface Props {
-  /** Dominio al que se conecta (se muestra destacado, en el aviso y en la casilla). */
+  /** Domain it connects to (shown highlighted, in the notice and in the checkbox). */
   host: string;
   acepta: boolean;
   onCambioAcepta: (acepta: boolean) => void;
-  /** Contenido extra dentro del aviso, antes de «Se conectará a». */
+  /** Extra content inside the notice, before "It will connect to". */
   children?: ReactNode;
 }
 
@@ -40,7 +40,7 @@ export function AvisoDeclaracion({ host, acepta, onCambioAcepta, children }: Pro
         <p className="small" style={{ margin: "6px 0 0" }}>
           {decl?.registro}
         </p>
-        {/* Navegación, no parte del texto firmado: se abre en otra pestaña para no perder el formulario. */}
+        {/* Navigation, not part of the signed text: it opens in another tab so the form is not lost. */}
         <p className="small" style={{ margin: "6px 0 0" }}>
           {t("decMore")}{" "}
           <Link href="/legal/terminos" target="_blank">

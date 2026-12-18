@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Logotipo de la aplicación: el símbolo (archivo en /public) y el nombre.
+ * Application logo: the symbol (file in /public) and the name.
  *
- * Con `enlace`, la marca es un enlace a la portada (`/`): en una web, pulsar el logo siempre lleva «a casa»
- * (pedido del titular, 2026-12-04). Se usa en el panel, en las pantallas de acceso y en los mensajes. La cabecera
- * del sitio público ya envuelve la marca en su propio enlace, así que ahí se usa sin `enlace` (no se anidan enlaces).
+ * With `enlace`, the brand is a link to the home page (`/`): on a website, pressing the logo always takes "home".
+ * It is used in the panel, on the sign-in screens and in messages. The public site's header
+ * already wraps the brand in its own link, so there it is used without `enlace` (links are not nested).
  */
 import Image from "next/image";
 import Link from "next/link";
@@ -15,9 +15,9 @@ export function Marca({ enlace = false }: { enlace?: boolean }) {
   const t = useTexto();
   const marca = (
     <div className="brand">
-      {/* alt vacío: es decorativo, el nombre ya está escrito al lado */}
+      {/* empty alt: it is decorative, the name is already written beside it */}
       <Image className="brand-mark" src="/favicon.svg" alt="" width={30} height={30} unoptimized />
-      {/* El símbolo ya es la «J»: junto al texto lee «JHesclusa» (ADR-043). En cualquier otro texto se escribe «JHesclusa». La «H» va en negrita y el resto en peso normal */}
+      {/* The symbol is already the "J": next to the text it reads "JHesclusa". In any other text it is written "JHesclusa". The "H" is bold and the rest in normal weight */}
       <span>
         <strong>H</strong>esclusa
       </span>

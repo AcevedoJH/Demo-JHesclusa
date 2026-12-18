@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Canal público de denuncias de terceros (`/legal/denuncias`, sin iniciar sesión). Cualquiera puede
- * avisar de contenido que crea ilícito (DSA art. 16; doc 11 §8): qué contenido es, dónde está, por
- * qué es ilícito, nombre y correo de quien avisa (obligatorios salvo abuso sexual infantil, art. 16.2.c) y una declaración de buena fe. Se devuelve un
- * acuse de recibo con una referencia.
+ * Public channel for third-party reports (`/legal/denuncias`, without signing in). Anybody can
+ * report content they believe unlawful (DSA art. 16): what content it is, where it is, why it is
+ * unlawful, name and email of the reporter (mandatory except child sexual abuse, art. 16.2.c) and a good-faith declaration. An
+ * acknowledgement of receipt with a reference is returned.
  *
- * Anti-spam: un campo trampa que las personas no ven (los robots sí lo rellenan) y el límite de
- * envíos seguidos que aplica el servidor. Los avisos de mala fe reiterados pueden ignorarse.
+ * Anti-spam: a honeypot field people do not see (robots do fill it in) and the limit of
+ * consecutive sends the server applies. Repeated bad-faith notices may be ignored.
  */
 import { claveDeError } from "@/i18n/errores";
 import { useState, type FormEvent } from "react";
@@ -38,25 +38,25 @@ export function PaginaDenuncias() {
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [buenaFe, setBuenaFe] = useState(false);
-  // Casilla «he leído y acepto» (nunca premarcada).
+  // "I have read and accept" checkbox (never pre-ticked).
   const [acepta, setAcepta] = useState(false);
-  // Único caso en el que nombre y correo son opcionales (DSA art. 16.2.c).
+  // The only case where name and email are optional (DSA art. 16.2.c).
   const [abusoInfantil, setAbusoInfantil] = useState(false);
   const [trampa, setTrampa] = useState("");
   const [error, setError] = useState<ClaveTexto | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [acuse, setAcuse] = useState<AcuseDenuncia | null>(null);
-  // Si se dio correo, el acuse promete escribir a ese correo.
+  // If an email was given, the acknowledgement promises to write to that email.
   const [conCorreo, setConCorreo] = useState(false);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
-    // Comprobaciones previas para avisar rápido (el servidor las repite siempre).
+    // Prior checks to warn quickly (the server always repeats them).
     if (!contenido.trim() || !ubicacion.trim() || !motivo.trim() || !buenaFe) {
       return setError("repMissing");
     }
-    // Nombre y correo son obligatorios salvo en los avisos de abuso sexual infantil.
+    // Name and email are mandatory except in child-sexual-abuse notices.
     if (!abusoInfantil && (!nombre.trim() || !correo.trim())) return setError("repMissing");
     if (correo.trim() !== "" && !correoValido(correo)) return setError("repEmailBad");
     if (!acepta) return setError("repNeedAccept");
@@ -86,7 +86,7 @@ export function PaginaDenuncias() {
     }
   }
 
-  /** Vacía el formulario para enviar otra notificación. */
+  /** Empties the form to send another notification. */
   function otra() {
     setContenido("");
     setUbicacion("");
@@ -147,7 +147,7 @@ export function PaginaDenuncias() {
                 onChange={(e) => setMotivo(e.target.value)}
                 style={{ minHeight: 90 }}
               />
-              {/* Excepción legal: solo en abuso sexual infantil se puede avisar sin identificarse. */}
+              {/* Legal exception: only for child sexual abuse can one report without identifying oneself. */}
               <Casilla
                 checked={abusoInfantil}
                 onChange={(e) => setAbusoInfantil(e.target.checked)}
@@ -176,7 +176,7 @@ export function PaginaDenuncias() {
                 {t("repGoodFaith")}
               </Casilla>
 
-              {/* «He leído y acepto»: nunca premarcada; los enlaces se abren en otra pestaña para no perder lo escrito. */}
+              {/* "I have read and accept": never pre-ticked; links open in another tab so what was typed is not lost. */}
               <Casilla checked={acepta} onChange={(e) => setAcepta(e.target.checked)}>
                 {t("conAcceptPre")}{" "}
                 <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer">
@@ -189,7 +189,7 @@ export function PaginaDenuncias() {
                 .
               </Casilla>
 
-              {/* Campo trampa anti-spam: fuera de pantalla y sin foco. Una persona no lo rellena; un robot sí. */}
+              {/* Anti-spam honeypot field: off-screen and without focus. A person does not fill it in; a robot does. */}
               <div
                 aria-hidden="true"
                 style={{
@@ -214,7 +214,7 @@ export function PaginaDenuncias() {
 
               {error && <Alerta tipo="err">{t(error)}</Alerta>}
               <p className="muted small">{t("repMisuse")}</p>
-              {/* reCAPTCHA invisible: solo el aviso de texto, sin enlaces a Google (desde el 2-4-2026 ya no se piden; doc 06 y doc 10). */}
+              {/* Invisible reCAPTCHA: only the text notice, without links to Google (since 2 April 2026 they are no longer requested). */}
               <p className="muted small" data-testid="aviso-recaptcha">
                 {t("conRecaptcha")}
               </p>

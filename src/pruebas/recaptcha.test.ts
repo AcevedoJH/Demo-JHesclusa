@@ -1,4 +1,4 @@
-// reCAPTCHA v3 en el navegador: solo carga el script de Google con la clave de sitio que da el Worker de formularios.
+// reCAPTCHA v3 in the browser: it only loads Google's script with the site key given by the forms Worker.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { obtenerTokenRecaptcha, reiniciarRecaptchaParaPruebas } from "@/lib/recaptcha";
 

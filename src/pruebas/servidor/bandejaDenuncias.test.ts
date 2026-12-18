@@ -1,5 +1,5 @@
 // @vitest-environment node
-// BE-17: bandeja de denuncias del titular (DSA art. 16): listar, pasar a revisión, resolver o rechazar con decisión motivada.
+// The owner's reports inbox (DSA art. 16): list, move to review, resolve or reject with a reasoned decision.
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { crearAuth } from "@/servidor/auth/auth";

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Ajustes → Preferencias: lo que cada persona elige sobre cómo funciona su panel (papelera,
- * confirmaciones…). Es la página que irá creciendo con nuevas opciones, por eso está aparte de la
- * cuenta y de los tokens (pedido del titular, 2026-11-29).
+ * Settings → Preferences: what each person chooses about how their panel works (trash,
+ * confirmations…). It is the page that will grow with new options, which is why it is apart from
+ * the account and the tokens.
  */
 import { AjustesAccesibilidad } from "./AjustesAccesibilidad";
 import { AjustesBandeja } from "./AjustesBandeja";
@@ -23,7 +23,7 @@ export function PaginaPreferencias() {
       <AjustesAccesibilidad />
       <AjustesBandeja />
       <AjustesPausa />
-      {/* Ancla: el aviso amarillo de «servidor caído» enlaza aquí (/settings/preferences#avisos). */}
+      {/* Anchor: the yellow "server down" notice links here (/settings/preferences#avisos). */}
       <div id="avisos" style={{ scrollMarginTop: 16 }}>
         <AjustesAvisos />
       </div>

@@ -1,5 +1,5 @@
 /**
- * Registro de logs (BE-18): lo sensible sale enmascarado y NADIE escribe en la consola por su cuenta.
+ * Log registry: what is sensitive comes out masked and NOBODY writes to the console on their own.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -85,7 +85,7 @@ describe("registrarError / registrarAviso", () => {
   });
 });
 
-/** Todos los .ts de una carpeta (recursivo). */
+/** All the .ts files of a folder (recursive). */
 function ficheros(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);

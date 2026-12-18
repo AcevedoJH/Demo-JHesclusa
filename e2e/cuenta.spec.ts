@@ -1,4 +1,4 @@
-// Pruebas de extremo a extremo de «Ajustes → Mi cuenta» y «Privacidad y datos» (doc 20 §3).
+// End-to-end tests of "Settings → My account" and "Privacy and data".
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { conSesion } from "./ayudas";
@@ -15,11 +15,11 @@ test("cualquier persona con sesión entra en Mi cuenta (también un usuario norm
 test("activar el 2FA y ver los códigos de recuperación una sola vez", async ({ page }) => {
   await conSesion(page, "user");
   await page.goto("/settings/account");
-  // El 2FA es un interruptor: al encenderlo se elige el método (aplicación) y después se confirma.
+  // 2FA is a switch: on turning it on the method (app) is chosen and then confirmed.
   await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
   await modal.getByRole("button", { name: "Aplicación autenticadora (recomendada)" }).click();
-  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  // First the password (re-authentication); then the key and the code appear.
   await modal.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
@@ -49,7 +49,7 @@ test("programar y cancelar la baja de la cuenta", async ({ page }) => {
 test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
   await conSesion(page, "user");
   await page.goto("/settings/privacy");
-  // Primero se ven los datos en una vista previa; desde ahí se descargan (JSON o CSV).
+  // First the data is seen in a preview; from there it is downloaded (JSON or CSV).
   await page.getByRole("button", { name: "Ver y descargar mis datos (JSON o CSV)" }).click();
   const vista = page.getByRole("dialog", { name: "Vista previa de tus datos" });
   await expect(vista.getByTestId("vista-datos")).toContainText("usuario@ejemplo.com");
@@ -66,10 +66,10 @@ test("descargar mis datos genera un JSON sin secretos", async ({ page }) => {
 test("el titular no puede desactivar el 2FA", async ({ page }) => {
   await conSesion(page);
   await page.goto("/settings/account");
-  // Al titular solo se le permite la aplicación: el interruptor va directo a la contraseña.
+  // The owner is only allowed the app: the switch goes straight to the password.
   await page.getByRole("switch", { name: "Verificación en dos pasos" }).click();
   const modal = page.getByRole("dialog", { name: "Activar la verificación en dos pasos" });
-  // Primero la contraseña (reautenticación); después aparece la clave y el código.
+  // First the password (re-authentication); then the key and the code appear.
   await modal.getByLabel("Contraseña", { exact: true }).fill("mi-clave");
   await modal.getByRole("button", { name: "Continuar" }).click();
   await expect(modal.getByTestId("clave-2fa")).toHaveText("JBSWY3DPEHPK3PXP");
@@ -91,7 +91,7 @@ for (const tema of ["light", "dark"] as const) {
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}: ${v.help}`);
     };
-    // Mi cuenta (correo, contraseña, 2FA) y Privacidad y datos (borrar la cuenta), cada una en su página.
+    // My account (email, password, 2FA) and Privacy and data (delete the account), each on its own page.
     for (const [ruta, titulo, ventanas] of [
       [
         "/settings/account",
@@ -108,7 +108,7 @@ for (const tema of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
       expect(await revisar(), ruta).toEqual([]);
       for (const [boton, ventana] of ventanas) {
-        // El 2FA es un interruptor (role="switch"); el resto, botones.
+        // 2FA is a switch (role="switch"); the rest, buttons.
         await page
           .getByRole(boton === "Verificación en dos pasos" ? "switch" : "button", {
             name: boton,
@@ -145,7 +145,7 @@ test("Ajustes es un menú desplegable con 4 páginas y las direcciones antiguas 
       "page",
     );
   }
-  // Las direcciones antiguas siguen funcionando.
+  // The old addresses still work.
   for (const antigua of ["/account", "/settings"]) {
     await page.goto(antigua);
     await expect(page).toHaveURL(/\/settings\/account$/);

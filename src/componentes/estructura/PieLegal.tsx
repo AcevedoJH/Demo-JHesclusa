@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pie de página legal: enlaces a las páginas legales, las preguntas frecuentes, «Sobre nosotros», aviso de copyright y
- * aviso de marcas ajenas (doc 10, sección 7). Aparece en el acceso y en toda la app.
+ * Legal footer: links to the legal pages, frequently asked questions, "About us", copyright notice and
+ * notice about third-party trademarks. It appears on sign-in and throughout the app.
  */
 import Link from "next/link";
 import { useTexto } from "@/i18n/proveedor";

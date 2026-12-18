@@ -1,4 +1,4 @@
-// Pausa general («modo vacaciones», punto 5): la tarjeta de Preferencias y la franja de aviso que dura mientras está activa.
+// General pause ("holiday mode"): the Preferences card and the notice strip that lasts while it is active.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +56,7 @@ describe("Pausa general", () => {
     );
     expect(await screen.findByText(/hasta el 2099-01-05/)).toBeInTheDocument();
 
-    // «Reanudar» de la franja la quita y olvida la fecha.
+    // "Resume" on the strip removes it and forgets the date.
     await usuario.click(screen.getByRole("button", { name: "Reanudar" }));
     await vi.waitFor(async () =>
       expect((await fuente.ajustes.obtener()).pausa).toEqual({ activa: false, hasta: null }),

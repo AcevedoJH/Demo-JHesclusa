@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Anti-SSRF: clasificación de IP, validación de URL y cliente saliente seguro (BE-6, 6.1).
+// Anti-SSRF: IP classification, URL validation and safe outbound client.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import https from "node:https";

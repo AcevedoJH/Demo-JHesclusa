@@ -1,6 +1,6 @@
 /**
- * Menú de navegación del panel (barra lateral). Un solo sitio con las rutas, su texto y el
- * título de cada pantalla, para no repetirlo en varios componentes.
+ * Panel navigation menu (sidebar). A single place with the routes, their text and the
+ * title of each screen, so it is not repeated in several components.
  */
 import type { ClaveTexto } from "@/i18n/es";
 import type { ComponentType } from "react";
@@ -24,28 +24,28 @@ import { cumple, type Requisito } from "@/lib/permisos";
 
 export interface ElementoMenu {
   ruta: string;
-  /** Clave del texto del menú. */
+  /** Menu text key. */
   texto: ClaveTexto;
-  /** Clave del título de la pantalla (cabecera). */
+  /** Screen title key (header). */
   titulo: ClaveTexto;
-  /** Contador que muestra junto al texto: publicaciones pendientes o casos de moderación abiertos. */
+  /** Counter shown next to the text: pending publications or open moderation cases. */
   contador?: "bandeja" | "moderacion";
-  /** Lo que se exige para verla (solo la administración); sin valor = cualquier persona con sesión. */
+  /** What is required to see it (administration only); no value = any signed-in person. */
   requiere?: Requisito;
-  /** Icono que se ve solo cuando el menú está colapsado. */
+  /** Icon seen only when the menu is collapsed. */
   icono: ComponentType;
 }
 
-/** Grupo plegable del menú: un título que se despliega y, dentro, varias pantallas. */
+/** Collapsible menu group: a title that expands and, inside, several screens. */
 export interface GrupoMenu {
-  /** Identificador estable del grupo (para el `id` del contenido y para recordar si está abierto). */
+  /** Stable identifier of the group (for the content's `id` and to remember whether it is open). */
   id: string;
   texto: ClaveTexto;
   icono: ComponentType;
   hijos: readonly ElementoMenu[];
 }
 
-/** Una entrada del menú: una pantalla o un grupo plegable. */
+/** A menu entry: a screen or a collapsible group. */
 export type EntradaMenu = ElementoMenu | GrupoMenu;
 
 export function esGrupo(e: EntradaMenu): e is GrupoMenu {
@@ -53,8 +53,8 @@ export function esGrupo(e: EntradaMenu): e is GrupoMenu {
 }
 
 /**
- * «Ajustes» (desplegable): todo lo de la persona y su cuenta en un solo sitio, con una página por tema
- * (pedido del titular, 2026-11-29). Así se pueden añadir opciones sin mezclar cosas.
+ * "Settings" (dropdown): everything about the person and their account in one place, with one page per topic.
+ * This way options can be added without mixing things.
  */
 export const GRUPO_AJUSTES: GrupoMenu = {
   id: "ajustes",
@@ -83,7 +83,7 @@ export const GRUPO_AJUSTES: GrupoMenu = {
   ],
 };
 
-/** Pantallas para cualquier persona con sesión. */
+/** Screens for any signed-in person. */
 export const MENU_GENERAL: readonly EntradaMenu[] = [
   {
     ruta: "/inbox",
@@ -100,8 +100,8 @@ export const MENU_GENERAL: readonly EntradaMenu[] = [
 ];
 
 /**
- * Pantallas de administración. «Usuarios» es solo del titular; «Invitaciones» y «Moderación» las ven
- * el titular y los administradores delegados que tengan ese permiso (doc 20 §3.10).
+ * Administration screens. "Users" is owner-only; "Invitations" and "Moderation" are seen by
+ * the owner and delegated administrators with that permission.
  */
 export const MENU_ADMIN: readonly ElementoMenu[] = [
   {
@@ -136,10 +136,10 @@ export const MENU_ADMIN: readonly ElementoMenu[] = [
 ];
 
 /**
- * Menú general calculado a partir de las secciones (BE-8, ADR-029/030).
- *   - «Redes sociales» (la antigua «Bandeja», `/inbox`) solo aparece si hay un servidor conectado de esa categoría.
- *   - Cada otra categoría con servidores conectados (Correo, Calendario…) añade su propia sección, justo después.
- * Sin secciones cargadas (`null`: pruebas o primera carga) se devuelve el menú fijo de siempre.
+ * General menu computed from the sections.
+ *   - "Social networks" (the former "Inbox", `/inbox`) only appears if there is a connected server of that category.
+ *   - Each other category with connected servers (Email, Calendar…) adds its own section, right after.
+ * Without loaded sections (`null`: tests or first load) the usual fixed menu is returned.
  */
 export function menuGeneralPara(categorias: readonly CategoriaServidor[] | null): EntradaMenu[] {
   if (categorias === null) return [...MENU_GENERAL];
@@ -147,7 +147,7 @@ export function menuGeneralPara(categorias: readonly CategoriaServidor[] | null)
   for (const entrada of MENU_GENERAL) {
     if (!esGrupo(entrada) && entrada.ruta === "/inbox") {
       if (categorias.includes("social")) resultado.push(entrada);
-      // Las secciones de las demás categorías van justo detrás de «Redes sociales», en el orden fijo.
+      // The sections of the other categories go right after "Social networks", in the fixed order.
       for (const categoria of categorias) {
         if (categoria === "social") continue;
         resultado.push({
@@ -162,29 +162,29 @@ export function menuGeneralPara(categorias: readonly CategoriaServidor[] | null)
   return resultado;
 }
 
-/** Elementos de administración que esta persona puede ver. */
+/** Administration items this person can see. */
 export function menuAdminPara(usuario: Usuario): ElementoMenu[] {
   return MENU_ADMIN.filter((e) => !e.requiere || cumple(usuario, e.requiere));
 }
 
-/** ¿Puede esta persona entrar en esta ruta? (las de fuera de /admin las puede ver cualquiera con sesión) */
+/** Can this person enter this route? (those outside /admin can be seen by anyone signed in) */
 export function rutaPermitida(usuario: Usuario, ruta: string): boolean {
   if (!ruta.startsWith("/admin")) return true;
   const e = elementoDeRuta(ruta);
-  // Una ruta de administración desconocida solo la abre el titular.
+  // An unknown administration route is only opened by the owner.
   return cumple(usuario, e?.requiere ?? "owner");
 }
 
-/** Busca el elemento del menú de una ruta (para el título de la cabecera). */
+/** Finds a route's menu item (for the header title). */
 export function elementoDeRuta(ruta: string): ElementoMenu | undefined {
-  // Se «aplanan» los grupos: las pantallas de dentro también tienen título.
+  // Groups are "flattened": the screens inside also have a title.
   const planas: ElementoMenu[] = [
     ...MENU_GENERAL.flatMap((e) => (esGrupo(e) ? e.hijos : [e])),
     ...MENU_ADMIN,
   ];
   const fija = planas.find((e) => ruta === e.ruta || ruta.startsWith(`${e.ruta}/`));
   if (fija) return fija;
-  // Las secciones de categoría (`/section/correo`…) no están en el menú fijo: se reconocen por su ruta.
+  // Category sections (`/section/correo`…) are not in the fixed menu: they are recognised by their route.
   const m = /^\/section\/([a-z]+)$/.exec(ruta);
   const categoria = CATEGORIAS_SERVIDOR.find((c) => c === m?.[1]);
   return categoria
@@ -192,7 +192,7 @@ export function elementoDeRuta(ruta: string): ElementoMenu | undefined {
     : undefined;
 }
 
-/** ¿Es esta ruta una de las pantallas del grupo? (para marcarlo y abrirlo) */
+/** Is this route one of the group's screens? (to mark and open it) */
 export function rutaEnGrupo(grupo: GrupoMenu, ruta: string): boolean {
   return grupo.hijos.some((h) => ruta === h.ruta || ruta.startsWith(`${h.ruta}/`));
 }
