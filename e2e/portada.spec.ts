@@ -114,6 +114,45 @@ test.describe("portada", () => {
     await contexto.close();
   });
 
+  test("móvil: la barra del navegador que sale y se esconde (cambia solo el alto) no mueve las pistas ni salta la página", async ({
+    browser,
+  }) => {
+    // 2026-12-18: en un móvil real, al hacer scroll sube/baja la barra de direcciones y `innerHeight` cambia unas
+    // decenas de píxeles. Antes eso volvía a medir las pistas y, al subir desde el final, la página saltaba a mitad de
+    // la hoja de ruta. Ahora un cambio solo de alto (< 25 %) se ignora.
+    const contexto = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const page = await contexto.newPage();
+    await page.goto("/");
+    await expect(page.locator("#hoja-de-ruta")).toHaveClass(/hoja-fijada/);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(600);
+    // Se va al final de la página (el pie) y se anota el alto de las pistas y dónde se está.
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+    );
+    await page.waitForTimeout(300);
+    const antes = await page.evaluate(() => ({
+      pista: document.querySelector<HTMLElement>(".hoja-pista")!.style.height,
+      pila: document.querySelector<HTMLElement>(".pila-pista")!.style.height,
+      y: window.scrollY,
+      fin: document.documentElement.scrollHeight,
+    }));
+    // Sale la barra del navegador: el alto baja 70 px. Se esconde otra vez: sube.
+    for (const alto of [730, 800, 730]) {
+      await page.setViewportSize({ width: 390, height: alto });
+      await page.waitForTimeout(250);
+    }
+    const despues = await page.evaluate(() => ({
+      pista: document.querySelector<HTMLElement>(".hoja-pista")!.style.height,
+      pila: document.querySelector<HTMLElement>(".pila-pista")!.style.height,
+      fin: document.documentElement.scrollHeight,
+    }));
+    expect(despues.pista).toBe(antes.pista);
+    expect(despues.pila).toBe(antes.pila);
+    expect(despues.fin).toBe(antes.fin); // la página no cambia de largo
+    await contexto.close();
+  });
+
   test("móvil: «Hoja de ruta» se queda fija y las tarjetas avanzan con el scroll, y se suelta al final", async ({
     browser,
   }) => {
