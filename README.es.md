@@ -3,9 +3,6 @@
 **Tu agente propone. Tú decides.** Panel que conecta un agente de IA (p. ej. Claude Code) con tus herramientas mediante
 servidores [MCP](https://modelcontextprotocol.io), con **aprobación humana antes de publicar o enviar nada**.
 
-> 🔒 **Todos los derechos reservados.** Código compartido solo para revisión y evaluación (portafolio): sin licencia
-> de uso, copia ni redistribución.
-
 - **Aplicación real:** <https://jhesclusa.acevedojavier.dev>
 - **Uso real:** publica en Instagram [@recuperafit](https://www.instagram.com/recuperafit/): el agente propone la
   publicación, queda en la bandeja y una persona la revisa y aprueba.

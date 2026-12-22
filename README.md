@@ -4,8 +4,6 @@
 A control panel that connects an AI agent (Claude Code, for example) to your tools through
 [MCP](https://modelcontextprotocol.io) servers, **with a human approval step before anything is published or sent**.
 
-> 🔒 **All rights reserved.** This repository is shared **for review and evaluation only** (portfolio). It is not
-> open source and carries no licence: please don't copy, redistribute or reuse the code without permission.
 > 🇪🇸 Resumen en español al final de este documento y en [`README.es.md`](README.es.md).
 
 - **Live application:** <https://jhesclusa.acevedojavier.dev> (public site and legal pages; the panel itself is invitation-only).
@@ -101,6 +99,5 @@ documentation here are in English. See the [glossary](GLOSSARY.md). The interfac
 ## Resumen en español
 
 JHesclusa es un panel donde un agente de IA **propone** y una persona **decide**: conecta al agente con servidores MCP
-y exige aprobación humana antes de publicar. Este repositorio es una **muestra de código para revisión** (todos los
-derechos reservados). `npm install && npm run demo` levanta el servidor real con datos de ejemplo en local; los
-correos se ven en `/dev/correos`.
+y exige aprobación humana antes de publicar. Este repositorio es una **muestra de código** para revisar. `npm install && npm run demo` levanta el servidor
+real con datos de ejemplo en local; los correos se ven en `/dev/correos`.
