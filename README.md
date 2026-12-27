@@ -85,6 +85,7 @@ Zod · Vitest · Playwright. Almost no runtime dependencies on purpose (see [`AR
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | `npm run demo`                | Real server + embedded database + sample data, on localhost                  |
 | `npm run build:publica`       | Public demo: sample data, straight to sign-in, without administration        |
+| `npm run build:estatica`      | The same public demo as static files in `out/` (for static hosting)          |
 | `npm run dev`                 | Development mode against the in-browser sample data source                   |
 | `npm run build` / `npm start` | Production build / run                                                       |
 | `npm run check`               | Types + lint + tests                                                         |

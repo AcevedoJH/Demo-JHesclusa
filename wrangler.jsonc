@@ -1,0 +1,6 @@
+// Cloudflare Workers, static files only: the public demo built with `npm run build:estatica`.
+{
+  "name": "demo-jhesclusa",
+  "compatibility_date": "2026-12-27",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" },
+}

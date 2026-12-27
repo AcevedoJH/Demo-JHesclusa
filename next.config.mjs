@@ -1,3 +1,4 @@
+import path from "node:path";
 // Configuración de Next.js. Es un archivo .mjs (y no .ts) a propósito: así `next start` en producción
 // no necesita TypeScript instalado (la imagen de Docker solo lleva las dependencias de producción).
 
@@ -68,18 +69,33 @@ const sustituciones = Object.fromEntries(
   ]),
 );
 
+// Static export of the public demo (`npm run build:estatica`): it is built from a temporary folder inside the project,
+// so Turbopack is told that the root (where `node_modules` is) is the folder above.
+const estatica = process.env.NEXT_PUBLIC_DEMO_ESTATICA === "1";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(demoPublica ? { turbopack: { resolveAlias: sustituciones } } : {}),
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(demoPublica
+    ? {
+        turbopack: {
+          resolveAlias: sustituciones,
+          ...(estatica ? { root: path.join(import.meta.dirname, "..") } : {}),
+        },
+      }
+    : {}),
+  // A static export has no server: it admits neither partial prerendering nor headers (they go in `_headers`).
+  ...(estatica ? { output: "export" } : { cacheComponents: true, partialPrefetching: true }),
   // El servidor no presume de tecnología (menos información para quien busca versiones vulnerables).
   poweredByHeader: false,
   // PGlite (the demo database) carries WebAssembly files: it must be loaded from node_modules, not bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
-  async headers() {
-    return [{ source: "/:path*", headers: cabecerasSeguridad }];
-  },
+  ...(estatica
+    ? {}
+    : {
+        async headers() {
+          return [{ source: "/:path*", headers: cabecerasSeguridad }];
+        },
+      }),
 };
 
 export default nextConfig;

@@ -5,6 +5,7 @@
  * They are activated with one click and ask for NO trust declaration (unlike external ones).
  * The names and descriptions are sent by the server in each language.
  */
+import { rutaServidor } from "@/lib/rutaServidor";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
 import { useRouter } from "next/navigation";
@@ -63,8 +64,7 @@ export function Catalogo() {
       avisar(t(aviso));
       setConfigurando(null);
       // A newly created multipurpose server opens on its "Modules" tab, with the chosen function.
-      if (r.servidorId && modulo)
-        router.push(`/servers/${r.servidorId}?modulo=${encodeURIComponent(modulo)}`);
+      if (r.servidorId && modulo) router.push(rutaServidor(r.servidorId, modulo));
     } catch (err) {
       // Name errors are shown next to the field and the window stays open to correct it.
       if (nombre !== undefined && err instanceof ErrorFuente && err.codigo === "estado")

@@ -54,3 +54,6 @@ planificacion-demo/
 
 # Local demo (`npm run demo`): its database, secrets and 2FA seeds
 /.demo-data/
+
+# Temporary copy of the static export (`npm run build:estatica`)
+/.demo-estatica/

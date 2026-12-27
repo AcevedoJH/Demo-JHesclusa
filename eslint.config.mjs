@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    ".demo-estatica/**",
     "build/**",
     "next-env.d.ts",
     // Lo generado al empaquetar los scripts de administración no se revisa (se revisa su fuente).

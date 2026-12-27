@@ -13,6 +13,7 @@
  * `presentar` turns a notice (type + data) into what is painted: the dictionary text (translatable), its
  * variables and the action button. This way the server never sends sentences and the interface decides the language.
  */
+import { rutaServidor } from "@/lib/rutaServidor";
 import type { ClaveTexto } from "@/i18n/es";
 import type { AvisoBuzon, AvisosBandeja, SeccionServidores, TipoAviso } from "@/datos/tipos";
 
@@ -57,7 +58,7 @@ export function presentar(
           desde: caida?.desde ?? "",
           tiempo: caida?.tiempo ?? "",
         },
-        accion: { ruta: `/servers/${String(a.datos["server_id"] ?? "")}`, texto: "avServerOpen" },
+        accion: { ruta: rutaServidor(String(a.datos["server_id"] ?? "")), texto: "avServerOpen" },
       };
     case "jobs_failed":
       return {

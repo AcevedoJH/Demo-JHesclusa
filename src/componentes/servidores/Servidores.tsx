@@ -6,6 +6,7 @@
  * trust declaration). From here their tools are explored, the connection is retried and
  * external servers are added.
  */
+import { rutaServidor } from "@/lib/rutaServidor";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
 import { claveDeError } from "@/i18n/errores";
 import Link from "next/link";
@@ -249,7 +250,7 @@ export function Servidores() {
                         {t("retry")}
                       </Boton>
                     )}
-                    <Link href={`/servers/${s.id}`} className="btn sm">
+                    <Link href={rutaServidor(s.id)} className="btn sm">
                       {t("srvManage")}
                     </Link>
                   </div>
