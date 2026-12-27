@@ -58,8 +58,19 @@ export const cabecerasSeguridad = [
     : []),
 ];
 
+// Public demo (see `src/configuracion/demo.ts`): the administration screens are replaced AT BUILD TIME, so their code is
+// not part of what is published. The files stay in the repository; a normal build uses them as always.
+const demoPublica = process.env.NEXT_PUBLIC_DEMO_PUBLICA === "1";
+const sustituciones = Object.fromEntries(
+  ["Denuncias", "Invitaciones", "Moderacion", "Usuarios"].map((nombre) => [
+    `@/componentes/administracion/${nombre}`,
+    "./src/componentes/demo/SoloAdministradores.tsx",
+  ]),
+);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(demoPublica ? { turbopack: { resolveAlias: sustituciones } } : {}),
   cacheComponents: true,
   partialPrefetching: true,
   // El servidor no presume de tecnología (menos información para quien busca versiones vulnerables).

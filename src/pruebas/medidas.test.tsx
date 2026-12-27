@@ -212,7 +212,7 @@ describe("Señal de posible evasión (BE-12 a5)", () => {
     expect(screen.getByText("Posible evasión")).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: /Gestionar: / }));
     const seccion = await screen.findByTestId("senales-evasion");
-    expect(within(seccion).getByText(/./)).toBeInTheDocument();
+    expect(within(seccion).getByText(/Coincidencia alta/)).toBeInTheDocument();
     expect(within(seccion).getByText(/No se ha limitado nada/)).toBeInTheDocument();
     // Hints to investigate: origin, invitation and time since the measure; never the IP.
     const contexto = within(seccion).getByTestId("contexto-evasion");

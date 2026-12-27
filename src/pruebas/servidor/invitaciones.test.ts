@@ -140,16 +140,16 @@ describe("crear una invitación", () => {
     });
   });
 
-  it("rechaza correo ya registrado, bloqueado (con alias) o con otra invitación viva", async () => {
+  it("rechaza correo ya registrado, bloqueado o con otra invitación viva", async () => {
     expect((await crear({ email: CORREO_TITULAR })).cuerpo.code).toBe("already_registered");
     await bd
       .insert(correosBloqueados)
       .values({ huella: huellaCorreo(srv.claveSello, "malo@gmail.com"), categoria: "fraud" });
-    const bloq = await crear({ email: "malo@ejemplo.com" });
+    const bloq = await crear({ email: " Malo@Gmail.com " });
     expect(bloq.status).toBe(409);
     expect(bloq.cuerpo.code).toBe("email_blocked");
     expect((await crear()).status).toBe(201);
-    const dup = await crear({ email: "nueva+otra@ejemplo.com" });
+    const dup = await crear({ email: "Nueva@Ejemplo.com" });
     expect(dup.cuerpo.code).toBe("invitation_exists");
   });
 
@@ -376,10 +376,10 @@ describe("BE-16 bis · levantar el bloqueo de un correo (solo el titular)", () =
     expect(ok.cuerpo.blocked_category).toBeUndefined();
   });
 
-  it("titular + contraseña: levanta el bloqueo (también del alias), anota la auditoría sin el correo y deja invitar", async () => {
+  it("titular + contraseña: levanta el bloqueo, anota la auditoría sin el correo y deja invitar", async () => {
     await bloquear();
     expect((await reauth()).status).toBe(204);
-    const r = await levantar("MALO@ejemplo.com");
+    const r = await levantar("MALO@gmail.com");
     expect(r.status).toBe(204);
     expect(await bd.select().from(correosBloqueados)).toHaveLength(0);
     const [nota] = await bd

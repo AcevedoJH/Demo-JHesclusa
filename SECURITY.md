@@ -27,6 +27,11 @@ The local demo (`npm run demo`) uses **public sample passwords and fake accounts
 | Supply chain       | `npm ci --ignore-scripts`, lockfile, GitHub Actions pinned by commit hash with minimal token permissions                                                                                                           |
 | Repository hygiene | No credentials in the history (scanned with gitleaks; test fixtures are fake values)                                                                                                                               |
 
+## Deliberately left out
+
+The method used to detect attempts to evade a moderation penalty is **not published**: knowing it would help to get
+around it. The code keeps the interface and says so where the method was.
+
 ## Out of scope for this repository
 
 Production infrastructure (network isolation, tunnels, access proxy, backups) is operated privately and is not part of

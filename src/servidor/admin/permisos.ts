@@ -17,7 +17,7 @@ import type { Bd } from "../bd/tipos";
 /**
  * Permissions by AREA and LEVEL: in each area, a "low" level (view only / invite only) and a "high" one
  * (manage). "Manage" includes the low level (`expandirPermisos`). What is NEVER delegated, at any level:
- * blocking and deleting accounts, changing admin roles, seeing evasion data (IP and fingerprints) and touching other
+ * blocking and deleting accounts, changing admin roles, seeing evasion data and touching other
  * admins or the owner. That is the owner's alone.
  */
 export const PERMISOS_ADMIN = [

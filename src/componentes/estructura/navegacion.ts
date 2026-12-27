@@ -2,6 +2,7 @@
  * Panel navigation menu (sidebar). A single place with the routes, their text and the
  * title of each screen, so it is not repeated in several components.
  */
+import { DEMO_PUBLICA } from "@/configuracion/demo";
 import type { ClaveTexto } from "@/i18n/es";
 import type { ComponentType } from "react";
 import {
@@ -162,14 +163,25 @@ export function menuGeneralPara(categorias: readonly CategoriaServidor[] | null)
   return resultado;
 }
 
+/** Public demo: it is visible that there is an administration, but not what is in it. */
+const ADMIN_EN_DEMO: ElementoMenu = {
+  ruta: "/admin/users",
+  icono: IconoEscudo,
+  texto: "demoAdminTitle",
+  titulo: "nav_admin",
+};
+
 /** Administration items this person can see. */
 export function menuAdminPara(usuario: Usuario): ElementoMenu[] {
+  if (DEMO_PUBLICA) return [ADMIN_EN_DEMO];
   return MENU_ADMIN.filter((e) => !e.requiere || cumple(usuario, e.requiere));
 }
 
 /** Can this person enter this route? (those outside /admin can be seen by anyone signed in) */
 export function rutaPermitida(usuario: Usuario, ruta: string): boolean {
   if (!ruta.startsWith("/admin")) return true;
+  // In the public demo those routes only show the "administrators only" notice.
+  if (DEMO_PUBLICA) return true;
   const e = elementoDeRuta(ruta);
   // An unknown administration route is only opened by the owner.
   return cumple(usuario, e?.requiere ?? "owner");
@@ -177,6 +189,7 @@ export function rutaPermitida(usuario: Usuario, ruta: string): boolean {
 
 /** Finds a route's menu item (for the header title). */
 export function elementoDeRuta(ruta: string): ElementoMenu | undefined {
+  if (DEMO_PUBLICA && ruta.startsWith("/admin")) return ADMIN_EN_DEMO;
   // Groups are "flattened": the screens inside also have a title.
   const planas: ElementoMenu[] = [
     ...MENU_GENERAL.flatMap((e) => (esGrupo(e) ? e.hijos : [e])),

@@ -13,6 +13,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { Campo } from "@/componentes/ui/Campo";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useAviso } from "@/componentes/ui/Avisos";
+import { CUENTA_DEMO_PUBLICA, DEMO_PUBLICA } from "@/configuracion/demo";
 import { destinoTrasLogin } from "@/lib/volver";
 import { destinoReanudarOauth } from "@/lib/oauthRetorno";
 import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
@@ -51,8 +52,9 @@ export default function PaginaLogin() {
     else router.push(destinoTrasLogin());
   }, [router]);
   const datos = useDatos();
-  const [correo, setCorreo] = useState("");
-  const [clave, setClave] = useState("");
+  // Public demo: the sample credentials come already filled in, only the button is left to press.
+  const [correo, setCorreo] = useState(DEMO_PUBLICA ? CUENTA_DEMO_PUBLICA.correo : "");
+  const [clave, setClave] = useState(DEMO_PUBLICA ? CUENTA_DEMO_PUBLICA.clave : "");
   // Error message to show (null = none).
   const [error, setError] = useState<ClaveTexto | null>(null);
   // Block for too many attempts: countdown for THAT account. It survives reloading the page (sessionStorage) and

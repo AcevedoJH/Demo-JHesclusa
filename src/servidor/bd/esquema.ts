@@ -676,7 +676,7 @@ export const invitaciones = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email"),
-    /** (moderation: detail omitted in the public copy) */
+    /** HMAC fingerprint of the email: lets duplicates and blocks be checked without storing the email. */
     huellaCorreo: text("huella_correo").notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     codigoHmac: text("codigo_hmac").notNull(),
@@ -772,14 +772,10 @@ export const declaracionesEdad = pgTable("declaraciones_edad", {
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Penalty evasion by IP */
+/* Penalty evasion (the detection method is not published, for security reasons) */
 /* ------------------------------------------------------------------------------------------ */
 
-/**
- * Fingerprints (HMAC, NEVER the plain IP) of the IPs of an account's latest sign-ins when it is penalised (suspended,
- * (moderation: detail omitted in the public copy)
- * are purged with it (12-month retention). No foreign key, like `medidas_cuenta`: they survive deletion.
- */
+/** Internal data of the evasion detection, tied to the measure and purged with it. Details not published. */
 export const huellasPenalizacion = pgTable(
   "huellas_penalizacion",
   {
@@ -796,11 +792,7 @@ export const huellasPenalizacion = pgTable(
   ],
 );
 
-/**
- * (moderación: detalle omitido en la copia pública)
- * (moderation: detail omitted in the public copy)
- *
- */
+/** SIGNAL for the owner to review. It NEVER blocks anything by itself. */
 export const senalesEvasion = pgTable(
   "senales_evasion",
   {

@@ -204,13 +204,13 @@ describe("recorrido completo suspender → declarar → bloquear → borrar", ()
     expect(JSON.stringify(historial).toLowerCase()).not.toContain("ana.secreta");
   });
 
-  it("el correo de quien fue expulsado no se puede reutilizar disfrazándolo con un alias", async () => {
+  it("el correo de quien fue expulsado no se puede reutilizar cambiando las mayúsculas", async () => {
     await medida("suspend", susp());
     await medida("block", bloq());
     await medida("delete", borr());
     const { huellaCorreo } = await import("@/servidor/moderacion/huellaCorreo");
     const guardada = (await bd.select().from(correosBloqueados))[0].huella;
-    for (const alias of ["Ana.Secreta@ejemplo.com"])
+    for (const alias of ["Ana.Secreta@ejemplo.com", " ANA.SECRETA@EJEMPLO.COM "])
       expect(huellaCorreo(srv.claveSello, alias), alias).toBe(guardada);
   });
 });

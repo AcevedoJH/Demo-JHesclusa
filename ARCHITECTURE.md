@@ -50,7 +50,7 @@
 
 Roles: `owner` (exactly one, enforced by a unique index), `admin` (delegated), `user`. Delegated permissions come in
 pairs per area, and "manage" implies "view": Users, Moderation, Invitations. A grant can expire at an exact date and
-time. Owner-only forever: blocking and deleting accounts, changing admin roles, evasion data (IP and fingerprints),
+time. Owner-only forever: blocking and deleting accounts, changing admin roles, evasion data,
 touching other admins.
 
 ## The MCP gateway

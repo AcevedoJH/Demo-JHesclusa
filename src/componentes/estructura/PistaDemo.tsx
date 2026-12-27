@@ -5,13 +5,21 @@
  * with sample data. It is not shown in production (see configuracion/demo.ts).
  */
 import Link from "next/link";
-import { MODO_DEMO } from "@/configuracion/demo";
+import { DEMO_PUBLICA, MODO_DEMO } from "@/configuracion/demo";
 import { INVITACION_DEMO } from "@/datos/mock/datosDemo";
 import { useTexto } from "@/i18n/proveedor";
 
 export function PistaDemo() {
   const t = useTexto();
   if (!MODO_DEMO) return null;
+  // Public demo: no links to other roles or account states; just what to do.
+  if (DEMO_PUBLICA)
+    return (
+      <aside className="mock-only" aria-label={t("demoTitle")}>
+        <b>{t("demoTitle")}</b>
+        <div>{t("demoPrefilled")}</div>
+      </aside>
+    );
   return (
     <aside className="mock-only" aria-label={t("demoTitle")}>
       <b>{t("demoTitle")}</b>

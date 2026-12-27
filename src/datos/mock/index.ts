@@ -4,6 +4,7 @@
  * a single message for invitation failures, a block after 5 code attempts and
  * rejection of people under 18.
  */
+import { DEMO_PUBLICA } from "@/configuracion/demo";
 import { esMayorDeEdad } from "@/lib/edad";
 import { claveValida, correoValido, normalizarCodigo } from "@/lib/validaciones";
 import { ErrorFuente } from "../errores";
@@ -37,6 +38,11 @@ const esperar = (ms: number = LATENCIA_MS) =>
  * Creates a NEW sign-in source with its own state (the remaining attempts).
  * It is created anew in each test so they do not contaminate each other.
  */
+/** The only kind of person in the public demo. */
+function usuarioNormal(correo: string): Usuario {
+  return { correo, nombre: "Usuario demo", rol: "user", permisos: [] };
+}
+
 export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteAcceso {
   // Failed attempts accumulated per invitation token.
   const intentosFallidos = new Map<string, number>();
@@ -50,13 +56,13 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
   let pendienteDosFactores: Usuario | null = null;
   /** Opens the sample session and stores it so it survives reloading the page. */
   function abrirSesion(persona: Usuario): Usuario {
-    sesion = persona;
+    sesion = DEMO_PUBLICA ? usuarioNormal(persona.correo) : persona;
     try {
       sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
     } catch {
       /* no storage: the session lasts while the page stays open */
     }
-    return persona;
+    return sesion;
   }
   try {
     const guardada = sessionStorage.getItem(CLAVE_SESION);
@@ -172,7 +178,8 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
 
     async obtenerSesion() {
       await esperar(0);
-      return sesion;
+      // The role is never taken from what the browser stored.
+      return DEMO_PUBLICA && sesion ? usuarioNormal(sesion.correo) : sesion;
     },
 
     async iniciarSesion(correo, clave) {
@@ -184,6 +191,8 @@ export function crearFuenteAccesoMock(latenciaMs: number = LATENCIA_MS): FuenteA
       //   "gestor…" → administrator with Users only (view and manage)
       //   "invitador…" → administrator with Invitations only · anything else → the owner.
       // "doble…" → the owner WITH 2FA enabled: after the password it asks for the code (123456).
+      // Public demo: whatever is typed, a regular user enters (no roles to try and no second factor).
+      if (DEMO_PUBLICA) return { tipo: "ok", usuario: abrirSesion(usuarioNormal(correo.trim())) };
       const inicio = correo.trim().toLowerCase();
       let persona: Usuario;
       if (inicio.startsWith("usuario")) {
