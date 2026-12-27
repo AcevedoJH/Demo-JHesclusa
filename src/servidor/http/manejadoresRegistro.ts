@@ -265,7 +265,7 @@ export async function registrar(req: Request, srv: Servidor): Promise<Response> 
 
   if (resultado.tipo === "ok") {
     // Best effort: without an email provider it is not delivered, and the person can ask again with a session.
-    // (moderation: detail omitted in the public copy)
+    // Signal only, never a block (see `moderacion/evasion.ts`).
     await comprobarEvasion(srv.bd, srv.claveSello, resultado.idUsuario, ip, "register");
     // If the provider already guaranteed the email, there is no need to send the verification link.
     if (social?.verificado !== true)

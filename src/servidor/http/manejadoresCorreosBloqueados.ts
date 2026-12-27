@@ -13,11 +13,11 @@
  *  - Only `role = owner`, with strong 2FA (`autorizar`) and the password confirmed recently (`/auth/reauth`). The
  *    confirmation is SPENT with each lifting. There is no delegable permission for this: a delegate with all
  *    permissions gets 403, like any other account.
- * (moderation: detail omitted in the public copy)
- *    email, so they are unblocked too.
+ *  - It is looked up by the email's FINGERPRINT (the same one used when blocking): so it is compared in the same
+ *    canonical form.
  *  - If there was no block, `404` (nothing is deleted or recorded).
  *  - Audit `moderacion.levantar_bloqueo_correo` with the category it had and the reason; NEVER the email in clear.
- * (moderation: detail omitted in the public copy)
+ *  - It reactivates nothing (the account no longer exists), does not touch the evasion signals and notifies
  *    nobody by email. The person goes through invitation, age, terms and email verification again.
  */
 import { eq } from "drizzle-orm";

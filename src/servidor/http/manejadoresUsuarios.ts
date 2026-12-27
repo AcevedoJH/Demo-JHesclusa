@@ -228,7 +228,7 @@ export async function usuarioObtener(
     .where(eq(declaracionesCuenta.cuenta, id))
     .orderBy(desc(declaracionesCuenta.creadaEn))
     .limit(50);
-  // (moderation: detail omitted in the public copy)
+  // Evasion signals are the owner's ONLY: a delegate neither sees them nor knows they exist.
   const senales = !esTitular
     ? []
     : await srv.bd
@@ -263,7 +263,7 @@ export async function usuarioObtener(
     manageable: esTitular || !(await esCuentaDeAdministracion(srv.bd, { id: u.id, rol: u.rol })),
     // Inactivity notice (12 months) delivered: date it was sent, or null if none.
     inactivity_notice_at: u.avisoInactividadEn ? u.avisoInactividadEn.toISOString() : null,
-    // (moderation: detail omitted in the public copy)
+    // Evasion signals: a lead to REVIEW, not proof.
     evasion_context:
       senales.length > 0
         ? {

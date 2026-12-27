@@ -192,7 +192,7 @@ export function Usuarios() {
                           : "usrSuspended",
                     )}
                   </Etiqueta>
-                  {/* (moderation: detail omitted in the public copy) */}
+                  {/* Notice (not a measure): unreviewed evasion signal. */}
                   {u.senalesPendientes > 0 && (
                     <>
                       {" "}

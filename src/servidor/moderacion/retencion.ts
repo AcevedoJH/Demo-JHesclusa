@@ -8,7 +8,7 @@
  *      - A suspension that has not been lifted does not count either: while it remains suspended nothing counts.
  *      - If the person is penalised again, the last measure is no longer a reactivation and the period restarts.
  *      - With warnings still in force (they expire 12 months after the last one) nothing is purged either.
- * (moderation: detail omitted in the public copy)
+ *    They are deleted together: the measures, the data kept for evasion signals that were born from them and the statements
  *    the person wrote with that suspended account (personal data, now with no reason to be kept).
  * 2. `conservarMedida`/`soltarMedida`: the owner marks a measure as evidence (possible crime, legal request…) and
  *    WITH IT the account's whole history is kept, without limit, until they release it. The reason comes from a closed

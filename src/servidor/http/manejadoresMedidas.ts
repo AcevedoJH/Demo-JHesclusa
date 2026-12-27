@@ -195,7 +195,7 @@ async function aplicar(
       })
       .returning({ id: medidasCuenta.id });
     idMedida = fila.id;
-    // Fingerprints of their IPs, BEFORE the deletion takes the sessions away: they serve to warn if the person returns with another account.
+    // Before the deletion takes the sessions away (see `moderacion/evasion.ts`).
     if (tipo !== "reactivate")
       await guardarHuellasDePenalizacion(
         tx as unknown as Bd,

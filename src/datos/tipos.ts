@@ -151,8 +151,8 @@ export interface UsuarioListado {
   /** How they have it: authenticator app (`totp`, strong factor) or email code (`email`); `null` if they do not have it. */
   metodo2FA: "totp" | "email" | null;
   /**
-   * (moderation: detail omitted in the public copy)
-   * that of a penalised account. Only a notice for the owner; it never limits anything.
+   * Possible-evasion signals of a penalty NOT reviewed: this account may be linked to a
+   * penalised one. Only a notice for the owner; it never limits anything.
    */
   senalesPendientes: number;
 }
@@ -196,10 +196,10 @@ export interface DeclaracionRecibida {
   creadaEn: string;
 }
 
-/** (moderation: detail omitted in the public copy) */
+/** A possible link with a penalised account. A lead to review, not proof. */
 export interface SenalEvasion {
   id: string;
-  /** (moderation: detail omitted in the public copy) */
+  /** Strength of the signal. */
   nivel: "exact" | "network";
   /** When it was detected: on signing up or in their first sign-ins. */
   momento: "register" | "login";
@@ -242,7 +242,7 @@ export interface FichaUsuario extends UsuarioListado {
   avisoInactividadEn: string | null;
   medidas: MedidaHistorial[];
   declaraciones: DeclaracionRecibida[];
-  /** (moderation: detail omitted in the public copy) */
+  /** Possible-evasion signals. */
   senales: SenalEvasion[];
   /**
    * Leads to decide whether the signal is real, without new data: how many different penalised accounts

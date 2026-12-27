@@ -69,7 +69,7 @@ const Credenciales = z.object({ email: z.email().max(254), password: z.string().
  * `POST /auth/login`. Without 2FA enabled: opens a session and returns the profile. With 2FA: does NOT open a session;
  * it answers `{ two_factor_required: true }` and the interface asks for the code (`/auth/login/2fa`).
  */
-/** In an account's first days its IP is compared with those of penalised accounts (signal only). */
+/** Check of an account's first sign-ins (signal only, see `moderacion/evasion.ts`). */
 export async function vigilarPrimerosAccesos(
   srv: Servidor,
   idUsuario: string,
