@@ -42,6 +42,15 @@ export function Modal({
 }: Props) {
   const idTitulo = useId();
   const ventana = useRef<HTMLDivElement>(null);
+  // Always the latest props, WITHOUT changing the effect below: if the parent passes a new function on
+  // every render (the usual thing), the effect re-ran and returned focus to the top of the window, jumping the
+  // scroll away from where you were (on mobile, when tapping a button at the bottom). It must only restart on open/close.
+  const alCerrar = useRef(onCerrar);
+  const cierreDeliberado = useRef(soloConBoton);
+  useEffect(() => {
+    alCerrar.current = onCerrar;
+    cierreDeliberado.current = soloConBoton;
+  });
 
   useEffect(() => {
     if (!abierto) return;
@@ -56,22 +65,30 @@ export function Modal({
         // With several windows open (one on top of another), Escape only closes the top one.
         const fondos = document.querySelectorAll(".modal-bg");
         const arriba = fondos[fondos.length - 1];
-        if (!soloConBoton && ventana.current?.closest(".modal-bg") === arriba) onCerrar();
+        if (!cierreDeliberado.current && ventana.current?.closest(".modal-bg") === arriba)
+          alCerrar.current();
         return;
       }
       if (evento.key !== "Tab" || !ventana.current) return;
       // Focus trap: if focus leaves through one end, we send it back to the other.
-      const lista = Array.from(ventana.current.querySelectorAll<HTMLElement>(FOCALIZABLES));
+      // Elements hidden with `hidden` are skipped (they cannot be focused and would break the wrap-around).
+      const lista = Array.from(ventana.current.querySelectorAll<HTMLElement>(FOCALIZABLES)).filter(
+        (el) => !el.closest("[hidden]"),
+      );
       if (lista.length === 0) {
         evento.preventDefault();
         return;
       }
       const primerElemento = lista[0];
       const ultimo = lista[lista.length - 1];
-      if (evento.shiftKey && document.activeElement === primerElemento) {
+      // If focus is on the window itself (e.g. it opened while its content was still loading and there was nothing to
+      // focus) or on something not in the list, it is not allowed out either: Shift+Tab would go to the back of the page.
+      const activo = document.activeElement as HTMLElement | null;
+      const fueraDeLista = activo === null || !lista.includes(activo);
+      if (evento.shiftKey && (activo === primerElemento || fueraDeLista)) {
         evento.preventDefault();
         ultimo.focus();
-      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      } else if (!evento.shiftKey && (activo === ultimo || fueraDeLista)) {
         evento.preventDefault();
         primerElemento.focus();
       }
@@ -82,7 +99,7 @@ export function Modal({
       document.removeEventListener("keydown", alPulsarTecla);
       anterior?.focus();
     };
-  }, [abierto, onCerrar, soloConBoton]);
+  }, [abierto]);
 
   if (!abierto) return null;
 

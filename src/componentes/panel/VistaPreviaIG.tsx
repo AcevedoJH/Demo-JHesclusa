@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Publicacion } from "@/datos/tipos";
 import { IconoLapiz } from "@/componentes/ui/Iconos";
 import { useTexto } from "@/i18n/proveedor";
-import { gradienteDe } from "./muestras";
+import { esMedioVideo, gradienteDe } from "./muestras";
 
 /** Account name shown in the preview. */
 const CUENTA = "recuperafit";
@@ -34,6 +34,8 @@ export function VistaPreviaIG({
         ? t("mediaStory")
         : t("mediaImage");
   const conImagen = publicacion.medio.tipo === "IMAGE" && fallida !== publicacion.medio.url;
+  const esVideo = esMedioVideo(publicacion.medio);
+  const conVideo = esVideo && fallida !== publicacion.medio.url;
   return (
     <div>
       <div className="ig" role="group" aria-label={t("preview")}>
@@ -55,8 +57,25 @@ export function VistaPreviaIG({
               referrerPolicy="no-referrer"
               onError={() => setFallida(publicacion.medio.url)}
             />
+          ) : conVideo ? (
+            // A plain <video> on purpose (like <img>): the browser requests the file from its URL; the panel does not
+            // download it. `preload="metadata"` fetches only the header (first frame), not the whole video; nothing
+            // else is transferred until it is played. WITH sound (no `muted` or `autoPlay`): whoever approves must be able to
+            // hear exactly what will be published (music included), and nothing plays until they decide.
+            <video
+              className="ig-media-img"
+              src={publicacion.medio.url}
+              controls
+              playsInline
+              preload="metadata"
+              aria-label={publicacion.textoAlt ?? medio}
+              onError={() => setFallida(publicacion.medio.url)}
+            />
           ) : (
-            medio
+            <>
+              {medio}
+              {esVideo && <span className="ig-media-nota">{t("mediaVideoFail")}</span>}
+            </>
           )}
         </div>
         {/* The text may be long and scroll: it is made focusable so it can be read with the keyboard. */}

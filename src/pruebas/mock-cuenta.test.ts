@@ -43,21 +43,21 @@ describe("cuenta de ejemplo", () => {
 
   it("cambiar la contraseña: pide la actual, la nueva ≥ 12 y distinta, y por defecto cierra todas las sesiones", async () => {
     const f = nueva();
-    await expect(f.cambiarClave("incorrecta", "una-clave-larga-1")).rejects.toMatchObject({
+    await expect(f.cambiarClave("incorrecta", "Una-clave-larga-1")).rejects.toMatchObject({
       codigo: "clave",
     });
     await expect(f.cambiarClave("vieja", "corta")).rejects.toMatchObject({ codigo: "validacion" });
-    await expect(f.cambiarClave("una-clave-larga-1", "una-clave-larga-1")).rejects.toMatchObject({
+    await expect(f.cambiarClave("Una-clave-larga-1", "Una-clave-larga-1")).rejects.toMatchObject({
       codigo: "validacion",
     });
     // By default ALL sessions are closed (this one too): there is no state to return.
-    expect(await f.cambiarClave("vieja", "una-clave-larga-1")).toBeNull();
+    expect(await f.cambiarClave("vieja", "Una-clave-larga-1")).toBeNull();
   });
 
   it("cambiar la contraseña con «mantener mis sesiones» no cierra ninguna", async () => {
     const f = nueva();
     const antes = (await f.obtener()).sesiones.length;
-    const c = await f.cambiarClave("vieja", "una-clave-larga-1", true);
+    const c = await f.cambiarClave("vieja", "Una-clave-larga-1", true);
     expect(c?.sesiones).toHaveLength(antes);
   });
 

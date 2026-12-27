@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { PaginaPreferencias } from "@/componentes/servidores/PaginaPreferencias";
 import { AjustesAvisos } from "@/componentes/servidores/AjustesAvisos";
+import { elegirOpcion } from "./ayudasSelector";
 import { PaginaTokens } from "@/componentes/servidores/PaginaTokens";
 import { Catalogo } from "@/componentes/servidores/Catalogo";
 import { Servidores } from "@/componentes/servidores/Servidores";
@@ -610,12 +611,14 @@ describe("Tokens y conexión: tokens de gateway", () => {
       configurable: true,
     });
     renderizar(<PaginaTokens />);
-    const selector = await screen.findByLabelText("Servidor a conectar");
+    {
+      await elegirOpcion(usuario, "2. ¿Qué agente usas?", "Claude Code");
+    }
+    const selector = await screen.findByLabelText("1. ¿A qué servidor quieres conectar tu agente?");
     await waitFor(() => expect(selector).not.toBeDisabled());
-    const nombres = within(selector)
-      .getAllByRole("option")
-      .map((o) => o.textContent);
-    expect(nombres.length).toBeGreaterThan(0);
+    await usuario.click(selector);
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").length).toBeGreaterThan(0);
+    await usuario.keyboard("{Escape}");
     // Without `<SLUG>` or anything to type except the token: the address is the chosen server's.
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent(/app\.jhesclusa\.com\/mcp\/[a-z0-9-]+ /);
@@ -630,6 +633,10 @@ describe("Tokens y conexión: tokens de gateway", () => {
 
   it("el comando nunca pide claves de Anthropic: por defecto el SENCILLO, solo con <TOKEN> y SIN Cloudflare para una persona normal", async () => {
     renderizar(<PaginaTokens />);
+    {
+      const u = userEvent.setup();
+      await elegirOpcion(u, "2. ¿Qué agente usas?", "Claude Code");
+    }
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Bearer <TOKEN>");
     expect(comando).toHaveTextContent("--scope user");
@@ -649,7 +656,10 @@ describe("Tokens y conexión: tokens de gateway", () => {
   it("«Con secretos ocultos»: la terminal pide el token sin mostrarlo y el aviso tranquiliza; la elección se recuerda", async () => {
     const usuario = userEvent.setup();
     const { unmount } = renderizar(<PaginaTokens />);
-    await usuario.selectOptions(await screen.findByLabelText("Tipo de comando"), "oculto");
+    {
+      await elegirOpcion(usuario, "2. ¿Qué agente usas?", "Claude Code");
+    }
+    await elegirOpcion(usuario, "Tipo de comando", "Con secretos ocultos");
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("read -rs JH_TOKEN");
     expect(comando).toHaveTextContent("Bearer $JH_TOKEN");
@@ -662,34 +672,42 @@ describe("Tokens y conexión: tokens de gateway", () => {
     // It is remembered in this browser: on reopening the screen it stays chosen.
     unmount();
     renderizar(<PaginaTokens />);
-    expect(await screen.findByLabelText("Tipo de comando")).toHaveValue("oculto");
+    await elegirOpcion(usuario, "2. ¿Qué agente usas?", "Claude Code");
+    expect(await screen.findByLabelText("Tipo de comando")).toHaveTextContent(
+      "Con secretos ocultos",
+    );
   });
 
   it("el selector de sistema operativo cambia la terminal y el comando (PowerShell usa Read-Host)", async () => {
     const usuario = userEvent.setup();
     renderizar(<PaginaTokens />);
-    const so = await screen.findByLabelText("Sistema operativo");
+    {
+      const u = userEvent.setup();
+      await elegirOpcion(u, "2. ¿Qué agente usas?", "Claude Code");
+    }
+    await usuario.click(await screen.findByLabelText("Sistema operativo"));
     expect(
-      within(so)
+      within(screen.getByRole("listbox"))
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Linux", "macOS", "Windows (PowerShell)", "Windows (Git Bash o WSL)"]);
+    await usuario.keyboard("{Escape}");
     // In the simple one, the command is the same on all systems and one line explains it.
     const sencillo = (await screen.findByText(/claude mcp add/)).textContent;
     expect(
       screen.getByText(/El comando sencillo es igual en todos los sistemas/),
     ).toBeInTheDocument();
-    await usuario.selectOptions(so, "macos");
+    await elegirOpcion(usuario, "Sistema operativo", "macOS");
     expect((await screen.findByText(/claude mcp add/)).textContent).toBe(sencillo);
-    await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
+    await elegirOpcion(usuario, "Tipo de comando", "Con secretos ocultos");
     expect(screen.queryByText(/El comando sencillo es igual en todos los sistemas/)).toBeNull();
-    await usuario.selectOptions(so, "windows-powershell");
+    await elegirOpcion(usuario, "Sistema operativo", "Windows (PowerShell)");
     const comando = await screen.findByText(/claude mcp add/);
     expect(comando).toHaveTextContent("Read-Host");
     expect(comando).toHaveTextContent("-AsSecureString");
     expect(comando.textContent ?? "").not.toContain("read -rs");
     expect(screen.getByText(">_ PowerShell")).toBeInTheDocument();
-    await usuario.selectOptions(so, "macos");
+    await elegirOpcion(usuario, "Sistema operativo", "macOS");
     expect(await screen.findByText(/read -rs JH_TOKEN/)).toBeInTheDocument();
   });
 
@@ -701,13 +719,17 @@ describe("Tokens y conexión: tokens de gateway", () => {
       JSON.stringify({ correo: "titular@ejemplo.com", rol: "owner" }),
     );
     renderizar(<PaginaTokens />);
+    {
+      const u = userEvent.setup();
+      await elegirOpcion(u, "2. ¿Qué agente usas?", "Claude Code");
+    }
     const comando = await screen.findByText(/claude mcp add/);
     await waitFor(() => expect(comando).toHaveTextContent('"CF-Access-Client-Id: <CF_CLIENT_ID>"'));
     expect(comando).toHaveTextContent('"CF-Access-Client-Secret: <CF_CLIENT_SECRET>"');
     expect(screen.getByText(/y los otros dos marcadores/)).toBeInTheDocument();
     expect(screen.queryByText(/Zero Trust/)).toBeNull();
     // In the hidden one, the terminal asks for them one by one.
-    await usuario.selectOptions(screen.getByLabelText("Tipo de comando"), "oculto");
+    await elegirOpcion(usuario, "Tipo de comando", "Con secretos ocultos");
     await waitFor(() => expect(comando).toHaveTextContent("read -rs JH_CF_SECRETO"));
     expect(comando).toHaveTextContent('"CF-Access-Client-Id: $JH_CF_ID"');
     expect(screen.getByText(/Te pedirá tus datos de acceso y el token/)).toBeInTheDocument();

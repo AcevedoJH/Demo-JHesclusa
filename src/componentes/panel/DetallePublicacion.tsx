@@ -34,7 +34,6 @@ import type { ClaveTexto } from "@/i18n/es";
 import {
   MAX_CARACTERES,
   MAX_HASHTAGS,
-  MAX_MOTIVO,
   contarHashtags,
   validarCambios,
 } from "@/lib/reglasPublicacion";
@@ -42,6 +41,7 @@ import { contarMenciones, MAX_MENCIONES, validarMedio } from "@/lib/especificaci
 import { formatearFechaHora, inputLocalAIso, isoAInputLocal } from "@/lib/zonaHoraria";
 import { useBandeja } from "./ProveedorBandeja";
 import { useCuando } from "./useCuando";
+import { MotivoRechazo, useMotivoRechazo } from "./MotivoRechazo";
 import { VistaPreviaIG } from "./VistaPreviaIG";
 
 /** "1080×1350 px · 1.2 MB · 12.4 s · 30 fps" from what the server measured. */
@@ -129,7 +129,7 @@ export function DetallePublicacion({
     ),
   );
   const [modalEliminar, setModalEliminar] = useState(false);
-  const [motivo, setMotivo] = useState("");
+  const rechazo = useMotivoRechazo();
 
   const hashtags = contarHashtags(texto);
   const menciones = contarMenciones(texto);
@@ -378,9 +378,10 @@ export function DetallePublicacion({
 
   const rechazar = () =>
     ejecutar(async () => {
-      if (!motivo.trim()) return avisar(t("reasonReq"));
-      const rechazada = await datos.bandeja.rechazar(p.id, versionBase, motivo);
+      if (!rechazo.motivo) return avisar(t("reasonReq"));
+      const rechazada = await datos.bandeja.rechazar(p.id, versionBase, rechazo.motivo);
       setModalRechazo(false);
+      rechazo.reiniciar();
       reemplazar(rechazada);
       onReiniciar();
       avisar(t("rejectedToast"));
@@ -483,6 +484,11 @@ export function DetallePublicacion({
           ayuda={t("dateHint")}
         />
         <Campo etiqueta={t("mediaLbl")} value={p.medio.url} disabled readOnly />
+        {p.medio.tipo === "REELS" && p.enFeed !== undefined && (
+          <p className="small muted" data-testid="reel-feed">
+            {t(p.enFeed ? "reelFeedYes" : "reelFeedNo")}
+          </p>
+        )}
         {comprobacion ? (
           <div className="small muted" data-testid="media-check">
             <b>{t("mediaChecked")}:</b> {medidasDe(comprobacion.medidas) || "—"}
@@ -691,13 +697,7 @@ export function DetallePublicacion({
 
       <Modal abierto={modalRechazo} titulo={t("rjTitle")} onCerrar={() => setModalRechazo(false)}>
         <p className="muted small">{t("rjText")}</p>
-        <AreaTexto
-          etiqueta={t("rjLabel")}
-          maxLength={MAX_MOTIVO}
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          style={{ minHeight: 90 }}
-        />
+        <MotivoRechazo estado={rechazo} />
         <div className="actions" style={{ border: 0, marginTop: 12 }}>
           <Boton onClick={() => setModalRechazo(false)}>{t("cancel")}</Boton>
           <Boton variante="danger" alFinal onClick={rechazar} disabled={ocupado}>

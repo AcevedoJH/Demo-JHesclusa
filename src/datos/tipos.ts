@@ -639,6 +639,8 @@ export interface Publicacion {
    */
   servidorId?: string;
   medio: { tipo: TipoMedio; url: string };
+  /** Reels only: will it also show in the profile feed? Absent = the agent did not say (Instagram decides). */
+  enFeed?: boolean;
   /** File inspection done by the server on proposing (absent in old proposals). */
   comprobacionMedio?: ComprobacionMedio;
   texto?: string;
@@ -1025,6 +1027,58 @@ export interface TokenGateway {
   /** How many days ahead it warns that it expires (3, 7, 14 or 30); `null` = no warning. */
   avisoDias: number | null;
   estado: "active" | "revoked" | "expired";
+}
+
+/** Permissions an application (e.g. ChatGPT) can ask for on a server: read, or propose publications. */
+export type AlcanceOauth = "mcp:read" | "mcp:propose";
+
+/** A tool shown on the consent screen. */
+export interface HerramientaConsentimiento {
+  nombre: string;
+  descripcion: string;
+  /** `true` = query only (comes with the "Read" permission); `false` = acts or proposes ("Propose" permission). */
+  soloLectura: boolean;
+}
+
+/** What a server grants, grouped: a module of the multipurpose one (Instagram, email…) or a single group. */
+export interface GrupoConsentimiento {
+  id: string;
+  /** Empty = "other tools" (they belong to no active module). */
+  nombre: string;
+  herramientas: HerramientaConsentimiento[];
+}
+
+/** What an application asks for when connecting (consent screen): who, to which server and with what permissions. */
+export interface ConsentimientoOauth {
+  aplicacion: { nombre: string; dominio: string };
+  servidor: {
+    id: string;
+    nombre: string;
+    slug: string;
+    /** `external` = a third party's: the descriptions of its tools are written by them. */
+    origen: "platform" | "external";
+    host: string | null;
+    /** `true` = what the agent proposes stays in the inbox until the person approves it. */
+    conCola: boolean;
+    /** What the agent will really be able to use on THIS server; `null` = could not be queried now (neutral texts). */
+    grupos: GrupoConsentimiento[] | null;
+  };
+  alcances: AlcanceOauth[];
+  /** `false` = the person has no strong 2FA: they cannot accept (same as when creating a token). */
+  dosFactoresOk: boolean;
+}
+
+/** An OAuth connection: an application the person gave access to ONE server. */
+export interface ConexionOauth {
+  id: string;
+  aplicacion: string;
+  dominio: string;
+  servidorNombre: string;
+  alcances: string[];
+  creadaEn: string;
+  ultimoUso: string | null;
+  /** `null` = alive. */
+  revocadaEn: string | null;
 }
 
 /** Warning lead times offered (days before expiry): 3, 7, 14 or 30 (a month). */

@@ -3,12 +3,13 @@
  * Here the global styles, the startup script (theme without flicker)
  * and the language, theme and notice providers are loaded.
  */
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { BannerDemo } from "@/componentes/estructura/BannerDemo";
 import { Proveedores } from "@/componentes/estructura/Proveedores";
 import { URL_PUBLICA } from "@/configuracion/sitio";
 import { SCRIPT_ARRANQUE } from "@/lib/preferencias";
+import { COLOR_MARCA } from "./manifest";
 // Order matters: first the design values, then the components and finally the structure.
 import "@/estilos/tokens.css";
 import "@/estilos/componentes.css";
@@ -24,7 +25,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(URL_PUBLICA),
   title: "JHesclusa",
   description: "Panel de control de servidores MCP con aprobación humana",
-  icons: { icon: "/favicon.svg" },
+  // Tab icon and, for iPhone/iPad ("Add to Home Screen"), the app's own icon and app mode.
+  icons: { icon: "/favicon.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "JHesclusa", statusBarStyle: "default" },
   // Preview when sharing the link (Open Graph): 1200×630 image (`public/og/portada.jpg`), with no text that
   // expires (nothing like "beta" or dates) so it is always valid.
   openGraph: {
@@ -51,6 +54,9 @@ export const metadata: Metadata = {
   },
 };
 
+/** Colour of the browser / system bar on mobile (the brand blue). */
+export const viewport: Viewport = { themeColor: COLOR_MARCA };
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning: the startup script changes lang and data-theme before
@@ -64,8 +70,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </noscript>
       </head>
       <body>
-        <BannerDemo />
-        <Proveedores>{children}</Proveedores>
+        <Proveedores>
+          {children}
+          <BannerDemo />
+        </Proveedores>
       </body>
     </html>
   );

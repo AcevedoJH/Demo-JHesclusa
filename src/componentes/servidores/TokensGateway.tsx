@@ -42,6 +42,9 @@ const TODOS = "__todos__";
 
 const OPCIONES_CADUCIDAD = OPCIONES_CADUCIDAD_GATEWAY;
 
+/** Notice (window event) that a token was created outside this list. */
+export const EVENTO_TOKENS = "jah-tokens-cambiaron";
+
 /** New token form (it lives inside the Modal: on closing it clears itself). */
 function FormularioToken({
   servidores,
@@ -169,6 +172,13 @@ export function TokensGateway() {
     window.addEventListener("beforeunload", avisarSalida);
     return () => window.removeEventListener("beforeunload", avisarSalida);
   }, [recienCreado]);
+
+  // The "Connect your agent" assistant creates tokens on its own: it notifies so this list refreshes.
+  useEffect(() => {
+    const recargar = () => setIntento((n) => n + 1);
+    window.addEventListener(EVENTO_TOKENS, recargar);
+    return () => window.removeEventListener(EVENTO_TOKENS, recargar);
+  }, []);
 
   useEffect(() => {
     let activo = true;

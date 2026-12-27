@@ -22,6 +22,7 @@ import type {
   FuenteInvitaciones,
   FuenteModeracion,
   FuenteServidores,
+  FuenteOauth,
   FuenteTokens,
   FuenteUsuarios,
 } from "../fuente";
@@ -1008,6 +1009,18 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     },
   };
 
+  /* ------------------------------ OAuth connections ------------------------------ */
+  // The server in this repository has no OAuth server: the sections that depend on it stay hidden.
+  // Their screens can be seen with the sample data source.
+  const noDisponible = () => Promise.reject(new ErrorFuente("no_existe"));
+  const oauth: FuenteOauth = {
+    ver: noDisponible,
+    decidir: noDisponible,
+    conexiones: () => Promise.resolve({ activo: false, items: [] }),
+    revocar: noDisponible,
+    borrar: noDisponible,
+  };
+
   const catalogo: FuenteCatalogo = {
     async listar() {
       return aCatalogo(
@@ -1678,6 +1691,7 @@ export function crearFuenteDatosHttp(opciones: OpcionesFuenteHttp = {}): FuenteD
     bandeja,
     servidores,
     tokens,
+    oauth,
     catalogo,
     usuarios,
     invitaciones,

@@ -198,6 +198,28 @@ describe("Bandeja", () => {
     expect(within(vista).getByText("Imagen")).toBeInTheDocument();
   });
 
+  it("un Reel se previsualiza como vídeo desde su URL, indica si va al feed y vuelve al aviso si no carga", async () => {
+    const usuario = userEvent.setup();
+    renderizar();
+    await usuario.click(await item("Rutina de 5 minutos"));
+    const vista = screen.getByRole("group", { name: "Vista previa" });
+    const video = vista.querySelector("video.ig-media-img") as HTMLVideoElement;
+    expect(video).toBeTruthy();
+    expect(video.getAttribute("src")).toBe("https://cdn.ejemplo.com/media/j-7c11.mp4");
+    // Only the file header; with controls and WITH sound (what will be published must be audible), but
+    // no autoplay: nothing plays until the person decides.
+    expect(video.getAttribute("preload")).toBe("metadata");
+    expect(video.muted).toBe(false);
+    expect(video.autoplay).toBe(false);
+    expect(video.controls).toBe(true);
+    expect(vista.querySelector("img.ig-media-img")).toBeNull();
+    expect(screen.getByTestId("reel-feed")).toHaveTextContent("también se mostrará en el feed");
+    fireEvent.error(video);
+    expect(vista.querySelector("video")).toBeNull();
+    expect(within(vista).getByText("▶ Reel")).toBeInTheDocument();
+    expect(within(vista).getByText("No se pudo cargar el vídeo desde su URL.")).toBeInTheDocument();
+  });
+
   it("la primera publicación aparece seleccionada con su vista previa y sus contadores", async () => {
     renderizar();
     await item("3 ejercicios");
@@ -325,7 +347,7 @@ describe("Bandeja", () => {
     // Reject it.
     await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
     const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
-    await usuario.type(within(modal).getByLabelText(/Motivo/), "Me equivoqué");
+    await usuario.type(within(modal).getByLabelText(/Comentario/), "Me equivoqué");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
@@ -400,7 +422,7 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
     const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
-    await usuario.type(within(modal).getByLabelText(/Motivo/), "Caducada");
+    await usuario.type(within(modal).getByLabelText(/Comentario/), "Caducada");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
@@ -427,7 +449,7 @@ describe("Bandeja", () => {
     await item("3 ejercicios");
     await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
     const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
-    await usuario.type(within(modal).getByLabelText(/Motivo/), "Caducada");
+    await usuario.type(within(modal).getByLabelText(/Comentario/), "Caducada");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await usuario.click(screen.getByRole("tab", { name: /^Rechazadas/ }));
@@ -639,12 +661,56 @@ describe("Bandeja", () => {
     const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     expect(await screen.findByText("El motivo es obligatorio")).toBeInTheDocument();
-    await usuario.type(within(modal).getByLabelText(/Motivo/), "Falta el logotipo");
+    await usuario.type(within(modal).getByLabelText(/Comentario/), "Falta el logotipo");
     await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
     expect(await screen.findByText(/Rechazada\. El agente verá el motivo/)).toBeInTheDocument();
     await usuario.click(screen.getByRole("tab", { name: /^Todas/ }));
     await usuario.click(await item("3 ejercicios"));
     expect(screen.getByText(/Falta el logotipo/)).toBeInTheDocument();
+  });
+
+  it("rechazar con un motivo de la lista no obliga a escribir; el comentario lo amplía; «otro» exige escribir", async () => {
+    const usuario = userEvent.setup();
+    const { f, bandeja } = fuente();
+    const rechazar = vi.spyOn(bandeja, "rechazar");
+    renderizar(<Bandeja />, f);
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
+    const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
+    // No reason chosen by default and no text: not allowed.
+    expect(within(modal).getByRole("combobox")).toHaveTextContent("Elige un motivo");
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    expect(await screen.findByText("El motivo es obligatorio")).toBeInTheDocument();
+    expect(rechazar).not.toHaveBeenCalled();
+    // "Other reason" without writing is not allowed either.
+    await usuario.click(within(modal).getByRole("combobox"));
+    await usuario.click(screen.getByRole("option", { name: /Otro motivo/ }));
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    expect(rechazar).not.toHaveBeenCalled();
+    // A reason from the list is enough, without writing anything.
+    await usuario.click(within(modal).getByRole("combobox"));
+    await usuario.click(screen.getByRole("option", { name: /Mala calidad/ }));
+    await usuario.type(within(modal).getByLabelText(/Comentario/), "El vídeo sale borroso");
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(rechazar).toHaveBeenCalledTimes(1));
+    expect(rechazar.mock.calls[0]![2]).toBe(
+      "Mala calidad de imagen o vídeo: El vídeo sale borroso",
+    );
+  });
+
+  it("rechazar solo con el motivo de la lista envía ese texto tal cual", async () => {
+    const usuario = userEvent.setup();
+    const { f, bandeja } = fuente();
+    const rechazar = vi.spyOn(bandeja, "rechazar");
+    renderizar(<Bandeja />, f);
+    await item("3 ejercicios");
+    await usuario.click(screen.getByRole("button", { name: "Rechazar" }));
+    const modal = await screen.findByRole("dialog", { name: "Rechazar publicación" });
+    await usuario.click(within(modal).getByRole("combobox"));
+    await usuario.click(screen.getByRole("option", { name: /Mala calidad/ }));
+    await usuario.click(within(modal).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(rechazar).toHaveBeenCalledTimes(1));
+    expect(rechazar.mock.calls[0]![2]).toBe("Mala calidad de imagen o vídeo");
   });
 
   it("si otra persona cambia la publicación mientras se edita, se avisa SIN borrar lo escrito", async () => {

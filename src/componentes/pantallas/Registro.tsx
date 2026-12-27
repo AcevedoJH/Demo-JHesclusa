@@ -30,7 +30,8 @@ import { useDatos } from "@/datos/fuente";
 import { useTexto } from "@/i18n/proveedor";
 import type { ClaveTexto } from "@/i18n/es";
 import { calcularEdad, EDAD_MINIMA, hoyIso } from "@/lib/edad";
-import { claveValida, correoValido } from "@/lib/validaciones";
+import { correoValido, errorDeClave } from "@/lib/validaciones";
+import { AyudaClave } from "@/componentes/ui/AyudaClave";
 import { esProveedorSocial, mensajeSocial, useRetornoSocial } from "@/lib/retornoSocial";
 import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
 import { REGISTRO_CON_PROVEEDOR } from "@/configuracion/sitio";
@@ -151,13 +152,17 @@ export function Registro() {
 
     // Quick form checks (the server repeats them).
     const edad = calcularEdad(nacimiento);
-    if (!correoValido(correo) || !claveValida(clave) || clave !== clave2 || edad === null) {
-      return setError({ clave: "regErrFields" });
-    }
-    if (edad < EDAD_MINIMA) return setError({ clave: "regErrAge" });
-    if (nombreUsuario.trim() === "" || nombreCompleto.trim().length < 3) {
-      return setError({ clave: "regErrFields" });
-    }
+    // If only ONE thing fails it says which; if several fail, the general notice ("check the fields").
+    const fallos: ClaveTexto[] = [];
+    if (!correoValido(correo)) fallos.push("regErrEmail");
+    const errClave = errorDeClave(clave);
+    if (errClave) fallos.push(errClave);
+    else if (clave !== clave2) fallos.push("regErrPwMatch");
+    if (edad === null) fallos.push("regErrDob");
+    if (nombreUsuario.trim() === "" || nombreCompleto.trim().length < 3) fallos.push("regErrName");
+    if (fallos.length > 1) return setError({ clave: "regErrFields" });
+    if (fallos.length === 1) return setError({ clave: fallos[0]! });
+    if (edad !== null && edad < EDAD_MINIMA) return setError({ clave: "regErrAge" });
     if (!declaraEdad || !aceptaTerminos || !declaraIdentidad) {
       return setError({ clave: "regErrChecks" });
     }
@@ -266,7 +271,7 @@ export function Registro() {
               autoComplete="new-password"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
-              ayuda={t("regPwHint")}
+              ayuda={<AyudaClave clave={clave} />}
             />
             <Campo
               etiqueta={t("regPw2")}

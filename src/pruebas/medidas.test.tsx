@@ -39,7 +39,7 @@ async function suspender(u: Usuario, categoria = "Spam / afiliación sin identif
   await u.click(await screen.findByRole("button", { name: "Suspender…" }));
   const v = ventana();
   await u.selectOptions(within(v).getByLabelText("Categoría"), categoria);
-  await u.type(within(v).getByLabelText("Tu contraseña"), "una-clave-muy-larga");
+  await u.type(within(v).getByLabelText("Tu contraseña"), "Una-clave-muy-larga-1");
   return v;
 }
 
@@ -118,7 +118,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
       within(v).getByLabelText("Categoría"),
       "Spam / afiliación sin identificar",
     );
-    await u.type(within(v).getByLabelText("Tu contraseña"), "una-clave-muy-larga");
+    await u.type(within(v).getByLabelText("Tu contraseña"), "Una-clave-muy-larga-1");
     await u.click(within(v).getByRole("button", { name: "Bloquear…" }));
     expect(
       await within(v).findByText(/Esta categoría no es crítica: primero suspende/),
@@ -143,13 +143,13 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
     let v = ventana();
     await u.selectOptions(within(v).getByLabelText("Categoría"), "Estafa / phishing");
     await u.type(within(v).getByLabelText(/escribe el correo/), "marta.garcia@ejemplo.com");
-    await u.type(within(v).getByLabelText("Tu contraseña"), "una-clave-muy-larga");
+    await u.type(within(v).getByLabelText("Tu contraseña"), "Una-clave-muy-larga-1");
     await u.click(within(v).getByRole("button", { name: "Bloquear…" }));
     await u.click(await screen.findByRole("button", { name: "Borrar cuenta…" }));
     v = ventana();
     await u.selectOptions(within(v).getByLabelText("Categoría"), "Estafa / phishing");
     await u.type(within(v).getByLabelText(/escribe el correo/), "marta.garcia@ejemplo.com");
-    await u.type(within(v).getByLabelText("Tu contraseña"), "una-clave-muy-larga");
+    await u.type(within(v).getByLabelText("Tu contraseña"), "Una-clave-muy-larga-1");
     await u.click(within(v).getByRole("button", { name: "Borrar cuenta…" }));
     expect(await within(v).findByText("Marca las dos casillas.")).toBeInTheDocument();
     await u.click(within(v).getByLabelText(/He valorado si hay que conservar evidencia/));
@@ -169,7 +169,7 @@ describe("Medidas sobre una cuenta (interfaz del titular)", () => {
       await u.click(await screen.findByRole("button", { name: "Reactivar…" }));
       const r = ventana();
       await u.click(within(r).getByLabelText(new RegExp(`aviso ${n} de 3`)));
-      await u.type(within(r).getByLabelText("Tu contraseña"), "una-clave-muy-larga");
+      await u.type(within(r).getByLabelText("Tu contraseña"), "Una-clave-muy-larga-1");
       await u.click(within(r).getByRole("button", { name: "Reactivar…" }));
       await waitFor(() =>
         expect(screen.queryByRole("dialog", { name: /la cuenta de/ })).toBeNull(),

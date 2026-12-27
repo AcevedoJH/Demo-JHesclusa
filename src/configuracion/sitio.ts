@@ -1,5 +1,5 @@
 /**
- * Public address of the panel. It is used to show the gateway URL that Claude Code must be configured with.
+ * Public address of the APPLICATION. It is used to show the gateway URL that the agent must be configured with.
  * When reusing the project as a template, it is changed here.
  */
 export const URL_PUBLICA = "https://app.jhesclusa.com";

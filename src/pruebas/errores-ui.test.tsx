@@ -171,6 +171,12 @@ describe.each([
   it("«no existe» en una pantalla entera: «en desarrollo», nunca «ya no existe»", async () => {
     const { fuente } = fuenteConFallo(ruta, "no_existe");
     pintar(pantalla, fuente);
+    // Inbox and History with no server show the "Start here" guide (empty account), not "under construction".
+    if (_nombre === "Bandeja" || _nombre === "Historial") {
+      expect(await screen.findByTestId("empezar-aqui")).toHaveTextContent(es.empTitulo);
+      expect(screen.queryByText(es.enDesarrolloTitulo)).not.toBeInTheDocument();
+      return;
+    }
     expect(await screen.findByTestId("en-desarrollo")).toHaveTextContent(es.enDesarrolloTitulo);
     expect(screen.queryByText(es.errGenNotFound)).not.toBeInTheDocument();
   });

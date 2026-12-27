@@ -124,3 +124,11 @@ export function comandoConectar(slug: string, opciones: Partial<OpcionesComando>
   // the terminal not showing what is typed.
   return `( trap 'stty echo; exit 130' INT; ${secretos.map(pedir).join("")}${llamada}; unset ${variables.join(" ")} )`;
 }
+
+/**
+ * Puts the real token where the command has the `<TOKEN>` marker (only the "simple" command has it). Used in the
+ * connection session, where the newly created token is shown ONCE. `split/join` and not `replace`: a token must not
+ * be interpreted as a pattern.
+ */
+export const conToken = (texto: string, token?: string): string =>
+  token ? texto.split("<TOKEN>").join(token) : texto;

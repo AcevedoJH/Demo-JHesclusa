@@ -10,9 +10,10 @@ describe("validaciones", () => {
     expect(correoValido("ana ejemplo.com")).toBe(false);
   });
 
-  it("claveValida exige al menos 12 caracteres", () => {
-    expect(claveValida("12345678901")).toBe(false);
-    expect(claveValida("123456789012")).toBe(true);
+  it("claveValida exige la política: 12+ caracteres con mayúscula, minúscula, número y símbolo (ADR-054)", () => {
+    expect(claveValida("Ab1!Ab1!Ab1")).toBe(false); // 11 caracteres
+    expect(claveValida("Ab1!Ab1!Ab1!")).toBe(true);
+    expect(claveValida("123456789012")).toBe(false); // no letters or symbol
   });
 
   it("normalizarCodigo quita espacios y pasa a mayúsculas", () => {

@@ -49,7 +49,7 @@ describe("Cuentas vinculadas", () => {
     await usuario.click(within(ventana).getByRole("button", { name: "Ir a Google" }));
     expect(await within(ventana).findByRole("alert")).toHaveTextContent(/contraseña/i);
     await usuario.clear(within(ventana).getByLabelText("Contraseña"));
-    await usuario.type(within(ventana).getByLabelText("Contraseña"), "una-clave-larga-1");
+    await usuario.type(within(ventana).getByLabelText("Contraseña"), "Una-clave-larga-1");
     await usuario.click(within(ventana).getByRole("button", { name: "Ir a Google" }));
     await waitFor(() =>
       expect(
@@ -69,7 +69,7 @@ describe("Cuentas vinculadas", () => {
       await within(await esperarFila("github")).findByRole("button", { name: "Vincular" }),
     );
     const ventana = await screen.findByRole("dialog", { name: "Vincular GitHub" });
-    await usuario.type(within(ventana).getByLabelText("Contraseña"), "una-clave-larga-1");
+    await usuario.type(within(ventana).getByLabelText("Contraseña"), "Una-clave-larga-1");
     await usuario.click(within(ventana).getByRole("button", { name: "Ir a GitHub" }));
     await waitFor(() => expect(ir).toHaveBeenCalledWith("https://proveedor.example/github"));
     ir.mockRestore();
@@ -78,7 +78,7 @@ describe("Cuentas vinculadas", () => {
   it("desvincular pide la contraseña y deja el proveedor libre otra vez", async () => {
     const usuario = userEvent.setup();
     const fuente = crearFuenteDatosMock(0);
-    await fuente.cuenta.iniciarVinculo("github", "una-clave-larga-1");
+    await fuente.cuenta.iniciarVinculo("github", "Una-clave-larga-1");
     renderizar(fuente);
     await usuario.click(
       await within(await esperarFila("github")).findByRole("button", {
@@ -86,7 +86,7 @@ describe("Cuentas vinculadas", () => {
       }),
     );
     const ventana = await screen.findByRole("dialog", { name: "Desvincular GitHub" });
-    await usuario.type(within(ventana).getByLabelText("Contraseña"), "una-clave-larga-1");
+    await usuario.type(within(ventana).getByLabelText("Contraseña"), "Una-clave-larga-1");
     await usuario.click(within(ventana).getByRole("button", { name: "Desvincular" }));
     await waitFor(() =>
       expect(within(fila("github")).getByRole("button", { name: "Vincular" })).toBeInTheDocument(),

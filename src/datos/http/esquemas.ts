@@ -218,6 +218,8 @@ export const EsquemaPost = z.object({
       media_url: Texto,
       caption: Texto.optional(),
       alt_text: Texto.optional(),
+      /** Reels only: show it in the feed too. */
+      share_to_feed: z.boolean().nullable().optional(),
     })
     .optional(),
   reason_code: Texto.nullable().optional(),
@@ -319,6 +321,9 @@ export const aPublicacion = (d: Post): Publicacion => ({
   ...(d.module === "email" && d.subject ? { texto: d.subject } : {}),
   ...(d.module === "webhook" && d.event ? { texto: d.event } : {}),
   ...(d.request?.alt_text !== undefined ? { textoAlt: d.request.alt_text } : {}),
+  ...(d.request?.media_type === "REELS" && typeof d.request.share_to_feed === "boolean"
+    ? { enFeed: d.request.share_to_feed }
+    : {}),
   ...(d.approved_by !== undefined ? { aprobadaPor: d.approved_by } : {}),
   ...(d.rejected_by !== undefined ? { rechazadaPor: d.rejected_by } : {}),
   ...(d.rejection_reason !== undefined ? { rechazoMotivo: d.rejection_reason } : {}),

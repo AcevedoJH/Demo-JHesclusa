@@ -2,6 +2,8 @@
 
 /** History: all publications with their state, date and detail (rejection or error reason). */
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { ErrorFuente } from "@/datos/errores";
+import { EmpezarAqui } from "./EmpezarAqui";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { usePreferencias } from "@/i18n/proveedor";
@@ -20,6 +22,8 @@ export function Historial() {
       </p>
     );
   }
+  // With no server the API answers "does not exist": not a failure nor "under construction", it is an empty account.
+  if (error instanceof ErrorFuente && error.codigo === "no_existe") return <EmpezarAqui />;
   if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   return (

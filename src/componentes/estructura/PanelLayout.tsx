@@ -21,6 +21,7 @@ import { elementoDeRuta, rutaPermitida } from "@/componentes/estructura/navegaci
 import { ProveedorModeracion } from "@/componentes/administracion/ProveedorModeracion";
 import { ProveedorBandeja } from "@/componentes/panel/ProveedorBandeja";
 import { ProveedorSecciones } from "@/componentes/panel/ProveedorSecciones";
+import { RecorridoGuiado } from "@/componentes/panel/RecorridoGuiado";
 import { useSesion } from "@/datos/sesion";
 import { cumple } from "@/lib/permisos";
 import { CLAVE_MENU, guardarAlmacen, leerAlmacen } from "@/lib/preferencias";
@@ -188,6 +189,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
                 <Fragment key={versionHora}>{children}</Fragment>
                 <PieLegal />
               </main>
+              <RecorridoGuiado />
             </div>
           </ProveedorModeracion>
         </ProveedorAvisos>

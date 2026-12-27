@@ -4,14 +4,12 @@ import { Avatar } from "@/componentes/ui/Avatar";
 import { AVATARES, IDS_AVATAR, esAvatarValido, svgAvatar, urlAvatar } from "@/lib/avatares";
 
 describe("avatares prediseñados", () => {
-  it("hay 16 dibujos en 3 grupos de tono y 3 imágenes de marca, con ids únicos", () => {
-    expect(AVATARES).toHaveLength(19);
-    expect(new Set(IDS_AVATAR).size).toBe(19);
-    expect(AVATARES.filter((a) => a.grupo === "jh").map((a) => a.id)).toEqual([
-      "jh1",
-      "jh2",
-      "jh3",
-    ]);
+  it("hay 16 dibujos en 3 grupos de tono y 17 imágenes de marca (la familia de la mascota), con ids únicos", () => {
+    expect(AVATARES).toHaveLength(33);
+    expect(new Set(IDS_AVATAR).size).toBe(33);
+    expect(AVATARES.filter((a) => a.grupo === "jh").map((a) => a.id)).toEqual(
+      Array.from({ length: 17 }, (_, i) => `jh${i + 1}`),
+    );
     for (const g of ["calido", "frio", "suave"])
       expect(AVATARES.some((a) => a.grupo === g)).toBe(true);
     for (const a of AVATARES) {

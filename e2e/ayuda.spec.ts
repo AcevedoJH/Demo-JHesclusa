@@ -14,10 +14,10 @@ test("la ayuda está en el menú y el buscador encuentra Claude Code con la pala
   // "claude" appears in several guides; the first one is about connecting Claude Code (with several results it does not open
   // by itself: it opens with a click).
   await expect(page.getByRole("heading", { level: 2 }).first()).toContainText(
-    "Conectar Claude Code",
+    "Conectar tu agente (Claude Code y Codex)",
   );
-  await page.getByRole("button", { name: /Conectar Claude Code/ }).click();
-  await expect(page.getByRole("button", { name: /Conectar Claude Code/ })).toHaveAttribute(
+  await page.getByRole("button", { name: /Conectar tu agente/ }).click();
+  await expect(page.getByRole("button", { name: /Conectar tu agente/ })).toHaveAttribute(
     "aria-expanded",
     "true",
   );

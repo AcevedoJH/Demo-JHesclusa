@@ -72,7 +72,7 @@ test.describe("pantalla de acceso", () => {
   }) => {
     await page.goto("/login");
     await page.getByLabel("Correo electrónico", { exact: true }).fill("doble@ejemplo.com");
-    await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-larga-1");
+    await page.getByLabel("Contraseña", { exact: true }).fill("Una-clave-larga-1");
     await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Verificación en dos pasos" })).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);

@@ -190,9 +190,19 @@ describe("Mi cuenta: perfil y seguridad", () => {
     await usuario.type(within(modal).getByLabelText("Contraseña actual"), "incorrecta");
     await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "corta");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
-    expect(await within(modal).findByRole("alert")).toHaveTextContent("al menos 12 caracteres");
+    // Several things fail at once: general notice with everything required.
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      /mínimo 12 caracteres.*mayúscula.*minúscula.*símbolo/,
+    );
+    // Only ONE thing fails: it says which.
     await usuario.clear(within(modal).getByLabelText("Contraseña nueva"));
-    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "UnaClaveLarga123");
+    await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "La contraseña debe tener al menos un símbolo",
+    );
+    await usuario.clear(within(modal).getByLabelText("Contraseña nueva"));
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "Una-clave-larga-1");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
     expect(await within(modal).findByRole("alert")).toHaveTextContent(
       "La contraseña no es correcta",
@@ -219,7 +229,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
     ]);
     await usuario.selectOptions(sel, "none");
     await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
-    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "Una-clave-larga-1");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
     expect(
       await screen.findByText(/Contraseña cambiada. Tus sesiones siguen abiertas/),
@@ -238,7 +248,7 @@ describe("Mi cuenta: perfil y seguridad", () => {
       "others",
     );
     await usuario.type(within(modal).getByLabelText("Contraseña actual"), "la-de-siempre");
-    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "una-clave-larga-1");
+    await usuario.type(within(modal).getByLabelText("Contraseña nueva"), "Una-clave-larga-1");
     await usuario.click(within(modal).getByRole("button", { name: "Cambiar contraseña" }));
     expect(
       await screen.findByText(/Contraseña cambiada. Tus sesiones siguen abiertas/),

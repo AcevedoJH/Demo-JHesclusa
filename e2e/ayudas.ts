@@ -1,5 +1,5 @@
 // Common helpers for the browser tests.
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** Sample session types. */
 export type TipoSesion = "owner" | "user" | "moderador" | "invitador" | "lector";
@@ -49,4 +49,13 @@ export async function conSesion(page: Page, tipo: TipoSesion = "owner") {
     (u) => sessionStorage.setItem("jah-sesion-demo", JSON.stringify(u)),
     SESIONES[tipo],
   );
+}
+
+/** Chooses an agent in "Connect your agent" (custom dropdown): opens the list and clicks the option starting with that name. */
+export async function elegirAgente(page: Page, nombre: string) {
+  await page.locator("#ca-agente").click();
+  const opcion = page.getByRole("option", { name: new RegExp(`^${nombre}`) });
+  // ChatGPT is enabled once OAuth is known to be active: wait for the option to stop being disabled.
+  await expect(opcion).not.toHaveAttribute("aria-disabled", "true");
+  await opcion.click();
 }

@@ -24,7 +24,8 @@ import type { EstadoCuenta, ModoSesionesClave } from "@/datos/tipos";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
 import { copiarAlPortapapeles } from "@/lib/copiar";
-import { claveValida, correoValido } from "@/lib/validaciones";
+import { correoValido, errorDeClave } from "@/lib/validaciones";
+import { AyudaClave } from "@/componentes/ui/AyudaClave";
 
 interface BaseProps {
   abierto: boolean;
@@ -327,7 +328,9 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
 
   function guardar(e: FormEvent) {
     e.preventDefault();
-    if (!claveValida(nueva) || nueva === actual) return setError("errPwShort");
+    const errClave = errorDeClave(nueva);
+    if (errClave) return setError(errClave);
+    if (nueva === actual) return setError("errPwSame");
     void enviar(
       async () => {
         const estado = await datos.cuenta.cambiarClave(actual, nueva, sesiones);
@@ -364,7 +367,7 @@ function FormularioClave({ onCerrar, onCambio }: Omit<BaseProps, "abierto">) {
           etiqueta={t("pwNew")}
           type="password"
           autoComplete="new-password"
-          ayuda={t("pwNewHint")}
+          ayuda={<AyudaClave clave={nueva} />}
           value={nueva}
           onChange={(e) => setNueva(e.target.value)}
         />

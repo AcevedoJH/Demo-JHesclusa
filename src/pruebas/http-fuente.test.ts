@@ -118,12 +118,12 @@ describe("acceso con proveedores (BE-15)", () => {
       tieneContrasena: true,
       disponibles: ["google", "github"],
     });
-    expect(await f.datos.cuenta.iniciarVinculo("github", "una-clave-larga-1")).toBe(
+    expect(await f.datos.cuenta.iniciarVinculo("github", "Una-clave-larga-1")).toBe(
       "https://accounts.example/auth",
     );
     expect(f.llamadas.some((l) => l.url.endsWith("/auth/reauth"))).toBe(true);
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ provider: "github", intent: "link" });
-    await f.datos.cuenta.desvincular("google", "una-clave-larga-1");
+    await f.datos.cuenta.desvincular("google", "Una-clave-larga-1");
     expect(f.llamadas.some((l) => l.metodo === "DELETE")).toBe(true);
   });
 });
@@ -159,16 +159,16 @@ describe("acceso", () => {
     await f.datos.acceso.solicitarRecuperacion("a@b.es");
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({ email: "a@b.es" });
     const ok = fuente({ "POST /api/v1/auth/password/reset": { estado: 204 } });
-    expect(await ok.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(true);
+    expect(await ok.datos.acceso.restablecerClave("tok", "Una-clave-larga-9")).toBe(true);
     expect(ok.llamadas.at(-1)!.cuerpo).toEqual({
       token: "tok",
-      new_password: "una-clave-larga-9",
+      new_password: "Una-clave-larga-9",
       keep_sessions: false,
     });
     const mal = fuente({
       "POST /api/v1/auth/password/reset": { estado: 422, json: { code: "invalid_token" } },
     });
-    expect(await mal.datos.acceso.restablecerClave("tok", "una-clave-larga-9")).toBe(false);
+    expect(await mal.datos.acceso.restablecerClave("tok", "Una-clave-larga-9")).toBe(false);
   });
 
   it("cambio de correo: confirmar y revertir gastan su enlace (bueno = true; inválido = false)", async () => {
@@ -1617,10 +1617,10 @@ describe("cuenta y formularios", () => {
   });
   it("cambiar la contraseña: por defecto manda keep_sessions=false y devuelve null (todas las sesiones cerradas)", async () => {
     const f = fuente({ "POST /api/v1/auth/password/change": { estado: 204 } });
-    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9")).toBeNull();
+    expect(await f.datos.cuenta.cambiarClave("a", "Una-clave-larga-9")).toBeNull();
     expect(f.llamadas.at(-1)!.cuerpo).toEqual({
       current_password: "a",
-      new_password: "una-clave-larga-9",
+      new_password: "Una-clave-larga-9",
       keep_sessions: false,
       close_sessions: "all",
     });
@@ -1630,7 +1630,7 @@ describe("cuenta y formularios", () => {
       "POST /api/v1/auth/password/change": { estado: 204 },
       "GET /api/v1/me": { json: yo() },
     });
-    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9", true)).not.toBeNull();
+    expect(await f.datos.cuenta.cambiarClave("a", "Una-clave-larga-9", true)).not.toBeNull();
     expect(f.llamadas.find((l) => l.url.endsWith("/password/change"))!.cuerpo).toMatchObject({
       keep_sessions: true,
     });
@@ -1640,7 +1640,7 @@ describe("cuenta y formularios", () => {
       "POST /api/v1/auth/password/change": { estado: 204 },
       "GET /api/v1/me": { json: yo() },
     });
-    expect(await f.datos.cuenta.cambiarClave("a", "una-clave-larga-9", "others")).not.toBeNull();
+    expect(await f.datos.cuenta.cambiarClave("a", "Una-clave-larga-9", "others")).not.toBeNull();
     expect(f.llamadas.find((l) => l.url.endsWith("/password/change"))!.cuerpo).toMatchObject({
       keep_sessions: false,
       close_sessions: "others",

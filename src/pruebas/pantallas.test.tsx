@@ -43,8 +43,8 @@ async function rellenarRegistro(
     screen.getByLabelText("Código de invitación"),
     extra.codigo ?? INVITACION_DEMO.codigo,
   );
-  await usuario.type(screen.getByLabelText("Contraseña"), "una-clave-muy-larga");
-  await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+  await usuario.type(screen.getByLabelText("Contraseña"), "Una-clave-muy-larga-1");
+  await usuario.type(screen.getByLabelText("Repite la contraseña"), "Una-clave-muy-larga-1");
   await usuario.type(
     screen.getByLabelText("Fecha de nacimiento"),
     extra.nacimiento ?? "1990-01-01",
@@ -126,8 +126,8 @@ describe("Recuperar la contraseña", () => {
     const usuario = userEvent.setup();
     renderizar(<RestablecerClave />);
     expect(reemplazar).toHaveBeenCalledWith(null, "", "/reset-password");
-    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
-    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "Una-clave-muy-larga-1");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "Una-clave-muy-larga-1");
     await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
     expect(await screen.findByText(/Contraseña cambiada y sesiones cerradas/)).toBeInTheDocument();
     reemplazar.mockRestore();
@@ -142,8 +142,8 @@ describe("Recuperar la contraseña", () => {
     );
     expect(casilla).not.toBeChecked();
     await usuario.click(casilla);
-    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
-    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "Una-clave-muy-larga-1");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "Una-clave-muy-larga-1");
     await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
     expect(await screen.findByText(/Tus sesiones abiertas se mantienen/)).toBeInTheDocument();
   });
@@ -152,11 +152,35 @@ describe("Recuperar la contraseña", () => {
     parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
     const usuario = userEvent.setup();
     renderizar(<RestablecerClave />);
-    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "Una-clave-muy-larga-1");
     await usuario.type(screen.getByLabelText("Repite la contraseña"), "otra-distinta-larga");
     await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    expect(await screen.findByText("Las dos contraseñas no coinciden.")).toBeInTheDocument();
+  });
+
+  it("dice qué falla de la contraseña: una sola cosa → esa; varias → el aviso general", async () => {
+    parametros = new URLSearchParams({ t: INVITACION_DEMO.tokenRecuperacion });
+    const usuario = userEvent.setup();
+    renderizar(<RestablecerClave />);
+    const nueva = screen.getByLabelText("Contraseña nueva");
+    const guardar = () =>
+      usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
+    await usuario.type(nueva, "una-clave-larga-sin-mayuscula-1");
+    await guardar();
     expect(
-      await screen.findByText(/al menos 12 caracteres y las dos deben coincidir/),
+      await screen.findByText("La contraseña debe tener al menos una mayúscula."),
+    ).toBeInTheDocument();
+    await usuario.clear(nueva);
+    await usuario.type(nueva, "Una-corta-1");
+    await guardar();
+    expect(
+      await screen.findByText("La contraseña debe tener al menos 12 caracteres."),
+    ).toBeInTheDocument();
+    await usuario.clear(nueva);
+    await usuario.type(nueva, "corta");
+    await guardar();
+    expect(
+      await screen.findByText(/Revisa la contraseña: mínimo 12 caracteres/),
     ).toBeInTheDocument();
   });
 
@@ -168,8 +192,8 @@ describe("Recuperar la contraseña", () => {
     parametros = new URLSearchParams({ t: "otro" });
     const usuario = userEvent.setup();
     renderizar(<RestablecerClave />);
-    await usuario.type(screen.getByLabelText("Contraseña nueva"), "una-clave-muy-larga");
-    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Contraseña nueva"), "Una-clave-muy-larga-1");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "Una-clave-muy-larga-1");
     await usuario.click(screen.getByRole("button", { name: "Guardar la contraseña" }));
     expect(await screen.findByText(/no es válido, ha caducado o ya se usó/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "¿Has olvidado tu contraseña?" })).toHaveAttribute(
@@ -306,8 +330,8 @@ describe("Registro", () => {
       expect(screen.getByLabelText("Correo electrónico")).toHaveValue(INVITACION_DEMO.correo),
     );
     await usuario.type(screen.getByLabelText("Código de invitación"), INVITACION_DEMO.codigo);
-    await usuario.type(screen.getByLabelText("Contraseña"), "una-clave-muy-larga");
-    await usuario.type(screen.getByLabelText("Repite la contraseña"), "una-clave-muy-larga");
+    await usuario.type(screen.getByLabelText("Contraseña"), "Una-clave-muy-larga-1");
+    await usuario.type(screen.getByLabelText("Repite la contraseña"), "Una-clave-muy-larga-1");
     await usuario.type(screen.getByLabelText("Fecha de nacimiento"), "1990-01-01");
     await usuario.type(screen.getByLabelText("Nombre completo"), "Ana López García");
     await usuario.type(screen.getByLabelText("Nombre de usuario"), "ana");

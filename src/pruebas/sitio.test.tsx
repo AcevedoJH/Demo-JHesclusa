@@ -172,17 +172,16 @@ describe("documentación y tutoriales", () => {
       expect(a?.requiere, id).toBeUndefined();
     }
     renderizar(<IndiceTutoriales />);
-    expect(screen.getByRole("link", { name: "Conectar Claude Code" })).toHaveAttribute(
-      "href",
-      "/aprender/conectar-claude-code",
-    );
+    expect(
+      screen.getByRole("link", { name: "Conectar tu agente (Claude Code y Codex)" }),
+    ).toHaveAttribute("href", "/aprender/conectar-claude-code");
     expect(screen.queryByText(/Invitar a personas|Moderación/)).not.toBeInTheDocument();
   });
 
   it("un tutorial muestra su título y sus párrafos", () => {
     renderizar(<PaginaTutorial slug="conectar-claude-code" />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "Conectar Claude Code" }),
+      screen.getByRole("heading", { level: 1, name: "Conectar tu agente (Claude Code y Codex)" }),
     ).toBeInTheDocument();
   });
 });

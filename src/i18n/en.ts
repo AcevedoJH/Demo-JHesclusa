@@ -100,9 +100,12 @@ export const en: Record<ClaveTexto, string> = {
   mediaImage: "Image",
   mediaReel: "▶ Reel",
   mediaStory: "Story",
+  mediaVideoFail: "The video could not be loaded from its URL.",
+  reelFeedYes: "Reel · will also appear in the profile feed",
+  reelFeedNo: "Reel · Reels tab only, not in the feed",
   preview: "Preview",
   previewNote:
-    "Approximate preview. The image is loaded from its URL in your browser; the panel does not store it.",
+    "Approximate preview. The image or video is loaded from its URL in your browser; the panel does not store it.",
   proposedBy: "Proposed by <b>agent</b> · {when}",
   when_today: "today {t}",
   when_yesterday: "yesterday {t}",
@@ -158,7 +161,21 @@ export const en: Record<ClaveTexto, string> = {
   rjTitle: "Reject post",
   rjText:
     "The agent (Claude Code) will see the reason when it checks the status, so it can propose a fix.",
-  rjLabel: "Reason (required, max 500)",
+  rjLabel: "Comment (max. 500)",
+  rjWhy: "Why are you rejecting it?",
+  rjWhyPick: "Pick a reason…",
+  rjHint:
+    "Pick a reason or write your own: either one is enough. If you pick a reason, the comment is optional (use it to add detail).",
+  rjR_quality: "Poor image or video quality",
+  rjR_offBrand: "Doesn't fit the account's brand or topic",
+  rjR_mismatch: "The text doesn't match the image or video",
+  rjR_caption: "The text has mistakes or needs improving",
+  rjR_hashtags: "Too many or unsuitable hashtags",
+  rjR_format: "Unsuitable format, aspect ratio or length",
+  rjR_timing: "The date or time isn't right",
+  rjR_duplicate: "Duplicate or too similar to another one",
+  rjR_sensitive: "Inappropriate or sensitive content",
+  rjR_other: "Other reason (write it in the comment)",
   colPost: "Post",
   colServer: "Server",
   colStatus: "Status",
@@ -236,11 +253,8 @@ export const en: Record<ClaveTexto, string> = {
   footMarks:
     "Instagram and Meta are trademarks of Meta Platforms, Inc.; Claude and Claude Code are trademarks of Anthropic, PBC. JHesclusa is an independent project and is not affiliated with, sponsored by or endorsed by them.",
   legalToast: "It will link to JHesclusa’s own legal page (mockup)",
-  ccTitle: "Connect Claude Code",
   ccDesc:
     "Claude Code uses your own Claude subscription. JHesclusa never asks for an API key or your Anthropic credentials: it only issues the gateway token above.",
-  ccStep1: "Create a gateway token (above) and copy it.",
-  ccStepConfig: "Set up your command for your system and preferences:",
   ccOsLabel: "Operating system",
   ccOsLinux: "Linux",
   ccOsMac: "macOS",
@@ -271,8 +285,6 @@ export const en: Record<ClaveTexto, string> = {
   srvAddress: "Address for Claude Code",
   srvAddressHint:
     "This is this server’s address. “Copy command” gives you the full command to connect it, for the system and type you chose in “Tokens & connection” (otherwise the simple one).",
-  ccPick: "Pick the server you want to connect to Claude Code:",
-  ccPickLabel: "Server to connect",
   ccNoServers: "You have no servers yet. Create one first in “Servers”.",
   ccCopy: "Copy command",
   ccCopied: "Command copied",
@@ -290,7 +302,8 @@ export const en: Record<ClaveTexto, string> = {
   regInvite: "Invitation code",
   regInvitePh: "JAH-XXXX-XXXX",
   regInviteHint: "While the service is not open, registration is by invitation only.",
-  regPwHint: "At least 12 characters.",
+  regPwHint:
+    "At least 12 characters, with a capital letter, a lower-case letter, a number and a symbol.",
   regPw2: "Repeat password",
   regDob: "Date of birth",
   regDobHint: "Used only to check that you are an adult. Kept as a record of your declaration.",
@@ -301,7 +314,7 @@ export const en: Record<ClaveTexto, string> = {
   regBack: "Back to sign in",
   regVerify: "We will email you to verify your address before the account is activated.",
   regErrFields:
-    "Check the fields: email, passwords (at least 12 characters, matching) and date of birth.",
+    "Check the fields: email, passwords (at least 12 characters with a capital letter, a lower-case letter, a number and a symbol; matching) and date of birth.",
   regErrAge: "The account cannot be created: this service is only for people aged 18 or over.",
   regErrChecks:
     "You must tick the age declaration, the identity declaration and the acceptance of the terms.",
@@ -337,7 +350,8 @@ export const en: Record<ClaveTexto, string> = {
     "The link is not valid, has expired or was already used. Ask for a new one with “Forgot your password?”.",
   resetNoToken:
     "The link from the email is missing. Ask for a new one with “Forgot your password?”.",
-  resetErrFields: "The password must have at least 12 characters and both must match.",
+  resetErrFields:
+    "The password must have at least 12 characters, with a capital letter, a lower-case letter, a number and a symbol, and both must match.",
   regOk: "Account created. Check your email (and your spam folder) to confirm your address.",
   susTitle1: "Account temporarily suspended",
   susTitle3: "Account blocked",
@@ -1354,7 +1368,31 @@ export const en: Record<ClaveTexto, string> = {
   pwShowField: "Show password",
   pwHideField: "Hide password",
   pwNew: "New password",
-  pwNewHint: "At least 12 characters.",
+  pwNewHint:
+    "At least 12 characters, with a capital letter, a lower-case letter, a number and a symbol.",
+  // Password help (expandable “?”) and specific notices about what fails.
+  pwHelpButton: "See what the password must meet",
+  pwRulesRequired: "Your password must have",
+  pwRuleLength: "At least 12 characters.",
+  pwRuleUpper: "At least one capital letter.",
+  pwRuleLower: "At least one lower-case letter.",
+  pwRuleDigit: "At least one number.",
+  pwRuleSymbol: "At least one symbol (for example ! ? - _ . @ #).",
+  pwRuleOk: "met",
+  pwRuleMissing: "missing",
+  regErrEmail: "Enter a valid email (like name@example.com).",
+  pwErrShort: "The password must have at least 12 characters.",
+  pwErrLong: "The password cannot be longer than 128 characters.",
+  pwErrUpper: "The password must have at least one capital letter.",
+  pwErrLower: "The password must have at least one lower-case letter.",
+  pwErrSymbol: "The password must have at least one symbol (for example ! ? - _ . @ #).",
+  pwErrSeveral:
+    "Check the password: at least 12 characters, with at least one capital letter, one lower-case letter, one number and one symbol.",
+  regErrPwMatch: "The two passwords do not match.",
+  regErrDob: "Enter your date of birth.",
+  regErrName: "Enter your username and your full name (at least 3 letters).",
+  resetErrMatch: "The two passwords do not match.",
+  errPwSame: "The new password must be different from the current one.",
   pwChanged: "Password changed. Your sessions stay open.",
   pwChangedRelogin: "Password changed. All sessions were closed: sign in with the new one.",
   pwSessLbl: "What to do with your sessions",
@@ -1369,7 +1407,8 @@ export const en: Record<ClaveTexto, string> = {
   pwKeepHint:
     "Tick the box only if you want to keep them. Otherwise all of them will be closed (this one too) and you will have to sign in with the new password.",
   errPwWrong: "The password is not correct.",
-  errPwShort: "The new password must have at least 12 characters and differ from the current one.",
+  errPwShort: "The new password does not meet the requirements: check it.",
+  pwErrDigit: "The password must have at least one number.",
   errEmailBad: "Enter a valid email, different from the current one.",
   tfaTitle: "Turn on two-step verification",
   tfaStep1: "Scan this QR code with your authenticator app:",
@@ -1456,6 +1495,58 @@ export const en: Record<ClaveTexto, string> = {
   tokenDeleted: "Token deleted",
   copyToken: "Copy token",
   tokenNameDefault: "Token {n}",
+  // Agent connections via OAuth (ChatGPT…), A5.3: consent screen and connection list.
+  oauthConsentTitle: "Give {app} access",
+  oauthConsentIntro:
+    "{app} ({domain}) is asking for access to your server “{server}”. You decide what it can do, and you can remove its access at any time.",
+  oauthCanTitle: "What it will be able to do",
+  oauthScopeRead: "Read: look up information from “{server}” without changing anything.",
+  oauthScopeProposeQueue:
+    "Propose: leave proposals in your “{server}” inbox; nothing runs until you approve it. Includes being able to read.",
+  oauthScopeAct:
+    "Act: use the tools of “{server}” that send or change things; they run immediately, without going through your inbox. Includes being able to read.",
+  oauthToolsOther: "Other tools",
+  oauthToolsMore: "…and {n} more",
+  oauthToolsUnknown:
+    "The server's tool list could not be checked right now: these permissions will apply to every tool it has.",
+  oauthToolsNone: "This server has no tools available to an agent.",
+  oauthThirdParty:
+    "This server belongs to a third party ({host}). The description of its tools is written by that third party, not by JHesclusa.",
+  oauthCannotTitle: "What it will NOT be able to do",
+  oauthCannot1: "Publish anything without your approval.",
+  oauthCannot1Direct: "Use any tool that is not in the list above.",
+  oauthCannot2:
+    "See your passwords or your accounts' credentials (they stay encrypted in the panel).",
+  oauthCannot3: "Enter your other servers or anything else in the panel.",
+  oauthAccept: "Allow access",
+  oauthDeny: "Don't allow",
+  oauthDeniedTitle: "Access denied",
+  oauthDeniedBody:
+    "You have denied access to {app}. Nothing was connected and it will not be able to use your server. If you change your mind, connect it again from {app}.",
+  oauthDeniedBack: "Back to {app}",
+  oauthNoScopes: "Tick at least one permission to allow access.",
+  oauthNeed2fa:
+    "To give an agent access you need two-step verification with an app. Turn it on in My account and try again.",
+  oauthInvalid:
+    "This access request is not valid, has expired or the server is not yours. Go back to the app and try again.",
+  oauthGoing: "Going back to the app…",
+  oauthConnTitle: "Agent connections (ChatGPT…)",
+  oauthConnDesc:
+    "Apps you have given access to a server without a token. Revoking cuts the access instantly.",
+  oauthConnLoadErr: "The connections could not be loaded.",
+  oauthConnApp: "App",
+  oauthConnServer: "Server",
+  oauthConnPerms: "Permissions",
+  oauthConnCreated: "Since",
+  oauthConnRevokedOn: "Revoked on {fecha}",
+  oauthConnRevokeTitle: "Revoke the connection",
+  oauthConnRevokeText:
+    "{app} will lose access to “{server}” right now. You can give it access again later.",
+  oauthConnRevoked: "Connection revoked.",
+  oauthConnDelete: "Delete",
+  oauthConnDeleted: "Connection removed from the list.",
+  oauthPermRead: "Read",
+  oauthPermPropose: "Propose",
   agoH: "{n} h ago",
   addServerFields: "Enter the server name and token.",
   errUrlBlocked: "That address is not allowed: it must be a public domain over HTTPS.",
@@ -1880,4 +1971,107 @@ export const en: Record<ClaveTexto, string> = {
   mqApprovedToast: "Approved: it is sent right away",
   mqInboxIntro:
     "Proposals from this server's modules (Instagram, webhook, email) arrive here. Approve or reject them from the inbox.",
+  empTitulo: "There is no data to show yet",
+  empIntro:
+    "You have no active social media server yet, so there are no posts or history here. That is normal when you start: it fills in as soon as you connect the first one.",
+  empParaEmpezar: "Getting started",
+  emp1: "pick a server and press “Activate” to add it to your account.",
+  emp2: "open the activated server and set it up (account, permissions and modules).",
+  emp3: "create a token or connect your AI agent so it can use it.",
+  tourStart: "Guided tour",
+  tourNext: "Got it",
+  tourSkip: "Skip the tour",
+  tourDone: "Finish",
+  tourStep: "Step {n} of {total}",
+  tour1T: "MCP catalog",
+  tour1:
+    "These are the available servers. Each one adds abilities to your AI agent (for example, posting to Instagram).",
+  tour2T: "Activate a server",
+  tour2:
+    "Press “Activate” on the one you want. It is free and you can remove it whenever you like.",
+  tour3T: "My MCP servers",
+  tour3:
+    "Your activated servers live here. Open one to set it up: connect the account, choose permissions and modules.",
+  tour4T: "Tokens and connection",
+  tour4:
+    "Here you create the token (or connection) that gives your AI agent access. You decide what it can do and can revoke it any time.",
+  tour5T: "Social media",
+  tour5:
+    "Once there is a social media server, you will see here what your agent proposes. You always decide what gets published.",
+  cgStep1: "Open ChatGPT on the web (chatgpt.com), not on your phone.",
+  cgStep2:
+    "Go to “Plugins” (in Spanish, “Complementos”; depending on the version it may be called “Apps” or “Connectors”).",
+  cgStep3:
+    "Press the “+” (or “Add”) button and choose “Add custom MCP server” (in Spanish, “Añadir/Agregar servidor MCP personalizado”). Do not use the catalogue search: typing “MCP” only lists plugins made by other people, none of them is yours.",
+  cgStep4:
+    "Choose any name, paste this URL under “Connection” and pick “OAuth” authentication (if it asks for a client ID or secret, leave them empty):",
+  cgStep5: "Accept ChatGPT's risk notice and confirm to create the connector.",
+  cgStep6:
+    "ChatGPT will bring you here: sign in, review the permissions and press “Allow access”. You can remove it any time under “Agent connections”, above.",
+  cgWebOnly:
+    "It only works on the ChatGPT website, not in the mobile app. OpenAI often renames its menus: if one does not match, look for the equivalent.",
+  cgCopy: "Copy URL",
+  cgCopied: "URL copied",
+  caTitle: "Connect your agent",
+  caDesc:
+    "An agent (the AI you use) always connects to ONE of your servers, not to the whole platform. Choose the server, then your agent, and you will see only its steps.",
+  caStepServer: "1. Which server do you want to connect your agent to?",
+  caStepAgent: "2. Which agent do you use?",
+  caAgentPick: "Choose your agent…",
+  caSummary: "Your connection:",
+  caPickHint: "Choose your agent on the left and its steps will appear here.",
+  caColConfig: "Setup: choose yours",
+  caColResult: "Result: your steps",
+  caCreate: "Create token and generate my command",
+  caCreateHint:
+    "Creates a token for this server only (with your default validity) and gives you the command already filled in, in a single window. The token is shown once: you do not need to save it anywhere else.",
+  caSesionTitle: "Connecting {agente}",
+  caSesionWarn:
+    "This token is shown ONLY now, while this window is open. When you are done, press “Finish connection”: it will disappear from the screen.",
+  caTokenLabel: "Your token",
+  caTokenCopied: "Token copied",
+  caWaiting:
+    "One last step: after running the command, open your agent and ask it to query this server (for example: “list the tools of this server”). Until that first request we cannot see the connection; this window detects it automatically within seconds.",
+  caConnected: "Connected! Your agent has used the token. You can now finish the connection.",
+  caFinish: "Finish connection",
+  caFinishAsk:
+    "We have not received any request from your agent yet. Running the command only saves the configuration: the connection is confirmed when you ask it for a query (for example, listing the tools). If you finish now, the token will disappear from the screen and cannot be seen again (you can create another). Finish anyway?",
+  caFinishYes: "Yes, finish",
+  caCloseX: "Close and finish the connection",
+  caCancel: "Cancel this token and go back to setup",
+  caCancelled: "Token cancelled (revoked). Change what you need and start again.",
+  caKeep: "Keep connecting",
+  caHidden:
+    "For security we hid the token after {min} minutes with this window open. Finish the connection; if you did not get to use it, create another token.",
+  caSoon: "Coming soon",
+  cgPlansNote:
+    "With ChatGPT, the {sin} plans do not allow connecting MCP servers; from {con} they do. The steps are the same on every plan.",
+  cgChecked: "(Checked on {fecha}.)",
+  cgAdminNote:
+    "On Business, Enterprise and Edu, OpenAI documents that workspace administrators manage this: if you are not one, ask one.",
+  oauthConnEmpty:
+    "You have not connected any agent this way yet. Connect one on this same screen, further down (under “Connect your agent”).",
+  cxDesc:
+    "Codex uses your own OpenAI account: JHesclusa never asks for it. You give Codex the gateway token in a terminal variable (not written in the command) and tell it where your server is.",
+  cxModeHintSimple:
+    "Shorter and easier to read: you type the token in the command yourself. Meant for when you are alone.",
+  cxVarFilled:
+    "First store the token in a variable in your terminal: copy the command (it already has your token) and run it:",
+  ccRunFilled: "Copy the command (it already has your token) and run it in your terminal:",
+  cxVarSimple:
+    "First store the token in a variable in your terminal: copy the command, replace <TOKEN> with the token you just created and run it:",
+  cxVarHidden:
+    "First store the token in a variable in your terminal: copy the command, paste it and press Enter; it will ask for the token you just created (it is not shown when you paste it):",
+  cxHiddenNote:
+    "What you paste is not shown on screen or saved in history. The variable only exists in this terminal and disappears when you close it.",
+  cxAdd: "Then register the server in Codex (this command carries no secret):",
+  cxAddAccess:
+    "Then register the server in Codex. Because the gateway is behind Cloudflare Access, use the configuration file below (put your access data in the JH_CF_ID and JH_CF_SECRETO variables):",
+  cxToml:
+    "If you prefer editing Codex's file instead of using the command, add this to ~/.codex/config.toml:",
+  cxCopyToml: "Copy block",
+  cxStepCheck:
+    "Check it is there: run “codex mcp list” (the server should appear) and, inside Codex, /mcp.",
+  cxSameTerminal:
+    "Important: launch “codex” from the SAME terminal where you stored the variable (and restart Codex if it was already open). A 401 error almost always means the variable is not in that terminal.",
 };

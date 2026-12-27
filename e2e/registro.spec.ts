@@ -7,8 +7,8 @@ const CODIGO = "JAH-7K4Q-9M2X";
 /** Fills in the form with valid data; the code or the date can be changed. */
 async function rellenar(page: Page, extra: { codigo?: string; nacimiento?: string } = {}) {
   await page.getByLabel("Código de invitación").fill(extra.codigo ?? CODIGO);
-  await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-muy-larga");
-  await page.getByLabel("Repite la contraseña", { exact: true }).fill("una-clave-muy-larga");
+  await page.getByLabel("Contraseña", { exact: true }).fill("Una-clave-muy-larga-1");
+  await page.getByLabel("Repite la contraseña", { exact: true }).fill("Una-clave-muy-larga-1");
   await page
     .getByLabel("Fecha de nacimiento", { exact: true })
     .fill(extra.nacimiento ?? "1990-01-01");
@@ -31,6 +31,17 @@ test.describe("registro con invitación", () => {
     );
     // The token is no longer in the address bar (it does not stay in the history).
     await expect(page).toHaveURL(/\/register$/);
+  });
+
+  test("el «?» despliega las condiciones de la contraseña y las marca al escribir", async ({
+    page,
+  }) => {
+    await page.goto(ENLACE);
+    await page.getByRole("button", { name: "Ver qué debe cumplir la contraseña" }).click();
+    const regla = page.getByText(/Al menos una mayúscula/).first();
+    await expect(regla).toBeVisible();
+    await page.getByLabel("Contraseña", { exact: true }).fill("Una-clave-muy-larga-1");
+    await expect(page.getByText("cumple").first()).toBeAttached();
   });
 
   test("sin enlace de invitación se explica y no se puede completar", async ({ page }) => {

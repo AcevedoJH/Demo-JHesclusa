@@ -10,7 +10,6 @@
  */
 import { useState } from "react";
 import { Alerta } from "@/componentes/ui/Alerta";
-import { AreaTexto } from "@/componentes/ui/AreaTexto";
 import { Boton } from "@/componentes/ui/Boton";
 import { Etiqueta } from "@/componentes/ui/Etiqueta";
 import { Modal } from "@/componentes/ui/Modal";
@@ -20,10 +19,10 @@ import { useDatos } from "@/datos/fuente";
 import type { Publicacion } from "@/datos/tipos";
 import { claveDeError } from "@/i18n/errores";
 import { usePreferencias } from "@/i18n/proveedor";
-import { MAX_MOTIVO } from "@/lib/reglasPublicacion";
 import { formatearFechaHora } from "@/lib/zonaHoraria";
 import type { AlertaBandeja } from "./DetallePublicacion";
 import { InsigniaModulo } from "./InsigniaModulo";
+import { MotivoRechazo, useMotivoRechazo } from "./MotivoRechazo";
 import { useBandeja } from "./ProveedorBandeja";
 
 interface Props {
@@ -39,7 +38,7 @@ export function DetalleModulo({ publicacion: p, onAlerta, onReiniciar }: Props) 
   const { reemplazar, recargar } = useBandeja();
   const [ocupado, setOcupado] = useState(false);
   const [rechazando, setRechazando] = useState(false);
-  const [motivo, setMotivo] = useState("");
+  const rechazo = useMotivoRechazo();
   // The version seen on opening: if someone else changed something, the server answers with a conflict.
   const [versionBase] = useState(p.version);
   const d = p.datosModulo ?? {};
@@ -73,9 +72,10 @@ export function DetalleModulo({ publicacion: p, onAlerta, onReiniciar }: Props) 
 
   const rechazar = () =>
     ejecutar(async () => {
-      if (!motivo.trim()) return avisar(t("reasonReq"));
-      const rechazada = await datos.bandeja.rechazar(p.id, versionBase, motivo);
+      if (!rechazo.motivo) return avisar(t("reasonReq"));
+      const rechazada = await datos.bandeja.rechazar(p.id, versionBase, rechazo.motivo);
       setRechazando(false);
+      rechazo.reiniciar();
       reemplazar(rechazada);
       onReiniciar();
       avisar(t("rejectedToast"));
@@ -161,13 +161,7 @@ export function DetalleModulo({ publicacion: p, onAlerta, onReiniciar }: Props) 
 
       <Modal abierto={rechazando} titulo={t("rjTitle")} onCerrar={() => setRechazando(false)}>
         <p className="muted small">{t("rjText")}</p>
-        <AreaTexto
-          etiqueta={t("rjLabel")}
-          maxLength={MAX_MOTIVO}
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          style={{ minHeight: 90 }}
-        />
+        <MotivoRechazo estado={rechazo} />
         <div className="actions" style={{ border: 0, marginTop: 12 }}>
           <Boton onClick={() => setRechazando(false)}>{t("cancel")}</Boton>
           <Boton variante="danger" alFinal onClick={rechazar} disabled={ocupado}>

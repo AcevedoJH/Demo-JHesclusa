@@ -17,11 +17,11 @@ import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
 import { Preferencias } from "@/componentes/estructura/Preferencias";
 import { useDatos } from "@/datos/fuente";
+import { errorDeClave } from "@/lib/validaciones";
+import { AyudaClave } from "@/componentes/ui/AyudaClave";
 import { claveDeError } from "@/i18n/errores";
 import type { ClaveTexto } from "@/i18n/es";
 import { useTexto } from "@/i18n/proveedor";
-
-const MINIMO = 12;
 
 export function RestablecerClave() {
   const t = useTexto();
@@ -44,10 +44,10 @@ export function RestablecerClave() {
     evento.preventDefault();
     if (!token) return;
     setError(null);
-    if (clave.length < MINIMO || clave.length > 128 || clave !== clave2) {
-      setError("resetErrFields");
-      return;
-    }
+    // It says what fails (length first; then, that they do not match).
+    const errClave = errorDeClave(clave);
+    if (errClave) return setError(errClave);
+    if (clave !== clave2) return setError("resetErrMatch");
     setEnviando(true);
     try {
       setResultado((await datos.acceso.restablecerClave(token, clave, mantener)) ? "ok" : "mal");
@@ -74,7 +74,7 @@ export function RestablecerClave() {
                 autoComplete="new-password"
                 value={clave}
                 onChange={(e) => setClave(e.target.value)}
-                ayuda={t("regPwHint")}
+                ayuda={<AyudaClave clave={clave} />}
               />
               <Campo
                 etiqueta={t("regPw2")}

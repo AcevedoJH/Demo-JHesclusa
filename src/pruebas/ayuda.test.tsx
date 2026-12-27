@@ -117,10 +117,10 @@ describe("pantalla Ayuda", () => {
     const usuario = userEvent.setup();
     renderizar("normal");
     await usuario.type(await screen.findByLabelText("Buscar en la ayuda"), "anthropic");
-    expect(titulos()).toEqual(["Conectar Claude Code"]);
-    const boton = screen.getByRole("button", { name: /Conectar Claude Code/ });
+    expect(titulos()).toEqual(["Conectar tu agente (Claude Code y Codex)"]);
+    const boton = screen.getByRole("button", { name: /Conectar tu agente/ });
     expect(boton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(/nunca te pide ni guarda claves de Anthropic/)).toBeVisible();
+    expect(screen.getByText(/nunca te pide ni guarda esas credenciales/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Ir a «Tokens y conexión»" })).toHaveAttribute(
       "href",
       "/settings/tokens",

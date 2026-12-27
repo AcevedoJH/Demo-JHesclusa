@@ -28,8 +28,8 @@ export const ETIQUETAS_PORTADA = {
       /** Tutorial under /aprender that the card links to ("More information"). */
       tutorial: "conectar-claude-code",
       texto: {
-        es: "Creas un token de acceso y tu agente (por ejemplo, Claude Code) usa tus servidores a través de JHesclusa. Tus claves de Anthropic nunca pasan por aquí.",
-        en: "You create an access token and your agent (for example, Claude Code) uses your servers through JHesclusa. Your Anthropic keys never go through it.",
+        es: "Eliges servidor y agente (Claude Code o Codex) y un asistente crea el token y te da el comando listo; tu agente usa tus servidores a través de JHesclusa. Tus claves de Anthropic u OpenAI nunca pasan por aquí.",
+        en: "You pick a server and an agent (Claude Code or Codex) and an assistant creates the token and gives you the command ready to run; your agent uses your servers through JHesclusa. Your Anthropic or OpenAI keys never go through it.",
       },
     },
     {
@@ -198,12 +198,20 @@ export const ETIQUETAS_PORTADA = {
           en: "Revocable access tokens",
         },
         {
-          es: "Conectar Claude Code (Linux, macOS y Windows), con opción de secretos ocultos",
-          en: "Connect Claude Code (Linux, macOS and Windows), with a hidden-secrets option",
+          es: "Asistente «Conecta a tu agente»: Claude Code (Linux, macOS y Windows) y Codex, con token propio por conexión y opción de secretos ocultos",
+          en: "“Connect your agent” assistant: Claude Code (Linux, macOS and Windows) and Codex, with its own token per connection and a hidden-secrets option",
+        },
+        {
+          es: "ChatGPT (plan Plus o superior) por OAuth: pantalla de consentimiento por servidor, modo solo lectura y conexiones que puedes revocar y borrar; probado de principio a fin con una cuenta Plus",
+          en: "ChatGPT (Plus plan or above) through OAuth: a per-server consent screen, a read-only mode and connections you can revoke and delete; tested end to end with a Plus account",
         },
         {
           es: "Avisos al móvil por Telegram o ntfy",
           en: "Phone notices through Telegram or ntfy",
+        },
+        {
+          es: "Instalable en el móvil como app, desde el navegador (icono propio y pantalla completa)",
+          en: "Installable on your phone as an app, from the browser (its own icon and full screen)",
         },
       ],
     },
@@ -215,6 +223,14 @@ export const ETIQUETAS_PORTADA = {
         {
           es: "Publicación programada en Instagram",
           en: "Scheduled publishing to Instagram",
+        },
+        {
+          es: "Miniatura de cada publicación en la lista, también de los vídeos (primer fotograma)",
+          en: "A thumbnail for every post in the list, videos included (first frame)",
+        },
+        {
+          es: "Rechazar con motivos predefinidos (o escribiendo el tuyo): no hace falta teclear lo mismo cada vez",
+          en: "Reject with ready-made reasons (or write your own): no need to retype the same thing each time",
         },
         {
           es: "Historial y papelera",
@@ -246,6 +262,10 @@ export const ETIQUETAS_PORTADA = {
         {
           es: "Perfil con nombre de usuario y avatar, y cierre de sesión por inactividad opcional",
           en: "Profile with a username and avatar, and optional sign-out after inactivity",
+        },
+        {
+          es: "Contraseña exigente (12 caracteres o más, con mayúscula, minúscula, número y símbolo) con ayuda en pantalla",
+          en: "Strong password (12+ characters with uppercase, lowercase, number and symbol) with on-screen help",
         },
         {
           es: "Tokens con caducidad y elección de qué sesiones se cierran al cambiar la contraseña",
@@ -282,8 +302,8 @@ export const ETIQUETAS_PORTADA = {
     },
     {
       id: "invitacion",
-      estado: "preparacion",
-      titulo: { es: "Apertura por invitación", en: "Opening by invitation" },
+      estado: "hoy",
+      titulo: { es: "Beta cerrada por invitación", en: "Closed beta by invitation" },
       items: [
         {
           es: "Acceso por invitación (beta cerrada)",
@@ -294,8 +314,8 @@ export const ETIQUETAS_PORTADA = {
           en: "Notices and invitations by email",
         },
         {
-          es: "Administradores delegados con permisos acotados",
-          en: "Delegated administrators with limited permissions",
+          es: "Invitaciones que caducan y administradores delegados con permisos acotados y con caducidad (el titular siempre queda oculto para ellos)",
+          en: "Invitations that expire and delegated administrators with limited, expiring permissions (the owner always stays hidden from them)",
         },
       ],
     },
@@ -369,8 +389,8 @@ export const ETIQUETAS_PORTADA = {
       titulo: { es: "Más agentes", en: "More agents" },
       items: [
         {
-          es: "Conectar otros agentes además de Claude Code, uno a uno: primero el más fácil de conectar, y el siguiente solo cuando el anterior esté probado",
-          en: "Connect other agents besides Claude Code, one at a time: the easiest one first, and the next only once the previous one is tested",
+          es: "Conectar otros agentes además de Claude Code, Codex y ChatGPT, uno a uno: el siguiente solo cuando el anterior esté probado (Claude.ai, Claude Desktop, Gemini CLI y Antigravity figuran como «próximamente»)",
+          en: "Connect other agents besides Claude Code, Codex and ChatGPT, one at a time: the next only once the previous one is tested (Claude.ai, Claude Desktop, Gemini CLI and Antigravity are listed as “coming soon”)",
         },
         {
           es: "La apertura al público llegará cuando se pueda elegir entre varios agentes",
@@ -596,8 +616,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Con qué agentes funciona", en: "Which agents it works with" },
         texto: {
-          es: "Hoy, la conexión guiada está pensada para **Claude Code** (Linux, macOS y Windows). JHesclusa usa el estándar MCP, así que en principio otros agentes podrán conectarse, pero se irán añadiendo **poco a poco**: primero el más fácil de conectar, y el siguiente cuando el anterior esté probado a fondo (experiencia de uso, seguridad y base legal). No hay fechas. El registro seguirá siendo por invitación hasta que se pueda elegir entre varios agentes.",
-          en: "Today, the guided connection is built for **Claude Code** (Linux, macOS and Windows). JHesclusa uses the MCP standard, so other agents should be able to connect in principle, but they will be added **step by step**: the easiest one to connect first, and the next one once the previous one is thoroughly tested (user experience, security and legal basis). There are no dates. Registration will stay by invitation until you can choose between several agents.",
+          es: "Hoy, la conexión guiada funciona con **Claude Code** (Linux, macOS y Windows) y con **Codex**; **ChatGPT** (desde el plan Plus, por OAuth) ya está activado y probado con una cuenta Plus; el resto de planes de ChatGPT con servidores MCP no se ha probado. JHesclusa usa el estándar MCP, así que otros agentes podrán conectarse, pero se irán añadiendo **poco a poco**: el siguiente cuando el anterior esté probado a fondo (experiencia de uso, seguridad y base legal). No hay fechas. El registro seguirá siendo por invitación.",
+          en: "Today, the guided connection works with **Claude Code** (Linux, macOS and Windows) and **Codex**; **ChatGPT** (from the Plus plan, through OAuth) is already switched on and tested with a Plus account; the other ChatGPT plans with MCP servers have not been tested. JHesclusa uses the MCP standard, so other agents will be able to connect, but they will be added **step by step**: the next one once the previous one is thoroughly tested (user experience, security and legal basis). There are no dates. Registration will stay by invitation.",
         },
       },
       {
@@ -940,8 +960,8 @@ export const DOCUMENTACION: readonly PaginaDocumentacion[] = [
       {
         titulo: { es: "Cómo se conecta un agente", en: "How an agent connects" },
         texto: {
-          es: "Tu agente, como Claude Code, usa su propia cuenta y su propia clave de Anthropic: JHesclusa nunca te pide ni guarda claves de Anthropic. Lo único que le das es un token de gateway, que le permite hablar con tus servidores a través del panel.",
-          en: "Your agent, such as Claude Code, uses its own account and its own Anthropic key: JHesclusa never asks for or stores Anthropic keys. The only thing you give it is a gateway token, which lets it talk to your servers through the panel.",
+          es: "Tu agente (Claude Code, Codex…) usa su propia cuenta: JHesclusa nunca te pide ni guarda claves de Anthropic ni de OpenAI. Lo único que le das es un token de gateway, que le permite hablar con tus servidores a través del panel; el asistente «Conecta a tu agente» lo crea solo para el servidor elegido y lo muestra una vez. ChatGPT usa otra vía (OAuth): apruebas el acceso en una pantalla de JHesclusa, eliges si solo puede leer o también proponer, y puedes quitarlo cuando quieras.",
+          en: "Your agent (Claude Code, Codex…) uses its own account: JHesclusa never asks for or stores Anthropic or OpenAI keys. The only thing you give it is a gateway token, which lets it talk to your servers through the panel; the “Connect your agent” assistant creates it just for the chosen server and shows it once. ChatGPT uses another route (OAuth): you approve access on a JHesclusa screen, choose whether it can only read or also propose, and can remove it whenever you like.",
         },
       },
       {

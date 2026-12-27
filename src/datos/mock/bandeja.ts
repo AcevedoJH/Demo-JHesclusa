@@ -85,6 +85,7 @@ export function crearFuenteBandejaMock(opciones: OpcionesBandejaMock = {}): Fuen
       servidor: SERVIDOR,
       servidorId: SERVIDOR_ID,
       medio: { tipo: "REELS", url: "https://cdn.ejemplo.com/media/j-7c11.mp4" },
+      enFeed: true,
       comprobacionMedio: comprobacionOk(
         {
           width: 1080,

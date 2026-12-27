@@ -134,7 +134,7 @@ test.describe("bandeja", () => {
     const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
     await modal.getByRole("button", { name: "Rechazar" }).click();
     await expect(page.getByText("El motivo es obligatorio")).toBeVisible();
-    await modal.getByLabel(/Motivo/).fill("Falta el logotipo");
+    await modal.getByLabel(/Comentario/).fill("Falta el logotipo");
     await modal.getByRole("button", { name: "Rechazar" }).click();
     await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
     await page.getByRole("tab", { name: "Todas" }).click();
@@ -147,7 +147,7 @@ test.describe("bandeja", () => {
   }) => {
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
-    await modal.getByLabel(/Motivo/).fill("Caducada");
+    await modal.getByLabel(/Comentario/).fill("Caducada");
     await modal.getByRole("button", { name: "Rechazar" }).click();
     await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
     await page.getByRole("tab", { name: "Rechazadas" }).click();
@@ -167,7 +167,7 @@ test.describe("bandeja", () => {
   }) => {
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Rechazar publicación" });
-    await modal.getByLabel(/Motivo/).fill("Me equivoqué");
+    await modal.getByLabel(/Comentario/).fill("Me equivoqué");
     await modal.getByRole("button", { name: "Rechazar" }).click();
     await expect(page.getByText(/Rechazada\. El agente verá el motivo/)).toBeVisible();
 

@@ -56,7 +56,7 @@ describe("PUT /me/profile", () => {
     expect((await c.pedir("GET /me")).cuerpo.avatar).toBe("p08");
     expect((await c.pedir("PUT /me/profile", { avatar: null })).status).toBe(204);
     expect((await c.pedir("GET /me")).cuerpo.avatar).toBeNull();
-    for (const raro of ["x9", "f1", "", "../etc/passwd", "<svg>", "jh9"]) {
+    for (const raro of ["x9", "f1", "", "../etc/passwd", "<svg>", "jh99"]) {
       expect((await c.pedir("PUT /me/profile", { avatar: raro })).status).toBe(422);
     }
   });

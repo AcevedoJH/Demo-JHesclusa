@@ -1,14 +1,16 @@
 "use client";
 
-/** Settings → Tokens and connection: gateway tokens and how to connect Claude Code. */
-import { ConectarClaudeCode } from "./ConectarClaudeCode";
+/** Settings → Tokens and connection: gateway tokens and how to connect your agent (Claude Code, ChatGPT…). */
+import { ConectarAgente } from "./ConectarAgente";
+import { ConexionesOauth } from "./ConexionesOauth";
 import { TokensGateway } from "./TokensGateway";
 
 export function PaginaTokens() {
   return (
     <section>
       <TokensGateway />
-      <ConectarClaudeCode />
+      <ConexionesOauth />
+      <ConectarAgente />
     </section>
   );
 }

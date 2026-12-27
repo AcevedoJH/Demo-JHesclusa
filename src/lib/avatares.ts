@@ -182,8 +182,12 @@ const FICHAS: Ficha[] = [
   },
 ];
 
-/** Avatars with the brand image (the JHesclusa robot); the files are in `public/avatares/`. More colours later. */
-const IMAGENES = ["jh1", "jh2", "jh3"];
+/**
+ * Avatars with the brand image (the JHesclusa mascot); the files are in `public/avatares/`.
+ * jh1–jh3: the first three; jh4–jh17: the mascot "family", each with its own colour and gesture.
+ * Square 192 px images that the CSS crops into a circle.
+ */
+const IMAGENES = Array.from({ length: 17 }, (_, i) => `jh${i + 1}`);
 
 export const AVATARES: { id: string; grupo: GrupoAvatar }[] = [
   ...FICHAS.map((f) => ({ id: f.id, grupo: f.grupo as GrupoAvatar })),

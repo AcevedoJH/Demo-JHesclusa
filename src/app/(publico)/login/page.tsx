@@ -14,6 +14,7 @@ import { Campo } from "@/componentes/ui/Campo";
 import { Tarjeta } from "@/componentes/ui/Tarjeta";
 import { useAviso } from "@/componentes/ui/Avisos";
 import { destinoTrasLogin } from "@/lib/volver";
+import { destinoReanudarOauth } from "@/lib/oauthRetorno";
 import { AccesoSocial } from "@/componentes/estructura/AccesoSocial";
 import { Marca } from "@/componentes/estructura/Marca";
 import { PieLegal } from "@/componentes/estructura/PieLegal";
@@ -40,6 +41,15 @@ export default function PaginaLogin() {
   const avisar = useAviso();
   const router = useRouter();
   const { sesion, iniciar, completarDosFactores } = useSesion();
+  /**
+   * Where to go after signing in. If you came from an application asking for access (ChatGPT…), that request is resumed: the
+   * server then leads to `/consent`. It is an address of OUR server, so it is a full navigation.
+   */
+  const salirDelAcceso = useCallback(() => {
+    const oauth = destinoReanudarOauth(window.location.search);
+    if (oauth) window.location.assign(oauth);
+    else router.push(destinoTrasLogin());
+  }, [router]);
   const datos = useDatos();
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -86,7 +96,10 @@ export default function PaginaLogin() {
 
   // If a session is already open, seeing sign-in makes no sense: it goes straight to the inbox.
   useEffect(() => {
-    if (sesion.estado === "autenticado") router.replace(destinoTrasLogin());
+    if (sesion.estado !== "autenticado") return;
+    const oauth = destinoReanudarOauth(window.location.search);
+    if (oauth) window.location.assign(oauth);
+    else router.replace(destinoTrasLogin());
   }, [sesion.estado, router]);
 
   /** Shows the reason for the failure; with "too many attempts" it says how long to wait. */
@@ -113,7 +126,7 @@ export default function PaginaLogin() {
     setEnviando(true);
     try {
       const r = await iniciar(correo, clave);
-      if (r.tipo === "ok") router.push(destinoTrasLogin());
+      if (r.tipo === "ok") salirDelAcceso();
       else if (r.tipo === "dos_factores") {
         setPideCodigo(true);
         setPorCorreo(r.metodo === "email");
@@ -140,7 +153,7 @@ export default function PaginaLogin() {
             ? { recuperacion: codigo.trim() }
             : { codigo: codigo.trim() },
       );
-      if (correcto) router.push(destinoTrasLogin());
+      if (correcto) salirDelAcceso();
       else setError("login2faError");
     } catch (err) {
       alFallar(err);

@@ -761,6 +761,15 @@ tr:last-child td {
   object-fit: contain;
   background: #000;
 }
+/* Notice when the video does not load: under the type name, small and without a heavy shadow. */
+.ig-media-nota {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular, 400);
+  padding: 0 12px;
+  text-align: center;
+}
 .ig-cap-caja {
   position: relative;
 }
@@ -1367,6 +1376,8 @@ tr:last-child td {
   cursor: pointer;
 }
 .cc-comando {
+  /* All command boxes measure the same (the width of the "Connect your agent" column): uniform. */
+  width: 100%;
   margin-top: 8px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
@@ -1753,4 +1764,241 @@ html[data-density="compact"] td {
   .srv-solo-estrecho {
     display: inline-block;
   }
+}
+
+/* Password help ("?" that unfolds the conditions under the field). */
+.clave-ayuda-boton {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.clave-ayuda-boton[aria-expanded="true"],
+.clave-ayuda-boton:hover {
+  background: var(--info-bg);
+}
+.clave-ayuda-boton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.clave-reglas {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2, transparent);
+}
+.clave-lista {
+  display: block;
+  margin: 4px 0 8px;
+}
+.clave-regla {
+  display: block;
+}
+.clave-regla.cumple {
+  color: var(--ok, inherit);
+}
+.clave-marca {
+  display: inline-block;
+  width: 1.4em;
+  font-weight: 700;
+}
+.clave-nota {
+  display: block;
+  color: var(--muted);
+}
+
+/* "Start here" guide of the empty screens and guided tour. */
+.empezar-pasos {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 6px;
+}
+.recorrido-marco {
+  position: fixed;
+  z-index: 60;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.recorrido-tarjeta {
+  position: fixed;
+  z-index: 61;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+}
+
+/* "Connect your agent": the server and agent dropdowns are as wide as their longest option, not the whole screen. */
+.ca-campo {
+  max-width: 24rem;
+}
+/* "Connect your agent" in two columns: choices on the left, steps on the right (stacked on narrow screens). */
+.ca-rejilla {
+  display: grid;
+  grid-template-columns: 30rem minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 8px;
+}
+.ca-eleccion {
+  /* Stays in view while you go through the steps on the right. */
+  position: sticky;
+  top: 16px;
+}
+.ca-eleccion .ca-campo {
+  max-width: none;
+  margin-bottom: 12px;
+}
+.ca-resumen {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+@media (max-width: 1100px) {
+  .ca-eleccion {
+    position: static;
+  }
+  .ca-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+/* Titles of the two "Connect your agent" columns: Settings (what you choose) and Result (what you do). */
+.ca-titulo-col {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--accent);
+  font-size: var(--fs-md, 1rem);
+}
+.ca-crear {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+}
+.ca-crear p {
+  margin: 0 0 8px;
+}
+
+/* Selector with its own list (`ui/SelectorLista.tsx`): looks like a select; the list opens right below, inside the screen. */
+.sl {
+  position: relative;
+}
+.sl-boton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: inset 0 1px 2px rgba(20, 28, 45, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sl-boton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.sl-boton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-flecha {
+  color: var(--muted);
+}
+.sl-lista {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+.sl-opcion {
+  padding: 9px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.sl-opcion.activa {
+  background: var(--info-bg);
+}
+.sl-opcion[aria-selected="true"] {
+  font-weight: 600;
+}
+.sl-opcion.apagada {
+  color: var(--muted);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* "Connection session" buttons: wide = cancel left and finish right; mobile = finish on top and cancel below, full width. */
+.sesion-acciones {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .sesion-acciones {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  /* A LINE and plenty of space between "Finish" and "Cancel": so a finger does not hit one meaning the other. */
+  .sesion-cancelar {
+    margin-top: 28px;
+    position: relative;
+  }
+  .sesion-cancelar::before {
+    content: "";
+    position: absolute;
+    top: -14px;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+}
+/* "Cancel this token…": red text to tell it apart from "Finish" (it is an action that discards the token). */
+.sesion-cancelar {
+  color: var(--err);
+  border-color: var(--err);
 }

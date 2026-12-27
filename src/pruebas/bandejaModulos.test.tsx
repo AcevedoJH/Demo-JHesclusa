@@ -114,7 +114,7 @@ describe("Bandeja de un servidor multiuso", () => {
     await u.click(await screen.findByRole("button", { name: /pedido\.creado/ }));
     expect(await screen.findByText(/"id": 7/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Rechazar" }));
-    await u.type(await screen.findByLabelText(/Motivo/), "No lo esperaba");
+    await u.type(await screen.findByLabelText(/Comentario/), "No lo esperaba");
     await u.click(screen.getAllByRole("button", { name: "Rechazar" }).at(-1)!);
     await waitFor(() => expect(rechazar).toHaveBeenCalledWith("m-hook", 1, "No lo esperaba"));
   });
@@ -142,5 +142,50 @@ describe("EsquemaPost con módulos", () => {
     expect(p.texto).toBe("Hola");
     expect(p.datosModulo).toMatchObject({ para: ["a@b.es"], asunto: "Hola", numDestinatarios: 1 });
     expect(p.publicarEn).toBe(p.creadaEn);
+  });
+
+  it("traduce un Reel con su opción de feed; en una foto esa opción se ignora", () => {
+    const base = {
+      id: "r1",
+      status: "pending_approval",
+      version: 1,
+      created_at: "2026-12-10T10:00:00.000Z",
+      updated_at: "2026-12-10T10:00:00.000Z",
+    };
+    const reel = aPublicacion(
+      EsquemaPost.parse({
+        ...base,
+        request: {
+          media_type: "REELS",
+          media_url: "https://cdn.ejemplo.com/a.mp4",
+          share_to_feed: false,
+        },
+      }),
+    );
+    expect(reel.medio.tipo).toBe("REELS");
+    expect(reel.enFeed).toBe(false);
+    // `null` (the agent did not say) does not invent a value.
+    const sinDato = aPublicacion(
+      EsquemaPost.parse({
+        ...base,
+        request: {
+          media_type: "REELS",
+          media_url: "https://cdn.ejemplo.com/a.mp4",
+          share_to_feed: null,
+        },
+      }),
+    );
+    expect(sinDato.enFeed).toBeUndefined();
+    const foto = aPublicacion(
+      EsquemaPost.parse({
+        ...base,
+        request: {
+          media_type: "IMAGE",
+          media_url: "https://cdn.ejemplo.com/a.jpg",
+          share_to_feed: true,
+        },
+      }),
+    );
+    expect(foto.enFeed).toBeUndefined();
   });
 });

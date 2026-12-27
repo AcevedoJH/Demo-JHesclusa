@@ -98,9 +98,12 @@ export const es = {
   mediaImage: "Imagen",
   mediaReel: "▶ Reel",
   mediaStory: "Story",
+  mediaVideoFail: "No se pudo cargar el vídeo desde su URL.",
+  reelFeedYes: "Reel · también se mostrará en el feed del perfil",
+  reelFeedNo: "Reel · solo en la pestaña Reels, no en el feed",
   preview: "Vista previa",
   previewNote:
-    "Vista previa aproximada. La imagen se carga desde su URL en tu navegador; el panel no la guarda.",
+    "Vista previa aproximada. La imagen o el vídeo se cargan desde su URL en tu navegador; el panel no los guarda.",
   proposedBy: "Propuesta por <b>agente</b> · {when}",
   when_today: "hoy {t}",
   when_yesterday: "ayer {t}",
@@ -156,7 +159,21 @@ export const es = {
   rjTitle: "Rechazar publicación",
   rjText:
     "El motivo lo verá el agente (Claude Code) al consultar el estado, para que pueda proponer una corrección.",
-  rjLabel: "Motivo (obligatorio, máx. 500)",
+  rjLabel: "Comentario (máx. 500)",
+  rjWhy: "¿Por qué la rechazas?",
+  rjWhyPick: "Elige un motivo…",
+  rjHint:
+    "Elige un motivo o escribe el tuyo: con una de las dos cosas basta. Si eliges un motivo, el comentario es opcional (sirve para ampliarlo).",
+  rjR_quality: "Mala calidad de imagen o vídeo",
+  rjR_offBrand: "No encaja con la marca o el tema de la cuenta",
+  rjR_mismatch: "El texto no coincide con la imagen o el vídeo",
+  rjR_caption: "El texto tiene errores o hay que mejorarlo",
+  rjR_hashtags: "Hashtags excesivos o poco adecuados",
+  rjR_format: "Formato, proporción o duración inadecuados",
+  rjR_timing: "La fecha o la hora no son adecuadas",
+  rjR_duplicate: "Duplicada o demasiado parecida a otra",
+  rjR_sensitive: "Contenido inapropiado o sensible",
+  rjR_other: "Otro motivo (escríbelo en el comentario)",
   colPost: "Publicación",
   colServer: "Servidor",
   colStatus: "Estado",
@@ -234,11 +251,8 @@ export const es = {
   footMarks:
     "Instagram y Meta son marcas de Meta Platforms, Inc.; Claude y Claude Code son marcas de Anthropic, PBC. JHesclusa es un proyecto independiente y no está afiliado, patrocinado ni respaldado por ellas.",
   legalToast: "Enlazará a la página legal propia de JHesclusa (maqueta)",
-  ccTitle: "Conectar Claude Code",
   ccDesc:
     "Claude Code usa tu propia suscripción de Claude. JHesclusa nunca te pide una clave de API ni tus credenciales de Anthropic: solo emite el token de gateway de arriba.",
-  ccStep1: "Crea un token de gateway (arriba) y cópialo.",
-  ccStepConfig: "Configura tu comando según tu sistema y tus preferencias:",
   ccOsLabel: "Sistema operativo",
   ccOsLinux: "Linux",
   ccOsMac: "macOS",
@@ -269,8 +283,6 @@ export const es = {
   srvAddress: "Dirección para Claude Code",
   srvAddressHint:
     "Es la dirección de este servidor. «Copiar comando» te da el comando completo para conectarlo, con el sistema y el tipo que elegiste en «Tokens y conexión» (si no, el sencillo).",
-  ccPick: "Elige el servidor que quieres conectar a Claude Code:",
-  ccPickLabel: "Servidor a conectar",
   ccNoServers: "Todavía no tienes ningún servidor. Crea uno primero en «Servidores».",
   ccCopy: "Copiar comando",
   ccCopied: "Comando copiado",
@@ -288,7 +300,7 @@ export const es = {
   regInvite: "Código de invitación",
   regInvitePh: "JAH-XXXX-XXXX",
   regInviteHint: "Mientras el servicio no esté abierto, el registro es solo por invitación.",
-  regPwHint: "Mínimo 12 caracteres.",
+  regPwHint: "Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.",
   regPw2: "Repite la contraseña",
   regDob: "Fecha de nacimiento",
   regDobHint:
@@ -300,7 +312,7 @@ export const es = {
   regBack: "Volver a iniciar sesión",
   regVerify: "Te enviaremos un correo para verificar tu dirección antes de activar la cuenta.",
   regErrFields:
-    "Revisa los campos: correo, contraseñas (mínimo 12 caracteres, iguales) y fecha de nacimiento.",
+    "Revisa los campos: correo, contraseñas (mínimo 12 caracteres con mayúscula, minúscula, número y símbolo; iguales) y fecha de nacimiento.",
   regErrAge: "No es posible crear la cuenta: este servicio es solo para mayores de 18 años.",
   regErrChecks:
     "Debes marcar la declaración de mayoría de edad, la de identidad y la aceptación de los términos.",
@@ -335,7 +347,8 @@ export const es = {
   resetBad:
     "El enlace no es válido, ha caducado o ya se usó. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
   resetNoToken: "Falta el enlace del correo. Pide uno nuevo desde «¿Has olvidado tu contraseña?».",
-  resetErrFields: "La contraseña debe tener al menos 12 caracteres y las dos deben coincidir.",
+  resetErrFields:
+    "La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula, número y símbolo, y las dos deben coincidir.",
   regOk: "Cuenta creada. Revisa tu correo (y la carpeta de spam) para confirmar la dirección.",
   susTitle1: "Cuenta suspendida temporalmente",
   susTitle3: "Cuenta bloqueada",
@@ -1358,7 +1371,30 @@ export const es = {
   pwShowField: "Mostrar la contraseña",
   pwHideField: "Ocultar la contraseña",
   pwNew: "Contraseña nueva",
-  pwNewHint: "Mínimo 12 caracteres.",
+  pwNewHint: "Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.",
+  // Password help (unfolding "?") and specific notices of what fails.
+  pwHelpButton: "Ver qué debe cumplir la contraseña",
+  pwRulesRequired: "Tu contraseña debe tener",
+  pwRuleLength: "Al menos 12 caracteres.",
+  pwRuleUpper: "Al menos una mayúscula.",
+  pwRuleLower: "Al menos una minúscula.",
+  pwRuleDigit: "Al menos un número.",
+  pwRuleSymbol: "Al menos un símbolo (por ejemplo ! ? - _ . @ #).",
+  pwRuleOk: "cumple",
+  pwRuleMissing: "falta",
+  regErrEmail: "Escribe un correo válido (como nombre@ejemplo.com).",
+  pwErrShort: "La contraseña debe tener al menos 12 caracteres.",
+  pwErrLong: "La contraseña no puede tener más de 128 caracteres.",
+  pwErrUpper: "La contraseña debe tener al menos una mayúscula.",
+  pwErrLower: "La contraseña debe tener al menos una minúscula.",
+  pwErrSymbol: "La contraseña debe tener al menos un símbolo (por ejemplo ! ? - _ . @ #).",
+  pwErrSeveral:
+    "Revisa la contraseña: mínimo 12 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo.",
+  regErrPwMatch: "Las dos contraseñas no coinciden.",
+  regErrDob: "Indica tu fecha de nacimiento.",
+  regErrName: "Escribe tu nombre de usuario y tu nombre completo (mínimo 3 letras).",
+  resetErrMatch: "Las dos contraseñas no coinciden.",
+  errPwSame: "La contraseña nueva debe ser distinta de la actual.",
   pwChanged: "Contraseña cambiada. Tus sesiones siguen abiertas.",
   pwChangedRelogin:
     "Contraseña cambiada. Se han cerrado todas las sesiones: inicia sesión con la nueva.",
@@ -1375,7 +1411,8 @@ export const es = {
   pwKeepHint:
     "Marca la casilla solo si quieres mantenerlas. Si no, se cerrarán todas (también esta) y tendrás que iniciar sesión con la nueva contraseña.",
   errPwWrong: "La contraseña no es correcta.",
-  errPwShort: "La contraseña nueva debe tener al menos 12 caracteres y ser distinta de la actual.",
+  errPwShort: "La contraseña nueva no cumple lo exigido: revísala.",
+  pwErrDigit: "La contraseña debe tener al menos un número.",
   errEmailBad: "Escribe un correo válido y distinto del actual.",
   tfaTitle: "Activar la verificación en dos pasos",
   tfaStep1: "Escanea este código QR con tu aplicación de autenticación:",
@@ -1462,6 +1499,58 @@ export const es = {
   tokenDeleted: "Token borrado",
   copyToken: "Copiar token",
   tokenNameDefault: "Token {n}",
+  // Agent connections through OAuth (ChatGPT…): consent screen and list of connections.
+  oauthConsentTitle: "Dar acceso a {app}",
+  oauthConsentIntro:
+    "{app} ({domain}) pide acceso a tu servidor «{server}». Tú decides qué puede hacer; puedes quitárselo cuando quieras.",
+  oauthCanTitle: "Qué podrá hacer",
+  oauthScopeRead: "Leer: consultar información de «{server}» sin cambiar nada.",
+  oauthScopeProposeQueue:
+    "Proponer: dejar propuestas en tu bandeja de «{server}»; no se ejecutan hasta que las apruebes. Incluye poder leer.",
+  oauthScopeAct:
+    "Actuar: usar las herramientas de «{server}» que envían o cambian cosas, y se ejecutan al momento, sin pasar por tu bandeja. Incluye poder leer.",
+  oauthToolsOther: "Otras herramientas",
+  oauthToolsMore: "…y {n} más",
+  oauthToolsUnknown:
+    "Ahora mismo no se ha podido consultar la lista de herramientas del servidor: estos permisos valdrán para todas las que tenga.",
+  oauthToolsNone: "Este servidor no tiene herramientas disponibles para un agente.",
+  oauthThirdParty:
+    "Este servidor es de un tercero ({host}). La descripción de sus herramientas la escribe ese tercero, no JHesclusa.",
+  oauthCannotTitle: "Qué NO podrá hacer",
+  oauthCannot1: "Publicar nada sin que tú lo apruebes.",
+  oauthCannot1Direct: "Usar ninguna herramienta que no esté en la lista de arriba.",
+  oauthCannot2:
+    "Ver tus contraseñas ni las credenciales de tus cuentas (viven cifradas en el panel).",
+  oauthCannot3: "Entrar en tus otros servidores ni en nada más del panel.",
+  oauthAccept: "Permitir acceso",
+  oauthDeny: "No permitir",
+  oauthDeniedTitle: "Acceso denegado",
+  oauthDeniedBody:
+    "Has denegado el acceso a {app}. No se ha conectado nada y no podrá usar tu servidor. Si cambias de idea, vuelve a conectarlo desde {app}.",
+  oauthDeniedBack: "Volver a {app}",
+  oauthNoScopes: "Marca al menos un permiso para poder permitir el acceso.",
+  oauthNeed2fa:
+    "Para dar acceso a un agente necesitas la verificación en dos pasos con una aplicación. Actívala en Mi cuenta y vuelve a intentarlo.",
+  oauthInvalid:
+    "Esta petición de acceso no es válida, ha caducado o el servidor no es tuyo. Vuelve a la aplicación e inténtalo de nuevo.",
+  oauthGoing: "Volviendo a la aplicación…",
+  oauthConnTitle: "Conexiones de agentes (ChatGPT…)",
+  oauthConnDesc:
+    "Aplicaciones a las que has dado acceso a un servidor sin token. Revocar corta el acceso al instante.",
+  oauthConnLoadErr: "No se pudieron cargar las conexiones.",
+  oauthConnApp: "Aplicación",
+  oauthConnServer: "Servidor",
+  oauthConnPerms: "Permisos",
+  oauthConnCreated: "Desde",
+  oauthConnRevokedOn: "Revocada el {fecha}",
+  oauthConnRevokeTitle: "Revocar la conexión",
+  oauthConnRevokeText:
+    "{app} dejará de tener acceso a «{server}» ahora mismo. Podrás volver a darle acceso más tarde.",
+  oauthConnRevoked: "Conexión revocada.",
+  oauthConnDelete: "Borrar",
+  oauthConnDeleted: "Conexión borrada de la lista.",
+  oauthPermRead: "Leer",
+  oauthPermPropose: "Proponer",
   agoH: "hace {n} h",
   addServerFields: "Escribe el nombre y el token del servidor.",
   errUrlBlocked: "Esa dirección no está permitida: debe ser un dominio público con HTTPS.",
@@ -1893,6 +1982,108 @@ export const es = {
   mqApprovedToast: "Aprobada: se envía enseguida",
   mqInboxIntro:
     "Aquí llegan las propuestas de los módulos de este servidor (Instagram, webhook, correo). Se aprueban o rechazan desde la bandeja.",
+  empTitulo: "Todavía no hay datos que mostrar",
+  empIntro:
+    "Aún no tienes ningún servidor de redes sociales activo, así que aquí no hay publicaciones ni historial. Es normal al empezar: se rellenará en cuanto conectes el primero.",
+  empParaEmpezar: "Para empezar",
+  emp1: "elige un servidor y pulsa «Activar» para añadirlo a tu cuenta.",
+  emp2: "abre el servidor activado y configúralo (cuenta, permisos y módulos).",
+  emp3: "crea un token o conecta tu agente de IA para que pueda usarlo.",
+  tourStart: "Recorrido guiado",
+  tourNext: "Entendido",
+  tourSkip: "Saltar el recorrido",
+  tourDone: "Terminar",
+  tourStep: "Paso {n} de {total}",
+  tour1T: "Catálogo MCP",
+  tour1:
+    "Aquí están los servidores disponibles. Cada uno añade capacidades a tu agente de IA (por ejemplo, publicar en Instagram).",
+  tour2T: "Activa un servidor",
+  tour2: "Pulsa «Activar» en el que te interese. Es gratis y puedes quitarlo cuando quieras.",
+  tour3T: "Mis servidores MCP",
+  tour3:
+    "Tus servidores activados viven aquí. Ábrelo para configurarlo: conectar la cuenta, elegir permisos y módulos.",
+  tour4T: "Tokens y conexión",
+  tour4:
+    "Aquí creas el token (o la conexión) que da acceso a tu agente de IA. Tú decides qué puede hacer y puedes revocarlo cuando quieras.",
+  tour5T: "Redes sociales",
+  tour5:
+    "Cuando haya un servidor de redes sociales, aquí verás lo que tu agente proponga. Tú decides siempre qué se publica.",
+  cgStep1: "Abre ChatGPT en la web (chatgpt.com), no en el móvil.",
+  cgStep2:
+    "Entra en «Complementos» (en inglés, «Plugins»; según la versión puede llamarse «Apps» o «Conectores»).",
+  cgStep3:
+    "Pulsa el botón «+» (o «Añadir») y elige «Añadir servidor MCP personalizado» (según la traducción, «Agregar…»; en inglés, «Add custom MCP server»). No uses el buscador del catálogo: al escribir «MCP» solo salen complementos de otras personas, ninguno es el tuyo.",
+  cgStep4:
+    "Pon el nombre que quieras, pega esta URL en «Conexión» y elige la autenticación «OAuth» (si pide ID de cliente o secreto, déjalos vacíos):",
+  cgStep5: "Acepta el aviso de riesgo de ChatGPT y confirma para crear el conector.",
+  cgStep6:
+    "ChatGPT te traerá aquí: inicia sesión, revisa los permisos y pulsa «Permitir acceso». Podrás quitarlo cuando quieras en «Conexiones de agentes», más arriba.",
+  cgWebOnly:
+    "Solo funciona en la web de ChatGPT, no en la aplicación móvil. OpenAI cambia a menudo los nombres de los menús: si alguno no coincide, busca el equivalente.",
+  cgCopy: "Copiar URL",
+  cgCopied: "URL copiada",
+  caTitle: "Conecta a tu agente",
+  caDesc:
+    "Un agente (la IA que usas) se conecta siempre a UN servidor tuyo, no a toda la plataforma. Elige el servidor, luego tu agente, y te saldrán solo sus pasos.",
+  caStepServer: "1. ¿A qué servidor quieres conectar tu agente?",
+  caStepAgent: "2. ¿Qué agente usas?",
+  caAgentPick: "Elige tu agente…",
+  caSummary: "Tu conexión:",
+  caPickHint: "Elige tu agente a la izquierda y aquí te saldrán sus pasos.",
+  caColConfig: "Configuración: elige lo tuyo",
+  caColResult: "Resultado: tus pasos",
+  caCreate: "Crear token y generar mi comando",
+  caCreateHint:
+    "Crea un token solo para este servidor (con tu vigencia por defecto) y te da el comando ya relleno, en una sola ventana. El token se ve una vez: no hace falta guardarlo en ningún otro sitio.",
+  caSesionTitle: "Conectando {agente}",
+  caSesionWarn:
+    "Este token se ve SOLO ahora, mientras esta ventana esté abierta. Cuando termines, pulsa «Finalizar conexión»: desaparecerá de la pantalla.",
+  caTokenLabel: "Tu token",
+  caTokenCopied: "Token copiado",
+  caWaiting:
+    "Falta un último paso: tras lanzar el comando, abre tu agente y pídele que haga una consulta a este servidor (por ejemplo: «lista las herramientas de este servidor»). Hasta esa primera petición no podemos ver la conexión; esta ventana lo detecta sola en unos segundos.",
+  caConnected: "¡Conectado! Tu agente ya ha usado el token. Ya puedes finalizar la conexión.",
+  caFinish: "Finalizar conexión",
+  caFinishAsk:
+    "Aún no hemos recibido ninguna petición de tu agente. Lanzar el comando solo guarda la configuración: la conexión se confirma cuando le pides una consulta (por ejemplo, listar las herramientas). Si finalizas ahora, el token desaparecerá de la pantalla y no se podrá volver a ver (podrás crear otro). ¿Finalizar igualmente?",
+  caFinishYes: "Sí, finalizar",
+  caCloseX: "Cerrar y finalizar la conexión",
+  caCancel: "Cancelar este token y volver a configurar",
+  caCancelled: "Token cancelado (revocado). Cambia lo que necesites y vuelve a empezar.",
+  caKeep: "Seguir conectando",
+  caHidden:
+    "Por seguridad hemos ocultado el token tras {min} minutos con esta ventana abierta. Finaliza la conexión; si no llegaste a usarlo, crea otro token.",
+  caSoon: "Disponible próximamente",
+  cgPlansNote:
+    "Con ChatGPT los planes {sin} no permiten conectar servidores MCP; desde {con} sí. Los pasos son los mismos en todos los planes.",
+  cgChecked: "(Comprobado el {fecha}.)",
+  cgAdminNote:
+    "En Business, Enterprise y Edu, OpenAI documenta que lo gestionan los administradores del espacio de trabajo: si no lo eres, pídeselo a quien lo sea.",
+  oauthConnEmpty:
+    "Todavía no has conectado ningún agente por esta vía. Conéctalo en esta misma pantalla, más abajo (en «Conecta a tu agente»).",
+  cxDesc:
+    "Codex usa tu propia cuenta de OpenAI: JHesclusa nunca te la pide. A Codex le das el token de gateway en una variable de la terminal (no escrito en el comando) y le dices dónde está tu servidor.",
+  cxModeHintSimple:
+    "Más corto y fácil de leer: escribes tú el token en el comando. Pensado para cuando estás a solas.",
+  cxVarFilled:
+    "Primero guarda el token en una variable de tu terminal: copia el comando (ya lleva tu token) y ejecútalo:",
+  ccRunFilled: "Copia el comando (ya lleva tu token) y ejecútalo en tu terminal:",
+  cxVarSimple:
+    "Primero guarda el token en una variable de tu terminal: copia el comando, cambia <TOKEN> por el token que acabas de crear y ejecútalo:",
+  cxVarHidden:
+    "Primero guarda el token en una variable de tu terminal: copia el comando, pégalo y pulsa Intro; te pedirá el token que acabas de crear (no se ve al pegarlo):",
+  cxHiddenNote:
+    "Lo que pegues no se ve en pantalla ni queda en el historial. La variable solo existe en esta terminal y desaparece al cerrarla.",
+  cxAdd: "Después registra el servidor en Codex (este comando no lleva ningún secreto):",
+  cxAddAccess:
+    "Después registra el servidor en Codex. Como el gateway está detrás de Cloudflare Access, usa el archivo de configuración de abajo (añade tus datos de acceso en las variables JH_CF_ID y JH_CF_SECRETO):",
+  cxToml:
+    "Si prefieres editar el archivo de Codex en lugar de usar el comando, añade esto a ~/.codex/config.toml:",
+  cxCopyToml: "Copiar bloque",
+  cxStepCheck:
+    "Comprueba que está: ejecuta «codex mcp list» (debe salir el servidor) y, dentro de Codex, /mcp.",
+  cxSameTerminal:
+    "Importante: lanza «codex» desde la MISMA terminal donde guardaste la variable (y reinicia Codex si ya lo tenías abierto). Si da error 401, casi siempre es que la variable no está en esa terminal.",
 } as const;
 
 /** All valid text keys (Spanish defines them). */

@@ -9,7 +9,7 @@ const base: SolicitudRegistro = {
   tokenInvitacion: INVITACION_DEMO.token,
   codigo: INVITACION_DEMO.codigo,
   correo: INVITACION_DEMO.correo,
-  clave: "una-clave-muy-larga",
+  clave: "Una-clave-muy-larga-1",
   fechaNacimiento: "1990-01-01",
   declaraMayorEdad: true,
   aceptaTerminos: true,

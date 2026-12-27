@@ -49,7 +49,7 @@ test.describe("páginas legales", () => {
     await page.goto("/legal/aviso");
     await expect(page.getByText(/Javier Acevedo Herrera/)).toBeVisible();
     await expect(page.getByText(/NIF: 12345678Z/)).toBeVisible();
-    await expect(page.getByText(/Ejemplo, 47/)).toBeVisible();
+    await expect(page.getByText(/Calle Ejemplo, 1,/)).toBeVisible();
     await expect(page.getByText(/contacto@jhesclusa\.com/).first()).toBeVisible();
   });
 

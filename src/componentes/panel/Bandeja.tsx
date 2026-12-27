@@ -7,6 +7,8 @@
  */
 import { SelectorServidor } from "@/componentes/panel/SelectorServidor";
 import { ErrorCarga } from "@/componentes/ui/ErrorCarga";
+import { ErrorFuente } from "@/datos/errores";
+import { EmpezarAqui } from "./EmpezarAqui";
 import { claveDeError } from "@/i18n/errores";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Desplegable } from "@/componentes/ui/Desplegable";
@@ -216,6 +218,8 @@ export function Bandeja() {
       </p>
     );
   }
+  // With no server the API answers "does not exist": not a failure nor "under construction", it is an empty account.
+  if (error instanceof ErrorFuente && error.codigo === "no_existe") return <EmpezarAqui />;
   if (error) return <ErrorCarga mensaje="errLoad" error={error} onReintentar={recargar} />;
 
   const alertaVisible = alerta && seleccionada && alerta.paraId === seleccionada.id ? alerta : null;

@@ -28,7 +28,7 @@ function renderizar(fuente: FuenteDatos = crearFuenteDatosMock(0)) {
 
 async function enviarClave(usuario: ReturnType<typeof userEvent.setup>, correo: string) {
   await usuario.type(await screen.findByLabelText("Correo electrónico"), correo);
-  await usuario.type(screen.getByLabelText("Contraseña"), "una-clave-larga-1");
+  await usuario.type(screen.getByLabelText("Contraseña"), "Una-clave-larga-1");
   await usuario.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 }
 
@@ -59,6 +59,34 @@ describe("vuelta del proveedor (?social=)", () => {
     renderizar();
     await screen.findByLabelText("Correo electrónico");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("reanudar una petición OAuth (ChatGPT pide acceso y no había sesión)", () => {
+  it("tras entrar vuelve a pedir acceso con los parámetros originales, no a la bandeja", async () => {
+    const asignar = vi.fn();
+    const q =
+      "response_type=code&client_id=https%3A%2F%2Fchatgpt.com%2Fc.json&scope=mcp%3Aread&state=s&code_challenge=abc&code_challenge_method=S256&resource=http%3A%2F%2Fx%2Fmcp%2Fxx&sig=firma-caducada";
+    window.history.replaceState(null, "", `/login?${q}`);
+    // jsdom does not allow navigation: `location` is swapped ONLY during this test and restored afterwards.
+    const original = Object.getOwnPropertyDescriptor(window, "location")!;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, search: `?${q}`, assign: asignar },
+    });
+    try {
+      const usuario = userEvent.setup();
+      renderizar();
+      await enviarClave(usuario, "titular@ejemplo.com");
+      await vi.waitFor(() => expect(asignar).toHaveBeenCalled());
+    } finally {
+      Object.defineProperty(window, "location", original);
+    }
+    const destino = new URL(asignar.mock.calls[0]![0] as string, "http://x");
+    expect(destino.pathname).toBe("/api/auth/oauth2/authorize");
+    expect(destino.searchParams.get("client_id")).toBe("https://chatgpt.com/c.json");
+    expect(destino.searchParams.has("sig")).toBe(false);
+    expect(empujar).not.toHaveBeenCalled();
   });
 });
 

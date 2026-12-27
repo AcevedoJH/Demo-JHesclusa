@@ -7,6 +7,9 @@
  */
 import { createContext, useContext, type ReactNode } from "react";
 import type {
+  AlcanceOauth,
+  ConexionOauth,
+  ConsentimientoOauth,
   CuentasVinculadas,
   IdentidadSocial,
   ProveedorSocial,
@@ -331,6 +334,23 @@ export interface FuenteTokens {
   borrar(id: string): Promise<void>;
 }
 
+/** Connections of applications such as ChatGPT through OAuth. */
+export interface FuenteOauth {
+  /** What the application asks for (signed query carried by the `/consent?...` address). Errors: `no_existe` (someone else's or deleted server), `validacion`. */
+  ver(consulta: string): Promise<ConsentimientoOauth>;
+  /**
+   * Accepts (with the permissions left on) or denies. Returns the address to go back to (the application's).
+   * Errors: `prohibido` (2FA missing), `validacion`, `no_existe`.
+   */
+  decidir(consulta: string, aceptar: boolean, alcances?: AlcanceOauth[]): Promise<string>;
+  /** My connections; `activo: false` = the OAuth server is off (the section is hidden). */
+  conexiones(): Promise<{ activo: boolean; items: ConexionOauth[] }>;
+  /** Revokes: access is cut at once. */
+  revocar(id: string): Promise<void>;
+  /** Deletes an ALREADY revoked connection from the list (it does not prevent reconnecting). Errors: `estado` (still alive), `no_existe`. */
+  borrar(id: string): Promise<void>;
+}
+
 /** Catalogue of platform servers, by task sections. */
 export interface FuenteCatalogo {
   listar(): Promise<SeccionCatalogo[]>;
@@ -557,6 +577,7 @@ export interface FuenteDatos {
   bandeja: FuenteBandeja;
   servidores: FuenteServidores;
   tokens: FuenteTokens;
+  oauth: FuenteOauth;
   catalogo: FuenteCatalogo;
   usuarios: FuenteUsuarios;
   invitaciones: FuenteInvitaciones;

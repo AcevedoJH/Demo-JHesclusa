@@ -20,6 +20,7 @@ import { crearFuenteBandejaDenunciasMock } from "./bandejaDenuncias";
 import { crearFuenteInvitacionesMock } from "./invitaciones";
 import { crearFuenteModeracionMock } from "./moderacion";
 import { crearFuenteServidoresMock } from "./servidores";
+import { crearFuenteOauthMock } from "./oauth";
 import { crearFuenteTokensMock } from "./tokens";
 import { crearFuenteUsuariosMock } from "./usuarios";
 import { CODIGO_2FA_DEMO } from "./cuenta";
@@ -294,6 +295,7 @@ export function crearFuenteDatosMock(
       multiuso: opciones.multiuso ?? false,
     }),
     tokens: crearFuenteTokensMock({ latenciaMs }),
+    oauth: crearFuenteOauthMock({ latenciaMs }),
     catalogo: crearFuenteCatalogoMock(latenciaMs),
     usuarios: crearFuenteUsuariosMock({ latenciaMs }),
     invitaciones: crearFuenteInvitacionesMock({ latenciaMs }),

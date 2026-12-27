@@ -27,7 +27,10 @@ test.describe("portada", () => {
     await page.getByRole("main").getByRole("link", { name: "Qué es JHesclusa" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Qué es JHesclusa" })).toBeVisible();
     await page.goto("/aprender");
-    await page.getByRole("main").getByRole("link", { name: "Conectar Claude Code" }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Conectar tu agente (Claude Code y Codex)" })
+      .click();
     await expect(page).toHaveURL(/\/aprender\/conectar-claude-code$/);
   });
 
@@ -265,7 +268,8 @@ test.describe("portada", () => {
     await irA(0);
     const inicio = await estado();
     expect(inicio.visibles).toBeGreaterThanOrEqual(3);
-    expect(inicio.puntos0.every((o) => o === 0)).toBe(true);
+    // "Not opened yet" with some slack: one pixel of difference when measuring the page must not break the test.
+    expect(inicio.puntos0.every((o) => o < 0.05)).toBe(true);
     expect(inicio.soga).toBeGreaterThan(300);
 
     // Pinned: between two scrolls inside the track the scene does not move and the first card opens its points.
