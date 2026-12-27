@@ -22,7 +22,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # PUBLIC address of the Forms Worker. `NEXT_PUBLIC_*` is fixed at BUILD time: it is not a secret, but to
 # change it the image must be rebuilt (or pass `--build-arg NEXT_PUBLIC_FORMS_URL=…`).
-ARG NEXT_PUBLIC_FORMS_URL=https://form-jhesclusa.acevedojavier.dev
+ARG NEXT_PUBLIC_FORMS_URL=https://forms.jhesclusa.com
 ENV NEXT_PUBLIC_FORMS_URL=$NEXT_PUBLIC_FORMS_URL
 # Builds with NEXT_PUBLIC_FUENTE_DATOS=http and fails if the bundle contains the sample source.
 RUN npm run check:sin-mock

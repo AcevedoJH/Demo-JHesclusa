@@ -3,7 +3,7 @@
 **Tu agente propone. Tú decides.** Panel que conecta un agente de IA (p. ej. Claude Code) con tus herramientas mediante
 servidores [MCP](https://modelcontextprotocol.io), con **aprobación humana antes de publicar o enviar nada**.
 
-- **Aplicación real:** <https://jhesclusa.acevedojavier.dev>
+- **Aplicación real:** <https://jhesclusa.com>
 - **Uso real:** publica en Instagram [@recuperafit](https://www.instagram.com/recuperafit/): el agente propone la
   publicación, queda en la bandeja y una persona la revisa y aprueba.
 - **Hecho con Claude Code:** yo diseñé el producto y decidí y revisé cada cambio; Claude Code escribió la mayor parte
@@ -24,3 +24,8 @@ Para reiniciar la demo, páralo y borra `.demo-data/`. Solo arranca en `localhos
 
 Más detalle (en inglés): [`README.md`](README.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SECURITY.md`](SECURITY.md),
 [`GLOSSARY.md`](GLOSSARY.md). Los identificadores del código están en español; el glosario los traduce.
+
+## Derechos
+
+© 2026 Javier Acevedo. Todos los derechos reservados. Puedes leer el código y ejecutarlo en local para evaluarlo; ver
+[`LICENSE`](LICENSE).

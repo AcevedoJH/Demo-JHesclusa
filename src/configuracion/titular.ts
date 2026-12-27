@@ -10,5 +10,5 @@ export const TITULAR = {
   nif: "12345678Z",
   municipio: "Ciudad Ejemplo",
   direccion: "Calle Ejemplo, 1, 00000 Ciudad Ejemplo, España",
-  correoContacto: "contacto@acevedojavier.dev",
+  correoContacto: "contacto@jhesclusa.com",
 } as const;

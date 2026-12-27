@@ -6,7 +6,7 @@ A control panel that connects an AI agent (Claude Code, for example) to your too
 
 > 🇪🇸 Resumen en español al final de este documento y en [`README.es.md`](README.es.md).
 
-- **Live application:** <https://jhesclusa.acevedojavier.dev> (public site and legal pages; the panel itself is invitation-only).
+- **Live application:** <https://jhesclusa.com> (public site and legal pages; the panel, at `app.jhesclusa.com`, is invitation-only).
 - **Real-world use:** the first connected server publishes to the Instagram account
   [**@recuperafit**](https://www.instagram.com/recuperafit/): the agent proposes a post, it waits in the approval inbox,
   and a person reviews and approves it before it goes out.
@@ -90,6 +90,11 @@ Zod · Vitest · Playwright. Almost no runtime dependencies on purpose (see [`AR
 | `npm run e2e`                 | Browser tests (Playwright, system Chrome)                                    |
 | `npm run check:sin-mock`      | Production build against the real API; fails if sample data is in the bundle |
 | `npm run format`              | Prettier                                                                     |
+
+## Rights
+
+© 2026 Javier Acevedo. All rights reserved. You can read the code and run it locally to evaluate it; see
+[`LICENSE`](LICENSE).
 
 ## A note on language
 

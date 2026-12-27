@@ -618,7 +618,7 @@ describe("Tokens y conexión: tokens de gateway", () => {
     expect(nombres.length).toBeGreaterThan(0);
     // Without `<SLUG>` or anything to type except the token: the address is the chosen server's.
     const comando = await screen.findByText(/claude mcp add/);
-    expect(comando).toHaveTextContent(/jhesclusa\.acevedojavier\.dev\/mcp\/[a-z0-9-]+ /);
+    expect(comando).toHaveTextContent(/app\.jhesclusa\.com\/mcp\/[a-z0-9-]+ /);
     expect(comando.textContent ?? "").not.toContain("<SLUG>");
     expect(screen.queryByText(/URL del gateway/)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Copiar comando" }));

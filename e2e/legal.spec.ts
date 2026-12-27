@@ -50,7 +50,7 @@ test.describe("páginas legales", () => {
     await expect(page.getByText(/Javier Acevedo Herrera/)).toBeVisible();
     await expect(page.getByText(/NIF: 12345678Z/)).toBeVisible();
     await expect(page.getByText(/Ejemplo, 47/)).toBeVisible();
-    await expect(page.getByText(/contacto@acevedojavier\.dev/).first()).toBeVisible();
+    await expect(page.getByText(/contacto@jhesclusa\.com/).first()).toBeVisible();
   });
 
   test("cambia de idioma y se mantiene", async ({ page }) => {
