@@ -6,9 +6,11 @@
  */
 import Link from "next/link";
 import { useTexto } from "@/i18n/proveedor";
+import { useAnioActual } from "@/lib/anioActual";
 
 export function PieLegal() {
   const t = useTexto();
+  const anio = useAnioActual();
   return (
     <footer className="site-footer" aria-label={t("footNav")}>
       <nav className="legal-links" aria-label={t("footNav")}>
@@ -22,7 +24,7 @@ export function PieLegal() {
         <Link href="/about">{t("footAbout")}</Link>
         <Link href="/contact">{t("footContact")}</Link>
       </nav>
-      <p>{t("footCopy")}</p>
+      <p>{t("footCopy", { anio })}</p>
       <p>{t("footMarks")}</p>
     </footer>
   );
